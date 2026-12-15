@@ -54,7 +54,7 @@
         <div class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
             <div class="field-info-container">
                 <div class="field-name">{{t "operations.waves.fields.lists-complete"}}</div>
-                <div class="field-value tabular-nums">{{this.picking.listsComplete}}<span class="text-gray-400"> / {{this.picking.lists}}</span></div>
+                <div class="field-value tabular-nums">{{this.picking.listsComplete}}<span class="pallet-t-muted"> / {{this.picking.lists}}</span></div>
             </div>
             <div class="field-info-container">
                 <div class="field-name">{{t "operations.waves.fields.lines"}}</div>
@@ -67,7 +67,7 @@
             <div class="field-info-container">
                 <div class="field-name">{{t "operations.waves.fields.outstanding"}}</div>
                 <div class="field-value tabular-nums">
-                    <span class={{if this.picking.outstanding "text-amber-600 dark:text-amber-300"}}>{{format-number this.picking.outstanding}}</span>
+                    <span class={{if this.picking.outstanding "pallet-t-warn"}}>{{format-number this.picking.outstanding}}</span>
                 </div>
             </div>
         </div>
@@ -75,9 +75,9 @@
 
     <ContentPanel @title={{t "operations.waves.sections.pick-lists"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">
         {{#if @resource.pickLists.length}}
-            <table class="w-full text-xs dark:text-gray-100">
+            <table class="pallet-t-text w-full text-xs">
                 <thead>
-                    <tr class="whitespace-nowrap border-b border-gray-200 text-left uppercase text-gray-500 dark:border-gray-700">
+                    <tr class="pallet-t-rule pallet-t-muted whitespace-nowrap border-b text-left uppercase">
                         <th class="w-1/3 px-3 py-2">{{t "operations.pick-lists.columns.pick-list"}}</th>
                         <th class="px-3 py-2">{{t "common.status"}}</th>
                         <th class="px-3 py-2 text-right">{{t "operations.waves.fields.lines"}}</th>
@@ -87,7 +87,7 @@
                 </thead>
                 <tbody>
                     {{#each @resource.pickLists as |list|}}
-                        <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <tr class="pallet-t-rule border-b">
                             <td class="px-3 py-2 font-mono">{{n-a list.pick_list_number}}</td>
                             <td class="px-3 py-2"><Badge @status={{list.status}}>{{smart-humanize list.status}}</Badge></td>
                             <td class="px-3 py-2 text-right tabular-nums">{{format-number list.total_items}}</td>
@@ -99,7 +99,7 @@
             </table>
         {{else}}
             {{! A pending wave has no pick lists until it is released — that is the state, not an error. }}
-            <div class="px-3 py-6 text-xs text-gray-500 dark:text-gray-400">{{t "operations.waves.no-pick-lists"}}</div>
+            <div class="pallet-t-muted px-3 py-6 text-xs">{{t "operations.waves.no-pick-lists"}}</div>
         {{/if}}
     </ContentPanel>
 

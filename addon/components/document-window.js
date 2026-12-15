@@ -26,6 +26,8 @@ const TONES = {
     cancelled: 'critical',
     canceled: 'critical',
     failed: 'critical',
+    rejected: 'critical',
+    short: 'critical',
 };
 
 export default class DocumentWindowComponent extends Component {

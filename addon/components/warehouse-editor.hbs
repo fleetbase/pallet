@@ -1,4 +1,4 @@
-<a href="javascript:;" class="flex flex-row items-center px-4 py-2 rounded-md border border-gray-200 border-gray-700 shadow-sm hover:text-blue-400" {{on "click" this.openEditor}}>
+<a href="javascript:;" class="pallet-t-rule pallet-t-hover-info flex flex-row items-center px-4 py-2 rounded-md border shadow-sm" {{on "click" this.openEditor}}>
     Warehouse Editor
 </a>
 
@@ -11,13 +11,13 @@
         </:header>
         <:body>
             <div class="px-5 py-3">
-                <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md mb-4">
+                <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md mb-4">
                     <Button @text="Add Section" @icon="plus" @iconPrefix="fas" @onClick={{this.addSection}} />
                 </div>
                 <div>
                     {{#each this.warehouse.sections as |section|}}
                         <div>
-                            <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md">
+                            <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md">
                                 <div>{{section.name}}</div>
                                 <div class="flex flex-row items-center justify-end">
                                     <Button @icon="trash" @type="danger" @onClick={{fn this.removeSection section}} />
@@ -36,7 +36,7 @@
                         <div>
                             {{#each section.aisles as |aisle|}}
                                 <div>
-                                    <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md">
+                                    <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md">
                                         <div>{{aisle.name}}</div>
                                         <div class="flex flex-row items-center justify-end">
                                             <Button @icon="trash" @type="danger" @onClick={{fn this.removeAisle aisle}} />
@@ -55,7 +55,7 @@
                                 <div>
                                     {{#each aisle.racks as |rack|}}
                                         <div>
-                                            <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md">
+                                            <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md">
                                                 <div>{{rack.name}}</div>
                                                 <div class="flex flex-row items-center justify-end">
                                                     <Button @icon="trash" @type="danger" @onClick={{fn this.removeRack rack}} />
@@ -74,7 +74,7 @@
                                         <div>
                                             {{#each rack.bins as |bin|}}
                                                 <div>
-                                                    <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md">
+                                                    <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md">
                                                         <div>{{bin.bin_number}}</div>
                                                         <div class="flex flex-row items-center justify-end">
                                                             <Button @icon="trash" @type="danger" @onClick={{fn this.removeBin bin}} />
@@ -101,14 +101,14 @@
 {{/if}}
 {{!-- <div class="content-panel mb-2">
     <div class="content-panel-header items-center">
-        <h3 class="text-lg font-semibold dark:text-gray-100">
+        <h3 class="pallet-t-text text-lg font-semibold">
             Create
         </h3>
         <Button @text="Add Section" @icon="plus" @iconPrefix="fas" @onClick={{this.addSection}} />
     </div>
     <div class="content-panel-body">
         {{#each this.warehouse.sections as |section|}}
-            <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md">
+            <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md">
                 <div>{{section.name}}</div>
                 <div class="flex flex-row items-center justify-end">
                     <Button @icon="trash" @type="danger" @onClick={{fn this.removeSection section}} />
@@ -126,7 +126,7 @@
                 </div>
             </div>
             {{#each section.aisles as |aisle|}}
-                <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md">
+                <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md">
                     <div class="flex flex-row items-center justify-end">
                         <Button @icon="trash" @type="danger" @onClick={{fn this.removeAisle aisle}} />
                         <Button @text="Add Racks" @icon="plus" @onClick={{fn this.addRack aisle}} />
@@ -140,7 +140,7 @@
                     </div>
                 </div>
                 {{#each aisle.racks as |rack|}}
-                    <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md">
+                    <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md">
                         <div class="flex flex-row items-center justify-end">
                             <Button @icon="trash" @type="danger" @onClick={{fn this.removeRack rack}} />
                             <Button @text="Add Bins" @icon="plus" @onClick={{fn this.addBin rack}} />
@@ -157,7 +157,7 @@
                         </div>
                     </div>
                     {{#each rack.bins as |bin|}}
-                        <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md">
+                        <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md">
                             <div class="flex flex-row items-center justify-end">
                                 <Button @icon="trash" @type="danger" @onClick={{fn this.removeBin bin}} />
                             </div>
@@ -182,14 +182,14 @@
     </div>
     <div class="content-panel mb-2">
         <div class="content-panel-header items-center">
-            <h3 class="text-lg font-semibold dark:text-gray-100">
+            <h3 class="pallet-t-text text-lg font-semibold">
                 Docks
             </h3>
             <Button @text="Add Dock" @icon="plus" @iconPrefix="fas" @onClick={{this.addDock}} />
         </div>
         <div class="content-panel-body">
             {{#each this.warehouse.docks as |dock|}}
-                <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md">
+                <div class="pallet-t-rule flex flex-row items-center px-4 py-2 border rounded-md">
                     <div class="flex flex-row items-center justify-end">
                         <Button @icon="trash" @type="danger" @onClick={{fn this.removeDock dock}} />
                     </div>

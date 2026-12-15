@@ -311,7 +311,7 @@
                 {{/if}}
             </div>
         {{else}}
-            <div class="py-1 text-xs text-gray-400">{{t "product.fields.save-first"}}</div>
+            <div class="pallet-t-muted py-1 text-xs">{{t "product.fields.save-first"}}</div>
         {{/if}}
     </ContentPanel>
 
@@ -346,7 +346,7 @@
                 {{#if this.hasImages}}
                     <div class="pallet-product-image-strip">
                         {{#each @resource.files as |file|}}
-                            <FileRecord @file={{file}} @fileIconClass={{if (eq @resource.photo_uuid file.id) "border-blue-400"}} @onDelete={{this.removeFile}}>
+                            <FileRecord @file={{file}} @fileIconClass={{if (eq @resource.photo_uuid file.id) "pallet-t-info-edge"}} @onDelete={{this.removeFile}}>
                                 <Button
                                     @icon="image"
                                     @text={{t "product.fields.make-primary"}}
@@ -361,7 +361,7 @@
                 {{/if}}
             </div>
         {{else}}
-            <div class="py-1 text-xs text-gray-400">{{t "product.fields.save-first"}}</div>
+            <div class="pallet-t-muted py-1 text-xs">{{t "product.fields.save-first"}}</div>
         {{/if}}
     </ContentPanel>
 

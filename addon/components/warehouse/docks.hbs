@@ -1,10 +1,10 @@
 <div class="text-xs" ...attributes {{did-insert (perform this.load)}}>
     {{#if this.load.isRunning}}
-        <div class="py-2 text-gray-400">{{t "common.loading"}}</div>
+        <div class="pallet-t-muted py-2">{{t "common.loading"}}</div>
     {{else if this.docks.length}}
-        <table class="w-full text-xs dark:text-gray-100">
+        <table class="pallet-t-text w-full text-xs">
             <thead>
-                <tr class="border-b border-gray-200 text-left whitespace-nowrap text-gray-500 uppercase dark:border-gray-700">
+                <tr class="pallet-t-rule pallet-t-muted border-b text-left whitespace-nowrap uppercase">
                     <th class="px-3 py-2 font-medium">{{t "warehouse.fields.dock-number"}}</th>
                     <th class="px-3 py-2 font-medium">{{t "warehouse.fields.direction"}}</th>
                     <th class="px-3 py-2 font-medium">{{t "common.type"}}</th>
@@ -14,7 +14,7 @@
             </thead>
             <tbody>
                 {{#each this.docks as |dock|}}
-                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                    <tr class="pallet-t-rule border-b">
                         <td class="px-3 py-2 font-mono">{{n-a dock.dock_number}}</td>
                         <td class="px-3 py-2">{{smart-humanize (n-a dock.direction)}}</td>
                         <td class="px-3 py-2">{{smart-humanize (n-a dock.type)}}</td>
@@ -25,7 +25,7 @@
                             {{#if dock.status}}
                                 <Badge @status={{dock.status}}>{{smart-humanize dock.status}}</Badge>
                             {{else}}
-                                <span class="text-gray-400">&ndash;</span>
+                                <span class="pallet-t-muted">&ndash;</span>
                             {{/if}}
                         </td>
                     </tr>
@@ -33,6 +33,6 @@
             </tbody>
         </table>
     {{else}}
-        <div class="py-1 text-gray-400">{{t "warehouse.empty.no-docks"}}</div>
+        <div class="pallet-t-muted py-1">{{t "warehouse.empty.no-docks"}}</div>
     {{/if}}
 </div>

@@ -1,10 +1,10 @@
 <div class="text-xs" ...attributes {{did-insert (perform this.load)}}>
     {{#if this.load.isRunning}}
-        <div class="py-2 text-gray-400">{{t "common.loading"}}</div>
+        <div class="pallet-t-muted py-2">{{t "common.loading"}}</div>
     {{else if this.zones.length}}
-        <table class="w-full text-xs dark:text-gray-100">
+        <table class="pallet-t-text w-full text-xs">
             <thead>
-                <tr class="border-b border-gray-200 text-left whitespace-nowrap text-gray-500 uppercase dark:border-gray-700">
+                <tr class="pallet-t-rule pallet-t-muted border-b text-left whitespace-nowrap uppercase">
                     <th class="px-3 py-2 font-medium">{{t "warehouse.fields.zone"}}</th>
                     <th class="px-3 py-2 font-medium">{{t "common.type"}}</th>
                     <th class="px-3 py-2 text-right font-medium">{{t "warehouse.fields.capacity"}}</th>
@@ -14,11 +14,11 @@
             </thead>
             <tbody>
                 {{#each this.zones as |zone|}}
-                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                    <tr class="pallet-t-rule border-b">
                         <td class="px-3 py-2">
-                            <div class="truncate font-medium text-gray-700 dark:text-gray-200">{{n-a zone.name}}</div>
+                            <div class="pallet-t-text truncate font-medium">{{n-a zone.name}}</div>
                             {{#if zone.code}}
-                                <div class="truncate font-mono text-gray-400">{{zone.code}}</div>
+                                <div class="pallet-t-muted truncate font-mono">{{zone.code}}</div>
                             {{/if}}
                         </td>
                         <td class="px-3 py-2">
@@ -39,7 +39,7 @@
                             {{#if zone.status}}
                                 <Badge @status={{zone.status}}>{{smart-humanize zone.status}}</Badge>
                             {{else}}
-                                <span class="text-gray-400">&ndash;</span>
+                                <span class="pallet-t-muted">&ndash;</span>
                             {{/if}}
                         </td>
                     </tr>
@@ -47,6 +47,6 @@
             </tbody>
         </table>
     {{else}}
-        <div class="py-1 text-gray-400">{{t "warehouse.empty.no-zones"}}</div>
+        <div class="pallet-t-muted py-1">{{t "warehouse.empty.no-zones"}}</div>
     {{/if}}
 </div>

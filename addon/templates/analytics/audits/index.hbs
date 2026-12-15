@@ -8,7 +8,7 @@
         <dd.Trigger>
             <button
                 type="button"
-                class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
+                class="pallet-t-rule pallet-t-text pallet-t-surface pallet-t-hover inline-flex items-center px-3 py-1.5 border rounded text-sm font-medium"
             >
                 {{#if this.event_type}}
                     {{t "audit.filter_event_type"}}:
@@ -19,13 +19,13 @@
                 <FaIcon @icon="chevron-down" class="ml-1 h-3 w-3" />
             </button>
         </dd.Trigger>
-        <dd.Content class="z-50 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded shadow-lg min-w-max">
-            <ul class="py-1 text-sm text-gray-700 dark:text-gray-200">
+        <dd.Content class="pallet-t-surface pallet-t-rule z-50 mt-1 border rounded shadow-lg min-w-max">
+            <ul class="pallet-t-text py-1 text-sm">
                 {{#each this.eventTypeOptions as |opt|}}
                     <li>
                         <button
                             type="button"
-                            class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 {{if (eq this.event_type opt.value) 'font-semibold'}}"
+                            class="pallet-t-hover w-full text-left px-4 py-2 {{if (eq this.event_type opt.value) 'font-semibold'}}"
                             {{on "click" (fn this.filterByEventType opt.value)}}
                         >
                             {{opt.label}}
@@ -37,7 +37,7 @@
     </BasicDropdown>
 
     {{#if (or this.event_type this.auditable_type this.query)}}
-        <button type="button" class="inline-flex items-center px-3 py-1.5 text-sm text-red-600 dark:text-red-400 hover:underline" {{on "click" this.clearFilters}}>
+        <button type="button" class="pallet-t-critical inline-flex items-center px-3 py-1.5 text-sm hover:underline" {{on "click" this.clearFilters}}>
             <FaIcon @icon="times" class="mr-1 h-3 w-3" />
             {{t "common.clear-filters"}}
         </button>

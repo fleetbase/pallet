@@ -53,7 +53,7 @@
         <div class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
             <div class="field-info-container">
                 <div class="field-name">{{t "operations.pick-lists.fields.lines-picked"}}</div>
-                <div class="field-value tabular-nums">{{this.picking.linesComplete}}<span class="text-gray-400"> / {{this.picking.lines}}</span></div>
+                <div class="field-value tabular-nums">{{this.picking.linesComplete}}<span class="pallet-t-muted"> / {{this.picking.lines}}</span></div>
             </div>
             <div class="field-info-container">
                 <div class="field-name">{{t "operations.pick-lists.columns.requested"}}</div>
@@ -66,7 +66,7 @@
             <div class="field-info-container">
                 <div class="field-name">{{t "operations.pick-lists.fields.outstanding"}}</div>
                 <div class="field-value tabular-nums">
-                    <span class={{if this.picking.outstanding "text-amber-600 dark:text-amber-300"}}>{{format-number this.picking.outstanding}}</span>
+                    <span class={{if this.picking.outstanding "pallet-t-warn"}}>{{format-number this.picking.outstanding}}</span>
                 </div>
             </div>
         </div>
@@ -78,9 +78,9 @@
     }}
     <ContentPanel @title={{t "operations.pick-lists.sections.route"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">
         {{#if this.lines.length}}
-            <table class="w-full text-xs dark:text-gray-100">
+            <table class="pallet-t-text w-full text-xs">
                 <thead>
-                    <tr class="whitespace-nowrap border-b border-gray-200 text-left uppercase text-gray-500 dark:border-gray-700">
+                    <tr class="pallet-t-rule pallet-t-muted whitespace-nowrap border-b text-left uppercase">
                         <th class="w-12 px-3 py-2 text-right">{{t "operations.pick-lists.fields.sequence"}}</th>
                         <th class="px-3 py-2">{{t "operations.common.location"}}</th>
                         <th class="w-1/3 px-3 py-2">{{t "columns.product"}}</th>
@@ -92,25 +92,25 @@
                 </thead>
                 <tbody>
                     {{#each this.lines as |line|}}
-                        <tr class="border-b border-gray-100 dark:border-gray-800">
-                            <td class="px-3 py-2 text-right tabular-nums text-gray-400">{{n-a line.item.sequence_number}}</td>
+                        <tr class="pallet-t-rule border-b">
+                            <td class="pallet-t-muted px-3 py-2 text-right tabular-nums">{{n-a line.item.sequence_number}}</td>
                             <td class="px-3 py-2 font-mono">{{n-a line.item.binLocation.bin_number}}</td>
                             <td class="px-3 py-2">
-                                <div class="truncate font-medium text-gray-700 dark:text-gray-200">{{n-a line.item.product.name}}</div>
-                                <div class="truncate text-gray-400">{{n-a (or line.item.lot_number line.item.product.sku)}}</div>
+                                <div class="pallet-t-text truncate font-medium">{{n-a line.item.product.name}}</div>
+                                <div class="pallet-t-muted truncate">{{n-a (or line.item.lot_number line.item.product.sku)}}</div>
                             </td>
                             <td class="px-3 py-2"><Badge @status={{line.item.status}}>{{smart-humanize line.item.status}}</Badge></td>
                             <td class="px-3 py-2 text-right tabular-nums">{{format-number line.requested}}</td>
                             <td class="px-3 py-2 text-right tabular-nums">{{format-number line.picked}}</td>
                             <td class="px-3 py-2 text-right tabular-nums">
-                                <span class={{if line.outstanding "text-amber-600 dark:text-amber-300"}}>{{format-number line.outstanding}}</span>
+                                <span class={{if line.outstanding "pallet-t-warn"}}>{{format-number line.outstanding}}</span>
                             </td>
                         </tr>
                     {{/each}}
                 </tbody>
             </table>
         {{else}}
-            <div class="px-3 py-6 text-xs text-gray-500 dark:text-gray-400">{{t "operations.pick-lists.no-items"}}</div>
+            <div class="pallet-t-muted px-3 py-6 text-xs">{{t "operations.pick-lists.no-items"}}</div>
         {{/if}}
     </ContentPanel>
 

@@ -25,7 +25,7 @@
     </:actions>
     <:body>
         <div class="p-4">
-            <div class="grid grid-cols-1 gap-2 text-xs dark:text-gray-100">
+            <div class="pallet-t-text grid grid-cols-1 gap-2 text-xs">
                 <InputGroup @name="Product">
                     <ModelSelect
                         @modelName="pallet-product"
@@ -99,7 +99,7 @@
                     the save would not produce.
                 }}
                 {{#if this.stockAdjustment.type}}
-                    <div class="rounded-md border border-gray-200 px-3 py-2 text-xs dark:border-gray-700">
+                    <div class="pallet-t-rule rounded-md border px-3 py-2 text-xs">
                         <div class="field-info-container field-vertical-container dashed-bottom">
                             <div class="field-name">{{t "inventory.adjustments.current-quantity"}}</div>
                             <div class="field-value tabular-nums">

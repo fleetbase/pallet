@@ -58,16 +58,16 @@
             <div class="field-info-container">
                 <div class="field-name">{{t "operations.cycle-counts.fields.variance-lines"}}</div>
                 <div class="field-value tabular-nums">
-                    <span class={{if this.counting.varianceLines "text-amber-600 dark:text-amber-300"}}>{{format-number this.counting.varianceLines}}</span>
+                    <span class={{if this.counting.varianceLines "pallet-t-warn"}}>{{format-number this.counting.varianceLines}}</span>
                 </div>
             </div>
             <div class="field-info-container">
                 <div class="field-name">{{t "operations.cycle-counts.fields.net-variance"}}</div>
                 <div class="field-value tabular-nums">
                     {{#if this.countingClosed}}
-                        <span class={{if this.counting.netVariance "text-amber-600 dark:text-amber-300"}}>{{format-number this.counting.netVariance}}</span>
+                        <span class={{if this.counting.netVariance "pallet-t-warn"}}>{{format-number this.counting.netVariance}}</span>
                     {{else}}
-                        <span class="text-gray-400">&ndash;</span>
+                        <span class="pallet-t-muted">&ndash;</span>
                     {{/if}}
                 </div>
             </div>
@@ -88,13 +88,13 @@
                     decision guards against, and the audited one belongs on the count
                     sheet.
                 }}
-                <div class="border-b border-gray-100 px-3 py-2 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                <div class="pallet-t-rule pallet-t-muted border-b px-3 py-2 text-xs">
                     {{t "operations.cycle-counts.expected-hidden"}}
                 </div>
             {{/unless}}
-            <table class="w-full text-xs dark:text-gray-100">
+            <table class="pallet-t-text w-full text-xs">
                 <thead>
-                    <tr class="whitespace-nowrap border-b border-gray-200 text-left uppercase text-gray-500 dark:border-gray-700">
+                    <tr class="pallet-t-rule pallet-t-muted whitespace-nowrap border-b text-left uppercase">
                         <th class="px-3 py-2">{{t "operations.common.location"}}</th>
                         <th class="w-1/3 px-3 py-2">{{t "columns.product"}}</th>
                         <th class="px-3 py-2">{{t "common.status"}}</th>
@@ -109,11 +109,11 @@
                 </thead>
                 <tbody>
                     {{#each this.lines as |line|}}
-                        <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <tr class="pallet-t-rule border-b">
                             <td class="px-3 py-2 font-mono">{{n-a line.item.binLocation.bin_number}}</td>
                             <td class="px-3 py-2">
-                                <div class="truncate font-medium text-gray-700 dark:text-gray-200">{{n-a line.item.product.name}}</div>
-                                <div class="truncate text-gray-400">{{n-a (or line.item.lot_number line.item.product.sku)}}</div>
+                                <div class="pallet-t-text truncate font-medium">{{n-a line.item.product.name}}</div>
+                                <div class="pallet-t-muted truncate">{{n-a (or line.item.lot_number line.item.product.sku)}}</div>
                             </td>
                             <td class="px-3 py-2"><Badge @status={{line.item.status}}>{{smart-humanize line.item.status}}</Badge></td>
                             {{#if this.countingClosed}}
@@ -123,7 +123,7 @@
                             {{#if this.countingClosed}}
                                 {{! A signed variance: the direction is the fact, not the magnitude. }}
                                 <td class="px-3 py-2 text-right tabular-nums">
-                                    <span class={{if line.variance "text-amber-600 dark:text-amber-300"}}>{{if (gt line.variance 0) "+"}}{{format-number line.variance}}</span>
+                                    <span class={{if line.variance "pallet-t-warn"}}>{{if (gt line.variance 0) "+"}}{{format-number line.variance}}</span>
                                 </td>
                             {{/if}}
                         </tr>
@@ -131,7 +131,7 @@
                 </tbody>
             </table>
         {{else}}
-            <div class="px-3 py-6 text-xs text-gray-500 dark:text-gray-400">{{t "operations.cycle-counts.no-items"}}</div>
+            <div class="pallet-t-muted px-3 py-6 text-xs">{{t "operations.cycle-counts.no-items"}}</div>
         {{/if}}
     </ContentPanel>
 

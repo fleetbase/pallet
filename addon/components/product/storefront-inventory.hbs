@@ -38,7 +38,7 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 text-xs dark:text-gray-100">
+    <div class="pallet-t-text grid grid-cols-1 gap-2 lg:grid-cols-2 text-xs">
         <div class="field-info-container">
             <div class="field-name">Storefront Product UUID</div>
             <ClickToCopy @value={{@product.storefront_product_uuid}} class="field-value">{{n-a @product.storefront_product_uuid}}</ClickToCopy>
@@ -91,7 +91,7 @@
     {{#if @product.has_variants}}
         <div class="mt-4 overflow-x-auto">
             <div class="mb-2 flex items-center justify-between gap-2">
-                <div class="text-xs font-semibold text-gray-700 dark:text-gray-200">Variant links</div>
+                <div class="pallet-t-text text-xs font-semibold">Variant links</div>
                 <Button
                     @icon="link"
                     @type="default"
@@ -103,7 +103,7 @@
             </div>
             <table class="w-full text-xs">
                 <thead>
-                    <tr class="border-b border-gray-100 dark:border-gray-700 text-gray-500 dark:text-gray-400">
+                    <tr class="pallet-t-rule pallet-t-muted border-b">
                         <th class="text-left py-2 pr-2 font-medium">Variant</th>
                         <th class="text-left py-2 px-2 font-medium">Storefront Variant UUID</th>
                         <th class="text-right py-2 px-2 font-medium">Available</th>
@@ -113,9 +113,9 @@
                 </thead>
                 <tbody>
                     {{#each @product.variants as |variant|}}
-                        <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <tr class="pallet-t-rule border-b">
                             <td class="py-2 pr-2 font-medium">{{n-a (or variant.display_name variant.name)}}</td>
-                            <td class="py-2 px-2 text-gray-500">
+                            <td class="pallet-t-muted py-2 px-2">
                                 <Input
                                     @value={{variant.storefront_variant_uuid}}
                                     {{on "input" (fn this.setVariantStorefrontUuid variant)}}

@@ -1,10 +1,10 @@
 <div class="text-xs" ...attributes {{did-insert (perform this.load)}}>
     {{#if this.load.isRunning}}
-        <div class="py-2 text-gray-400">{{t "common.loading"}}</div>
+        <div class="pallet-t-muted py-2">{{t "common.loading"}}</div>
     {{else if this.adjustments.length}}
-        <table class="w-full text-xs dark:text-gray-100">
+        <table class="pallet-t-text w-full text-xs">
             <thead>
-                <tr class="border-b border-gray-200 text-left whitespace-nowrap text-gray-500 uppercase dark:border-gray-700">
+                <tr class="pallet-t-rule pallet-t-muted border-b text-left whitespace-nowrap uppercase">
                     <th class="px-3 py-2 font-medium">{{t "inventory.ledger.when"}}</th>
                     <th class="px-3 py-2 font-medium">{{t "common.type"}}</th>
                     <th class="px-3 py-2 text-right font-medium">{{t "inventory.adjustments.before"}}</th>
@@ -14,7 +14,7 @@
             </thead>
             <tbody>
                 {{#each this.adjustments as |adjustment|}}
-                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                    <tr class="pallet-t-rule border-b">
                         <td class="px-3 py-2 whitespace-nowrap">{{n-a (format-date adjustment.created_at)}}</td>
                         <td class="px-3 py-2">
                             {{smart-humanize adjustment.type}}
@@ -31,6 +31,6 @@
             </tbody>
         </table>
     {{else}}
-        <div class="py-1 text-gray-400">{{t "inventory.adjustments.empty"}}</div>
+        <div class="pallet-t-muted py-1">{{t "inventory.adjustments.empty"}}</div>
     {{/if}}
 </div>

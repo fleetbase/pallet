@@ -54,9 +54,9 @@
 
     <ContentPanel @title={{t "sales-order.sections.line-items"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">
         {{#if @resource.items.length}}
-            <table class="w-full text-xs dark:text-gray-100">
+            <table class="pallet-t-text w-full text-xs">
                 <thead>
-                    <tr class="whitespace-nowrap border-b border-gray-200 text-left uppercase text-gray-500 dark:border-gray-700">
+                    <tr class="pallet-t-rule pallet-t-muted whitespace-nowrap border-b text-left uppercase">
                         <th class="w-2/5 px-3 py-2">{{t "columns.product"}}</th>
                         <th class="px-3 py-2">{{t "common.status"}}</th>
                         <th class="px-3 py-2 text-right">{{t "columns.fulfilled"}}</th>
@@ -66,15 +66,15 @@
                 </thead>
                 <tbody>
                     {{#each @resource.items as |item|}}
-                        <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <tr class="pallet-t-rule border-b">
                             <td class="px-3 py-2">
-                                <div class="truncate font-medium text-gray-700 dark:text-gray-200">{{n-a item.product.name}}</div>
-                                <div class="truncate text-gray-400">{{n-a (or item.sku item.product.sku)}}</div>
+                                <div class="pallet-t-text truncate font-medium">{{n-a item.product.name}}</div>
+                                <div class="pallet-t-muted truncate">{{n-a (or item.sku item.product.sku)}}</div>
                             </td>
                             <td class="px-3 py-2"><Badge @status={{item.status}}>{{smart-humanize item.status}}</Badge></td>
                             <td class="px-3 py-2 text-right tabular-nums">
-                                <span class={{if item.outstanding_quantity "text-amber-600 dark:text-amber-300"}}>{{item.quantity_fulfilled}}</span>
-                                <span class="text-gray-400">/ {{item.quantity}}</span>
+                                <span class={{if item.outstanding_quantity "pallet-t-warn"}}>{{item.quantity_fulfilled}}</span>
+                                <span class="pallet-t-muted">/ {{item.quantity}}</span>
                             </td>
                             <td class="px-3 py-2 text-right tabular-nums">{{format-currency item.unit_price item.currency}}</td>
                             <td class="px-3 py-2 text-right tabular-nums">{{format-currency item.total_price item.currency}}</td>
@@ -83,7 +83,7 @@
                 </tbody>
             </table>
         {{else}}
-            <div class="px-3 py-6 text-xs text-gray-500 dark:text-gray-400">{{t "sales-order.no-line-items"}}</div>
+            <div class="pallet-t-muted px-3 py-6 text-xs">{{t "sales-order.no-line-items"}}</div>
         {{/if}}
     </ContentPanel>
 

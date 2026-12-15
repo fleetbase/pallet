@@ -1,6 +1,6 @@
 <div class="p-4 space-y-4">
-    <ContentPanel @title="Details" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-900">
-        <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-4 text-xs dark:text-gray-100">
+    <ContentPanel @title="Details" @open={{true}} @pad={{true}} @panelBodyClass="pallet-t-surface">
+        <div class="pallet-t-text grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-4 text-xs">
 
             <div class="field-info-container">
                 <div class="field-name">Name</div>
@@ -28,11 +28,11 @@
             </div>
         </div>
     </ContentPanel>
-    <ContentPanel @title="Storefront Inventory" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-900">
+    <ContentPanel @title="Storefront Inventory" @open={{true}} @pad={{true}} @panelBodyClass="pallet-t-surface">
         <Product::StorefrontInventory @product={{@product}} />
     </ContentPanel>
-    <ContentPanel @title="Dimensions" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-900">
-        <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-4 text-xs dark:text-gray-100">
+    <ContentPanel @title="Dimensions" @open={{true}} @pad={{true}} @panelBodyClass="pallet-t-surface">
+        <div class="pallet-t-text grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-4 text-xs">
 
             <div class="field-info-container">
                 <div class="field-name">Length</div>
@@ -56,9 +56,9 @@
 
         </div>
     </ContentPanel>
-    <ContentPanel @title="Uploaded images" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-900">
+    <ContentPanel @title="Uploaded images" @open={{true}} @pad={{true}} @panelBodyClass="pallet-t-surface">
         <div class="w-14 flex items-center justify-start">
-            <div class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-4 text-xs dark:text-gray-100">
+            <div class="pallet-t-text grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-4 text-xs">
                 <div class="w-14 flex items-center justify-start">
                     <Image
                         src={{@product.photo_url}}

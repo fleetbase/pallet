@@ -10,8 +10,8 @@
         <div class="p-4 space-y-4">
 
             {{! PO Summary }}
-            <ContentPanel @title="Order Summary" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-900">
-                <div class="grid grid-cols-3 gap-3 text-xs dark:text-gray-100">
+            <ContentPanel @title="Order Summary" @open={{true}} @pad={{true}} @panelBodyClass="pallet-t-surface">
+                <div class="pallet-t-text grid grid-cols-3 gap-3 text-xs">
                     <div class="field-info-container">
                         <div class="field-name">{{t "purchase-order.receive.po-number"}}</div>
                         <div class="field-value font-medium">{{n-a this.purchaseOrder.order_number}}</div>
@@ -40,54 +40,54 @@
             </ContentPanel>
 
             {{! Receive Items }}
-            <ContentPanel @title="Receive Items" @open={{true}} @pad={{false}} @panelBodyClass="bg-white dark:bg-gray-900">
+            <ContentPanel @title="Receive Items" @open={{true}} @pad={{false}} @panelBodyClass="pallet-t-surface">
                 {{#unless this.hasWarehouseContext}}
-                    <div class="px-3 py-2 text-xs text-yellow-800 bg-yellow-50 border-b border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-700 dark:text-yellow-200">
+                    <div class="pallet-t-warn pallet-t-warn-subtle pallet-t-warn-edge px-3 py-2 text-xs border-b">
                         <FaIcon @icon="triangle-exclamation" class="mr-1" />
                         Select a warehouse on this order before receiving stock.
                     </div>
                 {{/unless}}
                 {{#if this.hasNoReceivableItems}}
-                    <div class="p-6 text-center text-gray-400 dark:text-gray-500 text-sm">
-                        <FaIcon @icon="check-circle" class="text-green-500 text-2xl mb-2" />
+                    <div class="pallet-t-muted p-6 text-center text-sm">
+                        <FaIcon @icon="check-circle" class="pallet-t-ok text-2xl mb-2" />
                         <p>All items on this purchase order have already been received.</p>
                     </div>
                 {{else}}
                     <div class="overflow-x-auto">
                         <table class="min-w-full text-xs">
-                            <thead class="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                            <thead class="pallet-t-subtle pallet-t-rule border-b">
                                 <tr>
-                                    <th class="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">Product</th>
-                                    <th class="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400">Ordered</th>
-                                    <th class="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400">Received</th>
-                                    <th class="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400">Outstanding</th>
-                                    <th class="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400 w-24">Receive Now</th>
-                                    <th class="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">Zone</th>
-                                    <th class="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">Bin</th>
-                                    <th class="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">Lot #</th>
-                                    <th class="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">Expiry</th>
-                                    <th class="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">Notes</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-left font-medium">Product</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-right font-medium">Ordered</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-right font-medium">Received</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-right font-medium">Outstanding</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-right font-medium w-24">Receive Now</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-left font-medium">Zone</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-left font-medium">Bin</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-left font-medium">Lot #</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-left font-medium">Expiry</th>
+                                    <th class="pallet-t-muted px-3 py-2 text-left font-medium">Notes</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                            <tbody class="pallet-t-divide divide-y">
                                 {{#each this.receivableItems as |item|}}
-                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                        <td class="px-3 py-2 font-medium text-gray-800 dark:text-gray-100">
+                                    <tr class="pallet-t-hover">
+                                        <td class="pallet-t-text px-3 py-2 font-medium">
                                             {{n-a item.product.name}}
                                             {{#if item.variant}}
-                                                <span class="block text-gray-500 font-normal">{{n-a (or item.variant.display_name item.variant.name)}}</span>
+                                                <span class="pallet-t-muted block font-normal">{{n-a (or item.variant.display_name item.variant.name)}}</span>
                                             {{/if}}
                                             {{#if item.sku}}
-                                                <span class="block text-gray-400 font-normal">{{item.sku}}</span>
+                                                <span class="pallet-t-muted block font-normal">{{item.sku}}</span>
                                             {{/if}}
                                         </td>
-                                        <td class="px-3 py-2 text-right text-gray-600 dark:text-gray-300">
+                                        <td class="pallet-t-muted px-3 py-2 text-right">
                                             {{item.quantity}}
                                         </td>
-                                        <td class="px-3 py-2 text-right text-gray-600 dark:text-gray-300">
+                                        <td class="pallet-t-muted px-3 py-2 text-right">
                                             {{item.quantity_received}}
                                         </td>
-                                        <td class="px-3 py-2 text-right font-medium text-orange-600 dark:text-orange-400">
+                                        <td class="pallet-t-warn px-3 py-2 text-right font-medium">
                                             {{item.outstanding_quantity}}
                                         </td>
                                         <td class="px-3 py-2">

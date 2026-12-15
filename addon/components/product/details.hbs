@@ -134,9 +134,9 @@
     {{! Open only when there is something to show — a single-SKU product should not have to collapse an empty panel. }}
     <ContentPanel @title={{t "product.sections.variants"}} @open={{this.hasVariants}} @wrapperClass="bordered-top" @panelBodyWrapperClass={{if this.hasVariants "px-0i" ""}}>
         {{#if this.hasVariants}}
-            <table class="w-full text-xs dark:text-gray-100">
+            <table class="pallet-t-text w-full text-xs">
                 <thead>
-                    <tr class="whitespace-nowrap border-b border-gray-200 text-left text-gray-500 uppercase dark:border-gray-700">
+                    <tr class="pallet-t-rule pallet-t-muted whitespace-nowrap border-b text-left uppercase">
                         <th class="w-2/5 px-3 py-2 font-medium">{{t "product.sections.variants"}}</th>
                         <th class="px-3 py-2 font-medium">{{t "product.fields.sku"}}</th>
                         <th class="px-3 py-2 text-right font-medium">{{t "product.fields.available-stock"}}</th>
@@ -145,11 +145,11 @@
                 </thead>
                 <tbody>
                     {{#each @resource.variants as |variant|}}
-                        <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <tr class="pallet-t-rule border-b">
                             <td class="px-3 py-2">
-                                <div class="truncate font-medium text-gray-700 dark:text-gray-200">{{n-a (or variant.display_name variant.name)}}</div>
+                                <div class="pallet-t-text truncate font-medium">{{n-a (or variant.display_name variant.name)}}</div>
                                 {{#if variant.optionSummary}}
-                                    <div class="truncate text-gray-400">{{variant.optionSummary}}</div>
+                                    <div class="pallet-t-muted truncate">{{variant.optionSummary}}</div>
                                 {{/if}}
                             </td>
                             <td class="truncate px-3 py-2 font-mono">{{n-a variant.sku}}</td>
@@ -164,7 +164,7 @@
                 </tbody>
             </table>
         {{else}}
-            <div class="py-1 text-xs text-gray-400">{{t "product.fields.no-variants"}}</div>
+            <div class="pallet-t-muted py-1 text-xs">{{t "product.fields.no-variants"}}</div>
         {{/if}}
     </ContentPanel>
 
@@ -204,7 +204,7 @@
                 {{/each}}
             </div>
         {{else}}
-            <div class="py-1 text-xs text-gray-400">{{t "product.fields.no-images"}}</div>
+            <div class="pallet-t-muted py-1 text-xs">{{t "product.fields.no-images"}}</div>
         {{/if}}
     </ContentPanel>
 

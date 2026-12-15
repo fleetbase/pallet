@@ -1,10 +1,10 @@
 <div class="p-4 space-y-4">
-    <ContentPanel @title="Line Items" @open={{true}} @pad={{false}} @panelBodyClass="bg-white dark:bg-gray-900">
+    <ContentPanel @title="Line Items" @open={{true}} @pad={{false}} @panelBodyClass="pallet-t-surface">
         {{! Summary row }}
-        <div class="flex items-center justify-between px-4 py-2 border-b border-gray-100 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
+        <div class="pallet-t-rule pallet-t-muted flex items-center justify-between px-4 py-2 border-b text-xs">
             <span>{{this.itemCount}} item(s)</span>
             {{#if this.totalValue}}
-                <span class="font-medium text-gray-700 dark:text-gray-200">
+                <span class="pallet-t-text font-medium">
                     Total:
                     {{@purchaseOrder.currency}}
                     {{this.totalValue}}
@@ -15,7 +15,7 @@
         {{! Items table }}
         <table class="w-full text-xs">
             <thead>
-                <tr class="border-b border-gray-100 dark:border-gray-700 text-gray-500 dark:text-gray-400">
+                <tr class="pallet-t-rule pallet-t-muted border-b">
                     <th class="text-left px-4 py-2 font-medium">Product</th>
                     <th class="text-left px-4 py-2 font-medium">Variant</th>
                     <th class="text-left px-4 py-2 font-medium">SKU</th>
@@ -30,7 +30,7 @@
                 {{#each this.items as |item|}}
                     {{#if (eq this.editingItem.id item.id)}}
                         {{! Inline edit row }}
-                        <tr class="border-b border-gray-100 dark:border-gray-700 bg-blue-50 dark:bg-blue-900/20">
+                        <tr class="pallet-t-rule pallet-t-info-subtle border-b">
                             <td class="px-4 py-2">
                                 <ModelSelect
                                     @modelName="pallet-product"
@@ -58,7 +58,7 @@
                                         {{n-a (or variant.display_name variant.name)}}
                                     </PowerSelect>
                                 {{else}}
-                                    <span class="text-gray-400">—</span>
+                                    <span class="pallet-t-muted">—</span>
                                 {{/if}}
                             </td>
                             <td class="px-4 py-2">
@@ -70,7 +70,7 @@
                             <td class="px-4 py-2">
                                 <Input @type="number" @value={{this.editingItem.unit_price}} class="form-input w-24 text-xs text-right" placeholder="0.00" />
                             </td>
-                            <td class="px-4 py-2 text-right text-gray-400">—</td>
+                            <td class="pallet-t-muted px-4 py-2 text-right">—</td>
                             <td class="px-4 py-2"></td>
                             <td class="px-4 py-2">
                                 <div class="flex items-center gap-1">
@@ -81,16 +81,16 @@
                         </tr>
                     {{else}}
                         {{! Read row }}
-                        <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                            <td class="px-4 py-2 font-medium text-gray-800 dark:text-gray-100">
+                        <tr class="pallet-t-rule pallet-t-hover border-b">
+                            <td class="pallet-t-text px-4 py-2 font-medium">
                                 {{n-a item.product.name}}
                             </td>
-                            <td class="px-4 py-2 text-gray-500 dark:text-gray-400">{{n-a (or item.variant.display_name item.variant.name)}}</td>
-                            <td class="px-4 py-2 text-gray-500 dark:text-gray-400">{{n-a item.sku}}</td>
+                            <td class="pallet-t-muted px-4 py-2">{{n-a (or item.variant.display_name item.variant.name)}}</td>
+                            <td class="pallet-t-muted px-4 py-2">{{n-a item.sku}}</td>
                             <td class="px-4 py-2 text-right">
                                 {{item.quantity}}
                                 {{#if item.quantity_received}}
-                                    <span class="text-gray-400">({{item.quantity_received}} rcvd)</span>
+                                    <span class="pallet-t-muted">({{item.quantity_received}} rcvd)</span>
                                 {{/if}}
                             </td>
                             <td class="px-4 py-2 text-right">{{n-a item.unit_price}}</td>
@@ -122,10 +122,10 @@
 
         {{! New item row }}
         {{#if this.isAddingItem}}
-            <div class="border-t border-gray-100 dark:border-gray-700 px-4 py-3 bg-green-50 dark:bg-green-900/20">
+            <div class="pallet-t-rule pallet-t-ok-subtle border-t px-4 py-3">
                 <div class="grid grid-cols-6 gap-2 items-end">
                     <div>
-                        <label class="block text-xs text-gray-500 mb-1">Product</label>
+                        <label class="pallet-t-muted block text-xs mb-1">Product</label>
                         <ModelSelect
                             @modelName="pallet-product"
                             @selectedModel={{this.newItem.product}}
@@ -140,7 +140,7 @@
                         </ModelSelect>
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-500 mb-1">Variant</label>
+                        <label class="pallet-t-muted block text-xs mb-1">Variant</label>
                         {{#if this.newItem.product.has_variants}}
                             <PowerSelect
                                 @options={{this.newItem.product.variants}}
@@ -157,15 +157,15 @@
                         {{/if}}
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-500 mb-1">SKU</label>
+                        <label class="pallet-t-muted block text-xs mb-1">SKU</label>
                         <Input @value={{this.newItem.sku}} class="form-input w-full text-xs" placeholder="SKU" />
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-500 mb-1">Quantity</label>
+                        <label class="pallet-t-muted block text-xs mb-1">Quantity</label>
                         <Input @type="number" @value={{this.newItem.quantity}} class="form-input w-full text-xs" placeholder="0" />
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-500 mb-1">Unit Price</label>
+                        <label class="pallet-t-muted block text-xs mb-1">Unit Price</label>
                         <Input @type="number" @value={{this.newItem.unit_price}} class="form-input w-full text-xs" placeholder="0.00" />
                     </div>
                     <div class="flex gap-1">
@@ -178,7 +178,7 @@
 
         {{! Add item button }}
         {{#unless this.isAddingItem}}
-            <div class="px-4 py-2 border-t border-gray-100 dark:border-gray-700">
+            <div class="pallet-t-rule px-4 py-2 border-t">
                 <Button @icon="plus" @type="default" @size="sm" @text="Add Line Item" @onClick={{this.startAddingItem}} @disabled={{this.isReadOnly}} />
             </div>
         {{/unless}}
