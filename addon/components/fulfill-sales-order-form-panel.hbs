@@ -1,18 +1,18 @@
-<Overlay @position="right" @noBackdrop={{true}} @fullHeight={{true}} @isResizable={{true}} @width="1100px" @overlayClass="pallet-overlay-has-footer">
-    <Overlay::Header @title={{t "sales-order.fulfill.title"}} @status={{or this.salesOrder.order_number this.salesOrder.public_id}} @hideStatusDot={{true}} @disableBadgeHumanize={{true}} @createdAt={{this.salesOrder.createdAt}}>
-        <:actions>
-            <Button @type="default" @icon="times" @helpText="Close" @onClick={{this.onPressCancel}} />
-
-        </:actions>
-    </Overlay::Header>
-
-    {{!
-        No @increaseInnerBodyHeightBy here. It inflates the body's inner wrapper by
-        that many pixels, and these two panels are the only ones in the module that
-        pair it with an Overlay::Footer — so the primary action sat at y=1014 in a
-        941px viewport, below the fold, with 450px of empty space above it.
-    }}
-    <Overlay::Body>
+<Layout::OverlaySheet
+    @title={{t "sales-order.fulfill.title"}}
+    @width="1100px"
+    @resizable={{true}}
+    @onClose={{this.onPressCancel}}
+    @overlayClass="pallet-overlay-has-footer"
+>
+    <:header>
+        <div class="fb-overlay-sheet-title-row">
+            <h2 class="fb-sheet-title">{{t "sales-order.fulfill.title"}}</h2>
+            <Badge @status={{or this.salesOrder.order_number this.salesOrder.public_id}} @hideStatusDot={{true}} @disableHumanize={{true}} @size="xs" />
+        </div>
+        <div class="fb-overlay-sheet-meta">{{this.salesOrder.createdAt}}</div>
+    </:header>
+    <:body>
         <div class="p-4 space-y-4">
 
             {{! SO Summary }}
@@ -137,12 +137,10 @@
                     </div>
                 {{/if}}
             </ContentPanel>
-
         </div>
-    </Overlay::Body>
-
-    <Overlay::Footer>
-        <div class="flex items-center justify-end gap-2 p-4">
+    </:body>
+    <:footer>
+        <div class="flex items-center justify-end gap-2">
             <Button @type="default" @text="Cancel" @onClick={{this.onPressCancel}} />
             {{#unless this.hasNoFulfillableItems}}
                 <Button
@@ -155,5 +153,5 @@
                 />
             {{/unless}}
         </div>
-    </Overlay::Footer>
-</Overlay>
+    </:footer>
+</Layout::OverlaySheet>

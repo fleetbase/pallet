@@ -82,55 +82,63 @@
 </Layout::Section::Body>
 
 {{#if this.isCreatingCycleCount}}
-    <Overlay @position="right" @noBackdrop={{true}} @fullHeight={{true}} @isResizable={{true}} @width="720px">
-        <Overlay::Header @title={{t "operations.cycle-counts.create"}} @hideStatusDot={{true}}>
-            <:actions>
-                <Button @icon="check" @type="primary" @text={{t "common.create"}} @onClick={{this.createCycleCount}} @wrapperClass="mr-2" />
-                <Button @type="default" @icon="times" @helpText={{t "common.cancel"}} @onClick={{this.cancelCreatingCycleCount}} />
-            </:actions>
-        </Overlay::Header>
-
-        <Overlay::Body @wrapperClass="px-4 pt-4" @increaseInnerBodyHeightBy={{700}}>
-            <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
-                <InputGroup @name={{t "operations.common.warehouse"}}>
-                    <ModelSelect
-                        @modelName="warehouse"
-                        @selectedModel={{this.newCycleCount.warehouse}}
-                        @placeholder={{t "operations.common.warehouse"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setCycleCountWarehouse}}
-                        as |model|
-                    >
-                        {{n-a (or model.name model.address)}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.cycle-counts.zone"}}>
-                    <ModelSelect
-                        @modelName="warehouse-zone"
-                        @selectedModel={{this.newCycleCount.zone}}
-                        @placeholder={{t "operations.cycle-counts.zone-placeholder"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setCycleCountZone}}
-                        as |model|
-                    >
-                        {{n-a (or model.name model.public_id)}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.type"}}>
-                    <Select class="w-full form-input form-select" @options={{this.cycleCountTypes}} @value={{this.newCycleCount.type}} @onSelect={{this.setType}} @humanize={{true}} />
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.scheduled"}}>
-                    <Input @value={{this.newCycleCount.scheduled_at}} @type="datetime-local" class="w-full form-input" />
-                </InputGroup>
-
+    <Layout::OverlaySheet
+        @title={{t "operations.cycle-counts.create"}}
+        @width="720px"
+        @resizable={{true}}
+        @onClose={{this.cancelCreatingCycleCount}}
+    >
+        <:header>
+            <div class="fb-overlay-sheet-title-row">
+                <h2 class="fb-sheet-title">{{t "operations.cycle-counts.create"}}</h2>
             </div>
-        </Overlay::Body>
-    </Overlay>
+        </:header>
+        <:actions>
+            <Button @icon="check" @type="primary" @text={{t "common.create"}} @onClick={{this.createCycleCount}} />
+        </:actions>
+        <:body>
+            <div class="p-4">
+                <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
+                    <InputGroup @name={{t "operations.common.warehouse"}}>
+                        <ModelSelect
+                            @modelName="warehouse"
+                            @selectedModel={{this.newCycleCount.warehouse}}
+                            @placeholder={{t "operations.common.warehouse"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setCycleCountWarehouse}}
+                            as |model|
+                        >
+                            {{n-a (or model.name model.address)}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.cycle-counts.zone"}}>
+                        <ModelSelect
+                            @modelName="warehouse-zone"
+                            @selectedModel={{this.newCycleCount.zone}}
+                            @placeholder={{t "operations.cycle-counts.zone-placeholder"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setCycleCountZone}}
+                            as |model|
+                        >
+                            {{n-a (or model.name model.public_id)}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.type"}}>
+                        <Select class="w-full form-input form-select" @options={{this.cycleCountTypes}} @value={{this.newCycleCount.type}} @onSelect={{this.setType}} @humanize={{true}} />
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.scheduled"}}>
+                        <Input @value={{this.newCycleCount.scheduled_at}} @type="datetime-local" class="w-full form-input" />
+                    </InputGroup>
+
+                </div>
+            </div>
+        </:body>
+    </Layout::OverlaySheet>
 {{/if}}

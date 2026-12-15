@@ -24,82 +24,90 @@
 />
 
 {{#if this.isCreatingTransfer}}
-    <Overlay @position="right" @noBackdrop={{true}} @fullHeight={{true}} @isResizable={{true}} @width="720px">
-        <Overlay::Header @title={{t "operations.transfers.create"}} @hideStatusDot={{true}}>
-            <:actions>
-                <Button @icon="check" @type="primary" @text={{t "common.create"}} @onClick={{this.createTransfer}} @wrapperClass="mr-2" />
-                <Button @type="default" @icon="times" @helpText={{t "common.cancel"}} @onClick={{this.cancelCreatingTransfer}} />
-            </:actions>
-        </Overlay::Header>
-
-        <Overlay::Body @wrapperClass="px-4 pt-4" @increaseInnerBodyHeightBy={{700}}>
-            <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
-                <InputGroup @name={{t "operations.transfers.from-warehouse"}}>
-                    <ModelSelect
-                        @modelName="warehouse"
-                        @selectedModel={{this.newTransfer.fromWarehouse}}
-                        @placeholder={{t "operations.transfers.source-placeholder"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setFromWarehouse}}
-                        as |model|
-                    >
-                        {{n-a (or model.name model.address)}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.transfers.to-warehouse"}}>
-                    <ModelSelect
-                        @modelName="warehouse"
-                        @selectedModel={{this.newTransfer.toWarehouse}}
-                        @placeholder={{t "operations.transfers.destination-placeholder"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setToWarehouse}}
-                        as |model|
-                    >
-                        {{n-a (or model.name model.address)}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.product"}}>
-                    <ModelSelect
-                        @modelName="pallet-product"
-                        @selectedModel={{this.newTransfer.product}}
-                        @placeholder={{t "operations.common.product"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setTransferProduct}}
-                        as |model|
-                    >
-                        {{model.name}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.variant"}}>
-                    <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                        <PowerSelect
-                            @options={{this.newTransfer.product.variants}}
-                            @selected={{this.newTransfer.variant}}
-                            @onChange={{this.setTransferVariant}}
-                            @placeholder={{t "operations.common.variant"}}
-                            @triggerClass="form-select form-input"
-                            @disabled={{not this.newTransfer.product.has_variants}}
-                            as |variant|
-                        >
-                            {{n-a (or variant.display_name variant.name)}}
-                        </PowerSelect>
-                    </div>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.quantity"}}>
-                    <Input @value={{this.newTransfer.quantity}} @type="number" class="w-full form-input" placeholder="Qty" />
-                </InputGroup>
-
+    <Layout::OverlaySheet
+        @title={{t "operations.transfers.create"}}
+        @width="720px"
+        @resizable={{true}}
+        @onClose={{this.cancelCreatingTransfer}}
+    >
+        <:header>
+            <div class="fb-overlay-sheet-title-row">
+                <h2 class="fb-sheet-title">{{t "operations.transfers.create"}}</h2>
             </div>
-        </Overlay::Body>
-    </Overlay>
+        </:header>
+        <:actions>
+            <Button @icon="check" @type="primary" @text={{t "common.create"}} @onClick={{this.createTransfer}} />
+        </:actions>
+        <:body>
+            <div class="p-4">
+                <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
+                    <InputGroup @name={{t "operations.transfers.from-warehouse"}}>
+                        <ModelSelect
+                            @modelName="warehouse"
+                            @selectedModel={{this.newTransfer.fromWarehouse}}
+                            @placeholder={{t "operations.transfers.source-placeholder"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setFromWarehouse}}
+                            as |model|
+                        >
+                            {{n-a (or model.name model.address)}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.transfers.to-warehouse"}}>
+                        <ModelSelect
+                            @modelName="warehouse"
+                            @selectedModel={{this.newTransfer.toWarehouse}}
+                            @placeholder={{t "operations.transfers.destination-placeholder"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setToWarehouse}}
+                            as |model|
+                        >
+                            {{n-a (or model.name model.address)}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.product"}}>
+                        <ModelSelect
+                            @modelName="pallet-product"
+                            @selectedModel={{this.newTransfer.product}}
+                            @placeholder={{t "operations.common.product"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setTransferProduct}}
+                            as |model|
+                        >
+                            {{model.name}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.variant"}}>
+                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
+                            <PowerSelect
+                                @options={{this.newTransfer.product.variants}}
+                                @selected={{this.newTransfer.variant}}
+                                @onChange={{this.setTransferVariant}}
+                                @placeholder={{t "operations.common.variant"}}
+                                @triggerClass="form-select form-input"
+                                @disabled={{not this.newTransfer.product.has_variants}}
+                                as |variant|
+                            >
+                                {{n-a (or variant.display_name variant.name)}}
+                            </PowerSelect>
+                        </div>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.quantity"}}>
+                        <Input @value={{this.newTransfer.quantity}} @type="number" class="w-full form-input" placeholder="Qty" />
+                    </InputGroup>
+
+                </div>
+            </div>
+        </:body>
+    </Layout::OverlaySheet>
 {{/if}}

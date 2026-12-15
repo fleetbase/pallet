@@ -23,44 +23,52 @@
 />
 
 {{#if this.isCreatingWave}}
-    <Overlay @position="right" @noBackdrop={{true}} @fullHeight={{true}} @isResizable={{true}} @width="720px">
-        <Overlay::Header @title={{t "operations.waves.create"}} @hideStatusDot={{true}}>
-            <:actions>
-                <Button @icon="check" @type="primary" @text={{t "common.create"}} @onClick={{this.createWave}} @wrapperClass="mr-2" />
-                <Button @type="default" @icon="times" @helpText={{t "common.cancel"}} @onClick={{this.cancelCreatingWave}} />
-            </:actions>
-        </Overlay::Header>
-
-        <Overlay::Body @wrapperClass="px-4 pt-4" @increaseInnerBodyHeightBy={{700}}>
-            <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
-                <InputGroup @name={{t "operations.common.warehouse"}}>
-                    <ModelSelect
-                        @modelName="warehouse"
-                        @selectedModel={{this.newWave.warehouse}}
-                        @placeholder={{t "operations.common.warehouse"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setWaveWarehouse}}
-                        as |model|
-                    >
-                        {{n-a (or model.name model.address)}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.type"}}>
-                    <Select class="w-full form-input form-select" @options={{this.waveTypes}} @value={{this.newWave.type}} @onSelect={{this.setType}} @humanize={{true}} />
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.priority"}}>
-                    <Input @value={{this.newWave.priority}} @type="number" class="w-full form-input" />
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.scheduled"}}>
-                    <Input @value={{this.newWave.scheduled_at}} @type="datetime-local" class="w-full form-input" />
-                </InputGroup>
-
+    <Layout::OverlaySheet
+        @title={{t "operations.waves.create"}}
+        @width="720px"
+        @resizable={{true}}
+        @onClose={{this.cancelCreatingWave}}
+    >
+        <:header>
+            <div class="fb-overlay-sheet-title-row">
+                <h2 class="fb-sheet-title">{{t "operations.waves.create"}}</h2>
             </div>
-        </Overlay::Body>
-    </Overlay>
+        </:header>
+        <:actions>
+            <Button @icon="check" @type="primary" @text={{t "common.create"}} @onClick={{this.createWave}} />
+        </:actions>
+        <:body>
+            <div class="p-4">
+                <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
+                    <InputGroup @name={{t "operations.common.warehouse"}}>
+                        <ModelSelect
+                            @modelName="warehouse"
+                            @selectedModel={{this.newWave.warehouse}}
+                            @placeholder={{t "operations.common.warehouse"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setWaveWarehouse}}
+                            as |model|
+                        >
+                            {{n-a (or model.name model.address)}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.type"}}>
+                        <Select class="w-full form-input form-select" @options={{this.waveTypes}} @value={{this.newWave.type}} @onSelect={{this.setType}} @humanize={{true}} />
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.priority"}}>
+                        <Input @value={{this.newWave.priority}} @type="number" class="w-full form-input" />
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.scheduled"}}>
+                        <Input @value={{this.newWave.scheduled_at}} @type="datetime-local" class="w-full form-input" />
+                    </InputGroup>
+
+                </div>
+            </div>
+        </:body>
+    </Layout::OverlaySheet>
 {{/if}}

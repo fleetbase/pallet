@@ -73,171 +73,187 @@
 </Layout::Section::Body>
 
 {{#if this.isCreatingPickList}}
-    <Overlay @position="right" @noBackdrop={{true}} @fullHeight={{true}} @isResizable={{true}} @width="720px">
-        <Overlay::Header @title={{t "operations.pick-lists.create"}} @hideStatusDot={{true}}>
-            <:actions>
-                <Button @icon="check" @type="primary" @text={{t "common.create"}} @onClick={{this.createPickList}} @wrapperClass="mr-2" />
-                <Button @type="default" @icon="times" @helpText={{t "common.cancel"}} @onClick={{this.cancelCreatingPickList}} />
-            </:actions>
-        </Overlay::Header>
-
-        <Overlay::Body @wrapperClass="px-4 pt-4" @increaseInnerBodyHeightBy={{700}}>
-            <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
-                <InputGroup @name={{t "operations.common.warehouse"}}>
-                    <ModelSelect
-                        @modelName="warehouse"
-                        @selectedModel={{this.newPickList.warehouse}}
-                        @placeholder={{t "operations.common.warehouse"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setPickListWarehouse}}
-                        as |model|
-                    >
-                        {{n-a (or model.name model.address)}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.pick-lists.wave"}}>
-                    <ModelSelect
-                        @modelName="wave"
-                        @selectedModel={{this.newPickList.wave}}
-                        @placeholder={{t "operations.pick-lists.wave-placeholder"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setPickListWave}}
-                        as |model|
-                    >
-                        {{n-a (or model.wave_number model.public_id)}}
-                    </ModelSelect>
-                </InputGroup>
-
-                {{!
-                            Wave::release() only allocates pick lists that carry a sales_order_uuid,
-                            so without this field every pick list created here was invisible to a
-                            wave: releasing allocated nothing and reserved nothing.
-                        }}
-                <InputGroup @name={{t "operations.pick-lists.sales-order"}}>
-                    <ModelSelect
-                        @modelName="sales-order"
-                        @selectedModel={{this.newPickList.salesOrder}}
-                        @placeholder={{t "operations.pick-lists.sales-order-placeholder"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setPickListSalesOrder}}
-                        as |model|
-                    >
-                        {{n-a (or model.order_number model.public_id)}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.type"}}>
-                    <Select class="w-full form-input form-select" @options={{this.pickListTypes}} @value={{this.newPickList.type}} @onSelect={{this.setType}} @humanize={{true}} />
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.priority"}}>
-                    <Input @value={{this.newPickList.priority}} @type="number" class="w-full form-input" />
-                </InputGroup>
-
+    <Layout::OverlaySheet
+        @title={{t "operations.pick-lists.create"}}
+        @width="720px"
+        @resizable={{true}}
+        @onClose={{this.cancelCreatingPickList}}
+    >
+        <:header>
+            <div class="fb-overlay-sheet-title-row">
+                <h2 class="fb-sheet-title">{{t "operations.pick-lists.create"}}</h2>
             </div>
-        </Overlay::Body>
-    </Overlay>
+        </:header>
+        <:actions>
+            <Button @icon="check" @type="primary" @text={{t "common.create"}} @onClick={{this.createPickList}} />
+        </:actions>
+        <:body>
+            <div class="p-4">
+                <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
+                    <InputGroup @name={{t "operations.common.warehouse"}}>
+                        <ModelSelect
+                            @modelName="warehouse"
+                            @selectedModel={{this.newPickList.warehouse}}
+                            @placeholder={{t "operations.common.warehouse"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setPickListWarehouse}}
+                            as |model|
+                        >
+                            {{n-a (or model.name model.address)}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.pick-lists.wave"}}>
+                        <ModelSelect
+                            @modelName="wave"
+                            @selectedModel={{this.newPickList.wave}}
+                            @placeholder={{t "operations.pick-lists.wave-placeholder"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setPickListWave}}
+                            as |model|
+                        >
+                            {{n-a (or model.wave_number model.public_id)}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    {{!
+                                Wave::release() only allocates pick lists that carry a sales_order_uuid,
+                                so without this field every pick list created here was invisible to a
+                                wave: releasing allocated nothing and reserved nothing.
+                            }}
+                    <InputGroup @name={{t "operations.pick-lists.sales-order"}}>
+                        <ModelSelect
+                            @modelName="sales-order"
+                            @selectedModel={{this.newPickList.salesOrder}}
+                            @placeholder={{t "operations.pick-lists.sales-order-placeholder"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setPickListSalesOrder}}
+                            as |model|
+                        >
+                            {{n-a (or model.order_number model.public_id)}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.type"}}>
+                        <Select class="w-full form-input form-select" @options={{this.pickListTypes}} @value={{this.newPickList.type}} @onSelect={{this.setType}} @humanize={{true}} />
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.priority"}}>
+                        <Input @value={{this.newPickList.priority}} @type="number" class="w-full form-input" />
+                    </InputGroup>
+
+                </div>
+            </div>
+        </:body>
+    </Layout::OverlaySheet>
 {{/if}}
 
 {{#if this.isAddingPickItem}}
-    <Overlay @position="right" @noBackdrop={{true}} @fullHeight={{true}} @isResizable={{true}} @width="720px">
-        <Overlay::Header @title={{t "operations.pick-lists.add-pick-item"}} @hideStatusDot={{true}}>
-            <:actions>
-                <Button @icon="check" @type="primary" @text={{t "operations.pick-lists.add-item"}} @onClick={{this.createPickListItem}} @wrapperClass="mr-2" />
-                <Button @type="default" @icon="times" @helpText={{t "common.cancel"}} @onClick={{this.cancelAddingPickItem}} />
-            </:actions>
-        </Overlay::Header>
-
-        <Overlay::Body @wrapperClass="px-4 pt-4" @increaseInnerBodyHeightBy={{700}}>
-            <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
-                <InputGroup @name={{t "operations.pick-lists.pick-list"}}>
-                    <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                        <PowerSelect
-                            @options={{@model}}
-                            @selected={{this.newPickItem.pickList}}
-                            @onChange={{fn (mut this.newPickItem.pickList)}}
-                            @placeholder={{t "operations.pick-lists.pick-list"}}
-                            @triggerClass="form-select form-input"
-                            as |pickList|
-                        >
-                            {{n-a (or pickList.pick_list_number pickList.public_id)}}
-                        </PowerSelect>
-                    </div>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.product"}}>
-                    <ModelSelect
-                        @modelName="pallet-product"
-                        @selectedModel={{this.newPickItem.product}}
-                        @placeholder={{t "operations.common.product"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setPickItemProduct}}
-                        as |model|
-                    >
-                        {{model.name}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.variant"}}>
-                    <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                        <PowerSelect
-                            @options={{this.newPickItem.product.variants}}
-                            @selected={{this.newPickItem.variant}}
-                            @onChange={{this.setPickItemVariant}}
-                            @placeholder={{t "operations.common.variant"}}
-                            @triggerClass="form-select form-input"
-                            @disabled={{not this.newPickItem.product.has_variants}}
-                            as |variant|
-                        >
-                            {{n-a (or variant.display_name variant.name)}}
-                        </PowerSelect>
-                    </div>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.pick-lists.inventory"}}>
-                    <ModelSelect
-                        @modelName="inventory"
-                        @selectedModel={{this.newPickItem.inventory}}
-                        @placeholder={{t "operations.pick-lists.inventory-placeholder"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setPickItemInventory}}
-                        as |model|
-                    >
-                        {{n-a model.lot_number model.serial_number model.public_id}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.pick-lists.bin"}}>
-                    <ModelSelect
-                        @modelName="bin-location"
-                        @selectedModel={{this.newPickItem.binLocation}}
-                        @placeholder={{t "operations.pick-lists.bin-placeholder"}}
-                        @triggerClass="form-select form-input"
-                        @infiniteScroll={{false}}
-                        @renderInPlace={{true}}
-                        @onChange={{this.setPickItemBinLocation}}
-                        as |model|
-                    >
-                        {{n-a model.bin_number model.barcode model.public_id}}
-                    </ModelSelect>
-                </InputGroup>
-
-                <InputGroup @name={{t "operations.common.quantity"}}>
-                    <Input @value={{this.newPickItem.quantity_requested}} @type="number" class="w-full form-input" placeholder="Qty" />
-                </InputGroup>
-
+    <Layout::OverlaySheet
+        @title={{t "operations.pick-lists.add-pick-item"}}
+        @width="720px"
+        @resizable={{true}}
+        @onClose={{this.cancelAddingPickItem}}
+    >
+        <:header>
+            <div class="fb-overlay-sheet-title-row">
+                <h2 class="fb-sheet-title">{{t "operations.pick-lists.add-pick-item"}}</h2>
             </div>
-        </Overlay::Body>
-    </Overlay>
+        </:header>
+        <:actions>
+            <Button @icon="check" @type="primary" @text={{t "operations.pick-lists.add-item"}} @onClick={{this.createPickListItem}} />
+        </:actions>
+        <:body>
+            <div class="p-4">
+                <div class="grid grid-cols-1 gap-2 text-xs lg:grid-cols-2 no-input-group-padding">
+                    <InputGroup @name={{t "operations.pick-lists.pick-list"}}>
+                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
+                            <PowerSelect
+                                @options={{@model}}
+                                @selected={{this.newPickItem.pickList}}
+                                @onChange={{fn (mut this.newPickItem.pickList)}}
+                                @placeholder={{t "operations.pick-lists.pick-list"}}
+                                @triggerClass="form-select form-input"
+                                as |pickList|
+                            >
+                                {{n-a (or pickList.pick_list_number pickList.public_id)}}
+                            </PowerSelect>
+                        </div>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.product"}}>
+                        <ModelSelect
+                            @modelName="pallet-product"
+                            @selectedModel={{this.newPickItem.product}}
+                            @placeholder={{t "operations.common.product"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setPickItemProduct}}
+                            as |model|
+                        >
+                            {{model.name}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.variant"}}>
+                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
+                            <PowerSelect
+                                @options={{this.newPickItem.product.variants}}
+                                @selected={{this.newPickItem.variant}}
+                                @onChange={{this.setPickItemVariant}}
+                                @placeholder={{t "operations.common.variant"}}
+                                @triggerClass="form-select form-input"
+                                @disabled={{not this.newPickItem.product.has_variants}}
+                                as |variant|
+                            >
+                                {{n-a (or variant.display_name variant.name)}}
+                            </PowerSelect>
+                        </div>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.pick-lists.inventory"}}>
+                        <ModelSelect
+                            @modelName="inventory"
+                            @selectedModel={{this.newPickItem.inventory}}
+                            @placeholder={{t "operations.pick-lists.inventory-placeholder"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setPickItemInventory}}
+                            as |model|
+                        >
+                            {{n-a model.lot_number model.serial_number model.public_id}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.pick-lists.bin"}}>
+                        <ModelSelect
+                            @modelName="bin-location"
+                            @selectedModel={{this.newPickItem.binLocation}}
+                            @placeholder={{t "operations.pick-lists.bin-placeholder"}}
+                            @triggerClass="form-select form-input"
+                            @infiniteScroll={{false}}
+                            @renderInPlace={{true}}
+                            @onChange={{this.setPickItemBinLocation}}
+                            as |model|
+                        >
+                            {{n-a model.bin_number model.barcode model.public_id}}
+                        </ModelSelect>
+                    </InputGroup>
+
+                    <InputGroup @name={{t "operations.common.quantity"}}>
+                        <Input @value={{this.newPickItem.quantity_requested}} @type="number" class="w-full form-input" placeholder="Qty" />
+                    </InputGroup>
+
+                </div>
+            </div>
+        </:body>
+    </Layout::OverlaySheet>
 {{/if}}
