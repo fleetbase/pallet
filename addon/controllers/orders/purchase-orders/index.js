@@ -194,7 +194,10 @@ export default class PurchaseOrdersIndexController extends Controller {
         },
         {
             label: this.intl.t('columns.expected-delivery'),
-            valuePath: 'expected_delivery_at',
+            // The raw attribute is a Date, which the cell printed with its full toString().
+            valuePath: 'expectedDeliveryDate',
+            sortParam: 'expected_delivery_at',
+            filterParam: 'expected_delivery_at',
             width: '140px',
             resizable: true,
             sortable: true,

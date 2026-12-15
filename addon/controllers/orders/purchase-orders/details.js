@@ -1,6 +1,7 @@
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
+import { scheduleOnce } from '@ember/runloop';
 import { inject as service } from '@ember/service';
 
 export default class PurchaseOrdersDetailsController extends Controller {
@@ -8,6 +9,7 @@ export default class PurchaseOrdersDetailsController extends Controller {
     @service intl;
     @service contextPanel;
     @service loader;
+    @service contextBar;
 
     /**
      * The currently active view tab ('details' by default).
@@ -121,6 +123,19 @@ export default class PurchaseOrdersDetailsController extends Controller {
      * @action
      * @returns {Transition} The transition object representing the route change.
      */
+    /** The last crumb names the order rather than "Details", and so does its window. */
+    @action nameCrumb() {
+        scheduleOnce('afterRender', this, this.applyCrumb);
+    }
+
+    applyCrumb() {
+        const crumbs = this.contextBar?.defaultCrumbs ?? [];
+        const last = crumbs[crumbs.length - 1];
+        if (last && this.model?.order_number) {
+            this.contextBar.setCrumbs([...crumbs.slice(0, -1), { ...last, label: this.model.order_number }]);
+        }
+    }
+
     @action transitionBack() {
         return this.hostRouter.transitionTo('console.pallet.orders.purchase-orders.index');
     }
