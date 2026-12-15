@@ -1,10 +1,10 @@
-<div class="pallet-dashboard-widget flex h-full min-h-0 flex-col overflow-hidden rounded-md border bg-white shadow-sm dark:bg-gray-800" ...attributes>
+<div class="pallet-t-surface pallet-dashboard-widget flex h-full min-h-0 flex-col overflow-hidden rounded-md border shadow-sm" ...attributes>
     <div class="pallet-widget-header">
         <div>
             <div class="pallet-widget-title">{{t "widgets.titles.stock-movement"}}</div>
             <div class="pallet-widget-subtitle">Movement quantity by transaction type over 14 days</div>
         </div>
-        <FaIcon @icon="arrow-trend-up" class="text-gray-400" />
+        <FaIcon @icon="arrow-trend-up" class="pallet-t-muted" />
     </div>
     <div class="pallet-widget-scroll-body">
         {{#if this.error}}
@@ -24,9 +24,9 @@
                 </div>
                 <div class="space-y-2">
                     {{#each this.totals as |row|}}
-                        <div class="pallet-widget-row flex items-center justify-between gap-3 rounded-md bg-gray-50 px-3 py-2 dark:bg-gray-900">
-                            <span class="truncate text-sm capitalize text-gray-700 dark:text-gray-200">{{row.label}}</span>
-                            <span class="shrink-0 text-sm font-bold text-gray-900 dark:text-white">{{row.quantity}}</span>
+                        <div class="pallet-t-subtle pallet-widget-row flex items-center justify-between gap-3 rounded-md px-3 py-2">
+                            <span class="pallet-t-text truncate text-sm capitalize">{{row.label}}</span>
+                            <span class="pallet-t-text shrink-0 text-sm font-bold">{{row.quantity}}</span>
                         </div>
                     {{/each}}
                 </div>

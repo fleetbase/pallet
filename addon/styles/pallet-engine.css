@@ -73,24 +73,18 @@
  */
 .pallet-field-group-heading {
     margin: 1rem 0 0.5rem;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--fb-border);
     padding-bottom: 0.25rem;
     font-size: 11px;
     font-weight: 700;
     line-height: 1rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #111827;
+    color: var(--fb-text);
 }
 
 .pallet-field-group-heading:first-child {
     margin-top: 0;
-}
-
-[data-theme='dark'] .pallet-field-group-heading,
-body[data-theme='dark'] .pallet-field-group-heading {
-    border-bottom-color: #1f2937;
-    color: #e5e7eb;
 }
 
 .pallet-dashboard-page {
@@ -210,9 +204,9 @@ body[data-theme='dark'] .pallet-dashboard-create-wrapper {
 .pallet-dashboard-widget {
     min-width: 0;
     min-height: 0;
-    color: #334155;
-    border-color: #e5e7eb;
-    background-color: #fff;
+    color: var(--fb-text);
+    border-color: var(--fb-border);
+    background-color: var(--fb-surface);
     animation: pallet-widget-fade-up 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
     transition:
         border-color 160ms ease,
@@ -233,9 +227,6 @@ body[data-theme='dark'] .pallet-dashboard-create-wrapper {
 [data-theme='dark'] .pallet-dashboard-widget,
 .dark .pallet-dashboard-widget,
 body[data-theme='dark'] .pallet-dashboard-widget {
-    color: #e5e7eb;
-    border-color: #374151;
-    background-color: #1f2937;
     box-shadow: 0 14px 30px -24px rgb(0 0 0 / 70%);
 }
 
@@ -268,7 +259,7 @@ body[data-theme='dark'] .pallet-dashboard-widget {
 }
 
 .pallet-dashboard-widget thead {
-    box-shadow: 0 1px 0 #e5e7eb;
+    box-shadow: 0 1px 0 var(--fb-border);
 }
 
 .pallet-dashboard-widget tbody tr {
@@ -276,19 +267,7 @@ body[data-theme='dark'] .pallet-dashboard-widget {
 }
 
 .pallet-dashboard-widget tbody tr:hover {
-    background-color: #f8fafc;
-}
-
-.dark .pallet-dashboard-widget thead,
-[data-theme='dark'] .pallet-dashboard-widget thead,
-body[data-theme='dark'] .pallet-dashboard-widget thead {
-    box-shadow: 0 1px 0 #374151;
-}
-
-.dark .pallet-dashboard-widget tbody tr:hover,
-[data-theme='dark'] .pallet-dashboard-widget tbody tr:hover,
-body[data-theme='dark'] .pallet-dashboard-widget tbody tr:hover {
-    background-color: #111827;
+    background-color: var(--fb-subtle);
 }
 
 @keyframes pallet-widget-fade-up {
@@ -315,7 +294,7 @@ body[data-theme='dark'] .pallet-dashboard-widget tbody tr:hover {
 
 .pallet-kpi-title {
     overflow: hidden;
-    color: #64748b;
+    color: var(--fb-muted);
     font-size: 0.625rem;
     font-weight: 800;
     line-height: 1.15;
@@ -324,26 +303,14 @@ body[data-theme='dark'] .pallet-dashboard-widget tbody tr:hover {
     white-space: nowrap;
 }
 
-[data-theme='dark'] .pallet-kpi-title,
-.dark .pallet-kpi-title,
-body[data-theme='dark'] .pallet-kpi-title {
-    color: #9ca3af;
-}
-
 .pallet-kpi-value {
     overflow: hidden;
-    color: #111827;
+    color: var(--fb-text);
     font-size: 1.55rem;
     font-weight: 800;
     line-height: 1.05;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-[data-theme='dark'] .pallet-kpi-value,
-.dark .pallet-kpi-value,
-body[data-theme='dark'] .pallet-kpi-value {
-    color: #f9fafb;
 }
 
 .pallet-kpi-icon {
@@ -364,7 +331,7 @@ body[data-theme='dark'] .pallet-kpi-value {
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    color: #64748b;
+    color: var(--fb-muted);
     font-size: 0.68rem;
     font-weight: 700;
     line-height: 1.25;
@@ -376,12 +343,6 @@ body[data-theme='dark'] .pallet-kpi-value {
     white-space: normal;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-}
-
-[data-theme='dark'] .pallet-kpi-footer,
-.dark .pallet-kpi-footer,
-body[data-theme='dark'] .pallet-kpi-footer {
-    color: #9ca3af;
 }
 
 .pallet-kpi-accent-blue .pallet-kpi-icon {
@@ -461,15 +422,14 @@ body[data-theme='dark'] .pallet-kpi-icon {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--fb-border);
     padding: 0.75rem;
 }
 
 /* stylelint-disable selector-class-pattern -- .svg-inline--fa is FontAwesome's own
    generated class name. It is not ours to rename. */
-.pallet-widget-header .text-gray-400,
 .pallet-widget-header .svg-inline--fa {
-    color: #94a3b8;
+    color: var(--fb-muted);
 }
 /* stylelint-enable selector-class-pattern */
 
@@ -478,24 +438,6 @@ body[data-theme='dark'] .pallet-kpi-icon {
 .pallet-widget-header svg,
 .pallet-widget-header .svg-inline--fa {
     flex: 0 0 auto;
-}
-/* stylelint-enable selector-class-pattern */
-
-[data-theme='dark'] .pallet-widget-header,
-.dark .pallet-widget-header,
-body[data-theme='dark'] .pallet-widget-header {
-    border-bottom-color: #374151;
-}
-
-/* stylelint-disable selector-class-pattern -- .svg-inline--fa is FontAwesome's own
-   generated class name. It is not ours to rename. */
-[data-theme='dark'] .pallet-widget-header .text-gray-400,
-[data-theme='dark'] .pallet-widget-header .svg-inline--fa,
-.dark .pallet-widget-header .text-gray-400,
-.dark .pallet-widget-header .svg-inline--fa,
-body[data-theme='dark'] .pallet-widget-header .text-gray-400,
-body[data-theme='dark'] .pallet-widget-header .svg-inline--fa {
-    color: #64748b;
 }
 /* stylelint-enable selector-class-pattern */
 
@@ -995,17 +937,10 @@ body[data-theme='dark'] .pallet-storefront-inventory .field-info-container {
     background-color: #111827;
 }
 
-[data-theme='dark'] .pallet-widget-scroll-body .border-gray-100,
-.dark .pallet-widget-scroll-body .border-gray-100 {
-    border-color: #374151;
-}
-
 .dark .pallet-widget-scroll-body .rounded-md,
 .dark .pallet-widget-scroll-body .border,
-.dark .pallet-widget-scroll-body .border-gray-100,
 body[data-theme='dark'] .pallet-widget-scroll-body .rounded-md,
-body[data-theme='dark'] .pallet-widget-scroll-body .border,
-body[data-theme='dark'] .pallet-widget-scroll-body .border-gray-100 {
+body[data-theme='dark'] .pallet-widget-scroll-body .border {
     border-color: #374151;
     background-color: #111827;
 }
@@ -2550,4 +2485,32 @@ main[class*='console-pallet-'] .next-table-wrapper tbody td.overflow-visible:las
 
 .pallet-t-info-subtle {
     background-color: var(--fb-info-subtle);
+}
+
+.pallet-t-info-edge {
+    border-color: var(--fb-info);
+}
+
+.pallet-t-warn-edge {
+    border-color: var(--fb-warn);
+}
+
+.pallet-t-divide > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--fb-border);
+}
+
+.pallet-t-hover:hover {
+    background-color: var(--fb-subtle);
+}
+
+.pallet-t-hover-info:hover {
+    color: var(--fb-info);
+}
+
+.pallet-t-hover-edge:hover {
+    border-color: var(--fb-accent);
+}
+
+.pallet-t-focus:focus-visible {
+    box-shadow: 0 0 0 2px var(--fb-accent);
 }
