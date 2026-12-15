@@ -31,14 +31,7 @@
                             <span class="max-w-[60%] truncate text-xs font-medium text-gray-700 dark:text-gray-300">{{n-a warehouse.name}}</span>
                             <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{n-a warehouse.value}}</span>
                         </div>
-                        <div class="grid grid-cols-10 gap-0.5">
-                            {{#each warehouse.filledSegments}}
-                                <div class="h-2 rounded-full bg-blue-500"></div>
-                            {{/each}}
-                            {{#each warehouse.emptySegments}}
-                                <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-700"></div>
-                            {{/each}}
-                        </div>
+                        <div class="pallet-meter"><span class="pallet-meter-fill is-blue" style={{warehouse.meterStyle}}></span></div>
                     </div>
                 {{/each}}
             </div>

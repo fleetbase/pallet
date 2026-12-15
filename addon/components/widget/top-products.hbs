@@ -35,14 +35,7 @@
                                 moves
                             </span>
                         </div>
-                        <div class="grid grid-cols-10 gap-0.5">
-                            {{#each product.filledSegments}}
-                                <div class="h-1.5 rounded-full bg-indigo-500"></div>
-                            {{/each}}
-                            {{#each product.emptySegments}}
-                                <div class="h-1.5 rounded-full bg-gray-100 dark:bg-gray-700"></div>
-                            {{/each}}
-                        </div>
+                        <div class="pallet-meter"><span class="pallet-meter-fill is-indigo" style={{product.meterStyle}}></span></div>
                     </div>
                 </div>
             {{/each}}
