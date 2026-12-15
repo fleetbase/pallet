@@ -1,15 +1,14 @@
 {{!
-    The count sheet is its own working screen, not a panel: a counter walking an aisle
-    needs the whole width for bin, product and the count input, and nothing else.
+    The count sheet is its own working window, not a panel: a counter walking an aisle needs the width for bin,
+    product and the count input, and nothing else. The heading rides in the window's bar.
 }}
-<Layout::Container>
-    <Layout::Section>
-        <Layout::Section::Header @title={{@model.count_number}} @badge={{@model.status}} @titleClass="whitespace-nowrap" @badgeClass="whitespace-nowrap">
-            <Button @icon="file-invoice" @type="default" @text={{t "operations.cycle-counts.count.back-to-count"}} @onClick={{this.transitionBack}} @wrapperClass="ml-2" />
-        </Layout::Section::Header>
-
-        <Layout::Section::Body>
-            <CycleCount::CountSheet @resource={{@model}} />
-        </Layout::Section::Body>
-    </Layout::Section>
-</Layout::Container>
+<DocumentWindow
+    @compact={{true}}
+    @title={{@model.count_number}}
+    @kicker={{t "operations.cycle-counts.count.title"}}
+    @status={{@model.status}}
+    @backLabel={{t "operations.cycle-counts.count.back-to-count"}}
+    @onBack={{this.transitionBack}}
+>
+    <CycleCount::CountSheet @resource={{@model}} />
+</DocumentWindow>

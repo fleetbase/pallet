@@ -1,63 +1,63 @@
-<div class="flex h-full flex-col" ...attributes>
-    <div class="sticky top-0 z-10 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
-        <div class="flex flex-row items-center space-x-4">
-            <div class="flex-1">
+<div class="pallet-work" ...attributes>
+    <div class="pallet-work-scanbar">
+        <div class="pallet-work-scanrow">
+            <div class="pallet-work-scanfield">
                 <input
                     type="text"
                     value={{this.scan}}
                     placeholder={{t "operations.pick-lists.pick.scan-placeholder"}}
                     aria-label={{t "operations.pick-lists.pick.scan-placeholder"}}
-                    class="w-full form-input"
+                    class="pallet-work-input w-full form-input"
                     disabled={{not this.isOpen}}
                     {{on "input" this.setScan}}
                     {{on "keydown" this.onScan}}
                     {{did-insert this.registerScanField}}
                 />
             </div>
-            <div class="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
+            <div class="pallet-work-progress">
                 {{t "operations.pick-lists.pick.progress" picked=this.progress.picked lines=this.progress.lines short=this.progress.short}}
             </div>
         </div>
         {{#if this.lastError}}
-            <div class="mt-2 text-xs text-amber-600 dark:text-amber-300">{{this.lastError}}</div>
+            <div class="pallet-work-note is-warn" role="alert">{{this.lastError}}</div>
         {{/if}}
         {{#unless this.isOpen}}
-            <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{t "operations.pick-lists.pick.not-open"}}</div>
+            <div class="pallet-work-note">{{t "operations.pick-lists.pick.not-open"}}</div>
         {{/unless}}
     </div>
 
-    <div class="flex-1 overflow-y-auto p-4">
+    <div class="pallet-work-scroll">
         {{#if this.currentLine}}
             {{!
                 One line, large. §F's must-never here is a table with no current-line
                 focus — the picker is at a bin looking at a shelf, not reading a grid.
             }}
-            <div class="rounded-md border border-blue-300 bg-blue-50 p-4 dark:border-blue-700 dark:bg-blue-900">
-                <div class="text-xs uppercase text-blue-700 dark:text-blue-200">{{t "operations.pick-lists.pick.current"}}</div>
-                <div class="mt-1 font-mono text-3xl font-semibold text-gray-800 dark:text-gray-50">
+            <div class="pallet-work-current">
+                <div class="pallet-work-eyebrow is-accent">{{t "operations.pick-lists.pick.current"}}</div>
+                <div class="pallet-work-bin">
                     {{n-a this.currentLine.item.binLocation.bin_number}}
                 </div>
-                <div class="mt-2 text-lg text-gray-700 dark:text-gray-100">{{n-a this.currentLine.item.product.name}}</div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">{{n-a this.currentLine.item.product.sku}}</div>
+                <div class="pallet-work-product">{{n-a this.currentLine.item.product.name}}</div>
+                <div class="pallet-work-sku">{{n-a this.currentLine.item.product.sku}}</div>
 
-                <div class="mt-3 flex flex-row items-baseline space-x-6">
+                <div class="pallet-work-figures">
                     <div>
-                        <div class="text-xs uppercase text-gray-500 dark:text-gray-400">{{t "operations.pick-lists.pick.quantity"}}</div>
-                        <div class="text-2xl font-semibold tabular-nums text-gray-800 dark:text-gray-50">{{format-number this.currentLine.requested}}</div>
+                        <div class="pallet-work-eyebrow">{{t "operations.pick-lists.pick.quantity"}}</div>
+                        <div class="pallet-work-qty">{{format-number this.currentLine.requested}}</div>
                     </div>
                     {{#if this.currentLine.item.lot_number}}
                         {{! FEFO: the lot is named, and only that lot may be scanned. }}
                         <div>
-                            <div class="text-xs uppercase text-gray-500 dark:text-gray-400">{{t "operations.pick-lists.pick.lot"}}</div>
-                            <div class="font-mono text-lg text-amber-600 dark:text-amber-300">{{this.currentLine.item.lot_number}}</div>
+                            <div class="pallet-work-eyebrow">{{t "operations.pick-lists.pick.lot"}}</div>
+                            <div class="pallet-work-lot">{{this.currentLine.item.lot_number}}</div>
                         </div>
                     {{/if}}
                 </div>
 
                 {{#if this.isShorting}}
-                    <div class="mt-4 space-y-2 border-t border-blue-200 pt-3 dark:border-blue-700">
-                        <div class="text-xs text-gray-600 dark:text-gray-300">{{t "operations.pick-lists.pick.short-explain"}}</div>
-                        <div class="flex flex-row items-center space-x-2">
+                    <div class="pallet-work-short">
+                        <div class="pallet-work-sku">{{t "operations.pick-lists.pick.short-explain"}}</div>
+                        <div class="pallet-work-actions">
                             <input
                                 type="number"
                                 min="0"
@@ -65,7 +65,7 @@
                                 value={{this.shortQuantity}}
                                 placeholder={{t "operations.pick-lists.pick.found"}}
                                 aria-label={{t "operations.pick-lists.pick.found"}}
-                                class="w-24 text-right form-input"
+                                class="pallet-work-input is-num form-input"
                                 {{on "input" this.setShortQuantity}}
                             />
                             <input
@@ -73,7 +73,7 @@
                                 value={{this.shortReason}}
                                 placeholder={{t "operations.pick-lists.pick.reason"}}
                                 aria-label={{t "operations.pick-lists.pick.reason"}}
-                                class="flex-1 form-input"
+                                class="pallet-work-input is-grow form-input"
                                 {{on "input" this.setShortReason}}
                             />
                             <Button @type="primary" @text={{t "operations.pick-lists.pick.record-short"}} @isLoading={{this.confirmPick.isRunning}} @onClick={{this.submitShort}} />
@@ -81,7 +81,7 @@
                         </div>
                     </div>
                 {{else}}
-                    <div class="mt-4 flex flex-row items-center space-x-2">
+                    <div class="pallet-work-actions">
                         <Button
                             @icon="check"
                             @type="primary"
@@ -96,26 +96,26 @@
                 {{/if}}
             </div>
         {{else if this.isComplete}}
-            <div class="rounded-md border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-700 dark:bg-emerald-900 dark:text-emerald-100">
+            <div class="pallet-work-done" role="status">
                 {{t "operations.pick-lists.pick.all-picked"}}
             </div>
         {{else}}
-            <div class="text-xs text-gray-500 dark:text-gray-400">{{t "operations.pick-lists.no-items"}}</div>
+            <div class="pallet-work-note">{{t "operations.pick-lists.no-items"}}</div>
         {{/if}}
 
         {{#if this.remaining.length}}
             {{! The rest of the route: context for where the picker is walking next, not a grid to edit. }}
-            <div class="mt-6">
-                <div class="mb-2 text-xs uppercase text-gray-500 dark:text-gray-400">{{t "operations.pick-lists.pick.up-next"}}</div>
-                <table class="w-full text-xs dark:text-gray-100">
+            <div class="pallet-work-next">
+                <div class="pallet-work-eyebrow">{{t "operations.pick-lists.pick.up-next"}}</div>
+                <table class="pallet-work-table">
                     <tbody>
                         {{#each this.remaining key="uuid" as |line|}}
-                            <tr class="border-b border-gray-100 dark:border-gray-800 {{if line.isSkipped 'opacity-50'}}">
-                                <td class="w-12 px-3 py-2 text-right tabular-nums text-gray-400">{{n-a line.item.sequence_number}}</td>
-                                <td class="px-3 py-2 font-mono">{{n-a line.item.binLocation.bin_number}}</td>
-                                <td class="px-3 py-2">{{n-a line.item.product.name}}</td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{format-number line.requested}}</td>
-                                <td class="px-3 py-2 text-right text-gray-400">{{if line.isSkipped (t "operations.pick-lists.pick.skipped")}}</td>
+                            <tr class={{if line.isSkipped "is-skipped"}}>
+                                <td class="is-seq">{{n-a line.item.sequence_number}}</td>
+                                <td class="is-mono">{{n-a line.item.binLocation.bin_number}}</td>
+                                <td>{{n-a line.item.product.name}}</td>
+                                <td class="is-num">{{format-number line.requested}}</td>
+                                <td class="is-num is-muted">{{if line.isSkipped (t "operations.pick-lists.pick.skipped")}}</td>
                             </tr>
                         {{/each}}
                     </tbody>
@@ -124,9 +124,9 @@
         {{/if}}
     </div>
 
-    <div class="border-t border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
-        <div class="flex flex-row items-center justify-between">
-            <div class="text-xs text-gray-500 dark:text-gray-400">
+    <div class="pallet-work-rail">
+        <div class="pallet-work-railrow">
+            <div class="pallet-work-progress">
                 {{t "operations.pick-lists.pick.progress" picked=this.progress.picked lines=this.progress.lines short=this.progress.short}}
             </div>
             <Button

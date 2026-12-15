@@ -1,25 +1,25 @@
-<div class="flex h-full flex-col" ...attributes>
+<div class="pallet-work" ...attributes>
     {{!
         Scan bar, sticky at the top. §9's must-never is losing scan focus, so this field
         keeps it: a match highlights the row and moves the cursor to its input, and
         Enter in the count input hands focus straight back here.
     }}
-    <div class="sticky top-0 z-10 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
-        <div class="flex flex-row items-center space-x-4">
-            <div class="flex-1">
+    <div class="pallet-work-scanbar">
+        <div class="pallet-work-scanrow">
+            <div class="pallet-work-scanfield">
                 <input
                     type="text"
                     value={{this.scan}}
                     placeholder={{t "operations.cycle-counts.count.scan-placeholder"}}
                     aria-label={{t "operations.cycle-counts.count.scan-placeholder"}}
-                    class="w-full form-input"
+                    class="pallet-work-input w-full form-input"
                     disabled={{not this.isOpen}}
                     {{on "input" this.setScan}}
                     {{on "keydown" this.onScan}}
                     {{did-insert this.registerScanField}}
                 />
             </div>
-            <div class="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
+            <div class="pallet-work-progress">
                 {{t "operations.cycle-counts.count.progress" counted=this.summary.counted lines=this.summary.lines}}
             </div>
             {{#unless this.expectedRevealed}}
@@ -36,50 +36,50 @@
             {{/unless}}
         </div>
         {{#if this.lastError}}
-            <div class="mt-2 text-xs text-amber-600 dark:text-amber-300">{{this.lastError}}</div>
+            <div class="pallet-work-note is-warn" role="alert">{{this.lastError}}</div>
         {{/if}}
         {{#if this.expectedRevealed}}
             {{! Says so plainly: the reveal is on the record, and the count is no longer blind. }}
-            <div class="mt-2 text-xs text-amber-600 dark:text-amber-300">{{t "operations.cycle-counts.count.revealed-notice"}}</div>
+            <div class="pallet-work-note is-warn">{{t "operations.cycle-counts.count.revealed-notice"}}</div>
         {{/if}}
         {{#unless this.isOpen}}
-            <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{t "operations.cycle-counts.count.not-open"}}</div>
+            <div class="pallet-work-note">{{t "operations.cycle-counts.count.not-open"}}</div>
         {{/unless}}
     </div>
 
-    <div class="flex-1 overflow-y-auto">
+    <div class="pallet-work-scroll is-flush">
         {{!
             No EXPECTED column, and no VARIANCE column either. Variance is counted minus
             expected, so showing it beside the counted quantity would give expected away
             by subtraction — blind counting in name only. Both appear on the document
             once the count is completed.
         }}
-        <table class="w-full text-xs dark:text-gray-100">
+        <table class="pallet-work-table is-count">
             <thead>
-                <tr class="whitespace-nowrap border-b border-gray-200 text-left uppercase text-gray-500 dark:border-gray-700">
-                    <th class="px-4 py-2">{{t "operations.common.location"}}</th>
-                    <th class="w-1/2 px-4 py-2">{{t "columns.product"}}</th>
-                    <th class="px-4 py-2">{{t "common.status"}}</th>
+                <tr>
+                    <th>{{t "operations.common.location"}}</th>
+                    <th class="is-grow">{{t "columns.product"}}</th>
+                    <th class="is-status">{{t "common.status"}}</th>
                     {{#if this.expectedRevealed}}
-                        <th class="px-4 py-2 text-right">{{t "operations.cycle-counts.columns.expected"}}</th>
+                        <th class="is-num">{{t "operations.cycle-counts.columns.expected"}}</th>
                     {{/if}}
-                    <th class="w-40 px-4 py-2 text-right">{{t "operations.cycle-counts.columns.counted"}}</th>
+                    <th class="is-num is-count-cell">{{t "operations.cycle-counts.columns.counted"}}</th>
                 </tr>
             </thead>
             <tbody>
                 {{#each this.rows key="uuid" as |row|}}
-                    <tr class="border-b border-gray-100 dark:border-gray-800 {{if row.isFocused 'bg-blue-50 dark:bg-blue-900'}}">
-                        <td class="px-4 py-2 font-mono">{{n-a row.item.binLocation.bin_number}}</td>
-                        <td class="px-4 py-2">
-                            <div class="truncate font-medium text-gray-700 dark:text-gray-200">{{n-a row.item.product.name}}</div>
-                            <div class="truncate text-gray-400">{{n-a (or row.item.lot_number row.item.product.sku)}}</div>
+                    <tr class={{if row.isFocused "is-focused"}}>
+                        <td class="is-mono">{{n-a row.item.binLocation.bin_number}}</td>
+                        <td class="is-grow">
+                            <div class="pallet-work-cell-title">{{n-a row.item.product.name}}</div>
+                            <div class="pallet-work-cell-sub">{{n-a (or row.item.lot_number row.item.product.sku)}}</div>
                         </td>
-                        <td class="px-4 py-2"><Badge @status={{row.item.status}}>{{smart-humanize row.item.status}}</Badge></td>
+                        <td class="is-status"><Badge @status={{row.item.status}}>{{smart-humanize row.item.status}}</Badge></td>
                         {{#if this.expectedRevealed}}
-                            <td class="px-4 py-2 text-right tabular-nums">{{n-a row.expected}}</td>
+                            <td class="is-num">{{n-a row.expected}}</td>
                         {{/if}}
-                        <td class="px-4 py-2">
-                            <div class="flex flex-row items-center justify-end space-x-2">
+                        <td class="is-count-cell">
+                            <div class="pallet-work-count">
                                 <input
                                     type="number"
                                     min="0"
@@ -87,7 +87,7 @@
                                     data-count-input={{row.uuid}}
                                     placeholder={{t "operations.cycle-counts.columns.counted"}}
                                     aria-label={{t "operations.cycle-counts.columns.counted"}}
-                                    class="w-24 text-right form-input"
+                                    class="pallet-work-input is-num form-input"
                                     disabled={{not this.isOpen}}
                                     {{on "input" (fn this.setEntry row.uuid)}}
                                     {{on "focus" (fn this.focusRow row.uuid)}}
@@ -96,7 +96,6 @@
                                 <Button
                                     @icon="check"
                                     @type="default"
-                                    @size="sm"
                                     @helpText={{if row.isCounted (t "operations.cycle-counts.count.recount") (t "operations.cycle-counts.count.record")}}
                                     @disabled={{not this.isOpen}}
                                     @isLoading={{this.recordLine.isRunning}}
@@ -106,7 +105,7 @@
                         </td>
                     </tr>
                 {{else}}
-                    <tr><td colspan={{if this.expectedRevealed "5" "4"}} class="px-4 py-6 text-xs text-gray-500 dark:text-gray-400">{{t "operations.cycle-counts.no-items"}}</td></tr>
+                    <tr><td colspan={{if this.expectedRevealed "5" "4"}} class="pallet-work-empty">{{t "operations.cycle-counts.no-items"}}</td></tr>
                 {{/each}}
             </tbody>
         </table>
@@ -116,9 +115,9 @@
         Summary rail. Variance figures are deliberately absent — they are derived from
         expected, so they belong on the document after submission, not here.
     }}
-    <div class="border-t border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
-        <div class="flex flex-row items-center justify-between">
-            <div class="text-xs text-gray-500 dark:text-gray-400">
+    <div class="pallet-work-rail">
+        <div class="pallet-work-railrow">
+            <div class="pallet-work-progress">
                 {{t "operations.cycle-counts.count.summary" counted=this.summary.counted lines=this.summary.lines}}
             </div>
             <Button

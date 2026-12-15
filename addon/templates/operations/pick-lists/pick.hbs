@@ -1,11 +1,14 @@
-<Layout::Container>
-    <Layout::Section>
-        <Layout::Section::Header @title={{@model.pick_list_number}} @badge={{@model.status}} @titleClass="whitespace-nowrap" @badgeClass="whitespace-nowrap">
-            <Button @icon="list" @type="default" @text={{t "operations.pick-lists.pick.back-to-list"}} @onClick={{this.transitionBack}} @wrapperClass="ml-2" />
-        </Layout::Section::Header>
-
-        <Layout::Section::Body>
-            <PickList::PickScreen @resource={{@model}} />
-        </Layout::Section::Body>
-    </Layout::Section>
-</Layout::Container>
+{{!
+    The pick screen is a focused working window: one line at a time, large, with the scan field holding focus.
+    The heading rides in the window's bar so the current pick keeps the height.
+}}
+<DocumentWindow
+    @compact={{true}}
+    @title={{@model.pick_list_number}}
+    @kicker={{t "operations.pick-lists.pick.title"}}
+    @status={{@model.status}}
+    @backLabel={{t "operations.pick-lists.pick.back-to-list"}}
+    @onBack={{this.transitionBack}}
+>
+    <PickList::PickScreen @resource={{@model}} />
+</DocumentWindow>

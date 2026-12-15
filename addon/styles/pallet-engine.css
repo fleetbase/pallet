@@ -1574,6 +1574,390 @@ main[class*='console-pallet-'] .next-table-wrapper tbody td.overflow-visible:las
     white-space: pre-wrap;
 }
 
+/* ── Map-Canvas+: other records read as documents (DocumentWindow) ───────
+ * Transfers, waves, pick lists, cycle counts and sales orders take the purchase
+ * order's bar, heading and status pill; their bodies are the panels each record
+ * already had, scrolling under the bar.
+ */
+
+.pallet-doc-main {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.pallet-doc-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 26px 26px;
+}
+
+.pallet-po-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.pallet-doc-bar-title {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.pallet-doc-bar-title strong {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pallet-doc-bar-title .pallet-po-kicker {
+    font-size: 10px;
+}
+
+.pallet-doc.is-compact .pallet-po-status {
+    white-space: nowrap;
+}
+
+.pallet-doc-work {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ── Map-Canvas+: working screens (pick, count) ──────────────────────────
+ * Used standing at a shelf on a tablet as often as at a desk, so every control is
+ * a 44px+ touch target and the layout holds down to a phone-width window
+ * (container queries, since the window is narrower than the viewport).
+ */
+
+.pallet-work {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
+    color: var(--fb-text);
+}
+
+.pallet-work-scanbar,
+.pallet-work-rail {
+    flex: none;
+    padding: 12px 16px;
+    background: var(--fb-surface);
+}
+
+.pallet-work-scanbar {
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.pallet-work-rail {
+    border-top: 1px solid var(--fb-border);
+}
+
+.pallet-work-scanrow,
+.pallet-work-railrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.pallet-work-railrow {
+    justify-content: space-between;
+}
+
+.pallet-work-scanfield {
+    flex: 1;
+    min-width: 0;
+}
+
+.pallet-work .pallet-work-input {
+    min-height: 48px;
+    font-size: 16px;
+    border-radius: var(--fb-radius-control, 8px);
+}
+
+.pallet-work .pallet-work-input.is-num {
+    width: 7rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.pallet-work .pallet-work-input.is-grow {
+    flex: 1;
+    min-width: 10rem;
+}
+
+.pallet-work-progress {
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--fb-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.pallet-work-note {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--fb-muted);
+}
+
+.pallet-work-note.is-warn {
+    color: var(--fb-warn);
+}
+
+.pallet-work-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px;
+    scrollbar-width: thin;
+}
+
+.pallet-work-scroll.is-flush {
+    padding: 0;
+}
+
+.pallet-work-current {
+    padding: 18px;
+    border-radius: var(--fb-radius-card, 12px);
+    border: 1px solid var(--fb-info);
+    background: var(--fb-info-subtle);
+}
+
+.pallet-work-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
+}
+
+.pallet-work-eyebrow.is-accent {
+    color: var(--fb-info);
+}
+
+.pallet-work-bin {
+    margin-top: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.pallet-work-product {
+    margin-top: 8px;
+    font-size: 18px;
+}
+
+.pallet-work-sku {
+    font-size: 13px;
+    color: var(--fb-muted);
+}
+
+.pallet-work-figures {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 28px;
+}
+
+.pallet-work-qty {
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.pallet-work-lot {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 18px;
+    color: var(--fb-warn);
+}
+
+.pallet-work-short {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--fb-border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pallet-work-actions {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.pallet-work-short .pallet-work-actions {
+    margin-top: 0;
+}
+
+/* Every button on a working screen is a touch target. */
+.pallet-work .btn-wrapper > .btn {
+    min-height: 48px;
+    padding-left: 18px;
+    padding-right: 18px;
+    font-size: 15px;
+}
+
+.pallet-work .pallet-work-count .btn-wrapper > .btn {
+    min-width: 48px;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+.pallet-work-done {
+    padding: 18px;
+    border-radius: var(--fb-radius-card, 12px);
+    border: 1px solid var(--fb-ok);
+    background: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+    font-size: 15px;
+}
+
+.pallet-work-next {
+    margin-top: 24px;
+}
+
+.pallet-work-next .pallet-work-eyebrow {
+    margin-bottom: 8px;
+}
+
+.pallet-work-table {
+    width: 100%;
+    font-size: 14px;
+    border-collapse: collapse;
+}
+
+.pallet-work-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px 16px;
+    text-align: left;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
+    background: var(--fb-surface);
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.pallet-work-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--fb-border);
+    vertical-align: middle;
+}
+
+.pallet-work-table .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.pallet-work-table .is-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+}
+
+.pallet-work-table .is-seq,
+.pallet-work-table .is-muted {
+    color: var(--fb-muted);
+}
+
+.pallet-work-table .is-seq {
+    width: 3rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.pallet-work-table .is-grow {
+    width: 50%;
+    max-width: 0;
+}
+
+.pallet-work-table tr.is-skipped {
+    opacity: 0.5;
+}
+
+.pallet-work-table tr.is-focused td {
+    background: var(--fb-info-subtle);
+}
+
+.pallet-work-cell-title,
+.pallet-work-cell-sub {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.pallet-work-cell-title {
+    font-weight: 600;
+}
+
+.pallet-work-cell-sub {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.pallet-work-count {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.pallet-work-empty {
+    padding: 24px 16px;
+    font-size: 13px;
+    color: var(--fb-muted);
+}
+
+@container (max-width: 560px) {
+    .pallet-work-scanrow {
+        flex-wrap: wrap;
+    }
+
+    .pallet-work-scanfield {
+        flex-basis: 100%;
+    }
+
+    .pallet-work-table .is-status {
+        display: none;
+    }
+
+    .pallet-work-table th,
+    .pallet-work-table td {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .pallet-work .pallet-work-input.is-num {
+        width: 5.5rem;
+    }
+
+    .pallet-work-bin {
+        font-size: 28px;
+    }
+
+    .pallet-work-actions .btn-wrapper {
+        flex: 1 1 auto;
+    }
+
+    .pallet-work-actions .btn-wrapper > .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
 /* ── Map-Canvas+: a warehouse's floor (H5) ─────────────────────────────── */
 
 .pallet-floor {
@@ -2109,4 +2493,61 @@ main[class*='console-pallet-'] .next-table-wrapper tbody td.overflow-visible:las
 
 .fb-dashboard-canvas .grid-stack-item-content:has(.pallet-kpi-tile > button:hover) {
     transform: translateY(-1px);
+}
+
+/* ── Token colours for markup (the sweep off gray-* and dark:*) ─────────────
+ * One class per role, so a template says what a colour is for and both themes
+ * follow from the --fb-* tokens instead of a light/dark pair of utilities.
+ */
+
+.pallet-t-text {
+    color: var(--fb-text);
+}
+
+.pallet-t-muted {
+    color: var(--fb-muted);
+}
+
+.pallet-t-ok {
+    color: var(--fb-ok);
+}
+
+.pallet-t-warn {
+    color: var(--fb-warn);
+}
+
+.pallet-t-critical {
+    color: var(--fb-critical);
+}
+
+.pallet-t-info {
+    color: var(--fb-info);
+}
+
+.pallet-t-rule {
+    border-color: var(--fb-border);
+}
+
+.pallet-t-surface {
+    background-color: var(--fb-surface);
+}
+
+.pallet-t-subtle {
+    background-color: var(--fb-subtle);
+}
+
+.pallet-t-ok-subtle {
+    background-color: var(--fb-ok-subtle);
+}
+
+.pallet-t-warn-subtle {
+    background-color: var(--fb-warn-subtle);
+}
+
+.pallet-t-critical-subtle {
+    background-color: var(--fb-critical-subtle);
+}
+
+.pallet-t-info-subtle {
+    background-color: var(--fb-info-subtle);
 }

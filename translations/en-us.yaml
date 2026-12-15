@@ -237,6 +237,7 @@ operations:
         no-actions: No actions available
         no-items: No items on this count.
         back-to-list: All Cycle Counts
+        kicker: Cycle Count
         count:
             title: Count Sheet
             back-to-count: Count Details
