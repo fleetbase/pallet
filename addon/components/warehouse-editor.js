@@ -19,7 +19,8 @@ export default class WarehouseEditorComponent extends Component {
      */
     @service notifications;
 
-    @tracked overlayContextApi;
+    /** Whether the editor's sheet is open. */
+    @tracked isOpen = false;
 
     constructor() {
         super(...arguments);
@@ -30,20 +31,12 @@ export default class WarehouseEditorComponent extends Component {
         return this.warehouse?.uuid ?? this.warehouse?.id;
     }
 
-    @action setOverlayContext(overlayContextApi) {
-        this.overlayContextApi = overlayContextApi;
-    }
-
     @action openEditor() {
-        if (this.overlayContextApi) {
-            this.overlayContextApi.open();
-        }
+        this.isOpen = true;
     }
 
     @action closeEditor() {
-        if (this.overlayContextApi) {
-            this.overlayContextApi.close();
-        }
+        this.isOpen = false;
     }
 
     @action addSection() {

@@ -2,10 +2,14 @@
     Warehouse Editor
 </a>
 
-<EmberWormhole @to="warehouse-overlay-render-outlet">
-    <Overlay @isOpen={{false}} @onLoad={{this.setOverlayContext}} @position="right" @fullHeight={{true}} @isResizable={{true}} @width="800px" @overlayClass="!z-[999]">
-        <Overlay::Header @title="Warehouse Editor" @onPressCancel={{this.closeEditor}} />
-        <Overlay::Body>
+{{#if this.isOpen}}
+    <Layout::OverlaySheet @title="Warehouse Editor" @width="800px" @resizable={{true}} @onClose={{this.closeEditor}}>
+        <:header>
+            <div class="fb-overlay-sheet-title-row">
+                <h2 class="fb-sheet-title">Warehouse Editor</h2>
+            </div>
+        </:header>
+        <:body>
             <div class="px-5 py-3">
                 <div class="flex flex-row items-center px-4 py-2 border border-gray-700 rounded-md mb-4">
                     <Button @text="Add Section" @icon="plus" @iconPrefix="fas" @onClick={{this.addSection}} />
@@ -91,9 +95,10 @@
                     {{/each}}
                 </div>
             </div>
-        </Overlay::Body>
-    </Overlay>
-</EmberWormhole>
+
+        </:body>
+    </Layout::OverlaySheet>
+{{/if}}
 {{!-- <div class="content-panel mb-2">
     <div class="content-panel-header items-center">
         <h3 class="text-lg font-semibold dark:text-gray-100">
