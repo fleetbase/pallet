@@ -64,7 +64,7 @@ export default class InventoryLowStockController extends Controller {
      *
      * @var {Array}
      */
-    queryParams = ['page', 'limit', 'sort', 'product', 'warehouse', 'batch', 'status', 'view'];
+    queryParams = ['page', 'limit', 'sort', 'product', 'warehouse', 'batch', 'status', 'view', 'query'];
 
     /**
      * The current page of data being viewed
@@ -72,6 +72,13 @@ export default class InventoryLowStockController extends Controller {
      * @var {Integer}
      */
     @tracked page = 1;
+
+    /**
+     * The search query; the route refreshes on it.
+     *
+     * @var {String}
+     */
+    @tracked query;
 
     /**
      * The maximum number of items to show per page

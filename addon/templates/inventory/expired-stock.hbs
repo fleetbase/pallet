@@ -1,38 +1,21 @@
 {{!
-    "No records found" over a bare table is the wrong message on these two
-    screens: an empty low-stock or expired-stock view is good news, not an absent
-    record set, and it should say which. The pagination bar is also suppressed
-    when there is nothing to page — ember-ui's Pagination renders "Showing 1 to 1
+    An empty expired-stock view is good news, not an absent record set, so the empty state says which. The
+    pagination bar is suppressed when there is nothing to page — ember-ui's Pagination renders "Showing 1 to 1
     of 0 results" against an empty set.
 }}
-<Layout::Section::Header @title={{t "inventory.screens.expired-stock-list"}} @searchQuery={{this.query}} @onSearch={{perform this.search}}>
-    <FiltersPicker
-        @columns={{this.columns}}
-        @onApply={{fn this.filters.apply this}}
-        @onClear={{fn this.filters.reset this}}
-        @onFilterClear={{this.filters.clear}}
-        @onChange={{this.filters.set}}
-        @buttonWrapperClass="mr-2"
-    />
-    <VisibleColumnPicker @columns={{this.columns}} @onChange={{fn (mut this.columns)}} class="mr-2" />
-</Layout::Section::Header>
-
-<Layout::Section::Body>
-    <Table
-        @rows={{@model}}
-        @columns={{this.columns}}
-        @selectable={{true}}
-        @canSelectAll={{true}}
-        @onSetup={{fn (mut this.table)}}
-        @pagination={{gt @model.meta.total 0}}
-        @paginationMeta={{@model.meta}}
-        @page={{this.page}}
-        @onPageChange={{fn (mut this.page)}}
-        @emptyStateIcon="circle-check"
-        @emptyStateTitle={{t "inventory.empty.expired-stock-title"}}
-        @emptyStateDescription={{t "inventory.empty.expired-stock-description"}}
-        @tfootVerticalOffset="53"
-        @tfootVerticalOffsetElements=".next-view-section-subheader"
-    />
-</Layout::Section::Body>
+<Layout::Resource::Tabular
+    @title={{t "inventory.screens.expired-stock-list"}}
+    @searchQuery={{this.query}}
+    @onSearch={{perform this.search}}
+    @data={{@model}}
+    @columns={{this.columns}}
+    @page={{this.page}}
+    @onPageChange={{fn (mut this.page)}}
+    @setupTable={{fn (mut this.table)}}
+    @pagination={{gt @model.meta.total 0}}
+    @emptyStateIcon="circle-check"
+    @emptyStateTitle={{t "inventory.empty.expired-stock-title"}}
+    @emptyStateDescription={{t "inventory.empty.expired-stock-description"}}
+    @controller={{this}}
+/>
 {{outlet}}
