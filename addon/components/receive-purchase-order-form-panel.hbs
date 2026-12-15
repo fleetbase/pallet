@@ -1,10 +1,4 @@
-<Layout::OverlaySheet
-    @title={{t "purchase-order.receive.title"}}
-    @width="1100px"
-    @resizable={{true}}
-    @onClose={{this.onPressCancel}}
-    @overlayClass="pallet-overlay-has-footer"
->
+<Layout::OverlaySheet @title={{t "purchase-order.receive.title"}} @width="1100px" @resizable={{true}} @onClose={{this.onPressCancel}} @overlayClass="pallet-overlay-has-footer">
     <:header>
         <div class="fb-overlay-sheet-title-row">
             <h2 class="fb-sheet-title">{{t "purchase-order.receive.title"}}</h2>
