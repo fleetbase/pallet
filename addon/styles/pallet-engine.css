@@ -1953,12 +1953,7 @@ main[class*='console-pallet-'] .next-table-wrapper tbody td.overflow-visible:las
    The grid item is the card (16px corners, the surface colour, the border);
    a Pallet widget draws no second card inside it. Headers are 40px with a
    rule under them, rows are filled (no outlines), figures are tabular. */
-.fb-dashboard-canvas .pallet-dashboard-create-wrapper {
-    padding: 0;
-    background-color: transparent;
-}
-
-.fb-dashboard-canvas .pallet-dashboard-create-wrapper .grid-stack-item-content {
+.pallet-dashboard-create-wrapper.fb-dashboard-canvas .grid-stack-item-content {
     border-radius: 16px;
 }
 
@@ -2028,43 +2023,90 @@ main[class*='console-pallet-'] .next-table-wrapper tbody td.overflow-visible:las
     background-color: var(--fb-subtle);
 }
 
-/* KPI tiles: a 12px label over a 28px figure, as the mockup's KPI row. */
-.fb-dashboard-canvas .pallet-kpi-tile {
-    padding: 14px 16px;
+/* KPI tiles read as the home dashboard's: a tinted card (the accent's wash in
+   the corner), a 10px label with a small grey icon, a 24px figure. A tile
+   whose figure needs attention is washed and outlined in rose. */
+.fb-dashboard-canvas .pallet-dashboard-widget.pallet-kpi-tile {
+    padding: 8px 10px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: inherit;
+    background-color: #fff;
+    background-image: linear-gradient(135deg, rgb(52 133 226 / 5%) 0%, rgb(52 133 226 / 0%) 65%);
+}
+
+[data-theme='dark'] .fb-dashboard-canvas .pallet-dashboard-widget.pallet-kpi-tile {
+    border-color: #374151;
+    background-color: #1f2937;
+    background-image: linear-gradient(135deg, rgb(52 133 226 / 10%) 0%, rgb(52 133 226 / 0%) 65%);
+}
+
+.fb-dashboard-canvas .pallet-dashboard-widget.pallet-kpi-tile.is-alert {
+    border-color: rgb(244 63 94 / 35%);
+    background-image: linear-gradient(135deg, rgb(244 63 94 / 6%) 0%, rgb(244 63 94 / 0%) 60%);
+}
+
+[data-theme='dark'] .fb-dashboard-canvas .pallet-dashboard-widget.pallet-kpi-tile.is-alert {
+    border-color: rgb(244 63 94 / 40%);
+    background-image: linear-gradient(135deg, rgb(244 63 94 / 12%) 0%, rgb(244 63 94 / 0%) 60%);
 }
 
 .fb-dashboard-canvas .pallet-kpi-title {
-    color: var(--fb-muted);
-    font-size: 11px;
+    color: #6b7280;
+    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.05em;
+}
+
+[data-theme='dark'] .fb-dashboard-canvas .pallet-kpi-title {
+    color: #9ca3af;
+}
+
+.fb-dashboard-canvas .pallet-kpi-tile .pallet-kpi-icon {
+    width: auto;
+    height: auto;
+    flex: none;
+    border-radius: 0;
+    color: #9ca3af;
+    background: none;
+    font-size: 11px;
+}
+
+[data-theme='dark'] .fb-dashboard-canvas .pallet-kpi-tile .pallet-kpi-icon {
+    color: #6b7280;
+    background: none;
 }
 
 .fb-dashboard-canvas .pallet-kpi-value {
+    margin-top: 4px;
     color: var(--fb-text);
-    font-size: 28px;
+    font-size: 24px;
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1;
+}
+
+.fb-dashboard-canvas .pallet-kpi-tile.is-alert .pallet-kpi-value {
+    color: #e11d48;
+}
+
+[data-theme='dark'] .fb-dashboard-canvas .pallet-kpi-tile.is-alert .pallet-kpi-value {
+    color: #fb7185;
 }
 
 .fb-dashboard-canvas .pallet-kpi-footer {
     color: var(--fb-muted);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 400;
 }
 
 .fb-dashboard-canvas .pallet-kpi-tile > button {
-    border-radius: 16px;
+    border-radius: inherit;
 }
 
-/* A clickable tile lifts its card, not a card inside it. */
+/* A clickable tile lifts as the home dashboard's do. */
 .fb-dashboard-canvas .grid-stack-item-content:has(.pallet-kpi-tile > button) {
-    transition:
-        border-color 160ms ease,
-        transform 160ms ease;
+    transition: transform 180ms ease-out;
 }
 
 .fb-dashboard-canvas .grid-stack-item-content:has(.pallet-kpi-tile > button:hover) {
-    border-color: #3b82f6;
     transform: translateY(-1px);
 }

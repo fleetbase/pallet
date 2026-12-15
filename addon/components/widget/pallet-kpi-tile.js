@@ -79,7 +79,11 @@ export default class WidgetPalletKpiTileComponent extends Component {
     }
 
     get accentClass() {
-        return `pallet-kpi-accent-${this.args.accent ?? 'blue'}`;
+        const accent = this.args.accent ?? 'blue';
+        // A warning tile (red, orange, amber) that counts something is an alert: on the canvas it is
+        // tinted and outlined as the home dashboard's tiles are when their figure needs attention.
+        const alerting = ['red', 'orange', 'amber'].includes(accent) && Number(this.metric.value) > 0;
+        return `pallet-kpi-accent-${accent}${alerting ? ' is-alert' : ''}`;
     }
 
     @task *load() {
