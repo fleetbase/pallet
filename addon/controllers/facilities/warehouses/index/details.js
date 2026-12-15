@@ -1,16 +1,16 @@
 import Controller from '@ember/controller';
-import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 
 export default class WarehousesIndexDetailsController extends Controller {
     @service hostRouter;
+    @service intl;
 
-    @tracked tabs = [
-        {
-            route: 'facilities.warehouses.index.details.index',
-            label: 'Overview',
-        },
-    ];
+    get tabs() {
+        return [
+            { route: 'facilities.warehouses.index.details.index', label: this.intl.t('warehouse.tabs.overview') },
+            { route: 'facilities.warehouses.index.details.layout', label: this.intl.t('warehouse.tabs.layout') },
+        ];
+    }
 
     get actionButtons() {
         return [

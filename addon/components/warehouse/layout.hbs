@@ -1,0 +1,122 @@
+<div class="pallet-floor" data-test-warehouse-layout {{did-insert (perform this.loadZones)}} ...attributes>
+    <div class="pallet-floor-bar">
+        <span class="pallet-floor-bar-label" id="pallet-floor-color-by">{{t "warehouse.layout.color-by"}}</span>
+        <div class="pallet-floor-segment" role="radiogroup" aria-labelledby="pallet-floor-color-by">
+            {{#each (array "occupancy" "temperature") as |mode|}}
+                <button
+                    type="button"
+                    role="radio"
+                    aria-checked={{if (eq this.colorBy mode) "true" "false"}}
+                    class={{if (eq this.colorBy mode) "is-on"}}
+                    {{on "click" (fn this.setColorBy mode)}}
+                >
+                    {{t (concat "warehouse.layout.modes." mode)}}
+                </button>
+            {{/each}}
+        </div>
+        <ul class="pallet-floor-legend" aria-label={{t "warehouse.layout.legend"}}>
+            {{#if (eq this.colorBy "temperature")}}
+                <li><span class="pallet-floor-swatch is-cold"></span>{{t "warehouse.layout.tones.cold"}}</li>
+                <li><span class="pallet-floor-swatch is-ambient"></span>{{t "warehouse.layout.tones.ambient"}}</li>
+            {{else}}
+                {{#each (array "empty" "low" "mid" "high") as |tone|}}
+                    <li><span class="pallet-floor-swatch is-{{tone}}"></span>{{t (concat "warehouse.layout.tones." tone)}}</li>
+                {{/each}}
+            {{/if}}
+        </ul>
+    </div>
+
+    {{#if this.loadZones.isRunning}}
+        <p class="pallet-floor-note">{{t "warehouse.layout.loading"}}</p>
+    {{else if this.zones.length}}
+        <section class="pallet-floor-section" aria-label={{t "warehouse.layout.zones"}}>
+            <h3 class="pallet-floor-title">{{t "warehouse.layout.zones"}} <span>{{this.zones.length}}</span></h3>
+            <div class="pallet-floor-plan">
+                {{#each this.zoneTiles as |tile|}}
+                    <button
+                        type="button"
+                        class="pallet-floor-zone is-{{tile.tone}} {{if tile.selected 'is-selected'}}"
+                        aria-pressed={{if tile.selected "true" "false"}}
+                        data-test-zone={{tile.zone.code}}
+                        {{on "click" (fn this.openZone tile.zone)}}
+                    >
+                        <span class="pallet-floor-zone-code">{{or tile.zone.code tile.zone.name}}</span>
+                        <span class="pallet-floor-zone-name">{{tile.zone.name}}</span>
+                        <span class="pallet-floor-zone-meta">
+                            {{#if (eq this.colorBy "temperature")}}
+                                {{if tile.zone.temperature_controlled (or tile.range (t "warehouse.layout.tones.cold")) (t "warehouse.layout.tones.ambient")}}
+                            {{else if (eq tile.percent null)}}
+                                {{t "warehouse.layout.no-capacity"}}
+                            {{else}}
+                                {{t "warehouse.layout.percent-full" percent=tile.percent}}
+                            {{/if}}
+                        </span>
+                        {{#if tile.zone.type}}<span class="pallet-floor-zone-type">{{smart-humanize tile.zone.type}}</span>{{/if}}
+                    </button>
+                {{/each}}
+            </div>
+        </section>
+    {{else}}
+        <p class="pallet-floor-note">{{t "warehouse.layout.no-zones"}}</p>
+    {{/if}}
+
+    {{#if this.selectedZone}}
+        <section class="pallet-floor-section" aria-label={{t "warehouse.layout.bins-in" zone=(or this.selectedZone.name this.selectedZone.code)}} data-test-zone-bins>
+            <h3 class="pallet-floor-title">
+                {{t "warehouse.layout.bins-in" zone=(or this.selectedZone.name this.selectedZone.code)}}
+                {{#unless this.loadBins.isRunning}}<span>{{this.bins.length}}</span>{{/unless}}
+                <button type="button" class="pallet-floor-close" aria-label={{t "warehouse.layout.close-zone"}} title={{t "warehouse.layout.close-zone"}} {{on "click" this.closeZone}}>
+                    <FaIcon @icon="xmark" @size="xs" />
+                </button>
+            </h3>
+            {{#if this.loadBins.isRunning}}
+                <p class="pallet-floor-note">{{t "warehouse.layout.loading"}}</p>
+            {{else if this.bins.length}}
+                <div class="pallet-floor-bins">
+                    {{#each this.binTiles as |tile|}}
+                        <button
+                            type="button"
+                            class="pallet-floor-bin is-{{tile.tone}} {{if tile.selected 'is-selected'}}"
+                            aria-pressed={{if tile.selected "true" "false"}}
+                            title={{if (eq tile.percent null) tile.bin.bin_number (concat tile.bin.bin_number " · " tile.percent "%")}}
+                            data-test-bin={{tile.bin.bin_number}}
+                            {{on "click" (fn this.selectBin tile.bin)}}
+                        >{{tile.bin.bin_number}}</button>
+                    {{/each}}
+                </div>
+                {{#if this.binsCapped}}
+                    <p class="pallet-floor-note">{{t "warehouse.layout.capped" count=this.bins.length}}</p>
+                {{/if}}
+            {{else}}
+                <p class="pallet-floor-note">{{t "warehouse.layout.no-bins"}}</p>
+            {{/if}}
+        </section>
+    {{/if}}
+
+    {{#if this.selectedBin}}
+        <section class="pallet-floor-card" aria-label={{this.selectedBin.bin_number}} data-test-bin-card>
+            <div class="pallet-floor-card-head">
+                <div>
+                    <span class="pallet-floor-card-kicker">{{t "warehouse.layout.bin"}}</span>
+                    <strong>{{this.selectedBin.bin_number}}</strong>
+                </div>
+                {{#if this.selectedBin.status}}<Badge @status={{this.selectedBin.status}}>{{smart-humanize this.selectedBin.status}}</Badge>{{/if}}
+            </div>
+            <div class="pallet-floor-meter" aria-hidden="true"><span
+                    class="is-{{this.selectedBinTone}}"
+                    {{set-css-var "--bin-fill" (concat (or this.selectedBinPercent 0) "%")}}
+                ></span></div>
+            <dl class="pallet-floor-facts">
+                <div><dt>{{t "warehouse.layout.full"}}</dt><dd>{{if (eq this.selectedBinPercent null) "—" (concat this.selectedBinPercent "%")}}</dd></div>
+                <div><dt>{{t "warehouse.layout.capacity"}}</dt><dd>{{n-a this.selectedBin.capacity}}</dd></div>
+                <div><dt>{{t "warehouse.layout.in-use"}}</dt><dd>{{n-a this.selectedBin.current_volume}}</dd></div>
+                <div><dt>{{t "warehouse.layout.type"}}</dt><dd>{{n-a (smart-humanize this.selectedBin.type)}}</dd></div>
+                <div><dt>{{t "warehouse.layout.pickable"}}</dt><dd>{{if this.selectedBin.is_pickable (t "warehouse.layout.yes") (t "warehouse.layout.no")}}</dd></div>
+            </dl>
+            <button type="button" class="pallet-po-btn" data-test-open-bin {{on "click" (fn this.openBin this.selectedBin)}}>
+                {{t "warehouse.layout.open-bin"}}
+                <FaIcon @icon="arrow-right" @size="xs" />
+            </button>
+        </section>
+    {{/if}}
+</div>

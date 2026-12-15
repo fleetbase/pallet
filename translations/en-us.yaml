@@ -664,6 +664,41 @@ inventory:
 
 # Warehouse translations
 warehouse:
+    tabs:
+        overview: Overview
+        layout: Layout
+    layout:
+        color-by: Colour by
+        legend: Legend
+        modes:
+            occupancy: Occupancy
+            temperature: Temperature
+        tones:
+            empty: Empty
+            low: Under 60%
+            mid: 60–85%
+            high: Over 85%
+            unknown: No capacity set
+            cold: Temperature-controlled
+            ambient: Ambient
+        zones: Zones
+        bins-in: 'Bins in {zone}'
+        close-zone: Close zone
+        loading: Loading…
+        no-zones: This warehouse has no zones yet.
+        no-bins: This zone has no bins yet.
+        no-capacity: No capacity set
+        percent-full: '{percent}% full'
+        capped: 'Showing the first {count} bins.'
+        bin: Bin
+        full: Full
+        capacity: Capacity
+        in-use: In use
+        type: Type
+        pickable: Pickable
+        'yes': 'Yes'
+        'no': 'No'
+        open-bin: Open bin
     groups:
         contact: Contact
         structure: Structure
