@@ -35,8 +35,8 @@ export default class WidgetExpiringStockComponent extends Component {
     }
 
     expiryBadgeClass(days) {
-        if (days <= 7) return 'text-red-600 bg-red-50 dark:bg-red-900/20';
-        if (days <= 14) return 'text-orange-600 bg-orange-50 dark:bg-orange-900/20';
-        return 'text-yellow-600 bg-yellow-50 dark:bg-yellow-900/20';
+        if (days <= 7) return 'pallet-t-critical pallet-t-critical-subtle';
+        if (days <= 14) return 'pallet-t-warn pallet-t-warn-subtle';
+        return 'pallet-t-muted pallet-t-subtle';
     }
 }
