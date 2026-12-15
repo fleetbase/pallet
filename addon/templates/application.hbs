@@ -1,6 +1,9 @@
-<EmberWormhole @to="sidebar-menu-items">
-    <Layout::Sidebar::Navigator @items={{this.navigationItems}} @searchPlaceholder="Search Pallet..." @searchProvider={{this.searchNavigation}} />
-</EmberWormhole>
+{{! On the canvas the dock flyout lists Pallet's pages itself (registered in extension.js); the classic sidebar gets the navigator. }}
+{{#unless this.shell.isCanvas}}
+    <EmberWormhole @to="sidebar-menu-items">
+        <Layout::Sidebar::Navigator @items={{this.navigationItems}} @searchPlaceholder="Search Pallet..." @searchProvider={{this.searchNavigation}} />
+    </EmberWormhole>
+{{/unless}}
 
 <Layout::Section::Container>
     {{outlet}}
