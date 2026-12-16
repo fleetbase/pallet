@@ -523,7 +523,7 @@ body[data-theme='dark'] .pallet-widget-scroll-body::-webkit-scrollbar-thumb {
     align-items: center;
     justify-content: center;
     padding: 1rem;
-    color: #9ca3af;
+    color: var(--fb-muted);
     font-size: 0.8rem;
     text-align: center;
 }
