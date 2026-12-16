@@ -2,16 +2,15 @@
     class="pallet-overlay-fill"
     @resource={{@model}}
     @controller={{this}}
-    @headerComponent={{component "product/panel-header" resource=@model}}
+    @headerComponent={{component "product/panel-header" resource=@model mode=(if this.editing "edit" "view")}}
     @headerTitle={{@model.name}}
     @actionButtons={{this.actionButtons}}
-    @onPressCancel={{transition-to "catalog.products.index"}}
+    @onPressCancel={{this.close}}
     @onOverlayReady={{fn (mut this.overlay)}}
     @headerClass="no-bottom-border"
-    @bodyClass="no-scroll"
-    @width="760px"
+    @bodyClass="no-scroll pallet-product-sheet-body"
+    @sheetWidth="xl"
+    @width="880px"
 >
-    <TabNavigation @tabs={{this.tabs}} @containerClass="tab-navigation-fill" @contentClass="scrollable" @tablistClass="pl-2">
-        {{outlet}}
-    </TabNavigation>
+    <Product::Sheet @resource={{@model}} @mode={{if this.editing "edit" "view"}} @onSave={{perform this.save}} @onCancel={{this.discard}} @isSaving={{this.save.isRunning}} />
 </Layout::Resource::Panel>

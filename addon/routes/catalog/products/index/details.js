@@ -11,4 +11,18 @@ export default class ProductsIndexDetailsRoute extends Route {
     model({ public_id }) {
         return this.store.findRecord('pallet-product', public_id);
     }
+
+    /**
+     * Leaving the sheet, or opening another product in it, ends editing; edits not
+     * saved are dropped rather than left on the record in the store.
+     */
+    resetController(controller) {
+        super.resetController(...arguments);
+
+        if (controller.editing && controller.model?.hasDirtyAttributes && !controller.model.isSaving) {
+            controller.model.rollbackAttributes();
+        }
+
+        controller.editing = false;
+    }
 }

@@ -2,11 +2,14 @@
     class="pallet-overlay-fill"
     @resource={{this.product}}
     @controller={{this}}
-    @headerTitle="Create a new product"
-    @saveTask={{this.save}}
+    @headerComponent={{component "product/panel-header" resource=this.product mode="new"}}
+    @headerTitle={{t "product.sheet.new-title"}}
     @onPressCancel={{this.cancel}}
     @onOverlayReady={{fn (mut this.overlay)}}
+    @headerClass="no-bottom-border"
+    @bodyClass="no-scroll pallet-product-sheet-body"
+    @sheetWidth="xl"
+    @width="880px"
 >
-    <Product::Form @resource={{this.product}} @controller={{this}} />
-    <Spacer @height="200px" />
+    <Product::Sheet @resource={{this.product}} @mode="new" @onSave={{perform this.save}} @onCancel={{this.cancel}} @isSaving={{this.save.isRunning}} />
 </Layout::Resource::Panel>

@@ -37,7 +37,7 @@ export default class ProductActionsService extends ResourceActionService {
 
             return this.resourceContextPanel.open({
                 content: 'product/form',
-                title: 'Create a new product',
+                title: 'New product',
                 useDefaultSaveTask: true,
                 saveOptions: {
                     callback: this.refresh,
@@ -80,7 +80,7 @@ export default class ProductActionsService extends ResourceActionService {
 
             return this.modalsManager.show('modals/resource', {
                 resource: product,
-                title: 'Create a new product',
+                title: 'New product',
                 acceptButtonText: 'Create Product',
                 component: 'product/form',
                 confirm: (modal) => this.modalTask.perform(modal, 'saveTask', product, { refresh: true, ...saveOptions }),

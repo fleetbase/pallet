@@ -2563,3 +2563,362 @@ main[class*='console-pallet-'] .next-table-wrapper tbody td.overflow-visible:las
     align-self: flex-start;
     min-height: 32px;
 }
+
+/* ── The product sheet (P1): a grouped rail, the section beside it, a save bar under both ──
+ * The body is a column so the save bar can sit under the rail and the section;
+ * the rail navigation fills what is left above it.
+ */
+.fb-canvas .fb-sheet .resource-panel-sheet-body.pallet-product-sheet-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.fb-canvas .fb-sheet .resource-panel-sheet-body.pallet-product-sheet-body > .tab-navigation {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+}
+
+.pallet-product-sheet > .tab-content.pallet-product-sheet-content {
+    overflow-y: auto;
+}
+
+/* A section a new product cannot open yet: muted, with a lock at the end of its row. */
+.pallet-product-sheet .tab-item.pallet-product-tab-locked {
+    opacity: 1;
+    color: var(--fb-muted) !important;
+}
+
+.pallet-product-sheet .tab-item.pallet-product-tab-locked::after,
+.pallet-product-sheet .tab-item.pallet-product-tab-linked::after {
+    content: '';
+    flex: none;
+    margin-left: auto;
+}
+
+.pallet-product-sheet .tab-item.pallet-product-tab-locked::after {
+    width: 12px;
+    height: 12px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+}
+
+/* Linked to a Storefront product: a sky dot, as the list's Linked badge. */
+.pallet-product-sheet .tab-item.pallet-product-tab-linked::after {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--fb-hue-sky-dot);
+}
+
+.pallet-ps-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px 24px;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.pallet-ps-section.is-flush {
+    padding: 0;
+}
+
+.pallet-ps-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pallet-ps-heading:not(:first-child) {
+    margin-top: 4px;
+}
+
+.pallet-ps-tip {
+    display: inline-flex;
+    color: var(--fb-muted);
+    font-weight: 400;
+    cursor: help;
+}
+
+.pallet-ps-muted {
+    color: var(--fb-muted);
+}
+
+.pallet-ps-strong {
+    font-weight: 600;
+}
+
+.pallet-ps-rule {
+    flex: none;
+    height: 1px;
+    background-color: var(--fb-border);
+}
+
+.pallet-ps-empty {
+    padding: 18px;
+    color: var(--fb-muted);
+}
+
+.pallet-ps-custom-fields:has(.next-content-panel-wrapper) > .pallet-ps-empty {
+    display: none;
+}
+
+.pallet-ps-section:not(.is-flush) > .pallet-ps-empty {
+    padding: 0;
+}
+
+/* Label over value, two columns (four in .is-four); a wide row spans them all. */
+.pallet-ps-kv {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+    margin: 0;
+}
+
+.pallet-ps-kv.is-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pallet-ps-kv > div.is-wide {
+    grid-column: 1 / -1;
+}
+
+.pallet-ps-kv dt {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 1px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 400;
+}
+
+.pallet-ps-kv dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--fb-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.pallet-ps-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+/* P2's band: the unit price large, cost and declared value beside it, the stock meter under them. */
+.pallet-ps-band {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-surface);
+}
+
+.pallet-ps-prices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px 24px;
+}
+
+.pallet-ps-price {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.pallet-ps-price > span {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.pallet-ps-price > strong {
+    color: var(--fb-text);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
+.pallet-ps-price.is-primary > strong {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.pallet-ps-stock {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pallet-ps-stock-line {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pallet-ps-stock-line strong {
+    font-weight: 700;
+}
+
+.pallet-ps-stock-reorder {
+    margin-left: auto;
+}
+
+/* Available then reserved, as shares of what is on hand; the mark is the reorder point. */
+.pallet-ps-meter {
+    position: relative;
+    display: flex;
+    height: 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 4px;
+    background-color: var(--fb-subtle);
+}
+
+.pallet-ps-meter-available,
+.pallet-ps-meter-reserved {
+    display: block;
+    flex: none;
+    width: var(--pallet-ps-width, 0);
+    height: 100%;
+}
+
+.pallet-ps-meter-available {
+    border-radius: 3px 0 0 3px;
+    background-color: var(--fb-ok-dot);
+}
+
+.pallet-ps-meter.is-warn .pallet-ps-meter-available {
+    background-color: var(--fb-warn-dot);
+}
+
+.pallet-ps-meter.is-critical .pallet-ps-meter-available {
+    background-color: var(--fb-critical-dot);
+}
+
+.pallet-ps-meter-reserved {
+    background-color: color-mix(in srgb, var(--fb-muted) 45%, transparent);
+}
+
+.pallet-ps-meter-mark {
+    position: absolute;
+    top: -4px;
+    left: var(--pallet-ps-offset, 0);
+    width: 2px;
+    height: 14px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background-color: var(--fb-warn-dot);
+}
+
+/* Fields: two columns; a wide field (name, description) spans both. */
+.pallet-ps-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+}
+
+.pallet-ps-fields > .input-group,
+.pallet-ps-fields > div {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.pallet-ps-fields > .is-wide {
+    grid-column: 1 / -1;
+}
+
+.pallet-ps-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pallet-ps-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.pallet-ps-table th {
+    height: 36px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.pallet-ps-table td {
+    padding: 9px 18px;
+    border-bottom: 1px solid var(--fb-border);
+    vertical-align: middle;
+}
+
+.pallet-ps-table .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The save bar: under the rail and the section, the sheet's subtle surface. */
+.pallet-ps-savebar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 12px 0 16px;
+    border-top: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+}
+
+.pallet-ps-savebar-status {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pallet-ps-savebar-actions {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}
+
+.pallet-ps-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--fb-neutral-dot);
+}
+
+.pallet-ps-dot.is-dirty {
+    background-color: var(--fb-warn-dot);
+}

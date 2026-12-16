@@ -1,20 +1,32 @@
-<PanelHead @title={{n-a @resource.name "Untitled product"}} @header={{this.args}} ...attributes>
+<PanelHead @title={{if this.isNew (t "product.sheet.new-title") (n-a @resource.name "Untitled product")}} @header={{this.args}} ...attributes>
     <:media>
         <Image src={{@resource.photo_url}} @fallbackSrc={{config "defaultValues.placeholderImage"}} alt="" />
     </:media>
     <:meta>
-        {{n-a @resource.public_id}}
-        · SKU
-        {{n-a @resource.sku "not set"}}{{#if @resource.barcode}} · Barcode {{@resource.barcode}}{{/if}}
+        {{#if this.isNew}}
+            {{t "product.sheet.new-subtext"}}
+        {{else}}
+            {{n-a @resource.public_id}}
+            · SKU
+            {{n-a @resource.sku "not set"}}{{#if @resource.barcode}} · Barcode {{@resource.barcode}}{{/if}}
+        {{/if}}
     </:meta>
     <:badges>
+        {{#if this.isEditing}}
+            <Badge @status="info" @hideStatusDot={{true}}>{{t "product.sheet.editing"}}</Badge>
+        {{/if}}
         <Badge @status={{@resource.status}}>{{smart-humanize @resource.status}}</Badge>
-        <Badge @status={{if @resource.is_out_of_stock "danger" "success"}} @hideStatusDot={{true}}>{{if @resource.is_out_of_stock "Out of stock" "Available"}}</Badge>
-        {{#if @resource.is_serialized}}
-            <Badge @status="info" @hideStatusDot={{true}}>Serialized</Badge>
-        {{/if}}
-        {{#if @resource.is_lot_tracked}}
-            <Badge @status="info" @hideStatusDot={{true}}>Lot tracked</Badge>
-        {{/if}}
+        {{#unless this.isNew}}
+            <Badge @status={{if @resource.is_out_of_stock "danger" "success"}} @hideStatusDot={{true}}>{{if @resource.is_out_of_stock "Out of stock" "Available"}}</Badge>
+            {{#if @resource.is_serialized}}
+                <Badge @status="info" @hideStatusDot={{true}}>Serialized</Badge>
+            {{/if}}
+            {{#if @resource.is_lot_tracked}}
+                <Badge @status="info" @hideStatusDot={{true}}>Lot tracked</Badge>
+            {{/if}}
+            {{#if @resource.storefront_product_uuid}}
+                <Badge @status="info" @hideStatusDot={{true}}>{{t "product.sheet.linked-to-storefront"}}</Badge>
+            {{/if}}
+        {{/unless}}
     </:badges>
 </PanelHead>

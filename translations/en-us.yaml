@@ -570,6 +570,46 @@ product:
         create: Create product
         select-files: Select Files
         upload-images: Upload Images
+    sheet:
+        new-title: New product
+        new-subtext: Name, SKU and status are enough to start.
+        editing: Editing
+        linked-to-storefront: Linked to Storefront
+        groups:
+            stock: Stock
+            sales: Sales
+            records: Records
+        sections:
+            overview: Overview
+            by-warehouse: By warehouse
+            measurements: Measurements
+            custom-fields: Custom fields
+        available: available
+        reserved: reserved
+        on-hand: on hand
+        reorder-at: reorder at {point}
+        then-order: then order {quantity}
+        meter-label: Stock against the reorder point
+        meter-tip: 'Available {available} · Reserved {reserved} · On hand {total} · Reorder point {reorder}'
+        reorder-tip: Low-stock alerts fire when available stock falls to the reorder point.
+        not-on-sale: Not on sale
+        margin: Margin
+        margin-tip: Unit price less unit cost.
+        currency: Currency
+        shelf-life: Shelf life
+        days: '{count, plural, one {# day} other {# days}}'
+        none: None
+        no-custom-fields: No custom fields for products yet.
+        standard: Standard
+        sale-price-tip: Leave empty when the product is not on sale.
+        declared-value-tip: The value declared for customs and insurance.
+        scan-or-type: Scan or type
+        optional: Optional
+        locked-until-saved: Stock, variants, media and Storefront open after the first save.
+        unsaved-changes: Unsaved changes
+        no-changes: No changes
+        discard: Discard
+        save-changes: Save changes
 
 # Inventory translations
 inventory:
