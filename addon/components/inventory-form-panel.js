@@ -45,11 +45,12 @@ export default class InventoryFormPanelComponent extends Component {
         super(...arguments);
         this.inventory = this.args.inventory;
 
-        // set batch if provived via component
-        if (!this.inventory.batch) {
-            this.inventory.batch = this.args.inventory.batch || this.store.createRecord('batch');
-        }
-
+        /*
+         * Opened from the context panel (an inventory panel's Edit), the record arrives
+         * as `@context`, not `@inventory`, and applying the context arguments is what
+         * sets it. Reading its batch before that threw "Cannot read properties of
+         * undefined (reading 'batch')". setDefaultBatchValues gives it a batch.
+         */
         applyContextComponentArguments(this);
         this.setDefaultBatchValues();
     }
@@ -119,6 +120,9 @@ export default class InventoryFormPanelComponent extends Component {
             this.inventory.batch = this.store.createRecord('batch');
         }
 
-        this.inventory.batch.set('batch_number', currentDate);
+        // Today's date is a default for a new batch, not a rename of the one being edited.
+        if (!this.inventory.batch.get('batch_number')) {
+            this.inventory.batch.set('batch_number', currentDate);
+        }
     }
 }
