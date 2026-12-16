@@ -1,23 +1,6 @@
-<div class="flex flex-row items-center justify-between" ...attributes>
-    <div class="flex flex-col">
-        <div class="text-lg font-semibold">{{@resource.bin_number}}</div>
-        <div class="pallet-t-muted text-xs">
-            {{t "operations.common.warehouse"}}:
-            {{n-a @resource.warehouse.name}}
-        </div>
-    </div>
-    <div class="flex flex-row items-center space-x-2">
+<PanelHead @title={{@resource.bin_number}} @header={{this.args}} ...attributes>
+    <:meta>{{t "operations.common.warehouse"}}: {{n-a @resource.warehouse.name}}</:meta>
+    <:badges>
         <Badge @status={{@resource.status}}>{{smart-humanize (n-a @resource.status)}}</Badge>
-        <Layout::Resource::Panel::HeaderActions
-            @resource={{@resource}}
-            @modelName={{@modelName}}
-            @saveTask={{@saveTask}}
-            @saveOptions={{@saveOptions}}
-            @saveDisabled={{@saveDisabled}}
-            @pojoResource={{@pojoResource}}
-            @authSchema={{@authSchema}}
-            @actionButtons={{@actionButtons}}
-            @onPressCancel={{@onPressCancel}}
-        />
-    </div>
-</div>
+    </:badges>
+</PanelHead>

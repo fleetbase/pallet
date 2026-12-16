@@ -1,22 +1,6 @@
-<div class="flex flex-row items-center justify-between" ...attributes>
-    <div class="flex flex-col">
-        <div class="text-lg font-semibold">{{@resource.name}}</div>
-        <div class="pallet-t-muted text-xs">
-            {{smart-humanize @resource.type}}
-        </div>
-    </div>
-    <div class="flex flex-row items-center space-x-2">
+<PanelHead @title={{@resource.name}} @header={{this.args}} ...attributes>
+    <:meta>{{smart-humanize @resource.type}}</:meta>
+    <:badges>
         <Badge @status={{@resource.status}}>{{smart-humanize @resource.status}}</Badge>
-        <Layout::Resource::Panel::HeaderActions
-            @resource={{@resource}}
-            @modelName={{@modelName}}
-            @saveTask={{@saveTask}}
-            @saveOptions={{@saveOptions}}
-            @saveDisabled={{@saveDisabled}}
-            @pojoResource={{@pojoResource}}
-            @authSchema={{@authSchema}}
-            @actionButtons={{@actionButtons}}
-            @onPressCancel={{@onPressCancel}}
-        />
-    </div>
-</div>
+    </:badges>
+</PanelHead>

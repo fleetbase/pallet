@@ -1,0 +1,27 @@
+<div class="pallet-panel-head" ...attributes>
+    {{#if (has-block "media")}}
+        <span class="pallet-panel-head-media" aria-hidden="true">{{yield to="media"}}</span>
+    {{/if}}
+    <div class="pallet-panel-head-main">
+        <div class="pallet-panel-head-title">
+            <strong>{{@title}}</strong>
+            {{#if (has-block "meta")}}
+                <span class="pallet-panel-head-meta">{{yield to="meta"}}</span>
+            {{/if}}
+        </div>
+        {{#if (has-block "badges")}}
+            <div class="pallet-panel-head-badges">{{yield to="badges"}}</div>
+        {{/if}}
+    </div>
+    <Layout::Resource::Panel::HeaderActions
+        @resource={{@header.resource}}
+        @modelName={{@header.modelName}}
+        @saveTask={{@header.saveTask}}
+        @saveOptions={{@header.saveOptions}}
+        @saveDisabled={{@header.saveDisabled}}
+        @pojoResource={{@header.pojoResource}}
+        @authSchema={{@header.authSchema}}
+        @actionButtons={{@header.actionButtons}}
+        @onPressCancel={{@header.onPressCancel}}
+    />
+</div>

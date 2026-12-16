@@ -716,8 +716,7 @@ body[data-theme='dark'] .pallet-widget-scroll-body::-webkit-scrollbar-thumb {
     text-align: center;
 }
 
-.pallet-product-detail-media-strip img,
-.pallet-product-panel-header-identity img {
+.pallet-product-detail-media-strip img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -838,52 +837,6 @@ body[data-theme='dark'] .pallet-widget-scroll-body::-webkit-scrollbar-thumb {
     padding: 0.6rem;
 }
 
-.pallet-product-panel-header {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-.pallet-product-panel-header-identity {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.pallet-product-panel-header-identity img {
-    width: 3rem;
-    height: 3rem;
-    flex: 0 0 auto;
-    border-radius: 0.375rem;
-}
-
-.pallet-product-panel-header-title {
-    max-width: 28rem;
-    overflow: hidden;
-    color: #111827;
-    font-size: 1rem;
-    font-weight: 800;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.pallet-product-panel-header-meta,
-.pallet-product-panel-header-badges {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 0.4rem;
-    flex-wrap: wrap;
-}
-
-.pallet-product-panel-header-meta {
-    color: #64748b;
-    font-size: 0.72rem;
-}
-
 [data-theme='dark'] .pallet-product-media-dropzone,
 .dark .pallet-product-media-dropzone,
 [data-theme='dark'] .pallet-product-metric-cell-grid span,
@@ -895,13 +848,10 @@ body[data-theme='dark'] .pallet-product-metric-cell-grid span {
 }
 
 [data-theme='dark'] .pallet-product-price-cell-primary,
-[data-theme='dark'] .pallet-product-panel-header-title,
 .dark .pallet-product-price-cell-primary,
-.dark .pallet-product-panel-header-title,
 [data-theme='dark'] .pallet-product-metric-cell-grid strong,
 [data-theme='dark'] .pallet-product-variant-row strong,
 body[data-theme='dark'] .pallet-product-price-cell-primary,
-body[data-theme='dark'] .pallet-product-panel-header-title,
 .dark .pallet-product-metric-cell-grid strong,
 .dark .pallet-product-variant-row strong,
 body[data-theme='dark'] .pallet-product-metric-cell-grid strong,
@@ -912,16 +862,13 @@ body[data-theme='dark'] .pallet-product-variant-row strong {
 [data-theme='dark'] .pallet-product-metric-cell-note,
 [data-theme='dark'] .pallet-product-price-cell-secondary,
 [data-theme='dark'] .pallet-product-price-cell-value,
-[data-theme='dark'] .pallet-product-panel-header-meta,
 .dark .pallet-product-metric-cell-note,
 .dark .pallet-product-price-cell-secondary,
 .dark .pallet-product-price-cell-value,
-.dark .pallet-product-panel-header-meta,
 [data-theme='dark'] .pallet-product-variant-row small,
 body[data-theme='dark'] .pallet-product-metric-cell-note,
 body[data-theme='dark'] .pallet-product-price-cell-secondary,
 body[data-theme='dark'] .pallet-product-price-cell-value,
-body[data-theme='dark'] .pallet-product-panel-header-meta,
 .dark .pallet-product-variant-row small,
 body[data-theme='dark'] .pallet-product-variant-row small {
     color: #9ca3af;
@@ -1040,15 +987,6 @@ body[data-theme='dark'] .pallet-movement-chart {
 
     .pallet-product-variant-row-header {
         display: none;
-    }
-
-    .pallet-product-panel-header {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .pallet-product-panel-header-title {
-        max-width: 16rem;
     }
 }
 
@@ -2537,4 +2475,91 @@ main[class*='console-pallet-'] .next-table-wrapper tbody td.overflow-visible:las
 
 .pallet-t-focus:focus-visible {
     box-shadow: 0 0 0 2px var(--fb-accent);
+}
+
+/* ── PanelHead: a record panel's header (B2, like the Fleet-Ops detail sheet) ──
+ * The panel's actions are the row's own last child, so the shared sheet header
+ * rules hold them on the top line beside ↗ ▁ × however tall the heading grows
+ * (a badge row, a wrapped meta line), instead of centring them on the heading.
+ * The title line is as tall as those 32px controls, so the title sits level with
+ * them; the meta line follows it, or drops under it when the sheet is narrow.
+ */
+.pallet-panel-head {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.pallet-panel-head-media {
+    display: flex;
+    flex: none;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    border-radius: 14px;
+    background-color: var(--fb-info-subtle);
+}
+
+.pallet-panel-head-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pallet-panel-head-main {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pallet-panel-head-title {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+}
+
+.pallet-panel-head-title strong {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 32px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pallet-panel-head-meta {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pallet-panel-head-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+/* The badges block is always passed; with no badge in it there is no badge row. */
+.pallet-panel-head-badges:not(:has(*)) {
+    display: none;
+}
+
+.pallet-panel-head > .resource-panel-header-actions {
+    flex: none;
+    align-self: flex-start;
+    min-height: 32px;
 }
