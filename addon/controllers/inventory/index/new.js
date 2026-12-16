@@ -71,13 +71,15 @@ export default class InventoryIndexNewController extends Controller {
 
         if (record?.isNew) {
             // The batch is created alongside the inventory row and orphans with it.
+            // Unload the inventory row first: unloading the batch while the row
+            // still points at it fails an Ember Data assertion and leaves the sheet open.
             const batch = record.belongsTo('batch').value();
+
+            record.rollbackAttributes();
 
             if (batch?.isNew) {
                 batch.rollbackAttributes();
             }
-
-            record.rollbackAttributes();
         }
 
         return this.hostRouter.transitionTo('console.pallet.inventory.index');
