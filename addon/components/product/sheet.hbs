@@ -222,7 +222,7 @@
                         <dt>{{t "product.fields.tracking"}}</dt>
                         <dd class="pallet-ps-badges">
                             {{#each this.trackingFlags as |flag|}}
-                                <Badge @status="info" @hideStatusDot={{true}}>{{t flag}}</Badge>
+                                <Badge @status={{if (eq flag "product.fields.is-lot-tracked") "violet" "default"}} @hideStatusDot={{true}}>{{t flag}}</Badge>
                             {{else}}
                                 <span class="pallet-ps-muted">{{t "product.sheet.standard"}}</span>
                             {{/each}}
@@ -549,7 +549,7 @@
                         <dt>{{t "product.fields.tracking"}}</dt>
                         <dd class="pallet-ps-badges">
                             {{#each this.trackingFlags as |flag|}}
-                                <Badge @status="info" @hideStatusDot={{true}}>{{t flag}}</Badge>
+                                <Badge @status={{if (eq flag "product.fields.is-lot-tracked") "violet" "default"}} @hideStatusDot={{true}}>{{t flag}}</Badge>
                             {{else}}
                                 <span class="pallet-ps-muted">{{t "product.sheet.standard"}}</span>
                             {{/each}}

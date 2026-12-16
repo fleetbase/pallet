@@ -22,10 +22,10 @@
                 <Badge @status="info" @hideStatusDot={{true}}>Serialized</Badge>
             {{/if}}
             {{#if @resource.is_lot_tracked}}
-                <Badge @status="info" @hideStatusDot={{true}}>Lot tracked</Badge>
+                <Badge @status="violet" @hideStatusDot={{true}}>Lot tracked</Badge>
             {{/if}}
             {{#if @resource.storefront_product_uuid}}
-                <Badge @status="info" @hideStatusDot={{true}}>{{t "product.sheet.linked-to-storefront"}}</Badge>
+                <Badge @status="sky" @hideStatusDot={{true}}>{{t "product.sheet.linked-to-storefront"}}</Badge>
             {{/if}}
         {{/unless}}
     </:badges>
