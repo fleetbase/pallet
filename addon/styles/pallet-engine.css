@@ -73,6 +73,21 @@
 }
 
 /**
+ * ember-ui fills an expanded row with the old blue-500 and blue-900 text, on which
+ * the muted reference column all but vanished in both themes. Pallet's expandable
+ * lists (pick lists, cycle counts, audits) mark the open row with the subtle surface.
+ */
+body[data-theme] .next-table-wrapper.pallet-expandable-list.pallet-expandable-list > table > tbody > tr.expandable-row.is-expanded > td {
+    border-color: var(--fb-border);
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+body[data-theme] .next-table-wrapper.pallet-expandable-list.pallet-expandable-list > table > tbody > tr.expandable-row.is-expanded {
+    box-shadow: inset 3px 0 0 var(--fb-accent);
+}
+
+/**
  * Group heading inside a detail or form panel.
  *
  * ember-ui's .field-name is already 11px uppercase semibold, so the FleetOps
