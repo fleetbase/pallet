@@ -49,8 +49,8 @@ export default class LocationsIndexNewController extends Controller {
             record.rollbackAttributes();
         }
 
-        this.overlay?.close();
-
+        // The sheet's own close calls this through @onPressCancel, so closing the
+        // overlay here would call it again, without end; leaving the route closes it.
         return this.hostRouter.transitionTo('console.pallet.facilities.locations.index');
     }
 
