@@ -2922,3 +2922,34 @@ main[class*='console-pallet-'] .next-table-wrapper tbody td.overflow-visible:las
 .pallet-ps-dot.is-dirty {
     background-color: var(--fb-warn-dot);
 }
+
+/* The product sheet loading: the rail and the overview's band and fields, grey. */
+.pallet-ps-skeleton {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+}
+
+.pallet-ps-skeleton-rail {
+    display: flex;
+    flex: 0 0 200px;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 18px;
+    border-right: 1px solid var(--fb-border);
+}
+
+.pallet-ps-skeleton-rail > .is-group {
+    margin-top: 6px;
+}
+
+.pallet-ps-skeleton > .pallet-ps-section {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pallet-ps-skeleton .pallet-ps-kv > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}

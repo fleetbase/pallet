@@ -572,6 +572,7 @@ product:
         upload-images: Upload Images
     sheet:
         new-title: New product
+        loading: Loading product
         new-subtext: Name, SKU and status are enough to start.
         editing: Editing
         linked-to-storefront: Linked to Storefront

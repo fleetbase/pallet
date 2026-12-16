@@ -1,0 +1,59 @@
+{{! The product sheet while its record loads: the header, the grouped rail and the overview's band and fields, grey. }}
+{{#if this.shell.isCanvas}}
+    <Sheet @title={{t "product.sheet.loading"}} @width="xl" @autofocus={{false}} class="resource-panel-sheet pallet-product-sheet-skeleton" aria-busy="true" ...attributes>
+        <:header>
+            <div class="pallet-panel-head">
+                <span class="pallet-panel-head-media"><Skeleton @variant="avatar" @width="52px" @height="52px" /></span>
+                <div class="pallet-panel-head-main">
+                    <div class="pallet-panel-head-title"><Skeleton @variant="title" @width="14rem" /></div>
+                    <div class="pallet-panel-head-badges">
+                        <Skeleton @variant="button" @width="3.5rem" @height="1.25rem" />
+                        <Skeleton @variant="button" @width="4.5rem" @height="1.25rem" />
+                    </div>
+                </div>
+            </div>
+        </:header>
+        <:body>
+            <div class="pallet-ps-skeleton">
+                <div class="pallet-ps-skeleton-rail">
+                    {{#each (array "7rem" "" "6rem" "4.5rem" "" "4rem" "5rem" "" "6.5rem" "3.5rem" "6rem" "4.5rem") as |width|}}
+                        {{#if width}}
+                            <Skeleton @variant="text" @width={{width}} />
+                        {{else}}
+                            <Skeleton @variant="text" @width="3rem" @height="0.5rem" class="is-group" />
+                        {{/if}}
+                    {{/each}}
+                </div>
+                <div class="pallet-ps-section">
+                    <div class="pallet-ps-band">
+                        <div class="pallet-ps-prices">
+                            <Skeleton @variant="title" @width="6rem" @height="2rem" />
+                            <Skeleton @variant="text" @width="4.5rem" @height="1.5rem" />
+                            <Skeleton @variant="text" @width="4.5rem" @height="1.5rem" />
+                        </div>
+                        <Skeleton @variant="text" @width="45%" />
+                        <Skeleton @variant="text" @width="100%" @height="8px" />
+                    </div>
+                    <Skeleton @variant="text" @width="4rem" />
+                    <div class="pallet-ps-kv">
+                        {{#each (array 1 2 3 4) as |field|}}
+                            <div data-skeleton-field={{field}}>
+                                <Skeleton @variant="text" @width="30%" @height="0.625rem" />
+                                <Skeleton @variant="text" @width="55%" />
+                            </div>
+                        {{/each}}
+                    </div>
+                    <Skeleton @variant="text" @width="4rem" />
+                    <div class="pallet-ps-kv is-four">
+                        {{#each (array 1 2 3) as |field|}}
+                            <div data-skeleton-field={{field}}>
+                                <Skeleton @variant="text" @width="45%" @height="0.625rem" />
+                                <Skeleton @variant="text" @width="65%" />
+                            </div>
+                        {{/each}}
+                    </div>
+                </div>
+            </div>
+        </:body>
+    </Sheet>
+{{/if}}
