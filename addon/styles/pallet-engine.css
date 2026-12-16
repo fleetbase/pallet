@@ -64,6 +64,15 @@
 }
 
 /**
+ * ember-ui's `.next-table-wrapper table thead tr th` sets text-align: left, which
+ * beats `.text-right` on the sub-table's numeric and action headings, so they sat
+ * left over right-aligned values.
+ */
+.next-table-wrapper table.sub-table thead tr th[class~='text-right'] {
+    text-align: right;
+}
+
+/**
  * Group heading inside a detail or form panel.
  *
  * ember-ui's .field-name is already 11px uppercase semibold, so the FleetOps
