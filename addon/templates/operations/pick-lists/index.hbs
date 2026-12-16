@@ -25,13 +25,16 @@
         <Button @icon="plus" @type="default" @text={{t "operations.pick-lists.add-item"}} @onClick={{this.startAddingPickItem}} />
     </:header>
     <:default as |rows|>
+        {{#if this.paginateInTaskbar}}
+            <Taskbar::PagerSource @meta={{@model.meta}} @onPageChange={{fn (mut this.page)}} />
+        {{/if}}
         <Table
             @rows={{rows}}
             @columns={{this.columns}}
             @canExpand={{true}}
             @wrapperClass="pallet-expandable-list"
             @selectable={{false}}
-            @pagination={{true}}
+            @pagination={{not this.paginateInTaskbar}}
             @paginationMeta={{@model.meta}}
             @page={{this.page}}
             @onPageChange={{fn (mut this.page)}}

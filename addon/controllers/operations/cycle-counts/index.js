@@ -4,6 +4,8 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { isBlank } from '@ember/utils';
 import { task, timeout } from 'ember-concurrency';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
+import { taskbarState } from '@fleetbase/ember-ui/utils/taskbar';
 
 export default class OperationsCycleCountsController extends Controller {
     @service currentUser;
@@ -14,6 +16,16 @@ export default class OperationsCycleCountsController extends Controller {
     @service store;
 
     queryParams = ['page', 'limit', 'sort', 'query', 'status'];
+
+    /**
+     * In the canvas the taskbar's pager takes this list's pages, as it does for
+     * every Layout::Resource::Tabular that draws its own Table. This screen hands
+     * Tabular a Table of its own (for the expandable rows), so it registers the
+     * pager source itself and turns the Table's floating pager off.
+     */
+    get paginateInTaskbar() {
+        return shellState.isCanvas && taskbarState.hasPagerHost;
+    }
 
     @tracked page = 1;
     @tracked limit;

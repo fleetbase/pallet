@@ -5,6 +5,8 @@ import { action } from '@ember/object';
 import { isBlank } from '@ember/utils';
 import { timeout } from 'ember-concurrency';
 import { task } from 'ember-concurrency-decorators';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
+import { taskbarState } from '@fleetbase/ember-ui/utils/taskbar';
 
 /**
  * AuditsIndexController
@@ -46,6 +48,16 @@ export default class AuditsIndexController extends Controller {
      * @var {Array}
      */
     queryParams = ['page', 'limit', 'sort', 'query', 'event_type', 'auditable_type'];
+
+    /**
+     * In the canvas the taskbar's pager takes this list's pages, as it does for
+     * every Layout::Resource::Tabular that draws its own Table. This screen hands
+     * Tabular a Table of its own (for the expandable rows), so it registers the
+     * pager source itself and turns the Table's floating pager off.
+     */
+    get paginateInTaskbar() {
+        return shellState.isCanvas && taskbarState.hasPagerHost;
+    }
 
     /** @tracked page = 1 */
     @tracked page = 1;

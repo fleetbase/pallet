@@ -69,13 +69,16 @@
     @setupTable={{fn (mut this.table)}}
     @controller={{this}}
 >
+    {{#if this.paginateInTaskbar}}
+        <Taskbar::PagerSource @meta={{@model.meta}} @onPageChange={{fn (mut this.page)}} />
+    {{/if}}
     <Table
         @rows={{@model}}
         @columns={{this.columns}}
         @canExpand={{true}}
         @wrapperClass="pallet-expandable-list"
         @selectable={{false}}
-        @pagination={{true}}
+        @pagination={{not this.paginateInTaskbar}}
         @paginationMeta={{@model.meta}}
         @page={{this.page}}
         @onPageChange={{fn (mut this.page)}}
