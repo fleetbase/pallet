@@ -121,7 +121,9 @@ export default class InventoryFormPanelComponent extends Component {
         }
 
         // Today's date is a default for a new batch, not a rename of the one being edited.
-        if (!this.inventory.batch.get('batch_number')) {
+        // (It reads isNew, not batch_number: reading the value it then writes, in the
+        // same render, is an autotracking assertion that blanked the sheet.)
+        if (this.inventory.batch.get('isNew')) {
             this.inventory.batch.set('batch_number', currentDate);
         }
     }

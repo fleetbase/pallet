@@ -1,8 +1,13 @@
-<Layout::OverlaySheet @title={{if this.inventory.public_id this.inventory.name "Add Inventory"}} @width={{or this.width @width "920px"}} @resizable={{true}} @onClose={{this.onPressCancel}}>
+<Layout::OverlaySheet
+    @title={{if this.inventory.public_id (or this.inventory.product.name this.inventory.public_id) "Add Inventory"}}
+    @width={{or this.width @width "920px"}}
+    @resizable={{true}}
+    @onClose={{this.onPressCancel}}
+>
     <:header>
         <div class="fb-overlay-sheet-title-row">
-            <h2 class="fb-sheet-title">{{if this.inventory.public_id this.inventory.name "Add Inventory"}}</h2>
-            {{#if this.inventory.public_id}}<Badge @status={{this.inventory.public_id}} @hideStatusDot={{true}} @disableHumanize={{true}} @size="xs" />{{/if}}
+            <h2 class="fb-sheet-title">{{if this.inventory.public_id (or this.inventory.product.name this.inventory.public_id) "Add Inventory"}}</h2>
+            {{#if this.inventory.public_id}}<Badge @status="default" @text={{this.inventory.public_id}} @hideStatusDot={{true}} @disableHumanize={{true}} @size="xs" />{{/if}}
         </div>
     </:header>
     <:actions>
