@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasMetaAttributes;
 use Fleetbase\Traits\HasPublicId;
@@ -44,6 +45,7 @@ class WarehouseZone extends Model
     use HasPublicId;
     use HasApiModelBehavior;
     use HasMetaAttributes;
+    use HasOperationalAuditTrail;
 
     /**
      * The database table used by the model.

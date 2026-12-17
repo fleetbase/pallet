@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Support;
 
 use Fleetbase\Models\Category;
+use Fleetbase\Models\CustomFieldValue;
 use Fleetbase\Pallet\Http\Controllers\ProductCategoryController;
 use Fleetbase\Pallet\Models\ChangeSet;
 use Fleetbase\Pallet\Models\Product;
@@ -28,9 +29,9 @@ class ProductImport
         'description'            => ['Description', 'text', ['details', 'long description']],
         'category'               => ['Category', 'category', ['product category', 'group', 'type']],
         'supplier'               => ['Supplier', 'supplier', ['vendor', 'manufacturer', 'supplier name']],
-        'unit_price'             => ['Unit price', 'money', ['price', 'sell price', 'selling price', 'retail price', 'rrp']],
+        'unit_price'             => ['Unit price', 'money', ['price', 'sell price', 'selling price', 'retail price', 'list price', 'rrp']],
         'sale_price'             => ['Sale price', 'money', ['discount price', 'special price']],
-        'unit_cost'              => ['Unit cost', 'money', ['cost', 'cost price', 'buy price', 'purchase price']],
+        'unit_cost'              => ['Unit cost', 'money', ['cost', 'our cost', 'cost price', 'buy price', 'purchase price']],
         'currency'               => ['Currency', 'currency', ['ccy']],
         'status'                 => ['Status', 'status', ['state']],
         'tags'                   => ['Tags', 'tags', ['labels', 'keywords']],
@@ -48,7 +49,43 @@ class ProductImport
         'is_serialized'          => ['Serial tracked', 'boolean', ['serial', 'serialised', 'serialized']],
         'is_perishable'          => ['Perishable', 'boolean', ['expires']],
         'requires_quality_check' => ['Needs quality check', 'boolean', ['qc', 'quality check']],
+        'min_quantity'           => ['Minimum quantity', 'integer', ['min qty']],
+        'max_quantity'           => ['Maximum quantity', 'integer', ['max', 'max stock', 'max qty']],
+        'shelf_life_days'        => ['Shelf life (days)', 'integer', ['shelf life']],
+        'declared_value'         => ['Declared value', 'money', ['customs value']],
+        'internal_id'            => ['Internal ID', 'text', ['erp id', 'legacy code', 'external id']],
     ];
+
+    /** The product fields and the company's own, which go by `custom:<uuid>`. */
+    public static function fields(): array
+    {
+        return self::FIELDS + ProductFields::rows()->mapWithKeys(fn ($field) => ["custom:{$field['uuid']}" => [$field['label'], $field['type'] === 'select' ? 'choice' : $field['type'], [], $field['options']]])->all();
+    }
+
+    /** "Shelving › Decks" as its levels. @return array<int, string> */
+    public static function path(string $name): array
+    {
+        return array_slice(array_values(array_filter(array_map('trim', preg_split('/[›>]/u', $name)), 'strlen')), 0, ProductCategoryController::DEPTH);
+    }
+
+    /** Pallet's categories by their whole path and, where only one goes by it, their own name. @return array<string, string> */
+    protected static function categories(): array
+    {
+        $all   = Category::where('for', ProductCategoryController::FOR)->where('company_uuid', session('company'))->get()->keyBy('uuid');
+        $found = [];
+        foreach ($all as $category) {
+            $names = [$category->name];
+            for ($up = $all->get($category->parent_uuid), $level = 0; $up && $level < 8; $up = $all->get($up->parent_uuid), $level++) {
+                array_unshift($names, $up->name);
+            }
+            $found[mb_strtolower(implode(' › ', $names))] = $category->uuid;
+        }
+        foreach ($all->groupBy(fn ($category) => mb_strtolower($category->name)) as $name => $same) {
+            $found[$name] ??= $same->first()->uuid;
+        }
+
+        return $found;
+    }
 
     /** Read a CSV or Excel file into headers and rows of text. */
     public static function read(UploadedFile $file): array
@@ -97,7 +134,7 @@ class ProductImport
         foreach ($headers as $index => $header) {
             $name  = $plain($header);
             $field = $saved[$header] ?? null;
-            foreach ($field ? [] : self::FIELDS as $key => [$label, , $aliases]) {
+            foreach ($field ? [] : static::fields() as $key => [$label, , $aliases]) {
                 if ($name === $plain($key) || $name === $plain($label) || in_array($name, array_map($plain, $aliases))) {
                     $field = $key;
                     break;
@@ -124,9 +161,13 @@ class ProductImport
         $bySku      = $products->filter(fn ($product) => $product->sku)->keyBy(fn ($product) => strtolower($product->sku));
         $byBarcode  = $products->filter(fn ($product) => $product->barcode)->keyBy('barcode');
         $variants   = ProductVariant::where('company_uuid', session('company'))->whereNotNull('sku')->with('product')->get()->keyBy(fn ($variant) => strtolower($variant->sku));
-        $categories = Category::where('for', ProductCategoryController::FOR)->where('company_uuid', session('company'))->get()->keyBy(fn ($category) => strtolower($category->name));
+        $categories = static::categories();
+        $fields     = static::fields();
+        $mode       = data_get($options, 'mode', 'update');
         $suppliers  = Supplier::where('company_uuid', session('company'))->get()->keyBy(fn ($supplier) => strtolower((string) $supplier->name));
         $currency   = data_get($options, 'currency') ?: PalletSettings::get('general.currency');
+        $custom     = array_filter($mapping, fn ($field) => str_starts_with((string) $field, 'custom:'));
+        $own        = $custom ? CustomFieldValue::where('company_uuid', session('company'))->whereIn('custom_field_uuid', array_map(fn ($field) => substr($field, 7), $custom))->get()->groupBy('subject_uuid')->map(fn ($group) => $group->pluck('value', 'custom_field_uuid')->all())->all() : [];
         $seen       = [];
         $rows       = [];
 
@@ -135,12 +176,13 @@ class ProductImport
             $values   = [];
             $errors   = [];
             $warnings = [];
+            $shown    = [];
             foreach ($mapping as $column => $field) {
                 $raw = trim((string) ($cells[$column] ?? ''));
                 if ($raw === '') {
                     continue;
                 }
-                static::cell($field, $raw, $currency, $values, $errors);
+                static::cell($field, $raw, $currency, $values, $errors, $fields[$field] ?? null);
             }
             $sku     = (string) ($values['sku'] ?? '');
             $key     = strtolower($sku);
@@ -154,7 +196,7 @@ class ProductImport
             if (!$current && $sku !== '' && $variants->has($key)) {
                 $errors[] = ['field' => 'sku', 'message' => "SKU {$sku} is a variant of {$variants->get($key)->product?->name}.", 'fix' => 'Use another SKU.'];
             }
-            if (!$current && empty($values['name'])) {
+            if (!$current && $mode !== 'update_only' && empty($values['name'])) {
                 $errors[] = ['field' => 'name', 'message' => 'A new product needs a name.', 'fix' => 'Fill in the name.'];
             }
             if (!empty($values['barcode'])) {
@@ -164,12 +206,18 @@ class ProductImport
                 }
             }
             if (isset($values['category'])) {
-                $name     = $values['category'];
-                $category = $categories->get(strtolower($name));
+                $name                   = $values['category'];
+                $path                   = static::path($name);
+                $name                   = implode(' › ', $path);
+                $shown['category_uuid'] = $name;
+                $category               = $categories[mb_strtolower($name)] ?? null;
+                $unknown                = data_get($options, 'unknown_categories', 'create');
                 unset($values['category']);
                 if ($category) {
-                    $values['category_uuid'] = $category->uuid;
-                } elseif (data_get($options, 'unknown_categories', 'create') === 'create') {
+                    $values['category_uuid'] = $category;
+                } elseif ($unknown === 'error') {
+                    $errors[] = ['field' => 'category', 'message' => "There is no category {$name}.", 'fix' => 'Create it first, or let the import create it.'];
+                } elseif ($unknown === 'create' && $path) {
                     $values['new_category'] = $name;
                     $warnings[]             = ['field' => 'category', 'message' => "Category {$name} will be created."];
                 } else {
@@ -181,6 +229,7 @@ class ProductImport
                 $supplier = $suppliers->get(strtolower($name));
                 unset($values['supplier']);
                 if ($supplier) {
+                    $shown['supplier_uuid']  = $supplier->name;
                     $values['supplier_uuid'] = $supplier->uuid;
                 } else {
                     $warnings[] = ['field' => 'supplier', 'message' => "There is no supplier called {$name}; it is left out."];
@@ -190,7 +239,7 @@ class ProductImport
                 $warnings[] = ['field' => 'sale_price', 'message' => 'The sale price is above the price.'];
             }
 
-            $action = 'new';
+            $action = $mode === 'update_only' ? 'skip' : 'new';
             $diff   = [];
             if ($current) {
                 foreach (ProductChanges::TRACKING as $flag) {
@@ -199,14 +248,24 @@ class ProductImport
                         $warnings[] = ['field' => $flag, 'message' => 'Tracking is left as it is: the product holds stock.'];
                     }
                 }
-                foreach (array_diff_key($values, ['new_category' => 1, 'sku' => 1]) as $field => $value) {
+                foreach (array_diff_key($values, ['new_category' => 1, 'sku' => 1, 'custom' => 1]) as $field => $value) {
                     if (json_encode(ChangeSet::plain(is_bool($value) ? (int) $value : $value)) !== json_encode(ChangeSet::plain(is_bool($current->{$field}) ? (int) $current->{$field} : $current->{$field}))) {
-                        $diff[] = ['field' => $field, 'from' => $current->{$field}, 'to' => $value];
+                        $was    = ['category_uuid' => $current->category?->name, 'supplier_uuid' => $current->supplier?->name];
+                        $diff[] = array_key_exists($field, $was) ? ['field' => $field, 'from' => $was[$field], 'to' => $shown[$field] ?? null] : ['field' => $field, 'from' => $current->{$field}, 'to' => $value];
                     }
                 }
-                $action = data_get($options, 'mode', 'update') === 'create' ? 'skip' : ($diff || isset($values['new_category']) ? 'update' : 'same');
+                foreach ($values['custom'] ?? [] as $uuid => $value) {
+                    $had = $own[$current->uuid][$uuid] ?? null;
+                    if (json_encode(ChangeSet::plain($had)) !== json_encode(ChangeSet::plain($value))) {
+                        $diff[] = ['field' => "custom:{$uuid}", 'from' => $had, 'to' => $value];
+                    }
+                }
+                $action = $mode === 'create' ? 'skip' : ($diff || isset($values['new_category']) ? 'update' : 'same');
             }
-            $rows[] = ['line' => $line, 'action' => $errors ? 'error' : $action, 'name' => $values['name'] ?? $current?->name, 'sku' => $sku ?: null, 'product_id' => $current?->public_id, 'uuid' => $current?->uuid, 'values' => $values, 'changes' => $diff, 'errors' => $errors, 'warnings' => $warnings];
+            if ($mode === 'update_only' && !$current) {
+                $errors = [];
+            }
+            $rows[] = ['line' => $line, 'action' => $errors ? 'error' : $action, 'name' => $values['name'] ?? $current?->name, 'sku' => $sku ?: null, 'category' => $shown['category_uuid'] ?? $current?->category?->name, 'price' => $values['unit_price'] ?? $current?->unit_price, 'currency' => $values['currency'] ?? $current?->currency ?? $currency, 'product_id' => $current?->public_id, 'uuid' => $current?->uuid, 'values' => $values, 'changes' => $diff, 'errors' => $errors, 'warnings' => $warnings];
         }
 
         return $rows;
@@ -220,27 +279,44 @@ class ProductImport
         $status   = data_get($session->meta, 'options.status') ?: PalletSettings::get('catalog.new_status');
         $results  = [];
         $made     = [];
+        $known    = static::categories();
+        $cells    = (array) $session->rows;
 
-        foreach ($review as $row) {
+        foreach ($review as $index => $row) {
             $result = ['line' => $row['line'], 'name' => $row['name'], 'sku' => $row['sku']];
+            if ($row['action'] === 'error') {
+                $result['cells'] = $cells[$index] ?? [];
+            }
             if (!in_array($row['action'], ['new', 'update'])) {
-                $results[] = $result + ['outcome' => $row['action'] === 'error' ? 'failed' : 'skipped', 'reason' => $row['action'] === 'error' ? collect($row['errors'])->pluck('message')->implode(' ') : ($row['action'] === 'same' ? 'Nothing to change.' : 'The SKU already exists.')];
+                $results[] = $result + ['outcome' => $row['action'] === 'error' ? 'failed' : 'skipped', 'reason' => $row['action'] === 'error' ? collect($row['errors'])->pluck('message')->implode(' ') : ($row['action'] === 'same' ? 'Nothing to change.' : ($row['uuid'] ? 'The SKU already exists.' : 'No product has this SKU.'))];
                 continue;
             }
             try {
-                $results[] = $result + DB::transaction(function () use ($row, $currency, $status, &$made) {
+                $results[] = $result + DB::transaction(function () use ($row, $currency, $status, &$made, &$known) {
                     $values = $row['values'];
                     if (isset($values['new_category'])) {
-                        $name                    = $values['new_category'];
-                        $made[strtolower($name)] = $made[strtolower($name)] ?? Category::create(['company_uuid' => session('company'), 'owner_uuid' => session('company'), 'owner_type' => 'company', 'name' => $name, 'for' => ProductCategoryController::FOR])->uuid;
-                        $values['category_uuid'] = $made[strtolower($name)];
+                        $parent = null;
+                        $trail  = [];
+                        foreach (static::path($values['new_category']) as $name) {
+                            $trail[] = $name;
+                            $key     = mb_strtolower(implode(' › ', $trail));
+                            if (!isset($known[$key])) {
+                                $known[$key] = Category::create(['company_uuid' => session('company'), 'owner_uuid' => session('company'), 'owner_type' => 'company', 'name' => $name, 'parent_uuid' => $parent, 'for' => ProductCategoryController::FOR])->uuid;
+                                $made[$key]  = $known[$key];
+                            }
+                            $parent = $known[$key];
+                        }
+                        $values['category_uuid'] = $parent;
                         unset($values['new_category']);
                     }
+                    $custom = $values['custom'] ?? [];
+                    unset($values['custom']);
                     if ($row['action'] === 'new') {
                         $product = Product::create(['status' => $status, 'currency' => $currency] + $values + ['company_uuid' => session('company'), 'created_by_uuid' => session('user')]);
                         if (isset($values['status'])) {
                             $product->forceFill(['status' => $values['status']])->save();
                         }
+                        ProductFields::save($product, $custom);
 
                         return ['outcome' => 'created', 'uuid' => $product->uuid, 'id' => $product->public_id];
                     }
@@ -248,10 +324,15 @@ class ProductImport
                     unset($values['sku']);
                     $before = $product->only(array_keys($values));
                     $product->forceFill($values)->save();
+                    $had = $custom ? array_intersect_key(ProductFields::values($product), $custom) + array_fill_keys(array_keys($custom), null) : [];
+                    ProductFields::save($product, $custom);
 
-                    return ['outcome' => 'changed', 'uuid' => $product->uuid, 'id' => $product->public_id, 'before' => $before, 'after' => $values];
+                    return ['outcome' => 'changed', 'uuid' => $product->uuid, 'id' => $product->public_id, 'before' => $before, 'after' => $values, 'custom_before' => $had];
                 });
             } catch (\Throwable $e) {
+                // a category made for this row went with it
+                $known = static::categories();
+                $made  = array_intersect($made, $known);
                 report($e);
                 $results[] = $result + ['outcome' => 'failed', 'reason' => $e instanceof \RuntimeException && !$e instanceof \Illuminate\Database\QueryException ? $e->getMessage() : 'It could not be saved.'];
             }
@@ -259,15 +340,20 @@ class ProductImport
 
         $counts  = collect($results)->countBy('outcome');
         $summary = ['created' => $counts['created'] ?? 0, 'changed' => $counts['changed'] ?? 0, 'skipped' => $counts['skipped'] ?? 0, 'failed' => $counts['failed'] ?? 0, 'categories' => count($made)];
-        $session->forceFill(['status' => 'applied', 'rows' => $results, 'summary' => $summary, 'undo_until' => now()->addHours(ChangeSet::UNDO_HOURS)])->save();
+        $session->forceFill(['status' => 'applied', 'rows' => $results, 'summary' => $summary, 'meta' => array_merge((array) $session->meta, ['categories' => array_values($made)]), 'undo_until' => now()->addHours(ChangeSet::UNDO_HOURS)])->save();
 
-        return ['id' => $session->uuid, 'summary' => $summary, 'rows' => collect($results)->whereIn('outcome', ['failed', 'skipped'])->values(), 'undo_until' => $session->undo_until->toIso8601String()];
+        return ['id' => $session->uuid, 'summary' => $summary, 'rows' => collect($results)->whereIn('outcome', ['failed', 'skipped'])->map(fn ($row) => array_diff_key($row, ['cells' => 1]))->values(), 'undo_until' => $session->undo_until->toIso8601String()];
     }
 
     /** One cell into the value its field stores, or the reason it cannot be. */
-    protected static function cell(string $field, string $raw, ?string $currency, array &$values, array &$errors): void
+    protected static function cell(string $field, string $raw, ?string $currency, array &$values, array &$errors, ?array $definition = null): void
     {
-        $type = self::FIELDS[$field][1] ?? 'text';
+        $type = $definition[1] ?? self::FIELDS[$field][1] ?? 'text';
+        if (str_starts_with($field, 'custom:')) {
+            static::own(substr($field, 7), $raw, $type, (array) ($definition[3] ?? []), $values, $errors);
+
+            return;
+        }
         $bad  = function (string $message, ?string $fix = null) use (&$errors, $field, $raw) { $errors[] = ['field' => $field, 'value' => $raw, 'message' => $message, 'fix' => $fix]; };
 
         switch ($type) {
@@ -317,6 +403,23 @@ class ProductImport
                 break;
             default:
                 mb_strlen($raw) > 255 && $field !== 'description' ? $bad('It is longer than 255 characters.') : $values[$field] = $raw;
+        }
+    }
+
+    /** One cell of a field of the company's own. */
+    protected static function own(string $uuid, string $raw, string $type, array $options, array &$values, array &$errors): void
+    {
+        $value = match ($type) {
+            'number'  => static::number($raw),
+            'boolean' => in_array(strtolower($raw), ['1', 'yes', 'y', 'true', 'x', 'on', '✓']) ? '1' : '0',
+            'date'    => ($time = strtotime($raw)) ? date('Y-m-d', $time) : null,
+            'choice'  => collect($options)->first(fn ($option) => strcasecmp((string) $option, $raw) === 0),
+            default   => $raw,
+        };
+        if ($value === null) {
+            $errors[] = ['field' => "custom:{$uuid}", 'value' => $raw, 'message' => "“{$raw}” is not " . ['number' => 'a number', 'date' => 'a date', 'choice' => 'one of its choices'][$type] . '.', 'fix' => $type === 'choice' ? 'Use one of: ' . implode(', ', $options) . '.' : null];
+        } else {
+            $values['custom'][$uuid] = $value;
         }
     }
 

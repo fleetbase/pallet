@@ -1,0 +1,42 @@
+{{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+{{#if this.isPending}}
+    <div class="pk-callout pk-warn"><PkIcon @name="clock" /><span><b>{{this.waiting.name}}.</b> {{this.waiting.rest}} {{this.why}}{{#if this.record.refusal}}<br />{{this.record.refusal}}{{/if}}</span><span class="pk-sp"></span>
+        <button type="button" class="pk-btn pk-sm" disabled={{or this.busy this.record.refusal}} {{on "click" this.reject}}><PkIcon @name="x" />{{t "pallet.ui.transfers.reject"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" disabled={{or this.busy this.record.refusal this.record.plan.issues}} {{on "click" this.approve}}><PkIcon @name="check" />{{t "pallet.ui.transfers.approve"}}</button>
+    </div>
+{{else if this.record.rejected}}
+    <div class="pk-callout pk-warn"><PkIcon @name="undo" /><span><b>{{t "pallet.ui.transfers.sent-back-by-name-at" name=(or this.record.rejected.name "—") at=(this.f.when this.record.rejected.at)}}</b> {{this.record.rejected.why}}</span></div>
+{{/if}}
+{{#each this.lines key="uuid" as |line|}}{{#if line.seen.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{t "pallet.ui.transfers.line-n-2" n=line.line}} {{line.seen.error.message}}</span></div>{{/if}}{{/each}}
+<div class="pk-doc-grid">
+    <div class="pk-ctl-stack">
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.transfers.lines"}}</b><i class="pk-cnt">{{this.record.lines}}</i></div>
+            <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                <thead><tr><th>#</th><th>{{t "pallet.ui.transfers.product"}}</th><th>{{t "pallet.ui.transfers.sku"}}</th><th>{{t "pallet.ui.transfers.lot"}}</th><th class="pk-r">{{t "pallet.ui.transfers.free-now"}}</th><th class="pk-r">{{t "pallet.ui.transfers.quantity"}}</th><th class="pk-r">{{t "pallet.ui.transfers.at-to" to=(or this.record.to.code this.record.to.name)}}</th></tr></thead>
+                <tbody>{{#each this.lines key="uuid" as |line|}}<tr class={{if line.seen.error "pk-er"}}><td class="pk-muted">{{line.line}}</td><td class="pk-fill"><PkCell @cell={{hash text=line.product.name icon="box" photo=line.product.photo}} /></td><td class="pk-mono">{{this.f.text line.product.sku}}</td><td>{{#if line.lot}}<span class="pk-chip pk-mono" title={{line.lot}}>{{line.lot}}</span>{{else}}<span class="pk-muted">{{t "pallet.ui.transfers.any"}}</span>{{/if}}</td><td class="pk-r">{{this.f.num line.seen.free}}</td><td class="pk-r pk-strong">{{this.f.num line.quantity}}</td><td class="pk-r">{{this.f.num line.on_hand_there}}</td></tr>{{/each}}</tbody>
+            </table></div>
+        </section>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.transfers.what-approving-writes"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.transfers.holds-only-on-hand-moves-when"}}</span></div>
+            <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.transfers.effect"}}</th><th>{{t "pallet.ui.transfers.product"}}</th><th>{{t "pallet.ui.transfers.location"}}</th><th>{{t "pallet.ui.transfers.lot"}}</th><th class="pk-r">{{t "pallet.ui.transfers.quantity"}}</th><th class="pk-r">{{t "pallet.ui.transfers.after"}}</th></tr></thead>
+                <tbody>{{#each this.writes key="id" as |row|}}<tr><td><span class="pk-b pk-info">{{t "pallet.ui.transfers.reserved"}}</span></td><td class="pk-fill">{{row.product}}</td><td class="pk-mono">{{row.location}}</td><td class="pk-mono">{{this.f.text row.lot}}</td><td class="pk-r">{{row.held}}</td><td class="pk-r">{{row.after}}</td></tr>{{else}}<tr><td colspan="6" class="pk-muted">{{t "pallet.ui.transfers.nothing-on-these-lines-is-free"}}</td></tr>{{/each}}</tbody>
+            </table></div>
+        </section>
+    </div>
+    <div class="pk-ctl-stack">
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.details"}}</b></div>
+            <div class="pk-kv pk-pad">
+                <div><span>{{t "pallet.ui.transfers.from"}}</span><span>{{this.record.from.name}}</span></div>
+                <div><span>{{t "pallet.ui.transfers.to"}}</span><span>{{this.record.to.name}}</span></div>
+                <div><span>{{t "pallet.ui.transfers.needed-by"}}</span><span>{{this.f.fullDate this.record.needed_by_at}}</span></div>
+                <div><span>{{t "pallet.ui.transfers.units"}}</span><span>{{this.f.num this.record.units}}</span></div>
+                <div><span>{{t "pallet.ui.transfers.value"}}</span><span>{{this.f.money this.record.value this.record.currency}}</span></div>
+                {{#if this.record.notes}}<div><span>{{t "pallet.ui.transfers.notes-for-the-picker"}}</span><span>{{this.record.notes}}</span></div>{{/if}}
+            </div>
+        </section>
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.trail"}}</b></div><div class="pk-pad"><PkTrail @lines={{this.trail}} @empty={{t "pallet.ui.transfers.nothing-yet"}} /></div></section>
+        {{#if this.isPending}}<section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.if-rejected"}}</b></div><div class="pk-pad pk-muted">{{t "pallet.ui.transfers.it-goes-back-to-draft-with"}}</div></section>{{/if}}
+    </div>
+</div>

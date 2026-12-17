@@ -1,0 +1,8 @@
+<PkHead @icon="scale" @title={{t "pallet.ui.warehousedoc.edit-capacity"}} @sub={{t "pallet.ui.warehousedoc.counted-in-unit" unit=@args.unit}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    <label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="from" checked={{eq this.draft.from "locations"}} {{on "change" (fn (this.setter "draft" "from") "locations")}} />{{t "pallet.ui.warehousedoc.sum-of-its-locations"}}<span class="pk-sp"></span><b>{{this.f.num @args.sums.locations}}</b></label>
+    <div class="pk-row pk-g8"><label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="from" checked={{eq this.draft.from "set"}} {{on "change" (fn (this.setter "draft" "from") "set")}} />{{t "pallet.ui.warehousedoc.a-number-of-its-own"}}</label><span class="pk-sp"></span><span class="pk-in pk-amount"><input type="number" min="0" aria-label={{t "pallet.ui.warehousedoc.capacity"}} value={{this.draft.capacity}} disabled={{not-eq this.draft.from "set"}} {{on "input" (this.bind "draft" "capacity" "number")}} /><span class="pk-u">{{@args.unit}}</span></span></div>
+    <p class="pk-hint">{{t "pallet.ui.warehousedoc.zones-add-up-to-zones-locations" zones=(this.f.num @args.sums.zones)}}</p>
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.warehousedoc.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" this.save}}>{{t "pallet.ui.warehousedoc.save-capacity"}}</button></footer>

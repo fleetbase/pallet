@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Support\Purchasing;
 use Fleetbase\Traits\HasPublicId;
 use Fleetbase\Traits\HasUuid;
 use Fleetbase\Traits\TracksApiCredential;
@@ -46,6 +47,14 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property ?string                     $notes
  * @property ?array                      $meta
  * @property ?\Illuminate\Support\Carbon $received_at
+ * @property ?string                     $supplier_sku
+ * @property ?float                      $discount
+ * @property ?string                     $tax_name
+ * @property ?float                      $tax_rate
+ * @property ?int                        $position
+ * @property ?int                        $confirmed_quantity
+ * @property ?\Illuminate\Support\Carbon $confirmed_for_at
+ * @property ?string                     $approver_note
  * @property ?\Illuminate\Support\Carbon $created_at
  * @property ?\Illuminate\Support\Carbon $updated_at
  * @property ?\Illuminate\Support\Carbon $deleted_at
@@ -119,6 +128,14 @@ class PurchaseOrderItem extends Model
         'notes',
         'meta',
         'received_at',
+        'supplier_sku',
+        'discount',
+        'tax_name',
+        'tax_rate',
+        'position',
+        'confirmed_quantity',
+        'confirmed_for_at',
+        'approver_note',
     ];
 
     /**
@@ -135,7 +152,19 @@ class PurchaseOrderItem extends Model
         'unit_price'        => 'decimal:4',
         'unit_cost'         => 'decimal:4',
         'total_price'       => 'decimal:4',
+        'discount'          => 'float',
+        'tax_rate'          => 'float',
+        'position'          => 'integer',
+        'confirmed_quantity' => 'integer',
+        'confirmed_for_at'  => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // a line written on its own keeps the order's total right
+        static::saved(fn (self $item) => ($item->wasRecentlyCreated || $item->wasChanged(['quantity', 'unit_cost', 'unit_price', 'discount', 'tax_rate'])) && Purchasing::retotal($item->purchase_order_uuid));
+        static::deleted(fn (self $item) => Purchasing::retotal($item->purchase_order_uuid));
+    }
 
     /**
      * Relationship: the parent Purchase Order.

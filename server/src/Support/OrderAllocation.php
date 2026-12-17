@@ -36,6 +36,7 @@ class OrderAllocation
 
         // Free stock per product and warehouse: available already excludes holds.
         $free = Inventory::where('company_uuid', $companyUuid)->whereIn('status', ['active', 'available'])
+            ->tap(fn ($query) => Locations::allowing($query, 'picking'))
             ->selectRaw('product_uuid, variant_uuid, warehouse_uuid, sum(available_quantity) as free')
             ->groupBy('product_uuid', 'variant_uuid', 'warehouse_uuid')->get()
             ->mapWithKeys(fn ($row) => [self::key($row->product_uuid, $row->variant_uuid, $row->warehouse_uuid) => (int) $row->free])
@@ -122,7 +123,8 @@ class OrderAllocation
                     ->when($line['variant_uuid'], fn ($query, $variant) => $query->where('variant_uuid', $variant), fn ($query) => $query->whereNull('variant_uuid'))
                     ->when($line['warehouse_uuid'], fn ($query, $warehouse) => $query->where('warehouse_uuid', $warehouse))
                     ->whereIn('status', ['active', 'available'])->where('quantity', '>', 0)
-                    ->orderByRaw('expiry_date_at is null, expiry_date_at asc')->orderBy('received_at')->get();
+                    ->tap(fn ($query) => Locations::allowing($query, 'picking'))
+                    ->tap(fn ($query) => Lots::order($query, $line['product_uuid'], $line['warehouse_uuid']))->get();
                 foreach ($rows as $row) {
                     if ($need <= 0) {
                         break;
@@ -143,7 +145,7 @@ class OrderAllocation
     /** Open purchase-order quantities per product, by expected date. */
     private static function incoming(string $companyUuid): array
     {
-        $orders = PurchaseOrder::where('company_uuid', $companyUuid)->whereIn('status', ['pending', 'approved', 'ordered', 'sent', 'partial', 'partially_received'])
+        $orders = PurchaseOrder::where('company_uuid', $companyUuid)->whereIn('status', Warehouses::INCOMING_PURCHASE)->where('is_incoming', true)
             ->orderByRaw('expected_delivery_at is null, expected_delivery_at asc')->get(['uuid', 'public_id', 'order_number', 'expected_delivery_at']);
         $result = [];
         foreach ($orders as $po) {

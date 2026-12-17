@@ -1,9 +1,0 @@
-<PanelHead @title={{n-a @resource.product.name}} @header={{this.args}} ...attributes>
-    <:meta>{{t "inventory.fields.warehouse"}}: {{n-a @resource.warehouse.name}} · {{t "inventory.fields.quantity"}}: {{format-number @resource.quantity}}</:meta>
-    <:badges>
-        <Badge @status={{@resource.status}}>{{smart-humanize @resource.status}}</Badge>
-        {{#if @resource.lot_number}}
-            <Badge @status="info" @hideStatusDot={{true}}>Lot: {{@resource.lot_number}}</Badge>
-        {{/if}}
-    </:badges>
-</PanelHead>

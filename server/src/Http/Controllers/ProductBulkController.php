@@ -28,6 +28,8 @@ class ProductBulkController extends PalletResourceController
             return response()->json(ProductChanges::run($this->products($request), (array) $request->input('changes', []), $request->boolean('dry_run'), $request->input('label')));
         } catch (ModelNotFoundException $e) {
             return response()->error('That category or supplier no longer exists.', 422);
+        } catch (\PDOException $e) {
+            throw $e;
         } catch (\RuntimeException $e) {
             return response()->error($e->getMessage(), 422);
         }
@@ -60,7 +62,11 @@ class ProductBulkController extends PalletResourceController
             return response()->error($set->status === 'undone' ? 'This was already undone.' : 'The time to undo this has passed.', 422);
         }
 
-        return response()->json($set->undo());
+        try {
+            return response()->json($set->undo());
+        } catch (\RuntimeException $e) {
+            return response()->error($e->getMessage(), 422);
+        }
     }
 
     protected function set(string $id): ChangeSet

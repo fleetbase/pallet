@@ -1,0 +1,64 @@
+<PkHead @icon="calculator" @title={{t "pallet.ui.products.change-price"}} @sub={{t "pallet.ui.products.selected-from-the-list-old-new"}} @onClose={{@cancel}}>
+    <span class="pk-b pk-info">{{t "pallet.ui.products.count-selected" count=@args.count}}</span>
+</PkHead>
+<div class="pk-flow-body">
+    <div class="pk-row pk-wrap pk-g12 pk-bottom">
+        <label class="pk-fld"><span>{{t "pallet.ui.products.field"}}</span>
+            <select class="pk-in" {{on "change" (this.bind "draft" "field")}}>
+                <option value="unit_price">{{t "pallet.ui.products.unit-price"}}</option><option value="sale_price">{{t "pallet.ui.products.sale-price"}}</option><option value="unit_cost">{{t "pallet.ui.products.unit-cost"}}</option>
+            </select>
+        </label>
+        <label class="pk-fld"><span>{{t "pallet.ui.products.change"}}</span>
+            <select class="pk-in" {{on "change" (this.bind "draft" "mode")}}>
+                <option value="set" selected={{eq this.draft.mode "set"}}>{{t "pallet.ui.products.set-to"}}</option>
+                <option value="increase-percent" selected={{eq this.draft.mode "increase-percent"}}>{{t "pallet.ui.products.increase-by-percent"}}</option>
+                <option value="decrease-percent" selected={{eq this.draft.mode "decrease-percent"}}>{{t "pallet.ui.products.decrease-by-percent"}}</option>
+                <option value="increase-amount" selected={{eq this.draft.mode "increase-amount"}}>{{t "pallet.ui.products.increase-by-amount"}}</option>
+                <option value="decrease-amount" selected={{eq this.draft.mode "decrease-amount"}}>{{t "pallet.ui.products.decrease-by-amount"}}</option>
+            </select>
+        </label>
+        <label class="pk-fld"><span>{{t "pallet.ui.products.amount"}}</span>
+            <span class="pk-in pk-amount"><input type="number" min="0" step="any" data-autofocus value={{this.draft.value}} {{on "input" (this.bind "draft" "value")}} /><span class="pk-u">{{if this.isPercent "%" (this.f.symbol this.currency)}}</span></span>
+        </label>
+        <label class="pk-fld"><span>{{t "pallet.ui.products.round-to"}}</span>
+            <select class="pk-in" {{on "change" (this.bind "draft" "round")}}>
+                <option value="0">{{t "pallet.ui.products.no-rounding"}}</option>
+                {{#each (array "0.05" "0.10" "0.50" "1") as |step|}}<option value={{step}} selected={{eq step this.draft.round}}>{{t "pallet.ui.products.nearest-step" step=step}}</option>{{/each}}
+            </select>
+        </label>
+        {{#if (eq this.draft.field "unit_price")}}
+            <label class="pk-row pk-inline-check"><input type="checkbox" class="pk-cb" checked={{this.draft.keep}} {{on "change" (this.bind "draft" "keep")}} />{{t "pallet.ui.products.keep-sale-price-below-the-new"}}</label>
+        {{/if}}
+    </div>
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.unpriced.length}}
+        <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.products.count-of-total-skipped" count=this.skipped.length total=this.rows.length}}</b> {{t "pallet.ui.products.a-change-by-percent-or-amount" names=this.unpricedNames}} <button type="button" class="pk-lk" {{on "click" this.setTo}}>{{t "pallet.ui.products.switch-to-set-to"}}</button> {{t "pallet.ui.products.to-give-them-one-or-leave"}}</span></div>
+    {{/if}}
+    <table class="pk-t">
+        <thead><tr><th>{{t "pallet.ui.products.product"}}</th><th>{{t "pallet.ui.products.sku"}}</th><th class="pk-r">{{t "pallet.ui.products.old-price"}}</th><th class="pk-r">{{t "pallet.ui.products.new-price"}}</th><th class="pk-r">{{t "pallet.ui.products.change"}}</th><th class="pk-r">{{t "pallet.ui.products.unit-cost"}}</th><th class="pk-r">{{t "pallet.ui.products.new-margin"}}</th><th>{{t "pallet.ui.products.result"}}</th></tr></thead>
+        <tbody>
+            {{#each this.rows key="uuid" as |row|}}
+                <tr>
+                    <td><b>{{row.name}}</b></td>
+                    <td class="pk-mono">{{or row.sku "—"}}</td>
+                    <td class="pk-r">{{#if row.old}}{{row.old}}{{else}}<span class="pk-muted">{{t "pallet.ui.products.not-set"}}</span>{{/if}}</td>
+                    <td class="pk-r">{{#if row.next}}<span class="pk-newval">{{row.next}}</span>{{else}}—{{/if}}</td>
+                    <td class="pk-r">{{or row.change "—"}}</td>
+                    <td class="pk-r">{{or row.cost "—"}}</td>
+                    <td class="pk-r">{{or row.margin "—"}}</td>
+                    <td>
+                        {{#if row.changes}}<span class="pk-b pk-info">{{#if row.sale}}{{t "pallet.ui.products.will-change-sale-price" price=row.sale}}{{else}}{{t "pallet.ui.products.will-change"}}{{/if}}</span>
+                        {{else if this.isReady}}<span class="pk-b pk-warn" title={{row.reason}}>{{#if row.old}}{{t "pallet.ui.products.skipped-same-price"}}{{else}}{{t "pallet.ui.products.skipped-no-price"}}{{/if}}</span>{{/if}}
+                    </td>
+                </tr>
+            {{/each}}
+        </tbody>
+    </table>
+    {{#if (gt this.currencies 1)}}<p class="pk-hint"><PkIcon @name="info" @size={{12}} />{{t "pallet.ui.products.mixed-currencies-are-changed-in-their"}}</p>{{/if}}
+</div>
+<footer class="pk-foot">
+    <span class="pk-meta">{{#if this.isReady}}{{t "pallet.ui.products.count-prices-change-skipped-skipped" count=this.count skipped=this.skipped.length}}{{else}}{{t "pallet.ui.products.type-an-amount-to-see-the"}}{{/if}}</span>
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.products.back"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or (not this.count) this.isChecking this.busy}} {{on "click" this.save}}><PkIcon @name="check" />{{t "pallet.ui.products.change-count-prices" count=this.count}}</button>
+</footer>

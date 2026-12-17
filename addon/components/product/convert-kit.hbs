@@ -1,0 +1,61 @@
+<PkHead @icon="kit" @title={{t "pallet.ui.productflows.convert-to-kit"}} @sub={{this.sub}} @onClose={{@cancel}}>{{#if this.blockers.length}}<span class="pk-b pk-crit pk-dot">{{t "pallet.ui.productflows.blocked"}}</span>{{else if this.product.sku}}<span class="pk-b pk-neu pk-mono">{{this.product.sku}}</span>{{/if}}</PkHead>
+<PkSteps @steps={{this.steps}} @at={{this.step}} @onGo={{this.go}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if (eq this.step 0)}}
+        {{#if this.parts.length}}
+            <table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.productflows.component"}}</th><th>{{t "pallet.ui.productflows.sku"}}</th><th class="pk-r">{{t "pallet.ui.productflows.qty-per-kit"}}</th><th class="pk-r">{{t "pallet.ui.productflows.available"}}</th><th class="pk-r">{{t "pallet.ui.productflows.builds"}}</th><th></th></tr></thead>
+                <tbody>{{#each this.parts key="product.uuid" as |part|}}<tr><td class="pk-fill" title={{part.product.name}}><b>{{part.product.name}}</b></td><td class="pk-mono">{{or part.product.sku "—"}}</td><td class="pk-r"><input type="number" min="1" step="1" class="pk-in pk-num-in pk-pedit-count {{unless part.quantity 'pk-bad'}}" aria-label={{t "pallet.ui.productflows.quantity-of-name-per-kit" name=part.product.name}} value={{part.quantity}} {{on "input" (fn this.setQuantity part.product)}} /></td><td class="pk-r">{{this.f.num part.product.available_stock}}</td><td class="pk-r"><b>{{this.f.num part.builds}}</b></td><td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.productflows.remove"}} title={{t "pallet.ui.productflows.remove"}} {{on "click" (fn this.remove part.product)}}><PkIcon @name="x" @size={{12}} /></button></td></tr>{{/each}}</tbody>
+            </table>
+        {{/if}}
+        <div class="pk-row pk-g12"><span class="pk-pedit-find"><PkPick @icon="search" @endpoint="products" @params={{this.params}} @meta={{this.metaOf}} @onPick={{this.add}} @placeholder={{t "pallet.ui.productflows.search-products-to-add"}} @disabled={{this.isFull}} @name={{t "pallet.ui.productflows.add-a-component"}} /></span><span class="pk-meta">{{t "pallet.ui.productflows.up-to-count-components" count=this.most}}</span></div>
+        {{#if this.parts.length}}<div class="pk-callout {{if this.buildable 'pk-ok' 'pk-warn'}}"><PkIcon @name="kit" /><span><b>{{t "pallet.ui.productflows.buildable-now-count" count=(this.f.num this.buildable)}}</b>, {{t "pallet.ui.productflows.limited-by-name" name=this.limit.name}}</span></div>{{/if}}
+        <div class="pk-callout pk-neu"><PkIcon @name="info" /><span>{{t "pallet.ui.productflows.not-offered-name-itself-and-kits" name=this.product.name}}</span></div>
+    {{else if (not (and this.kit this.ending))}}
+        {{#unless this.loadError}}{{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}{{/unless}}
+    {{else}}
+        {{#if (eq this.step 1)}}
+            {{#if this.isHeld}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span><b>{{t "pallet.ui.productflows.cant-convert-yet"}}</b> {{#if this.heldFor}}{{t "pallet.ui.productflows.count-units-are-reserved-for-orders" count=(this.f.num this.ending.held) orders=this.heldFor}}{{else}}{{t "pallet.ui.productflows.count-units-are-reserved" count=(this.f.num this.ending.held)}}{{/if}} {{t "pallet.ui.productflows.converting-changes-how-the-order-is"}} <button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" this.release}}>{{if this.isStale (t "pallet.ui.productflows.release-the-stale-hold") (t "pallet.ui.productflows.release-what-is-reserved")}}</button> {{t "pallet.ui.productflows.first"}}</span></div>{{/if}}
+            {{#each this.otherBlockers key="kind" as |blocker|}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span><b>{{t "pallet.ui.productflows.cant-convert-yet"}}</b> {{blocker.message}}{{#if (eq blocker.kind "purchases")}} {{t "pallet.ui.productflows.buy-the-components-instead-or-receive"}}{{/if}}</span></div>{{/each}}
+            {{#if this.kit.on_hand}}
+                <div class="pk-pedit-picks {{if this.blockers.length 'pk-pedit-off'}}">
+                    <span>{{t "pallet.ui.productflows.what-to-do-with-the-count" count=(this.f.num this.kit.on_hand)}}</span>
+                    <label class="pk-pedit-pick {{if (eq this.stock 'keep') 'pk-on'}}"><input type="radio" name="kit-stock" class="pk-rd" disabled={{this.blockers.length}} checked={{eq this.stock "keep"}} {{on "change" (fn (this.set "stock") "keep")}} /><span class="pk-col"><b>{{t "pallet.ui.productflows.treat-them-as-pre-built-kits"}}</b><span class="pk-meta">{{t "pallet.ui.productflows.no-stock-moves-kit-on-hand" count=(this.f.num this.kit.on_hand)}}</span></span></label>
+                    <label class="pk-pedit-pick {{if (eq this.stock 'disassemble') 'pk-on'}}"><input type="radio" name="kit-stock" class="pk-rd" disabled={{this.blockers.length}} checked={{eq this.stock "disassemble"}} {{on "change" (fn (this.set "stock") "disassemble")}} /><span class="pk-col"><b>{{t "pallet.ui.productflows.disassemble-into-components-now"}}</b><span class="pk-meta">{{t "pallet.ui.productflows.posts-count-kits-and-gained-in" count=(this.f.num this.kit.on_hand) gained=this.gained}}</span></span></label>
+                </div>
+            {{else}}
+                <div class="pk-callout pk-neu"><PkIcon @name="info" /><span>{{t "pallet.ui.productflows.name-has-no-stock-on-hand" name=this.product.name}}</span></div>
+            {{/if}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.productflows.what-else-stops-a-conversion"}}</b></div>
+                <div class="pk-kv pk-pad pk-pedit-pad">
+                    <div><span>{{t "pallet.ui.productflows.would-create-a-cycle"}}</span><span>{{t "pallet.ui.productflows.a-component-already-contains-this-product"}}</span></div>
+                    <div><span>{{t "pallet.ui.productflows.open-purchase-orders"}}</span><span>{{t "pallet.ui.productflows.buy-components-instead-or-receive-first"}}</span></div>
+                    <div><span>{{t "pallet.ui.productflows.variants"}}</span><span>{{t "pallet.ui.productflows.a-kit-is-one-product"}}</span></div>
+                </div>
+            </section>
+        {{else}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.productflows.what-changes"}}</b></div>
+                <div class="pk-kv pk-pad pk-pedit-pad">
+                    <div><span>{{t "pallet.ui.productflows.kit-flag"}}</span><span><span class="pk-b pk-vio">{{t "pallet.ui.productflows.kit"}}</span> {{t "pallet.ui.productflows.on"}}</span></div>
+                    <div><span>{{t "pallet.ui.productflows.stock"}}</span><span>{{#if this.isApart}}{{t "pallet.ui.productflows.count-units-are-taken-apart-gained" count=(this.f.num this.kit.on_hand) gained=this.gained}}{{else if this.kit.on_hand}}{{t "pallet.ui.productflows.count-units-become-pre-built-kits" count=(this.f.num this.kit.on_hand)}}{{else}}{{t "pallet.ui.productflows.name-has-0-on-hand-so" name=this.product.name}}{{/if}}</span></div>
+                    <div><span>{{t "pallet.ui.productflows.available-to-sell"}}</span><span>{{t "pallet.ui.productflows.count-pre-built" count=(this.f.num this.prebuilt)}}{{#if this.rules.sell_beyond}} + <b>{{t "pallet.ui.productflows.count-buildable" count=(this.f.num this.buildableAfter)}}</b>{{/if}}</span></div>
+                    <div><span>{{t "pallet.ui.productflows.pick-lists"}}</span><span>{{if this.rules.pick_as_one (t "pallet.ui.productflows.one-line-for-the-kit-components") (t "pallet.ui.productflows.one-line-per-component")}}</span></div>
+                    <div><span>{{t "pallet.ui.productflows.variants"}}</span><span class="pk-muted">{{t "pallet.ui.productflows.none-components-apply-to-the-product"}}</span></div>
+                    <div><span>{{t "pallet.ui.productflows.undo"}}</span><span>{{t "pallet.ui.productflows.remove-all-components-on-the-kit"}}</span></div>
+                </div>
+            </section>
+        {{/if}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.productflows.kit-rules"}}</b></div>
+            {{#each this.ruleRows key="id" as |rule|}}<div class="pk-pedit-rule"><span class="pk-col"><span>{{rule.name}}</span><span class="pk-meta">{{rule.note}}</span></span><span class="pk-sp"></span><button type="button" role="switch" aria-checked={{if rule.isOn "true" "false"}} aria-label={{rule.name}} class="pk-tg {{if rule.isOn 'pk-on'}}" {{on "click" (fn this.toggleRule rule)}}></button></div>{{/each}}
+        </section>
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if this.step}}<button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.back}}>{{t "pallet.ui.productflows.back"}}</button>{{else}}<button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productflows.cancel"}}</button>{{/if}}
+    <span class="pk-sp"></span>
+    {{#if (eq this.step 2)}}<button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canGo)}} {{on "click" this.save}}><PkIcon @name="check" />{{t "pallet.ui.productflows.convert-to-kit"}}</button>{{else}}<button type="button" class="pk-btn pk-p" disabled={{not this.canGo}} {{on "click" this.next}}><PkIcon @name="chevron-right" />{{t "pallet.ui.productflows.next"}}</button>{{/if}}
+</footer>

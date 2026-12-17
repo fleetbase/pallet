@@ -86,11 +86,21 @@ class ProductVariantController extends PalletResourceController
         $product = $this->product($product);
 
         return response()->json([
+            'sku'        => $product->sku,
             'options'    => ProductVariants::options($product->load('variants')),
             'unassigned' => (int) $product->inventories()->whereNull('variant_uuid')->sum('quantity'),
             'held'       => (int) $product->inventories()->whereNull('variant_uuid')->sum('reserved_quantity'),
             'limit'      => ProductVariants::LIMIT,
+            // Products whose options a new one can start from, the ones used most recently first.
+            'others'     => Product::without(['category', 'supplier', 'files', 'photo'])->with('variants')->where('company_uuid', session('company'))->where('has_variants', true)->where('uuid', '!=', $product->uuid)->orderByDesc('updated_at')->limit(6)->get()->map(fn ($other) => ['id' => $other->public_id, 'name' => $other->name, 'options' => ProductVariants::options($other)])->filter(fn ($other) => $other['options'])->values(),
+            'catalog'    => ['products' => Product::where('company_uuid', session('company'))->count(), 'variants' => ProductVariant::where('company_uuid', session('company'))->count()],
         ]);
+    }
+
+    /** PUT products/{id}/options { options: [{ name, was, display, values: [{ value, was, code }] }], dry_run } */
+    public function saveOptions(Request $request, string $product)
+    {
+        return $this->answer(fn () => ProductVariants::saveOptions($this->product($product), (array) $request->input('options', []), $request->boolean('dry_run')));
     }
 
     /** POST products/{id}/variants/generate { options, rows, stock, unit_price, dry_run } */

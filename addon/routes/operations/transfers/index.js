@@ -1,21 +1,4 @@
 import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
 
-export default class OperationsTransfersRoute extends Route {
-    @service store;
-
-    queryParams = {
-        page: { refreshModel: true },
-        limit: { refreshModel: true },
-        sort: { refreshModel: true },
-        query: { refreshModel: true },
-        status: { refreshModel: true },
-    };
-
-    model(params) {
-        return this.store.query('stock-transfer', {
-            ...params,
-            with: ['fromWarehouse', 'toWarehouse', 'items.product', 'items.variant'],
-        });
-    }
-}
+/** The list is drawn by `operations.transfers`, which a transfer opens over. */
+export default class OperationsTransfersIndexRoute extends Route {}

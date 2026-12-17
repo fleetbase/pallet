@@ -1,0 +1,134 @@
+{{! template-lint-disable no-nested-interactive }}
+{{! a tree row opens and selects with its own buttons }}
+{{#if this.loadError}}
+    <div class="pk-empty"><b>{{t "pallet.ui.warehousedoc.the-structure-could-not-be-read"}}</b><span>{{this.loadError}}</span><button type="button" class="pk-btn" {{on "click" this.load}}>{{t "pallet.ui.warehousedoc.try-again"}}</button></div>
+{{else if this.body}}
+    <div class="pk-wh-structure {{if @isFloor 'is-floor'}}">
+        <div class="pk-card pk-wh-tree">
+            <div class="pk-row pk-wh-treetop">
+                <span class="pk-in pk-grow"><PkIcon @name="search" /><input type="search" value={{this.query}} placeholder={{t "pallet.ui.warehousedoc.find-a-location"}} aria-label={{t "pallet.ui.warehousedoc.find-a-location"}} {{on "input" (this.set "query")}} /></span>
+                <PkMenu @class="pk-ib {{if this.state 'pk-on'}}" @align="end" @label={{t "pallet.ui.warehousedoc.filter-by-status"}}>
+                    <:button><PkIcon @name="filter" @size={{13}} /></:button>
+                    <:default>
+                        <button type="button" class="pk-mi {{unless this.state 'pk-on'}}" {{on "click" (fn (this.set "state") null)}}>{{t "pallet.ui.warehousedoc.any-status"}}</button>
+                        {{#each this.states key="id" as |state|}}<button type="button" class="pk-mi {{if (eq this.state state.id) 'pk-on'}}" {{on "click" (fn (this.set "state") state.id)}}>{{state.label}}</button>{{/each}}
+                    </:default>
+                </PkMenu>
+            </div>
+            <div class="pk-wh-lines" role="tree" aria-label={{t "pallet.ui.warehousedoc.structure"}}>
+                {{#each this.lines key="id" as |line|}}
+                    <div class="pk-wh-line {{if line.isOn 'pk-on'}}" role="treeitem" aria-selected={{if line.isOn "true" "false"}} aria-expanded={{if line.isBranch (if line.isOpen "true" "false")}} data-depth={{line.depth}}>
+                        {{#if line.isBranch}}<button type="button" class="pk-wh-twist" aria-label={{if line.isOpen (t "pallet.ui.warehousedoc.close") (t "pallet.ui.warehousedoc.open")}} {{on "click" (fn this.toggle line)}}><PkIcon @name={{if line.isOpen "chevron-down" "chevron-right"}} @size={{10}} /></button>{{else}}<span class="pk-wh-twist"></span>{{/if}}
+                        <button type="button" class="pk-wh-linename" {{on "click" (fn this.press line)}}>
+                            <PkIcon @name={{line.icon}} @size={{13}} /><span class="pk-ell {{if line.isMono 'pk-mono'}}">{{line.label}}</span><span class="pk-sp"></span>
+                            {{#if line.note}}<span class="pk-meta {{if line.isOver 'pk-t-crit'}}">{{line.note}}</span>{{/if}}
+                            {{#if line.isBranch}}<i class="pk-cnt">{{line.count}}</i>{{/if}}
+                            {{#if line.isBlocked}}<span class="pk-t-crit"><PkIcon @name="ban" @size={{11}} /></span>{{/if}}
+                        </button>
+                    </div>
+                {{/each}}
+                <hr />
+                <div class="pk-wh-line" data-depth="0"><span class="pk-wh-twist"></span><button type="button" class="pk-wh-linename" {{on "click" (fn @doc.goTab "stock")}}><PkIcon @name="warning" @size={{13}} />{{t "pallet.ui.warehousedoc.unbinned-stock"}}<span class="pk-sp"></span><i class="pk-cnt">{{this.f.num this.body.unbinned}}</i></button></div>
+                <div class="pk-wh-line {{if this.scope.retired 'pk-on'}}" data-depth="0"><span class="pk-wh-twist"></span><button type="button" class="pk-wh-linename" {{on "click" this.showRetired}}><PkIcon @name="archive" @size={{13}} />{{t "pallet.ui.warehousedoc.retired"}}<span class="pk-sp"></span><i class="pk-cnt">{{this.retired.length}}</i></button></div>
+            </div>
+        </div>
+        <div class="pk-col pk-g14 pk-wh-structure-main">
+            <div class="pk-row pk-g12">
+                <div class="pk-row pk-wrap pk-grow pk-g8">{{#each this.types key="type" as |row|}}<button type="button" class="pk-wh-type {{if row.isOn 'pk-on'}}" aria-pressed={{if row.isOn "true" "false"}} {{on "click" (fn this.toggleType row.type)}}><span class="pk-b {{row.tone}}">{{row.label}}</span>{{row.count}}</button>{{/each}}</div>
+                <button type="button" class="pk-btn pk-sm" {{on "click" this.newZone}}><PkIcon @name="plus" />{{t "pallet.ui.warehousedoc.new-zone"}}</button>
+                <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.generate}}><PkIcon @name="grid" />{{t "pallet.ui.warehousedoc.bulk-create-locations"}}</button>
+            </div>
+            {{#unless @isFloor}}
+                <div class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.zones"}}</b><i class="pk-cnt">{{this.zones.length}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.warehousedoc.capacity-in-unit" unit=this.body.unit}}</span></div>
+                    <table class="pk-t pk-c pk-tight">
+                        <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.zone"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.name"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.type"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.locations"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.capacity"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.used"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.utilisation"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.warehousedoc.edit"}}</span></th></tr></thead>
+                        <tbody>
+                            {{#each this.zones key="uuid" as |zone|}}
+                                {{! template-lint-disable no-invalid-interactive }}
+                                <tr class="pk-click {{if zone.isOn 'pk-sel'}}" {{on "click" (fn this.pickZone zone)}}>
+                                    <td class="pk-mono pk-strong">{{this.f.text zone.code}}</td>
+                                    <td class="pk-fill">{{zone.name}}</td>
+                                    <td><span class="pk-b {{this.toneOf zone.type}}">{{this.f.label zone.type}}</span></td>
+                                    <td class="pk-r">{{zone.places}}</td>
+                                    <td class="pk-r">{{if zone.capacity (this.f.num zone.capacity) "—"}}</td>
+                                    <td class="pk-r">{{this.f.num zone.used}}</td>
+                                    <td>{{#if (is-empty zone.level)}}<span class="pk-muted">{{t "pallet.ui.warehousedoc.not-counted"}}</span>{{else}}<span class="pk-row pk-g8"><PkBar @value={{zone.level}} @tone={{zone.tone}} class="pk-wh-bar" />{{zone.text}}</span>{{/if}}</td>
+                                    <td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.warehousedoc.edit-name" name=zone.name}} {{on "click" (fn this.openZone zone)}}><PkIcon @name="pencil" @size={{12}} /></button></td>
+                                </tr>
+                            {{else}}
+                                <tr><td colspan="8" class="pk-muted">{{t "pallet.ui.warehousedoc.no-zones-yet-a-zone-groups"}}</td></tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </div>
+            {{/unless}}
+            <div class="pk-card">
+                <div class="pk-ch"><b>{{if @isFloor (t "pallet.ui.warehousedoc.floor") this.where}}</b><i class="pk-cnt">{{this.places.length}}</i><span class="pk-sp"></span>
+                    {{#unless @isFloor}}<span class="pk-seg">{{#each this.modes key="id" as |mode|}}<button type="button" class={{if (eq mode.id this.mode) "pk-on"}} {{on "click" (fn (this.set "mode") mode.id)}}>{{mode.label}}</button>{{/each}}</span>{{/unless}}
+                </div>
+                {{#if this.isOnFloor}}
+                    <div class="pk-pad pk-col pk-g14">
+                        <div class="pk-row pk-wrap pk-g12 pk-meta">{{#each this.legend key="heat" as |key|}}<span class="pk-row"><i class="pk-wh-cell is-key" data-heat={{key.heat}}></i>{{key.label}}</span>{{/each}}</div>
+                        {{#each this.floor key="id" as |zone|}}
+                            <div class="pk-wh-floorzone">
+                                <div class="pk-row pk-g8"><b>{{zone.name}}</b>{{#if zone.type}}<span class="pk-b {{this.toneOf zone.type}}">{{this.f.label zone.type}}</span>{{/if}}</div>
+                                <div class="pk-wh-racks">{{#each zone.racks key="name" as |rack|}}
+                                    <div class="pk-wh-rack">{{#each rack.places key="uuid" as |place|}}<button type="button" class="pk-wh-cell" data-heat={{place.heat}} title={{place.tip}} aria-label={{place.tip}} {{on "click" (fn this.editPlace place)}}>{{place.name}}</button>{{/each}}<span class="pk-meta">{{rack.name}}</span></div>
+                                {{/each}}</div>
+                            </div>
+                        {{else}}
+                            <span class="pk-muted">{{t "pallet.ui.warehousedoc.no-locations-to-draw-here-yet"}}</span>
+                        {{/each}}
+                    </div>
+                {{else}}
+                    {{#if this.chosen.length}}
+                        <div class="pk-wh-picked"><b>{{t "pallet.ui.warehousedoc.count-selected" count=this.chosen.length}}</b><span class="pk-meta pk-ell">{{this.chosenNames}}</span><span class="pk-sp"></span>
+                            {{#if this.areRetired}}
+                                <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.ask "restore")}}><PkIcon @name="undo" />{{t "pallet.ui.warehousedoc.restore"}}</button>
+                            {{else}}
+                                <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.ask "capacity")}}>{{t "pallet.ui.warehousedoc.edit-capacity"}}</button>
+                                {{#if this.areBlocked}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.ask "unblock")}}>{{t "pallet.ui.warehousedoc.unblock"}}</button>{{else}}<button type="button" class="pk-btn pk-sm" {{on "click" this.block}}>{{t "pallet.ui.warehousedoc.block"}}</button>{{/if}}
+                                <button type="button" class="pk-btn pk-sm" disabled={{not this.one.on_hand}} title={{unless this.one (t "pallet.ui.warehousedoc.one-location-at-a-time")}} {{on "click" this.move}}><PkIcon @name="move" />{{t "pallet.ui.warehousedoc.move-contents"}}</button>
+                                <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.warehousedoc.more-actions"}}>
+                                    <:button><PkIcon @name="more" @size={{14}} /></:button>
+                                    <:default>
+                                        <button type="button" class="pk-mi" {{on "click" this.print}}><PkIcon @name="printer" @size={{13}} />{{t "pallet.ui.warehousedoc.print-labels"}}</button>
+                                        <button type="button" class="pk-mi" disabled={{not this.one}} {{on "click" this.merge}}><PkIcon @name="merge" @size={{13}} />{{t "pallet.ui.warehousedoc.merge-into-another"}}{{#unless this.one}}<span class="pk-end pk-meta">{{t "pallet.ui.warehousedoc.one-at-a-time"}}</span>{{/unless}}</button>
+                                        <hr />
+                                        <button type="button" class="pk-mi pk-crit" {{on "click" (fn this.ask "retire")}}><PkIcon @name="archive" @size={{13}} />{{t "pallet.ui.warehousedoc.retire"}}</button>
+                                    </:default>
+                                </PkMenu>
+                            {{/if}}
+                        </div>
+                    {{/if}}
+                    <table class="pk-t pk-c pk-tight">
+                        <thead><tr><th scope="col" class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{and this.shown.length (eq this.picked.length this.shown.length)}} indeterminate={{and this.picked.length (not-eq this.picked.length this.shown.length)}} aria-label={{t "pallet.ui.warehousedoc.select-every-location-shown"}} {{on "change" this.toggleAll}} /></th><th scope="col">{{t "pallet.ui.warehousedoc.location"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.type"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.capacity"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.on-hand"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.utilisation"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.status"}}</th></tr></thead>
+                        <tbody>
+                            {{#each this.rows key="id" as |row|}}
+                                {{#if row.isRack}}
+                                    <tr class="pk-grp"><td></td><td colspan="2"><b>{{row.name}}</b> <span class="pk-muted">{{row.note}}</span></td><td class="pk-r"><b>{{this.f.num row.capacity}}</b></td><td class="pk-r"><b>{{this.f.num row.held}}</b></td><td>{{#unless (is-empty row.level)}}<span class="pk-row pk-g8"><PkBar @value={{row.level}} class="pk-wh-bar" /><b>{{row.text}}</b></span>{{/unless}}</td><td></td></tr>
+                                {{else}}
+                                    <tr class={{if (this.includes this.picked row.place.uuid) "pk-sel"}}>
+                                        <td class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{this.includes this.picked row.place.uuid}} aria-label={{row.place.name}} {{on "change" (fn this.togglePick row.place)}} /></td>
+                                        <td><button type="button" class="pk-mono pk-strong pk-wh-code" {{on "click" (fn this.editPlace row.place)}}>{{row.place.name}}</button></td>
+                                        <td><span class="pk-b {{this.toneOf row.place.type}}">{{this.f.label row.place.type}}</span></td>
+                                        <td class="pk-r">{{if row.place.capacity (this.f.num row.place.capacity) "—"}}</td>
+                                        <td class="pk-r">{{this.f.num row.place.on_hand}}</td>
+                                        <td>{{#if (is-empty row.place.level)}}<span class="pk-muted">—</span>{{else}}<span class="pk-row pk-g8"><PkBar @value={{row.place.level}} @tone={{row.place.tone}} class="pk-wh-bar" />{{row.place.text}}</span>{{/if}}</td>
+                                        <td><span class="pk-b {{this.stateTone row.place.state}}" title={{row.place.reason}}>{{this.stateName row.place.state}}</span></td>
+                                    </tr>
+                                {{/if}}
+                            {{else}}
+                                <tr><td colspan="7" class="pk-muted">{{if this.all.length (t "pallet.ui.warehousedoc.nothing-matches") (t "pallet.ui.warehousedoc.no-locations-yet-bulk-create-makes")}}</td></tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                    {{#if (gt this.places.length this.shown.length)}}<div class="pk-cardnote pk-row"><span class="pk-meta">{{t "pallet.ui.warehousedoc.shown-of-total-shown" shown=this.shown.length total=this.places.length}}</span><button type="button" class="pk-lk" {{on "click" this.more}}>{{t "pallet.ui.warehousedoc.show-more"}}</button></div>{{/if}}
+                {{/if}}
+            </div>
+        </div>
+    </div>
+{{else}}
+    <div class="pk-card pk-pad"><span class="pk-sk"></span></div>
+{{/if}}

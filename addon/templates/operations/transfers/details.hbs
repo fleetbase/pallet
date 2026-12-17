@@ -1,16 +1,1 @@
-{{!
-    A stock transfer is a document (SCREENS.md section F: "Detail is a document view"), so it is its own
-    window rather than a sheet: the route reads source → destination under the number, and the panels below
-    carry the movement and line items.
-}}
-<DocumentWindow
-    @title={{@model.transfer_number}}
-    @kicker={{t "operations.transfers.columns.transfer"}}
-    @status={{@model.status}}
-    @actions={{this.actionButtons}}
-    @backLabel={{t "operations.transfers.back-to-list"}}
-    @onBack={{this.transitionBack}}
->
-    <:subtitle>{{n-a @model.fromWarehouse.name}} → {{n-a @model.toWarehouse.name}}</:subtitle>
-    <:default>{{outlet}}</:default>
-</DocumentWindow>
+{{#each (array @model) key="public_id" as |model|}}<StockTransfer::Document @id={{model.public_id}} @model={{model}} />{{/each}}

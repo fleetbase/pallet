@@ -8,6 +8,7 @@ use Fleetbase\Models\Company;
 use Fleetbase\Models\Model;
 use Fleetbase\Models\User;
 use Fleetbase\Traits\HasApiModelBehavior;
+use Fleetbase\Traits\HasCustomFields;
 use Fleetbase\Traits\HasPublicId;
 use Fleetbase\Traits\HasUuid;
 use Fleetbase\Traits\SendsWebhooks;
@@ -77,6 +78,7 @@ class Warehouse extends Model
     use SendsWebhooks;
     use TracksApiCredential;
     use LogsActivity;
+    use HasCustomFields;
 
     /**
      * The database table used by the model.
@@ -112,6 +114,7 @@ class Warehouse extends Model
         'place_uuid',
         'name',
         'code',
+        'description',
         'type',
         'status',
         'capacity',
@@ -157,6 +160,23 @@ class Warehouse extends Model
      * @var array<int, string>
      */
     protected $with = ['place', 'sections', 'zones', 'docks'];
+
+    /** Stock and open work would lose the place they point at, so they have to be dealt with first. */
+    protected static function booted(): void
+    {
+        static::deleting(function (self $warehouse) {
+            if ($refusal = \Fleetbase\Pallet\Support\Warehouses::closingRefusal($warehouse)) {
+                throw new \RuntimeException($refusal);
+            }
+        });
+
+        // what only describes this warehouse goes with it; movements, orders and counts stay
+        static::deleted(function (self $warehouse) {
+            foreach ([DockAppointment::class, WarehouseDock::class, WarehouseRule::class, WarehouseMember::class, BinLocation::class, WarehouseZone::class] as $part) {
+                $part::where('warehouse_uuid', $warehouse->uuid)->delete();
+            }
+        });
+    }
 
     /**
      * `status` and `is_active` both answer "is this warehouse in service", and

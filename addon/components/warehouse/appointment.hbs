@@ -1,0 +1,28 @@
+<PkHead @icon="truck" @title={{if this.appointment (or this.appointment.number this.appointment.party (t "pallet.ui.warehousedoc.appointment")) (t "pallet.ui.warehousedoc.book-appointment")}} @sub={{or this.state @args.warehouse.name}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if (and this.info (not this.info.docks.length))}}<div class="pk-callout pk-warn"><PkIcon @name="warning" />{{t "pallet.ui.warehousedoc.this-warehouse-has-no-docks-yet"}}</div>{{/if}}
+    <fieldset class="pk-fields pk-wh-plain" disabled={{not this.isOpen}}>
+        <div class="pk-fld pk-wide"><span>{{t "pallet.ui.warehousedoc.direction"}}</span><span class="pk-seg">{{#each this.directions key="id" as |way|}}<button type="button" class={{if (eq way.id this.draft.direction) "pk-on"}} disabled={{not this.isOpen}} {{on "click" (fn this.setDirection way.id)}}>{{way.label}}</button>{{/each}}</span></div>
+        <div class="pk-fld pk-wide"><span>{{t "pallet.ui.warehousedoc.order-or-transfer"}}</span><PkPick @name={{t "pallet.ui.warehousedoc.order-or-transfer"}} @endpoint={{this.subjectPath}} @params={{hash direction=this.draft.direction}} @value={{this.draft.subject}} @meta={{this.partyOf}} @allowClear={{true}} @clearLabel={{t "pallet.ui.warehousedoc.none-of-them"}} @placeholder={{t "pallet.ui.warehousedoc.none-a-truck-on-its-own"}} @disabled={{not this.isOpen}} @onPick={{this.setSubject}} /></div>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.supplier-or-carrier"}}</span><input type="text" class="pk-in" value={{this.draft.party}} {{on "input" (this.bind "draft" "party")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.pallets"}}</span><input type="number" min="0" class="pk-in" value={{this.draft.pallets}} {{on "input" (this.bind "draft" "pallets" "int")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.dock"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "dock")}}><option value="" selected={{not this.draft.dock}}>{{if this.info.rules.next_free (t "pallet.ui.warehousedoc.next-free-dock") (t "pallet.ui.warehousedoc.choose-a-dock")}}</option>{{#each this.docks key="uuid" as |dock|}}<option value={{dock.uuid}} selected={{eq dock.uuid this.draft.dock}}>{{dock.number}}</option>{{/each}}</select></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.day"}}</span><input type="date" class="pk-in" value={{this.draft.day}} {{on "change" (this.bind "draft" "day")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.from"}}</span><input type="time" class="pk-in" value={{this.draft.from}} {{on "change" (this.bind "draft" "from")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.to"}}</span><input type="time" class="pk-in" value={{this.draft.to}} {{on "change" (this.bind "draft" "to")}} /></label>
+        <label class="pk-fld pk-wide"><span>{{t "pallet.ui.warehousedoc.note"}}</span><textarea class="pk-in" rows="2" value={{this.draft.notes}} {{on "input" (this.bind "draft" "notes")}}></textarea></label>
+    </fieldset>
+    <p class="pk-hint">{{if @args.warehouse.timezone (t "pallet.ui.warehousedoc.times-are-zone-where-the-warehouse" zone=@args.warehouse.timezone) (t "pallet.ui.warehousedoc.the-warehouse-has-no-time-zone")}}</p>
+</div>
+<footer class="pk-foot">
+    {{#if this.appointment}}
+        {{#if (not-eq this.appointment.status "done")}}<button type="button" class="pk-btn pk-danger" disabled={{this.busy}} {{on "click" (fn this.step "cancel")}}>{{t "pallet.ui.warehousedoc.cancel-appointment"}}</button>{{else}}<button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" (fn this.step "reopen")}}>{{t "pallet.ui.warehousedoc.reopen"}}</button>{{/if}}
+        <span class="pk-sp"></span>
+        {{#if this.appointment.subject}}<button type="button" class="pk-btn" {{on "click" this.openSubject}}>{{t "pallet.ui.warehousedoc.open-the-order"}}</button>{{/if}}
+        {{#if (eq this.appointment.status "booked")}}<button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.save}}>{{t "pallet.ui.warehousedoc.save"}}</button><button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" (fn this.step "arrive")}}>{{t "pallet.ui.warehousedoc.it-arrived"}}</button>
+        {{else if (eq this.appointment.status "arrived")}}<button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" (fn this.step "depart")}}>{{t "pallet.ui.warehousedoc.it-left"}}</button>{{/if}}
+    {{else}}
+        <span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.warehousedoc.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.save}}>{{t "pallet.ui.warehousedoc.book"}}</button>
+    {{/if}}
+</footer>

@@ -326,6 +326,30 @@ abstract class TestCase extends TestbenchTestCase
                 $table->timestamps();
                 $table->softDeletes();
             },
+            // A company's own product fields and their values (ProductFields).
+            'custom_fields' => function ($table) {
+                $table->increments('id');
+                foreach (['uuid', 'public_id', 'company_uuid', 'category_uuid', 'subject_uuid', 'subject_type', 'name', 'label', 'type', 'for', 'component'] as $column) {
+                    $table->string($column, 191)->nullable();
+                }
+                foreach (['options', 'default_value', 'validation_rules', 'meta', 'description', 'help_text'] as $column) {
+                    $table->text($column)->nullable();
+                }
+                $table->boolean('required')->default(false);
+                $table->boolean('editable')->default(true);
+                $table->integer('order')->nullable();
+                $table->timestamps();
+                $table->softDeletes();
+            },
+            'custom_field_values' => function ($table) {
+                $table->increments('id');
+                foreach (['uuid', 'public_id', 'company_uuid', 'custom_field_uuid', 'subject_uuid', 'subject_type', 'value_type'] as $column) {
+                    $table->string($column, 191)->nullable();
+                }
+                $table->text('value');
+                $table->timestamps();
+                $table->softDeletes();
+            },
             // Authorization directives are consulted on every listing via
             // HasApiModelBehavior::applyDirectivesToQuery(). Pallet defines none, but
             // the query still runs, so the table has to exist for a listing to be

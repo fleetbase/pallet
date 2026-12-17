@@ -1,0 +1,95 @@
+import { getOwner } from '@ember/application';
+
+/**
+ * The flows one area opens for another: adjust a stock row, put it away, move or transfer it, plan its count, order
+ * more of it, hold it. Each takes the `flow` service and what the flow is about, so its name, width and label live here.
+ */
+const label = (flow, key) => getOwner(flow).lookup('service:intl').t(`pallet.ui.producttabs.${key}`);
+
+/** @param {{ product, row }} args the product, and the stock row when one is meant */
+export const adjust = (flow, args, options) => flow.sheet('product/adjust', args, { width: 640, label: label(flow, 'adjust-stock'), ...options });
+
+export const putAway = (flow, args, options) => flow.sheet('inventory/putaway', args, { width: 760, label: label(flow, 'put-away'), ...options });
+
+export const move = (flow, args, options) => flow.sheet('inventory/move', args, { width: 640, label: label(flow, 'move-stock'), ...options });
+
+/** @param {{ product, quantity, from, to }} args `from` and `to` are warehouses `{ uuid, name }` */
+export const transfer = (flow, args, options) => flow.sheet('stock-transfer/create', args, { width: 900, label: label(flow, 'transfer-stock'), ...options });
+
+/** @param {{ product, warehouse, row }} args */
+export const planCount = (flow, args, options) => flow.sheet('cycle-count/plan', args, { width: 900, label: label(flow, 'plan-a-count'), ...options });
+
+/** @param {{ product, quantity, supplier }} args */
+export const createPurchaseOrder = (flow, args, options) => flow.sheet('purchase-order/create', args, { width: 1100, label: label(flow, 'new-purchase-order'), ...options });
+
+/** @param {{ product, quantity, warehouse }} args */
+export const hold = (flow, args, options) => flow.sheet('inventory/hold', args, { width: 640, label: label(flow, 'reserve-stock'), ...options });
+
+const DOCUMENTS = {
+    'purchase-order': 'orders.purchase-orders.details',
+    'sales-order': 'orders.sales-orders.details',
+    transfer: 'operations.transfers.details',
+    count: 'operations.cycle-counts.details',
+    wave: 'operations.waves.details',
+    'pick-list': 'operations.pick-lists.details',
+    product: 'catalog.products.index.details',
+};
+
+/** Whether `openDocument` knows where a link leads. */
+/** Documents that open over their list, which keeps the open one in its address. */
+const OVER = {
+    adjustment: 'inventory.adjustments',
+    'kit-build': 'inventory.kits',
+};
+
+export const canOpen = (link) => Boolean(DOCUMENTS[link?.kind] ?? OVER[link?.kind]);
+
+/** Opens the order, transfer or count a ledger row came from. `link` is `{ kind, id }`. */
+export const openDocument = (component, link) =>
+    OVER[link?.kind] ? component.openRoute(OVER[link.kind], { queryParams: { open: link.id } }) : DOCUMENTS[link?.kind] && component.openRoute(DOCUMENTS[link.kind], link.id);
+
+/* ── Warehouses ─────────────────────────────────────────────────────────── */
+
+/** @param {{ id, focus }} args a warehouse to edit, or none to add one; `focus` is the part to start at */
+export const editWarehouse = (flow, args = {}, options) => flow.sheet('warehouse/edit', args, { width: args.id ? 720 : 1000, ...options });
+
+/** @param {{ warehouse }} args the one to make the default, or none to choose */
+export const makeDefaultWarehouse = (flow, args = {}, options) => flow.dialog('warehouse/make-default', args, { width: 560, ...options });
+
+/* ── Zones and locations ────────────────────────────────────────────────── */
+
+/** @param {{ warehouse, zone }} args */
+export const editZone = (flow, args, options) => flow.sheet('warehouse-zone/edit', args, { width: 720, ...options });
+
+/** @param {{ warehouse, zone }} args */
+export const generateLocations = (flow, args, options) => flow.sheet('bin-location/generate', args, { width: 1000, ...options });
+
+/** @param {{ location, warehouse }} args */
+export const editLocation = (flow, args, options) => flow.sheet('bin-location/edit', args, { width: 720, ...options });
+
+/** @param {{ warehouse, locations }} args `locations` empty means every one */
+export const printLocationLabels = (flow, args, options) => flow.sheet('bin-location/labels', args, { width: 720, ...options });
+
+/** @param {{ location, locations, warehouse }} args */
+export const blockLocation = (flow, args, options) => flow.sheet('bin-location/block', args, { width: 760, ...options });
+
+/** @param {{ location, warehouse }} args */
+export const moveContents = (flow, args, options) => flow.sheet('bin-location/move', args, { width: 900, ...options });
+
+/** @param {{ location, warehouse }} args */
+export const mergeLocation = (flow, args, options) => flow.sheet('bin-location/merge', args, { width: 900, ...options });
+
+/** @param {{ locations, warehouse }} args */
+export const editCapacity = (flow, args, options) => flow.sheet('bin-location/capacity', args, { width: 820, ...options });
+
+/** @param {{ locations }} args */
+export const unblockLocation = (flow, args, options) => flow.dialog('bin-location/unblock', args, { width: 520, ...options });
+
+/** @param {{ locations, warehouse }} args what still uses them is shown first, each with a way out */
+export const retireLocation = (flow, args, options) => flow.dialog('bin-location/retire', args, { width: 700, ...options });
+
+/** @param {{ location }} args why it is blocked or retired, and the way back */
+export const openLocationCard = (flow, args, options) => flow.dialog('bin-location/card', args, { width: 520, ...options });
+
+/** @param {{ location }} args with its `barcode`, if it has one */
+export const setLocationBarcode = (flow, args, options) => flow.dialog('bin-location/barcode', args, { width: 460, ...options });

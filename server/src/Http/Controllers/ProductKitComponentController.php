@@ -5,6 +5,7 @@ namespace Fleetbase\Pallet\Http\Controllers;
 use Fleetbase\Pallet\Http\Filter\ProductFilter;
 use Fleetbase\Pallet\Models\Product;
 use Fleetbase\Pallet\Models\ProductKitComponent;
+use Fleetbase\Pallet\Support\Kits;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -35,7 +36,7 @@ class ProductKitComponentController extends PalletResourceController
         if ($component->uuid === $kit->uuid) {
             return response()->error('A kit cannot contain itself.', 422);
         }
-        if (ProductKitComponent::where('kit_product_uuid', $component->uuid)->where('component_product_uuid', $kit->uuid)->exists()) {
+        if (Kits::contains($component->uuid, $kit->uuid)) {
             return response()->error("{$component->name} is a kit that already contains {$kit->name}.", 422);
         }
         if (ProductKitComponent::where('kit_product_uuid', $kit->uuid)->where('component_product_uuid', $component->uuid)->exists()) {
@@ -58,6 +59,19 @@ class ProductKitComponentController extends PalletResourceController
             $kit->is_kit = true;
             $kit->save();
         }
+
+        return response()->json(['components' => $this->rows($kit)]);
+    }
+
+    /** PUT products/{product}/components { ids }: the order they are listed and picked in. */
+    public function arrange(Request $request, string $product)
+    {
+        $kit = $this->findProduct($product);
+        DB::transaction(function () use ($request, $kit) {
+            foreach (array_values((array) $request->input('ids', [])) as $index => $id) {
+                $this->findRow($kit, (string) $id)->forceFill(['sort_order' => $index + 1])->save();
+            }
+        });
 
         return response()->json(['components' => $this->rows($kit)]);
     }

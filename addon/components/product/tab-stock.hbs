@@ -1,0 +1,201 @@
+<div class="pk-col pk-g14">
+    {{#if (and this.error (not this.settings))}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    <section class="pk-card">
+        <header class="pk-ch"><b>{{t "pallet.ui.producttabs.stock-by-warehouse-location-and-lot"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.one-row-per-stock-record"}}</span><span class="pk-sp"></span>
+            <select class="pk-in pk-ptab-select" aria-label={{t "pallet.ui.producttabs.warehouse"}} {{on "change" (this.set "warehouse")}}>
+                <option value="" selected={{is-empty this.warehouse}}>{{t "pallet.ui.producttabs.all-warehouses"}}</option>
+                {{#each this.places key="uuid" as |place|}}<option value={{place.uuid}} selected={{eq place.uuid this.warehouse}}>{{place.name}}</option>{{/each}}
+            </select>
+            <button type="button" class="pk-btn pk-sm" disabled={{not this.total.available}} {{on "click" (fn this.transfer null)}}><PkIcon @name="swap" />{{t "pallet.ui.producttabs.transfer"}}</button>
+            <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.count null)}}><PkIcon @name="clipboard" />{{t "pallet.ui.producttabs.count"}}</button>
+            <button type="button" class="pk-btn pk-p pk-sm" disabled={{@doc.isArchived}} {{on "click" (fn this.adjustRow null)}}><PkIcon @name="sliders" />{{t "pallet.ui.producttabs.adjust-stock"}}</button>
+        </header>
+        <table class="pk-t pk-ptab-stock">
+            <thead><tr><th class="pk-fill">{{t "pallet.ui.producttabs.warehouse"}}</th><th>{{t "pallet.ui.producttabs.location"}}</th>{{#if this.hasVariants}}<th>{{t "pallet.ui.producttabs.variant"}}</th>{{/if}}<th>{{t "pallet.ui.producttabs.lot"}}</th><th>{{t "pallet.ui.producttabs.expiry"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.on-hand"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.reserved"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.available"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.incoming"}}</th><th><span class="pk-ptab-sr">{{t "pallet.ui.producttabs.actions"}}</span></th></tr></thead>
+            <tbody>
+                {{#each this.stockRows key="uuid" as |row|}}
+                    <tr class={{if row.isEmpty "pk-dim"}}>
+                        <td class="pk-fill" title={{row.warehouse.name}}>{{row.warehouse.name}}</td>
+                        <td>{{#if row.location}}<span class="pk-mono">{{row.location.name}}</span>{{else if row.on_hand}}<span class="pk-b pk-warn">{{t "pallet.ui.producttabs.unbinned"}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td>
+                        {{#if this.hasVariants}}<td class="pk-ptab-cut" title={{row.variant.name}}>{{#if row.variant}}{{row.variant.name}}{{else if row.on_hand}}<span class="pk-b pk-warn">{{t "pallet.ui.producttabs.unassigned"}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td>{{/if}}
+                        <td class="pk-ptab-cut" title={{row.lot}}>{{#if row.lot}}<span class="pk-chip pk-mono">{{row.lot}}</span>{{else}}<span class="pk-muted">{{t "pallet.ui.producttabs.no-lot"}}</span>{{/if}}</td>
+                        <td>{{#if row.expires_at}}<span class={{if row.isExpired "pk-t-crit"}}>{{this.f.date row.expires_at}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td>
+                        <td class="pk-r">{{this.f.num row.on_hand}}</td><td class="pk-r">{{this.f.num row.reserved}}</td><td class="pk-r">{{this.f.num row.available}}</td><td class="pk-r">{{this.f.num row.incoming}}</td>
+                        <td class="pk-r pk-ptab-acts">
+                            {{#if (and row.on_hand (not row.location))}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.putAway row)}}>{{t "pallet.ui.producttabs.put-away"}}</button>{{/if}}
+                            <PkMenu @class="pk-ib" @label={{t "pallet.ui.producttabs.more-for-this-row"}} @align="end">
+                                <:button><PkIcon @name="more" @size={{14}} /></:button>
+                                <:default>
+                                    <button type="button" class="pk-mi" {{on "click" (fn this.adjustRow row)}}><PkIcon @name="sliders" />{{t "pallet.ui.producttabs.adjust-this-row"}}</button>
+                                    <button type="button" class="pk-mi" disabled={{not row.available}} {{on "click" (fn this.move row)}}><PkIcon @name="pin" />{{t "pallet.ui.producttabs.move-to-another-location"}}</button>
+                                    <button type="button" class="pk-mi" disabled={{not row.available}} {{on "click" (fn this.transfer row)}}><PkIcon @name="swap" />{{t "pallet.ui.producttabs.transfer-to-another-warehouse"}}</button>
+                                    <button type="button" class="pk-mi" {{on "click" (fn this.count row)}}><PkIcon @name="clipboard" />{{t "pallet.ui.producttabs.count-this-warehouse"}}</button>
+                                </:default>
+                            </PkMenu>
+                        </td>
+                    </tr>
+                {{/each}}
+                {{#each this.emptyShown key="uuid" as |place|}}
+                    <tr class="pk-dim"><td class="pk-fill">{{place.name}}</td><td>—</td>{{#if this.hasVariants}}<td>—</td>{{/if}}<td>—</td><td>—</td><td class="pk-r">0</td><td class="pk-r">0</td><td class="pk-r">0</td><td class="pk-r">{{this.f.num place.incoming}}</td><td></td></tr>
+                {{/each}}
+                {{#if this.emptyRest}}<tr class="pk-dim"><td colspan={{this.columns}}>{{t "pallet.ui.producttabs.count-more-warehouses-hold-none" count=this.emptyRest}}</td></tr>{{/if}}
+                <tr class="pk-ptab-total"><td>{{t "pallet.ui.producttabs.total"}}</td><td></td>{{#if this.hasVariants}}<td></td>{{/if}}<td><span class="pk-muted">{{t "pallet.ui.producttabs.count-lots" count=this.total.lots}}</span></td><td></td><td class="pk-r">{{this.f.num this.total.onHand}}</td><td class="pk-r">{{this.f.num this.total.reserved}}</td><td class="pk-r">{{this.f.num this.total.available}}</td><td class="pk-r">{{this.f.num this.total.incoming}}</td><td></td></tr>
+            </tbody>
+        </table>
+        <p class="pk-hint pk-cardnote">{{t "pallet.ui.producttabs.available-on-hand-reserved-incoming-open"}}</p>
+    </section>
+
+    <div class="pk-ptab-three">
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.availability-check"}}</b><span class="pk-meta pk-ell">{{t "pallet.ui.producttabs.can-this-be-fulfilled-now"}}</span></header>
+            <div class="pk-pad pk-col pk-g10">
+                <form class="pk-row" {{on "submit" this.check}}>
+                    <label class="pk-in pk-ptab-qty"><span class="pk-muted">{{t "pallet.ui.producttabs.qty"}}</span><input type="number" min="1" step="1" value={{this.ask.quantity}} {{on "input" (this.bind "ask" "quantity" "int")}} /></label>
+                    <select class="pk-in pk-grow" aria-label={{t "pallet.ui.producttabs.warehouse"}} {{on "change" (this.bind "ask" "warehouse")}}>
+                        <option value="">{{t "pallet.ui.producttabs.any-warehouse"}}</option>
+                        {{#each this.places key="uuid" as |place|}}<option value={{place.uuid}} selected={{eq place.uuid this.ask.warehouse}}>{{place.name}}</option>{{/each}}
+                    </select>
+                    <button type="submit" class="pk-btn pk-p" disabled={{not this.ask.quantity}}>{{t "pallet.ui.producttabs.check"}}</button>
+                </form>
+                {{#if this.result}}
+                    <div class="pk-callout {{this.result.tone}}" role="status"><PkIcon @name={{this.result.icon}} /><span><b>{{this.result.title}}</b> {{this.result.text}}</span></div>
+                    {{#if (eq this.result.kind "short")}}
+                        <table class="pk-t pk-tight">
+                            <thead><tr><th class="pk-fill">{{t "pallet.ui.producttabs.source"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.qty"}}</th><th>{{t "pallet.ui.producttabs.note"}}</th></tr></thead>
+                            <tbody>
+                                {{#each this.answer.allocation key="inventory" as |row index|}}
+                                    <tr><td class="pk-fill" title={{row.warehouse}}>{{row.warehouse}} · {{or row.lot (t "pallet.ui.producttabs.no-lot-2")}}</td><td class="pk-r">{{this.f.num row.take}}</td><td>{{if index (t "pallet.ui.producttabs.next") (t "pallet.ui.producttabs.first-to-expire")}}</td></tr>
+                                {{/each}}
+                                {{#each this.answer.incoming key="order_id" as |line|}}
+                                    <tr><td class="pk-fill"><button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openRoute "orders.purchase-orders.details" line.order_id)}}>{{line.order}}</button></td><td class="pk-r">{{this.f.num line.quantity}}</td><td>{{if line.expected_at (this.f.date line.expected_at) (t "pallet.ui.producttabs.no-date")}}</td></tr>
+                                {{/each}}
+                                <tr><td>{{t "pallet.ui.producttabs.shortfall"}}</td><td class="pk-r pk-strong pk-t-crit">{{this.f.num this.answer.shortfall}}</td><td>{{unless this.result.covered (t "pallet.ui.producttabs.no-incoming") (t "pallet.ui.producttabs.before-incoming")}}</td></tr>
+                            </tbody>
+                        </table>
+                        <div class="pk-row pk-wrap">
+                            {{#if this.answer.available}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.reserve this.answer.available this.answer.shortfall)}}>{{t "pallet.ui.producttabs.reserve-count-backorder-rest" count=(this.f.num this.answer.available) rest=(this.f.num this.answer.shortfall)}}</button>{{/if}}
+                            <button type="button" class="pk-btn pk-sm" {{on "click" this.order}}><PkIcon @name="plus" />{{t "pallet.ui.producttabs.create-po-for-count" count=(this.f.num this.answer.shortfall)}}</button>
+                        </div>
+                        <p class="pk-hint">{{#if this.supplier}}{{t "pallet.ui.producttabs.the-purchase-order-starts-with-this" supplier=this.supplier}}{{else}}{{t "pallet.ui.producttabs.the-purchase-order-starts-with-this-2"}}{{/if}}</p>
+                    {{else if (or this.result.from this.result.reserve)}}
+                        <div class="pk-row pk-wrap">
+                            {{#if this.result.from}}<button type="button" class="pk-btn pk-sm pk-ptab-long" {{on "click" this.transferFrom}}><PkIcon @name="swap" /><span class="pk-ell">{{t "pallet.ui.producttabs.transfer-count-from-warehouse" count=(this.f.num this.result.quantity) warehouse=this.result.from.name}}</span></button>{{/if}}
+                            {{#if this.result.reserve}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.reserve this.result.reserve 0)}}>{{t "pallet.ui.producttabs.reserve-count-here" count=(this.f.num this.result.reserve)}}</button>{{/if}}
+                        </div>
+                    {{/if}}
+                {{else if this.loadError}}
+                    <div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.loadError}}</div>
+                {{else}}
+                    <p class="pk-hint">{{t "pallet.ui.producttabs.says-which-lots-would-be-picked"}}</p>
+                {{/if}}
+            </div>
+        </section>
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.quantity-set"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.all-warehouses-2"}}</span></header>
+            <div class="pk-ptab-tiles">
+                {{#each this.quantities as |tile|}}<div title={{tile.title}}><span>{{tile.label}}</span><b class={{tile.tone}}>{{this.f.num tile.value}}</b></div>{{/each}}
+            </div>
+        </section>
+        <section class="pk-card">
+            {{#if this.settings}}
+                <form {{on "submit" this.saveSettings}}>
+                    <header class="pk-ch"><b>{{t "pallet.ui.producttabs.reorder-settings"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.cancelSettings}}>{{t "pallet.ui.producttabs.cancel"}}</button><button type="submit" class="pk-btn pk-p pk-sm" disabled={{this.busy}}>{{if (eq this.busy "settings") (t "pallet.ui.producttabs.saving") (t "pallet.ui.producttabs.save")}}</button></header>
+                    <table class="pk-t pk-tight pk-ptab-reorder">
+                        <thead><tr><th class="pk-fill">{{t "pallet.ui.producttabs.warehouse"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.point"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.qty"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.min"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.max"}}</th></tr></thead>
+                        <tbody>
+                            <tr><td class="pk-fill">{{t "pallet.ui.producttabs.all-default"}}</td>
+                                <td class="pk-r"><input type="number" min="0" class="pk-in" aria-label={{t "pallet.ui.producttabs.default-reorder-point"}} data-autofocus value={{this.settings.all.reorder_point}} {{on "input" (fn this.setSetting "all" "reorder_point")}} /></td>
+                                <td class="pk-r"><input type="number" min="0" class="pk-in" aria-label={{t "pallet.ui.producttabs.default-reorder-quantity"}} value={{this.settings.all.reorder_quantity}} {{on "input" (fn this.setSetting "all" "reorder_quantity")}} /></td><td class="pk-r pk-muted">—</td><td class="pk-r pk-muted">—</td></tr>
+                            {{#each this.drafts key="uuid" as |row|}}
+                                <tr><td class="pk-fill" title={{row.name}}>{{row.name}}</td>
+                                    {{#each (array "reorder_point" "reorder_quantity" "min_quantity" "max_quantity") as |field|}}<td class="pk-r"><input type="number" min="0" class="pk-in" aria-label="{{row.name}} {{this.f.label field}}" value={{get row field}} {{on "input" (fn this.setSetting row.uuid field)}} /></td>{{/each}}
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                    <div class="pk-cardnote pk-col pk-g8">
+                        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+                        {{#if this.addable.length}}<PkPick @options={{this.addable}} @placeholder={{t "pallet.ui.producttabs.add-a-warehouse"}} @onPick={{this.addPlace}} />{{/if}}
+                        <p class="pk-hint">{{t "pallet.ui.producttabs.leave-a-field-empty-to-use"}}</p>
+                    </div>
+                </form>
+            {{else}}
+                <header class="pk-ch"><b>{{t "pallet.ui.producttabs.reorder-settings"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.per-warehouse"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.editSettings}}>{{t "pallet.ui.producttabs.edit"}}</button></header>
+                <table class="pk-t pk-tight pk-ptab-reorder">
+                    <thead><tr><th class="pk-fill">{{t "pallet.ui.producttabs.warehouse"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.point"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.qty"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.min"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.max"}}</th></tr></thead>
+                    <tbody>
+                        <tr><td class="pk-fill">{{t "pallet.ui.producttabs.all-default"}}</td><td class="pk-r">{{this.f.num this.stock.defaults.reorder_point "—"}}</td><td class="pk-r">{{this.f.num this.stock.defaults.reorder_quantity "—"}}</td><td class="pk-r">—</td><td class="pk-r">—</td></tr>
+                        {{#each this.reorder key="warehouse_uuid" as |row|}}
+                            <tr><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-r">{{#if (is-empty row.reorder_point)}}<span class="pk-muted">{{t "pallet.ui.producttabs.default"}}</span>{{else}}{{this.f.num row.reorder_point}}{{/if}}</td><td class="pk-r">{{#if (is-empty row.reorder_quantity)}}<span class="pk-muted">{{t "pallet.ui.producttabs.default"}}</span>{{else}}{{this.f.num row.reorder_quantity}}{{/if}}</td><td class="pk-r">{{this.f.num row.min_quantity "—"}}</td><td class="pk-r">{{this.f.num row.max_quantity "—"}}</td></tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+                <p class="pk-hint pk-cardnote">{{this.reorderNote}}</p>
+            {{/if}}
+        </section>
+    </div>
+
+    <div class="pk-ptab-lots">
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.lots"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.count-lots-the-first-to-expire" count=this.lots.length}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{not this.lots.length}} {{on "click" this.traceLots}}><PkIcon @name="refresh" />{{t "pallet.ui.producttabs.recall-trace"}}</button></header>
+            <table class="pk-t pk-tight">
+                <thead><tr><th>{{t "pallet.ui.producttabs.lot"}}</th><th>{{t "pallet.ui.producttabs.manufactured"}}</th><th>{{t "pallet.ui.producttabs.expiry"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.received"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.on-hand"}}</th><th class="pk-fill">{{t "pallet.ui.producttabs.where"}}</th><th>{{t "pallet.ui.producttabs.status"}}</th></tr></thead>
+                <tbody>
+                    {{#each this.lots key="uuid" as |lot|}}
+                        <tr><td class="pk-mono" title={{lot.number}}>{{lot.number}}</td><td>{{this.f.fullDate lot.made_at}}</td><td>{{this.f.date lot.expires_at}}</td><td class="pk-r">{{this.f.num lot.recorded}}</td><td class="pk-r">{{this.f.num lot.on_hand}}</td><td class="pk-fill" title={{lot.where}}>{{or lot.where "—"}}</td><td><span class="pk-b pk-dot {{lot.status.tone}}">{{lot.status.text}}</span></td></tr>
+                    {{else}}
+                        <tr><td colspan="7" class="pk-muted">{{t "pallet.ui.producttabs.no-lot-is-recorded-a-lot"}}</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            {{#if this.lotNote}}<p class="pk-hint pk-cardnote"><PkIcon @name="warning" @size={{12}} />{{this.lotNote}}</p>{{/if}}
+        </section>
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.reservations"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.count-active" count=this.activeHolds}}</span><span class="pk-sp"></span>{{#if this.staleHolds.length}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.release this.staleHolds)}}>{{t "pallet.ui.producttabs.release-stale"}}</button>{{/if}}</header>
+            <table class="pk-t pk-tight">
+                <thead><tr><th class="pk-fill">{{t "pallet.ui.producttabs.order"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.qty"}}</th><th>{{t "pallet.ui.producttabs.type"}}</th><th>{{t "pallet.ui.producttabs.status"}}</th><th></th></tr></thead>
+                <tbody>
+                    {{#each this.holds key="id" as |row|}}
+                        <tr class={{unless (eq row.status "active") "pk-dim"}}>
+                            <td class="pk-fill">{{#if row.order_id}}<button type="button" class="pk-mono pk-lk" {{on "click" (fn this.openRoute "orders.sales-orders.details" row.order_id)}}>{{row.order}}</button>{{else}}{{t "pallet.ui.producttabs.reservation"}}{{/if}}</td><td class="pk-r">{{this.f.num row.quantity}}</td><td>{{this.f.label row.type}}</td>
+                            <td>{{#if row.stale}}<span class="pk-b pk-dot pk-warn">{{t "pallet.ui.producttabs.stale"}}</span>{{else}}<span class="pk-b {{if (eq row.status "active") "pk-info" "pk-neu"}}">{{this.f.label row.status}}</span>{{/if}}</td>
+                            <td class="pk-r">{{#if (eq row.status "active")}}<button type="button" class="pk-ib" title={{t "pallet.ui.producttabs.release"}} aria-label={{t "pallet.ui.producttabs.release"}} disabled={{this.busy}} {{on "click" (fn this.release (array row))}}><PkIcon @name="undo" @size={{13}} /></button>{{/if}}</td>
+                        </tr>
+                    {{else}}
+                        <tr><td colspan="5" class="pk-muted">{{t "pallet.ui.producttabs.nothing-is-reserved"}}</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            {{#if this.staleHolds.length}}<p class="pk-hint pk-cardnote"><PkIcon @name="warning" @size={{12}} />{{t "pallet.ui.producttabs.marked-active-but-the-order-is"}}</p>{{/if}}
+        </section>
+    </div>
+
+    <section class="pk-card">
+        <header class="pk-ch"><b>{{t "pallet.ui.producttabs.movements"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.the-ledger-for-this-product"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{or this.busy (not this.rows.length)}} {{on "click" this.exportCsv}}><PkIcon @name="arrow-up" />{{t "pallet.ui.producttabs.export-csv"}}</button></header>
+        <div class="pk-ptab-bar">
+            <div class="pk-seg" role="group" aria-label={{t "pallet.ui.producttabs.kind-of-movement"}}>{{#each this.groups key="id" as |group|}}<button type="button" class={{if (eq group.id this.group) "pk-on"}} {{on "click" (fn this.showGroup group.id)}}>{{group.label}} {{group.count}}</button>{{/each}}</div>
+            <span class="pk-sp"></span>
+            <select class="pk-in pk-ptab-select" aria-label={{t "pallet.ui.producttabs.period"}} {{on "change" this.showRange}}>
+                <option value="" selected={{is-empty this.days}}>{{t "pallet.ui.producttabs.all-time"}}</option>
+                {{#each (array "30" "90" "365") as |days|}}<option value={{days}} selected={{eq days this.days}}>{{t "pallet.ui.producttabs.last-days-days" days=days}}</option>{{/each}}
+            </select>
+        </div>
+        <table class="pk-t pk-tight pk-ptab-moves">
+            <thead><tr><th>{{t "pallet.ui.producttabs.when"}}</th><th>{{t "pallet.ui.producttabs.type"}}</th><th class="pk-fill">{{t "pallet.ui.producttabs.reference"}}</th><th>{{t "pallet.ui.producttabs.warehouse"}}</th><th>{{t "pallet.ui.producttabs.lot"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.qty"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.balance"}}</th><th>{{t "pallet.ui.producttabs.by"}}</th></tr></thead>
+            <tbody>
+                {{#each this.movements key="id" as |row|}}
+                    <tr>
+                        <td title={{this.f.when row.at}}>{{this.f.when row.at}}</td><td><span class="pk-b {{row.tone}}">{{row.name}}</span></td>
+                        <td class="pk-fill" title={{or row.reason row.note}}>{{#if row.link}}<button type="button" class="pk-mono pk-lk" {{on "click" (fn this.openLink row)}}>{{row.reference}}</button>{{else if row.note}}{{row.note}}{{else}}<span class="pk-muted">{{t "pallet.ui.producttabs.no-reference"}}</span>{{/if}}</td>
+                        <td class="pk-ptab-cut" title={{row.warehouse}}>{{or row.warehouse "—"}}</td><td class="pk-ptab-cut" title={{row.lot}}>{{#if row.lot}}<span class="pk-chip pk-mono">{{row.lot}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td>
+                        <td class="pk-r pk-strong {{row.quantityTone}}">{{#if row.isHold}}{{t "pallet.ui.producttabs.hold-count" count=(this.f.num row.quantity)}}{{else}}{{this.f.signed row.quantity}}{{/if}}</td><td class="pk-r">{{this.f.num row.balance "—"}}</td><td class="pk-ptab-cut" title={{row.by}}>{{or row.by "—"}}</td>
+                    </tr>
+                {{else}}
+                    <tr><td colspan="8" class="pk-muted">{{if this.ledger (t "pallet.ui.producttabs.no-movement-here-in-this-period") (t "pallet.ui.producttabs.reading")}}</td></tr>
+                {{/each}}
+            </tbody>
+        </table>
+        {{#if this.canMore}}<div class="pk-cardnote pk-row"><span class="pk-meta">{{t "pallet.ui.producttabs.shown-of-total" shown=this.rows.length total=this.ledger.total}}</span><button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" this.more}}>{{t "pallet.ui.producttabs.show-more"}}</button></div>{{/if}}
+        <p class="pk-hint pk-cardnote">{{t "pallet.ui.producttabs.holds-reserve-release-change-reserved-not"}} {{#if this.ledger.balances_started}}{{t "pallet.ui.producttabs.running-balances-were-first-written-on" at=(this.f.fullDate this.ledger.balances_started)}}{{/if}}</p>
+    </section>
+</div>

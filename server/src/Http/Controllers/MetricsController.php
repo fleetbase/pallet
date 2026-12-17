@@ -14,6 +14,7 @@ use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\StockTransfer;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Models\Wave;
+use Fleetbase\Pallet\Support\Warehouses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -107,7 +108,7 @@ class MetricsController extends Controller
         $variantCount       = ProductVariant::where('company_uuid', $companyUuid)->count();
         $lowStockCount      = $this->lowStockQuery($companyUuid)->count();
         $expiringSoonCount  = Inventory::where('company_uuid', $companyUuid)->expiringSoon(30)->count();
-        $openPurchaseOrders = PurchaseOrder::where('company_uuid', $companyUuid)->whereIn('status', ['pending', 'partial', 'partially_received'])->count();
+        $openPurchaseOrders = PurchaseOrder::where('company_uuid', $companyUuid)->whereIn('status', Warehouses::INCOMING_PURCHASE)->count();
         $openFulfillment    = InventoryReservation::where('company_uuid', $companyUuid)->active()->count()
             + PickList::where('company_uuid', $companyUuid)->whereIn('status', ['pending', 'assigned', 'in_progress'])->count()
             + Wave::where('company_uuid', $companyUuid)->whereIn('status', ['pending', 'released', 'in_progress'])->count();
@@ -265,8 +266,8 @@ class MetricsController extends Controller
         $holdRef   = $holdOrder && $holdOrder->sales_order_uuid ? SalesOrder::where('uuid', $holdOrder->sales_order_uuid)->value('order_number') : null;
 
         // Incoming: outstanding units on open purchase orders, and how many orders.
-        $openStatuses = ['pending', 'sent', 'ordered', 'approved', 'partial', 'partially_received'];
-        $openOrders   = $this->scopeWarehouse(PurchaseOrder::where('company_uuid', $company)->whereIn('status', $openStatuses), $request, 'warehouse_uuid');
+        $openStatuses = Warehouses::INCOMING_PURCHASE;
+        $openOrders   = $this->scopeWarehouse(PurchaseOrder::where('company_uuid', $company)->whereIn('status', $openStatuses)->where('is_incoming', true), $request, 'warehouse_uuid');
         $orderCount   = (clone $openOrders)->count();
         $lines        = DB::table('pallet_purchase_order_items')->whereNull('deleted_at')->whereIn('purchase_order_uuid', (clone $openOrders)->select('uuid'))
             ->selectRaw('COUNT(*) as line_count, COALESCE(SUM(CASE WHEN quantity > quantity_received THEN quantity - quantity_received ELSE 0 END), 0) as outstanding')->first();
@@ -355,7 +356,7 @@ class MetricsController extends Controller
     {
         $company = session('company');
         // Receiving: purchase orders not yet fully received.
-        $poStatuses = ['pending', 'sent', 'ordered', 'approved', 'partial', 'partially_received'];
+        $poStatuses = Warehouses::INCOMING_PURCHASE;
         $pos        = $this->scopeWarehouse(PurchaseOrder::where('company_uuid', $company)->whereIn('status', $poStatuses), $request, 'warehouse_uuid');
         $poCount    = (clone $pos)->count();
         $poLate     = (clone $pos)->whereNotNull('expected_delivery_at')->where('expected_delivery_at', '<', now())->count();

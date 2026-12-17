@@ -1,0 +1,35 @@
+<form class="pk pk-doc pk-stk-page" {{window-claim}} {{on "submit" this.save}} ...attributes>
+    <div class="pk-tbar"><button type="button" class="pk-btn pk-sm" {{on "click" this.back}}><PkIcon @name="chevron-left" @size={{11}} />{{t "pallet.ui.adjustments.adjustments"}}</button><span class="pk-sp"></span>{{#if this.isChanged}}<span class="pk-meta">{{t "pallet.ui.adjustments.not-saved-yet"}}</span><button type="button" class="pk-btn pk-sm" {{on "click" this.discard}}>{{t "pallet.ui.adjustments.discard"}}</button>{{/if}}<button type="submit" class="pk-btn pk-p pk-sm" disabled={{or this.busy (not this.canEdit) (not this.isChanged)}}><PkIcon @name="save" />{{t "pallet.ui.adjustments.save-changes"}}</button></div>
+    <div class="pk-doc-body pk-stk-narrow">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+        {{#if this.draft}}
+            {{#unless this.canEdit}}<div class="pk-callout pk-info"><PkIcon @name="lock" /><span>{{t "pallet.ui.adjustments.only-admins-change-these-rules"}}</span></div>{{/unless}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.adjustments.approval"}}</b></div>
+                <div class="pk-stk-sets">
+                    <label><span><b>{{t "pallet.ui.adjustments.unit-limit"}}</b><i>{{t "pallet.ui.adjustments.an-adjustment-of-more-units-waits"}}</i></span><span class="pk-in"><input type="number" min="0" step="1" value={{this.draft.units}} disabled={{not this.canEdit}} {{on "input" (this.bind "draft" "units")}} /><span class="pk-u">{{t "pallet.ui.adjustments.units"}}</span></span></label>
+                    <label><span><b>{{t "pallet.ui.adjustments.value-limit"}}</b><i>{{t "pallet.ui.adjustments.an-adjustment-worth-more-at-cost"}}</i></span><span class="pk-in"><span class="pk-u">{{this.symbol}}</span><input type="text" inputmode="decimal" value={{this.draft.value}} disabled={{not this.canEdit}} {{on "input" (this.bind "draft" "value")}} /></span></label>
+                    <div><span><b>{{t "pallet.ui.adjustments.who-approves"}}</b><i>{{t "pallet.ui.adjustments.the-manager-of-the-warehouse-and"}}</i></span><span class="pk-b pk-neu">{{t "pallet.ui.adjustments.warehouse-managers"}}</span></div>
+                    <div><span><b>{{t "pallet.ui.adjustments.hold-while-waiting"}}</b><i>{{t "pallet.ui.adjustments.units-somebody-asked-to-take-away"}}</i></span><button type="button" class="pk-tg {{if this.draft.hold 'pk-on'}}" role="switch" aria-checked={{if this.draft.hold "true" "false"}} aria-label={{t "pallet.ui.adjustments.hold-while-waiting"}} disabled={{not this.canEdit}} {{on "click" (fn this.flip "hold")}}></button></div>
+                    <div><span><b>{{t "pallet.ui.adjustments.tell-approvers"}}</b><i>{{t "pallet.ui.adjustments.sends-whoever-can-approve-a-notification"}}</i></span><button type="button" class="pk-tg {{if this.draft.tell 'pk-on'}}" role="switch" aria-checked={{if this.draft.tell "true" "false"}} aria-label={{t "pallet.ui.adjustments.tell-approvers"}} disabled={{not this.canEdit}} {{on "click" (fn this.flip "tell")}}></button></div>
+                </div>
+            </section>
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.adjustments.reasons"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{not this.canEdit}} {{on "click" this.add}}><PkIcon @name="plus" @size={{11}} />{{t "pallet.ui.adjustments.add-reason"}}</button></div>
+                <table class="pk-t pk-c pk-tight pk-stk-rules">
+                    <thead><tr><th scope="col">{{t "pallet.ui.adjustments.reason"}}</th><th scope="col">{{t "pallet.ui.adjustments.direction"}}</th><th scope="col">{{t "pallet.ui.adjustments.asks-for"}}</th><th scope="col">{{t "pallet.ui.adjustments.approval"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.adjustments.remove"}}</span></th></tr></thead>
+                    <tbody>
+                        {{#each this.rules key="key" as |rule|}}
+                            <tr>
+                                <td><input type="text" class="pk-in" maxlength="60" value={{rule.code}} aria-label={{t "pallet.ui.adjustments.reason"}} disabled={{not this.canEdit}} {{on "input" (fn this.change rule "code")}} /></td>
+                                {{#each-in this.choices as |key list|}}<td><select class="pk-in" aria-label={{this.f.label key}} disabled={{not this.canEdit}} {{on "change" (fn this.change rule key)}}>{{#each list key="id" as |choice|}}<option value={{choice.id}} selected={{eq choice.id (get rule key)}}>{{choice.label}}</option>{{/each}}</select></td>{{/each-in}}
+                                <td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.adjustments.remove-name" name=(or rule.code "—")}} title={{t "pallet.ui.adjustments.remove"}} disabled={{not this.canEdit}} {{on "click" (fn this.remove rule)}}><PkIcon @name="trash" @size={{12}} /></button></td>
+                            </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </section>
+            <span class="pk-hint">{{t "pallet.ui.adjustments.adjustments-already-posted-keep-the-reason"}}</span>
+        {{else if (not this.loadError)}}{{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+    </div>
+</form>

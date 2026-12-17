@@ -1,0 +1,134 @@
+<PkHead @icon={{if this.product.is_kit "kit" "box"}} @title={{if this.product (t "pallet.ui.productedit.edit-name" name=this.product.name) (t "pallet.ui.productedit.edit-product")}} @sub={{this.sub}} @onClose={{@cancel}}>
+    {{#if this.problems.length}}
+        <span class="pk-b pk-crit pk-dot">{{t "pallet.ui.productedit.count-problems" count=this.problems.length}}</span>
+    {{else if this.dirty.length}}
+        <span class="pk-b pk-warn pk-dot">{{t "pallet.ui.productedit.count-unsaved" count=this.dirty.length}}</span>
+    {{else if this.canDropDraft}}
+        <span class="pk-b pk-neu pk-dot">{{t "pallet.ui.productedit.draft"}}</span>
+    {{/if}}
+</PkHead>
+{{#if this.draft}}
+    <div class="pk-pedit-body" {{did-insert this.setRoot}}>
+        <div class="pk-pedit-main">
+            {{#if (or this.problems.length this.error)}}
+                <div class="pk-callout pk-crit pk-pedit-top"><PkIcon @name="warning" /><span>
+                    {{#if this.error}}{{this.error}}{{else}}
+                        <b>{{t "pallet.ui.productedit.count-problems-stop-saving" count=this.problems.length}}</b>
+                        {{#each this.problems as |problem index|}}{{#if index}} · {{/if}}<button type="button" class="pk-lk" {{on "click" (fn this.goTo problem.key)}}>{{problem.text}}</button>{{/each}}
+                        {{#if this.warnings.length}} · {{t "pallet.ui.productedit.and-count-warnings-text" count=this.warnings.length text=(join ", " this.warnings)}}{{/if}}
+                    {{/if}}
+                </span></div>
+            {{/if}}
+            {{#if (and this.isDraft this.info.source)}}
+                <div class="pk-callout pk-info pk-pedit-top"><PkIcon @name="copy" /><span>{{t "pallet.ui.productedit.created-as-a"}} <b>{{t "pallet.ui.productedit.draft"}}</b> {{t "pallet.ui.productedit.from-sku-give-it-its-own" sku=(or this.info.source.sku this.info.source.name)}}</span></div>
+            {{/if}}
+            <section class="pk-pedit-part" data-section="product">
+                <div class="pk-sec">{{t "pallet.ui.productedit.product"}}<span class="pk-meta">{{t "pallet.ui.productedit.what-it-is-called-and-where"}}</span></div>
+                <div class="pk-fields">
+                    <label class="pk-fld" data-field="name"><span>{{t "pallet.ui.productedit.name"}} <b class="pk-t-crit">*</b></span><input class="pk-in {{if (this.hasProblem 'name') 'pk-bad' (this.dirtyClass 'name')}}" value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} />{{#let (this.was "name") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}</label>
+                    <Product::Fields @form={{this}} @show="category"><span class="pk-hint">{{or (this.was "category") (t "pallet.ui.productedit.shown-in-the-list-rail")}} · <button type="button" class="pk-lk" {{on "click" this.newCategory}}>{{t "pallet.ui.productedit.new-category"}}</button></span></Product::Fields>
+                    <div class="pk-wide"><Product::Fields @form={{this}} @show="description" /></div>
+                </div>
+            </section>
+            <Product::Fields @form={{this}} @show="media" />
+            <section class="pk-pedit-part" data-section="pricing">
+                <div class="pk-sec">{{t "pallet.ui.productedit.pricing"}}<span class="pk-meta">{{t "pallet.ui.productedit.per-unit-of-measure"}}</span></div>
+                <div class="pk-fields pk-pedit-5">
+                    <div class="pk-fld" data-field="currency"><span>{{t "pallet.ui.productedit.currency"}}</span><PkPick @options={{this.currencies}} @value={{this.currencyPick}} @meta={{this.titleOf}} @onPick={{this.pickCurrency}} @name={{t "pallet.ui.productedit.currency"}} @class={{this.dirtyClass "currency"}} />{{#if this.currencyNote}}<span class="pk-hint">{{this.currencyNote}}</span>{{/if}}</div>
+                    <Product::MoneyField @form={{this}} @key="unit_price" @label={{t "pallet.ui.productedit.unit-price"}} />
+                    <Product::MoneyField @form={{this}} @key="sale_price" @label={{t "pallet.ui.productedit.sale-price"}} @note={{t "pallet.ui.productedit.empty-not-on-sale"}} @warn={{if this.saleIsAbove (t "pallet.ui.productedit.above-the-unit-price-allowed")}} />
+                    <Product::MoneyField @form={{this}} @key="unit_cost" @label={{t "pallet.ui.productedit.unit-cost"}} @note={{t "pallet.ui.productedit.starting-cost-receipts-average-it"}} />
+                    <Product::MoneyField @form={{this}} @key="declared_value" @label={{t "pallet.ui.productedit.declared-value"}} @note={{t "pallet.ui.productedit.customs-insurance"}} />
+                </div>
+            </section>
+            <section class="pk-pedit-part" data-section="identification">
+                <div class="pk-sec">{{t "pallet.ui.productedit.identification"}}<span class="pk-meta">{{t "pallet.ui.productedit.sku-and-barcode-are-unique-across"}}</span></div>
+                <div class="pk-fields pk-4">
+                    <Product::Fields @form={{this}} @show="sku">{{#let (this.was "sku") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}</Product::Fields>
+                    <Product::Fields @form={{this}} @show="barcode">{{#let (this.was "barcode") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}</Product::Fields>
+                    <label class="pk-fld" data-field="internal_id"><span>{{t "pallet.ui.productedit.internal-id"}}</span><input class="pk-in {{this.dirtyClass 'internal_id'}}" value={{this.draft.internal_id}} placeholder={{t "pallet.ui.productedit.erp-or-legacy-code"}} {{on "input" (this.bind "draft" "internal_id")}} />{{#let (this.was "internal_id") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}</label>
+                    <Product::Fields @form={{this}} @show="uom" />
+                </div>
+            </section>
+            <section class="pk-pedit-part" data-section="tracking">
+                <div class="pk-sec">{{t "pallet.ui.productedit.tracking"}}<span class="pk-meta">{{t "pallet.ui.productedit.changing-these-once-stock-exists-asks"}}</span></div>
+                <Product::Fields @form={{this}} @show="tracking">
+                    <div class="pk-pedit-track {{unless this.draft.is_kit 'pk-pedit-off'}}"><span class="pk-col"><span>{{t "pallet.ui.productedit.kit"}}</span><span class="pk-meta">{{#if this.draft.is_kit}}{{t "pallet.ui.productedit.its-components-are-on-the-kit"}}{{else}}{{t "pallet.ui.productedit.use-convert-to-kit"}}{{#if this.info.stock.units}} · {{t "pallet.ui.productedit.stock-exists"}}{{/if}}{{/if}}</span></span>{{#if this.draft.is_kit}}<button type="button" role="switch" aria-checked="true" aria-label={{t "pallet.ui.productedit.kit"}} class="pk-tg pk-on" disabled></button>{{else}}<button type="button" class="pk-btn pk-sm" {{on "click" this.convert}}>{{t "pallet.ui.productedit.convert"}}</button>{{/if}}</div>
+                    <div class="pk-pedit-track {{unless this.draft.is_perishable 'pk-pedit-off'}}" data-field="shelf_life_days"><span class="pk-col"><span>{{t "pallet.ui.productedit.shelf-life"}}</span><span class="pk-meta">{{or (this.was "shelf_life_days") (t "pallet.ui.productedit.days-from-manufacture-needs-perishable")}}</span></span><span class="pk-in pk-pedit-days {{this.dirtyClass 'shelf_life_days'}}"><input type="number" min="1" step="1" placeholder="—" aria-label={{t "pallet.ui.productedit.shelf-life"}} disabled={{not this.draft.is_perishable}} value={{this.draft.shelf_life_days}} {{on "input" (this.bind "draft" "shelf_life_days")}} /><span class="pk-u">{{t "pallet.ui.productedit.days"}}</span></span></div>
+                </Product::Fields>
+            </section>
+            <Product::Fields @form={{this}} @show="measurements" />
+            <Product::Fields @form={{this}} @show="reorder" />
+            <Product::Fields @form={{this}} @show="custom" />
+            <section class="pk-pedit-part" data-section="meta" data-field="meta">
+                <div class="pk-sec">{{t "pallet.ui.productedit.metadata"}}<span class="pk-meta">{{t "pallet.ui.productedit.key-value-pairs-for-integrations"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.addKey}}>{{t "pallet.ui.productedit.add-key"}}</button></div>
+                {{#each this.draft.meta key="@index" as |row index|}}
+                    <div class="pk-row pk-g8 pk-pedit-pair"><input class="pk-in pk-mono" aria-label={{t "pallet.ui.productedit.key"}} placeholder={{t "pallet.ui.productedit.key-2"}} value={{row.key}} {{on "input" (fn this.setMeta index "key")}} /><input class="pk-in pk-mono" aria-label={{t "pallet.ui.productedit.value"}} placeholder={{t "pallet.ui.productedit.value-2"}} value={{row.value}} {{on "input" (fn this.setMeta index "value")}} /><button type="button" class="pk-ib" aria-label={{t "pallet.ui.productedit.remove"}} title={{t "pallet.ui.productedit.remove"}} {{on "click" (fn this.removeMeta index)}}><PkIcon @name="trash" /></button></div>
+                {{else}}
+                    <span class="pk-meta">{{t "pallet.ui.productedit.none"}}</span>
+                {{/each}}
+            </section>
+        </div>
+        <aside class="pk-pedit-side">
+            <section class="pk-pedit-part" data-field="status">
+                <div class="pk-sec">{{t "pallet.ui.productedit.status"}}</div>
+                {{#if (eq this.base.status "archived")}}
+                    <span class="pk-b pk-warn pk-dot">{{t "pallet.ui.productedit.archived"}}</span>
+                {{else}}
+                    <select class="pk-in {{this.dirtyClass 'status'}}" aria-label={{t "pallet.ui.productedit.status"}} {{on "change" (this.bind "draft" "status")}}><option value="active" selected={{eq this.draft.status "active"}}>{{t "pallet.ui.productedit.active"}}</option><option value="draft" selected={{eq this.draft.status "draft"}}>{{t "pallet.ui.productedit.draft"}}</option></select>
+                {{/if}}
+                <span class="pk-hint">{{t "pallet.ui.productedit.draft-hides-it-from-picking-and"}}</span>
+            </section>
+            <section class="pk-pedit-part" data-section="organisation">
+                <div class="pk-sec">{{t "pallet.ui.productedit.organisation"}}</div>
+                <Product::Fields @form={{this}} @show="supplier" @placeholder={{t "pallet.ui.productedit.none-more-on-the-suppliers-tab"}} />
+                <div class="pk-fld" data-field="tags"><span>{{t "pallet.ui.productedit.tags"}}</span>
+                    <span class="pk-in pk-pedit-tags {{this.dirtyClass 'tags'}}">{{#each this.draft.tags as |tag|}}<span class="pk-chip">{{tag}}<button type="button" aria-label={{t "pallet.ui.productedit.remove-tag" tag=tag}} {{on "click" (fn this.removeTag tag)}}><PkIcon @name="x" @size={{9}} /></button></span>{{/each}}<input value={{this.tag}} aria-label={{t "pallet.ui.productedit.add-tag"}} placeholder={{t "pallet.ui.productedit.add-tag"}} {{on "input" (this.set "tag")}} {{on "keydown" this.tagKey}} {{on "blur" this.addTag}} /></span>
+                </div>
+                <div class="pk-fld" data-field="stocked_in"><span>{{t "pallet.ui.productedit.stocked-in"}}</span>
+                    <PkMenu @class="pk-in pk-pick {{this.dirtyClass 'stocked_in'}}" @wrapperClass="pk-pick-wrap" @match={{true}} @label={{t "pallet.ui.productedit.stocked-in"}}>
+                        <:button><span class="pk-ell">{{this.stockedIn}}</span><span class="pk-u"><PkIcon @name="chevron-down" @size={{11}} /></span></:button>
+                        <:default>
+                            <label class="pk-mi" data-keep><input type="radio" class="pk-rd" checked={{not this.draft.stocked_in.length}} {{on "change" this.everyWarehouse}} />{{t "pallet.ui.productedit.all-warehouses"}}</label>
+                            {{#each this.info.warehouses key="uuid" as |warehouse|}}
+                                <label class="pk-mi" data-keep><input type="checkbox" class="pk-cb" checked={{includes warehouse.uuid this.draft.stocked_in}} {{on "change" (fn this.toggleWarehouse warehouse.uuid)}} /><span class="pk-ell">{{warehouse.name}}</span></label>
+                            {{/each}}
+                        </:default>
+                    </PkMenu>
+                    <span class="pk-hint">{{or (this.was "stocked_in") (t "pallet.ui.productedit.restrict-where-it-may-be-received")}}</span>
+                </div>
+            </section>
+            <PkSlot @resource="product" @name="edit" @subject={{this.product}} @with={{hash at="edit"}} />
+            <section class="pk-pedit-part" data-field="label_template">
+                <div class="pk-sec">{{t "pallet.ui.productedit.labels"}}</div>
+                <label class="pk-fld"><span>{{t "pallet.ui.productedit.label-template"}}</span><select class="pk-in {{this.dirtyClass 'label_template'}}" {{on "change" (this.bind "draft" "label_template")}}>{{#each this.labels key="id" as |size|}}<option value={{size.id}} selected={{eq size.id this.draft.label_template}}>{{size.name}}</option>{{/each}}</select><span class="pk-hint">{{t "pallet.ui.productedit.barcode-sku-name-lot"}}</span></label>
+            </section>
+            <section class="pk-pedit-part">
+                <div class="pk-sec">{{t "pallet.ui.productedit.danger-zone"}}</div>
+                <div class="pk-row pk-g8">
+                    {{#if (not-eq this.base.status "archived")}}<button type="button" class="pk-btn pk-sm" {{on "click" this.archive}}><PkIcon @name="archive" />{{t "pallet.ui.productedit.archive"}}</button>{{/if}}
+                    <button type="button" class="pk-btn pk-sm pk-pedit-danger" {{on "click" this.remove}}><PkIcon @name="trash" />{{t "pallet.ui.productedit.delete"}}</button>
+                </div>
+                <span class="pk-hint">{{t "pallet.ui.productedit.delete-is-refused-while-stock-or"}}</span>
+            </section>
+        </aside>
+    </div>
+    <footer class="pk-foot {{if this.dirty.length 'pk-pedit-unsaved'}}">
+        {{#if this.dirty.length}}
+            <span class="pk-pedit-sum"><b>{{t "pallet.ui.productedit.count-unsaved-changes" count=this.dirty.length}}{{#unless this.problems.length}} · {{this.summary}}{{/unless}}</b></span>
+            {{#if this.problems.length}}<span class="pk-t-crit pk-row pk-g8"><PkIcon @name="warning" @size={{12}} />{{t "pallet.ui.productedit.count-problems" count=this.problems.length}}</span><button type="button" class="pk-lk" {{on "click" this.goFirst}}>{{t "pallet.ui.productedit.go-to-first"}}</button>{{/if}}
+        {{else}}
+            <span class="pk-meta">{{if this.isDraft (t "pallet.ui.productedit.draft-saved-not-visible-to-picking") (t "pallet.ui.productedit.no-changes-yet")}}</span>
+        {{/if}}
+        <span class="pk-meta pk-pedit-keys"><kbd class="pk-kbdh">⌘S</kbd> {{t "pallet.ui.productedit.save"}} · <kbd class="pk-kbdh">Esc</kbd> {{t "pallet.ui.productedit.close"}}</span>
+        <span class="pk-sp"></span>
+        {{#if (and this.canDropDraft (not this.dirty.length))}}<button type="button" class="pk-btn pk-pedit-danger" disabled={{this.busy}} {{on "click" this.dropDraft}}>{{t "pallet.ui.productedit.delete-draft"}}</button>{{/if}}
+        {{#if this.isDraft}}<button type="button" class="pk-btn" disabled={{or this.busy this.problems.length}} {{on "click" this.activate}}>{{t "pallet.ui.productedit.save-and-activate"}}</button>{{/if}}
+        <button type="button" class="pk-btn" disabled={{or this.busy (not this.dirty.length)}} {{on "click" this.discard}}>{{t "pallet.ui.productedit.discard"}}</button>
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.dirty.length) this.problems.length}} {{on "click" this.save}}><PkIcon @name="check" />{{if (eq this.busy "save") (t "pallet.ui.productedit.saving") (t "pallet.ui.productedit.save-product")}}</button>
+    </footer>
+{{else if this.loadError}}
+    <div class="pk-flow-body"><div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.loadError}}</div></div>
+{{else}}
+    <div class="pk-flow-body">{{#each (array 1 2 3 4 5 6)}}<span class="pk-sk"></span>{{/each}}</div>
+{{/if}}

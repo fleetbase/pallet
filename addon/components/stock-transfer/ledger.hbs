@@ -1,0 +1,17 @@
+{{#if this.body}}
+    {{#if this.body.rows.length}}
+        <div class="pk-ctl-pair {{@class}}">
+            {{#each this.sides key="id" as |side|}}
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.transfers.warehouse-ledger" warehouse=side.warehouse.name}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" (fn this.openLedger side.warehouse)}}>{{t "pallet.ui.transfers.open-ledger"}}</button></div>
+                    <div class="pk-ctl-wide"><table class="pk-t pk-c pk-tight">
+                        <thead><tr><th>{{t "pallet.ui.transfers.when"}}</th><th>{{t "pallet.ui.transfers.type"}}</th><th>{{t "pallet.ui.transfers.product"}}</th><th>{{t "pallet.ui.transfers.location"}}</th><th class="pk-r">{{t "pallet.ui.transfers.change"}}</th><th class="pk-r">{{t "pallet.ui.transfers.balance"}}</th></tr></thead>
+                        <tbody>{{#each side.rows key="id" as |row|}}<tr><td>{{this.f.when row.at}}</td><td><span class="pk-b {{row.kind.tone}}">{{row.kind.text}}</span></td><td class="pk-fill" title={{row.product}}>{{row.product}}</td><td class="pk-mono">{{row.place}}</td><td class="pk-r {{row.tone}}">{{row.change}}</td><td class="pk-r">{{row.left}}</td></tr>{{else}}<tr><td colspan="6" class="pk-muted">{{t "pallet.ui.transfers.nothing-was-written-here-for-this"}}</td></tr>{{/each}}</tbody>
+                    </table></div>
+                </section>
+            {{/each}}
+        </div>
+    {{else}}
+        <span class="pk-hint">{{t "pallet.ui.transfers.no-ledger-row-names-this-transfer"}}</span>
+    {{/if}}
+{{/if}}

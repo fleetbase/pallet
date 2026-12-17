@@ -182,11 +182,16 @@ test('numbers are read however the sheet wrote them', function (string $raw, ?fl
 test('the list exports with stock and prices in major units', function () {
     $product = ($this->product)(['name' => '=SUM(A1)', 'unit_price' => 480]);
     ($this->stock)($product, 7);
-    $response = (new ProductImportController())->export(ask(['ids' => [$product->uuid], 'columns' => ['name', 'on_hand', 'unit_price'], 'stock_by_warehouse' => true]));
+    $response = (new ProductImportController())->export(ask(['ids' => [$product->uuid], 'columns' => ['name', 'on_hand', 'unit_price'], 'stock' => 'warehouse']));
     ob_start();
     $response->sendContent();
     $csv = ob_get_clean();
-    expect($csv)->toContain('Name,"Unit price","On hand","SDC on hand"')->toContain("'=SUM(A1),4.8,7,7");
+    expect($csv)->toContain('Name,"Unit price","On hand",Warehouse')->toContain("'=SUM(A1),4.8,7,SDC");
+
+    $response = (new ProductImportController())->export(ask(['ids' => [$product->uuid], 'columns' => ['name', 'on_hand'], 'stock' => 'location', 'variants' => true]));
+    ob_start();
+    $response->sendContent();
+    expect(ob_get_clean())->toContain('Warehouse,Location,Lot')->toContain('7,SDC,Unbinned,');
 });
 
 test('variants are generated with the stock the product held', function () {

@@ -1,0 +1,39 @@
+<section class="pk-card">
+    <header class="pk-ch"><b>{{t "pallet.ui.variants.variant-matrix"}}</b><span class="pk-meta pk-ell">{{t "pallet.ui.variants.editing-as-a-sheet-arrow-keys"}}</span><span class="pk-sp"></span>
+        {{#if this.checked.length}}<button type="button" class="pk-btn pk-sm" {{on "click" this.fillDown}}>{{t "pallet.ui.variants.fill-into-count-rows" count=this.checked.length}}</button><button type="button" class="pk-btn pk-sm" {{on "click" this.resetTicked}}>{{t "pallet.ui.variants.reset-them"}}</button>{{/if}}
+        <button type="button" class="pk-btn pk-sm" disabled={{not this.history.length}} {{on "click" this.undo}}><PkIcon @name="undo" />{{t "pallet.ui.variants.undo"}}</button>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.discard}}>{{t "pallet.ui.variants.cancel"}}</button>
+        <button type="button" class="pk-btn pk-sm {{if this.changes.length 'pk-p'}}" {{on "click" this.done}}>{{#if this.changes.length}}{{t "pallet.ui.variants.review-count-changes" count=this.changes.length}}{{else}}{{t "pallet.ui.variants.done-editing"}}{{/if}}</button>
+    </header>
+    {{! template-lint-disable no-pointer-down-event-binding }}
+    <div class="pk-ptab-grid" role="grid" tabindex="0" aria-label={{t "pallet.ui.variants.variants-as-a-sheet"}} {{did-insert this.setGrid}} {{on "keydown" this.onKeydown}} {{on "paste" this.onPaste}} {{on "copy" this.onCopy}}>
+        <table class="pk-t pk-tight pk-ptab-matrix">
+            <thead><tr><th class="pk-pickcell"><input type="checkbox" class="pk-cb" aria-label={{t "pallet.ui.variants.tick-all"}} checked={{this.areAllChecked}} {{on "change" this.tickAll}} /></th><th class="pk-pickcell"></th><th class="pk-fill">{{t "pallet.ui.variants.variant"}}</th>{{#each this.columns key="id" as |column|}}<th class={{if column.isNumber "pk-r"}}>{{column.label}}</th>{{/each}}</tr></thead>
+            <tbody>
+                {{#each this.groups key="name" as |group|}}
+                    {{#if group.label}}<tr class="pk-grp"><td colspan={{this.span}}>{{group.label}}</td></tr>{{/if}}
+                    {{#each group.rows key="uuid" as |row|}}
+                        <tr data-row={{row.index}}>
+                            <td class="pk-pickcell"><input type="checkbox" class="pk-cb" aria-label={{t "pallet.ui.variants.tick-name" name=row.name}} checked={{row.isChecked}} {{on "change" (fn this.tick row)}} /></td>
+                            <td class="pk-pickcell"><span class="pk-thumb pk-rowthumb">{{#if row.photo_url}}<img src={{row.photo_url}} alt="" />{{else}}<PkIcon @name="image" />{{/if}}</span></td>
+                            <td class="pk-fill pk-strong" title={{row.name}}>{{row.name}}</td>
+                            {{#each row.cells key="id" as |cell|}}
+                                <td class="{{if cell.isNumber 'pk-r'}} {{if cell.isMono 'pk-mono'}}" title={{cell.title}} {{on "pointerdown" (fn this.press row cell)}} {{on "dblclick" (fn this.open row cell)}}>
+                                    {{#if cell.isTyping}}
+                                        <input class="pk-ptab-type" aria-label={{cell.id}} value={{this.typing}} {{did-insert this.startTyping}} {{on "input" this.onTyping}} {{on "keydown" this.onTypingKey}} {{on "blur" this.commit}} />
+                                    {{else if cell.isEditable}}
+                                        <span class="pk-ce {{cell.tone}} {{if cell.isInherited 'pk-muted'}}"><span class="pk-ptab-celltext">{{cell.text}}</span>{{#if cell.isActive}}<i class="pk-ptab-corner" {{on "pointerdown" this.grabCorner}}></i>{{/if}}</span>
+                                    {{else if cell.badge}}<span class="pk-b {{cell.tone}}">{{cell.badge}}</span>{{else}}{{cell.text}}{{/if}}
+                                </td>
+                            {{/each}}
+                        </tr>
+                    {{/each}}
+                {{/each}}
+            </tbody>
+        </table>
+    </div>
+    <div class="pk-cardnote pk-row">
+        {{#if this.problemText}}<span class="pk-t-crit pk-row pk-ell"><PkIcon @name="warning" @size={{12}} /><span class="pk-ell">{{this.problemText}}</span></span>{{/if}}
+        <span class="pk-hint pk-ell">{{or this.note (t "pallet.ui.variants.type-to-replace-enter-to-edit")}}</span>
+    </div>
+</section>

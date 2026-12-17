@@ -3,7 +3,9 @@
 namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
+use Fleetbase\Models\Category;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Support\ProductFields;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasPublicId;
 use Fleetbase\Traits\HasUuid;
@@ -77,6 +79,20 @@ class ChangeSet extends Model
      */
     public function undo(): array
     {
+        if ($this->type === 'stock_move') {
+            return \Illuminate\Support\Facades\DB::transaction(function () {
+                // a location the move retired or blocked afterwards is open again first
+                foreach ((array) data_get($this->meta, 'finished', []) as $done) {
+                    \Fleetbase\Pallet\Support\LocationChanges::unfinish($done);
+                }
+
+                return \Fleetbase\Pallet\Support\StockMoves::undo($this);
+            });
+        }
+        if (str_starts_with((string) $this->type, 'location')) {
+            return \Fleetbase\Pallet\Support\LocationChanges::undo($this);
+        }
+
         $undone = 0;
         $kept   = [];
         foreach ((array) $this->rows as $row) {
@@ -88,6 +104,19 @@ class ChangeSet extends Model
                 continue;
             }
             if ($row['outcome'] === 'created') {
+                if ($product->trashed()) {
+                    continue;
+                }
+                // undo_until counts from the end of the import, so a later save or a movement is someone's work
+                $made = $this->undo_until?->copy()->subHours(self::UNDO_HOURS);
+                if ($made && $product->updated_at?->gt($made)) {
+                    $kept[] = ['name' => $product->name, 'reason' => 'it was edited since'];
+                    continue;
+                }
+                if (StockTransaction::where('product_uuid', $product->uuid)->exists()) {
+                    $kept[] = ['name' => $product->name, 'reason' => 'its stock has moved'];
+                    continue;
+                }
                 try {
                     $product->delete();
                     $undone++;
@@ -108,7 +137,17 @@ class ChangeSet extends Model
                 continue;
             }
             $product->forceFill((array) data_get($row, 'before', []))->save();
+            if ($own = (array) data_get($row, 'custom_before', [])) {
+                ProductFields::save($product, $own);
+            }
             $undone++;
+        }
+
+        // categories an import made go too, the deepest first, unless something is in them now
+        foreach (array_reverse((array) data_get($this->meta, 'categories', [])) as $uuid) {
+            if (!Product::where('category_uuid', $uuid)->exists() && !Category::where('parent_uuid', $uuid)->exists()) {
+                Category::where('company_uuid', $this->company_uuid)->where('uuid', $uuid)->delete();
+            }
         }
 
         $this->status    = 'undone';

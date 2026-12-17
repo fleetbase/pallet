@@ -1,0 +1,14 @@
+<form class="pk-contents" {{on "submit" this.save}}>
+    <PkHead @title={{t "pallet.ui.kit.save-view"}} @sub={{t "pallet.ui.kit.a-tab-above-the-list-with"}} @onClose={{@cancel}} />
+    <div class="pk-flow-body">
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.kit.name"}}</span><input class="pk-in" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
+        <div class="pk-fld"><span>{{t "pallet.ui.kit.columns-and-sort"}}</span><span class="pk-muted">{{this.summary}}</span></div>
+        <fieldset class="pk-fld"><span>{{t "pallet.ui.kit.who-sees-it"}}</span>
+            <label class="pk-row"><input type="radio" class="pk-rd" name="who" checked={{not this.draft.shared}} {{on "change" (fn this.share false)}} />{{t "pallet.ui.kit.only-me"}}</label>
+            <label class="pk-row"><input type="radio" class="pk-rd" name="who" checked={{this.draft.shared}} {{on "change" (fn this.share true)}} />{{t "pallet.ui.kit.everyone-in-company" company=this.company}}</label>
+        </fieldset>
+        <label class="pk-row"><input type="checkbox" class="pk-cb" checked={{this.draft.count}} {{on "change" (this.bind "draft" "count")}} />{{t "pallet.ui.kit.show-the-count-on-the-tab"}}</label>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.kit.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or (not this.draft.name) this.busy}}>{{t "pallet.ui.kit.save-view"}}</button></footer>
+</form>

@@ -6,6 +6,7 @@ use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
 use Fleetbase\Pallet\Support\ProductChanges;
 use Fleetbase\Traits\HasApiModelBehavior;
+use Fleetbase\Traits\HasCustomFields;
 use Fleetbase\Traits\HasInternalId;
 use Fleetbase\Traits\HasMetaAttributes;
 use Fleetbase\Traits\HasPublicId;
@@ -82,6 +83,7 @@ class Product extends Model
     use HasPublicId;
     use HasInternalId;
     use HasApiModelBehavior;
+    use HasCustomFields;
     use HasMetaAttributes;
     use LogsActivity;
 
@@ -121,12 +123,20 @@ class Product extends Model
         'has_variants',
         'is_serialized',
         'is_lot_tracked',
+        'pick_order',
+        'min_ship_days',
+        'expiry_warn_days',
+        'on_expiry',
         'is_kit',
         'is_perishable',
         'requires_quality_check',
         'reorder_point',
         'reorder_quantity',
         'shelf_life_days',
+        'min_quantity',
+        'max_quantity',
+        'stocked_in',
+        'label_template',
         'status',
         'slug',
         'tags',
@@ -171,6 +181,9 @@ class Product extends Model
         'reorder_point'          => 'integer',
         'reorder_quantity'       => 'integer',
         'shelf_life_days'        => 'integer',
+        'min_quantity'           => 'integer',
+        'max_quantity'           => 'integer',
+        'stocked_in'             => Json::class,
     ];
 
     /**
@@ -237,7 +250,7 @@ class Product extends Model
 
     public function files(): HasMany
     {
-        return $this->hasMany(\Fleetbase\Models\File::class, 'subject_uuid', 'uuid')->where('subject_type', 'pallet:product');
+        return $this->hasMany(\Fleetbase\Models\File::class, 'subject_uuid', 'uuid')->whereIn('subject_type', ['pallet:product', static::class]);
     }
 
     public function inventories(): HasMany
@@ -337,6 +350,14 @@ class Product extends Model
     public function getIsOutOfStockAttribute(): bool
     {
         return $this->available_stock <= 0;
+    }
+
+    /** Whether stock of it may be received into a warehouse; with none chosen, all of them. */
+    public function mayBeStockedIn(?string $warehouseUuid): bool
+    {
+        $allowed = array_filter((array) $this->stocked_in);
+
+        return !$allowed || in_array($warehouseUuid, $allowed, true);
     }
 
     public function needsReorder(): bool

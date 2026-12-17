@@ -1,0 +1,19 @@
+<PkHead @icon="trash" @title={{t "pallet.ui.warehouses.delete-name" name=@args.warehouse.name}} @sub={{t "pallet.ui.warehouses.its-history-stays-in-movements-and"}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.links}}
+        {{#if this.links.refusal}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.warehouses.it-cannot-be-deleted-yet"}}</b> {{this.links.refusal}}</span>{{#if this.links.units}}<span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.transfer}}>{{t "pallet.ui.warehouses.transfer-the-stock"}}</button>{{/if}}</div>{{/if}}
+        {{#if this.rows.length}}
+            <div class="pk-card"><table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehouses.what-uses-it"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehouses.count"}}</th></tr></thead>
+                <tbody>{{#each this.rows key="what" as |row|}}<tr><td>{{row.what}}</td><td class="pk-r pk-strong {{if row.blocks 'pk-t-crit'}}">{{this.f.num row.count}}</td></tr>{{/each}}</tbody>
+            </table></div>
+        {{else}}
+            <p>{{t "pallet.ui.warehouses.nothing-is-held-here-and-no"}}</p>
+        {{/if}}
+        {{#if this.links.is_default}}<div class="pk-callout pk-warn"><PkIcon @name="warning" />{{t "pallet.ui.warehouses.it-is-the-default-warehouse-receipts"}}</div>{{/if}}
+    {{else}}
+        <span class="pk-sk"></span>
+    {{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.warehouses.cancel"}}</button><button type="button" class="pk-btn pk-danger" disabled={{or this.busy (not this.links) this.links.refusal}} {{on "click" this.save}}>{{t "pallet.ui.warehouses.delete-warehouse"}}</button></footer>

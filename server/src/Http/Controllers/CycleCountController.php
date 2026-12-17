@@ -7,6 +7,7 @@ use Fleetbase\Pallet\Models\AuditEventType;
 use Fleetbase\Pallet\Models\CycleCount;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Models\WarehouseZone;
+use Fleetbase\Pallet\Support\Counts;
 use Fleetbase\Support\Http;
 use Illuminate\Http\Request;
 
@@ -84,7 +85,7 @@ class CycleCountController extends PalletResourceController
                     'meta'             => [
                         'blind'     => $request->boolean('blind', true),
                         'freeze'    => $request->boolean('freeze'),
-                        'tolerance' => $request->input('tolerance'),
+                        'tolerance' => $request->input('tolerance') ?? data_get(Warehouse::where('uuid', $warehouseUuid)->first()?->meta, 'rules.picking.recount_over'),
                         'source'    => 'stock_list',
                     ],
                 ]);
@@ -200,6 +201,9 @@ class CycleCountController extends PalletResourceController
         $count = CycleCount::where('company_uuid', session('company'))->where(fn ($where) => $where->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
         if ($count->status !== 'completed') {
             return response()->error('Only a completed count can be rejected.', 422);
+        }
+        if ($count->rules) {
+            Counts::thaw($count);
         }
         $count->status = 'rejected';
         $count->meta   = array_merge((array) $count->meta, ['rejected_reason' => $request->input('reason'), 'rejected_at' => now()->toIso8601String()]);

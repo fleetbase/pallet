@@ -1,0 +1,56 @@
+<PkHead @icon="grid" @title={{this.title}} @sub={{this.warehouse.name}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.draft}}
+        <div class="pk-card" id="pk-loc-part-place">
+            <div class="pk-ch"><b>{{t "pallet.ui.locationflows.placement"}}</b></div>
+            <div class="pk-pad pk-col pk-g12">
+                <div class="pk-fields">
+                    <div class="pk-fld"><span>{{t "pallet.ui.locationflows.warehouse"}}</span><PkPick @options={{this.warehouses}} @value={{this.warehouse}} @onPick={{this.pickWarehouse}} @disabled={{not this.isNew}} @name={{t "pallet.ui.locationflows.warehouse"}} /></div>
+                    <div class="pk-fld"><span>{{t "pallet.ui.locationflows.zone"}}</span><PkPick @options={{this.zones}} @value={{this.zone}} @onPick={{this.pickZone}} @label={{this.nameOfZone}} @meta={{this.metaOfZone}} @allowClear={{true}} @clearLabel={{t "pallet.ui.locationflows.no-zone"}} @placeholder={{t "pallet.ui.locationflows.choose-a-zone"}} @name={{t "pallet.ui.locationflows.zone"}} @onCreate={{this.newZone}} @createLabel={{t "pallet.ui.locationflows.new-zone"}} /></div>
+                </div>
+                <div class="pk-fields pk-4">
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.aisle"}}</span><input class="pk-in" type="text" maxlength="20" value={{this.draft.aisle_code}} data-autofocus {{on "input" (this.bind "draft" "aisle_code")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.rack"}}</span><input class="pk-in" type="text" maxlength="20" value={{this.draft.rack_code}} {{on "input" (this.bind "draft" "rack_code")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.shelf"}}</span><input class="pk-in" type="text" maxlength="20" value={{this.draft.level_code}} {{on "input" (this.bind "draft" "level_code")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.bin"}}</span><input class="pk-in" type="text" maxlength="20" value={{this.draft.bin_code}} placeholder={{t "pallet.ui.locationflows.if-the-shelf-is-divided"}} {{on "input" (this.bind "draft" "bin_code")}} /></label>
+                </div>
+                <div class="pk-fields">
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.code"}}</span><input class="pk-in pk-mono" type="text" maxlength="60" value={{this.draft.bin_number}} {{on "input" (this.bind "draft" "bin_number")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.barcode"}}</span><span class="pk-in"><PkIcon @name="barcode" /><input type="text" maxlength="190" value={{this.draft.barcode}} placeholder={{t "pallet.ui.locationflows.same-as-the-code"}} {{on "input" (this.bind "draft" "barcode")}} /></span></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.type"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "type")}}>{{#each this.types as |type|}}<option value={{type}} selected={{eq type this.draft.type}}>{{this.f.label type}}</option>{{/each}}</select></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.status"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "status")}}><option value="active" selected={{eq this.draft.status "active"}}>{{t "pallet.ui.locationflows.active"}}</option><option value="maintenance" selected={{eq this.draft.status "maintenance"}}>{{t "pallet.ui.locationflows.maintenance"}}</option><option value="inactive" selected={{eq this.draft.status "inactive"}}>{{t "pallet.ui.locationflows.not-in-use"}}</option></select></label>
+                </div>
+                {{#if this.isLeaving}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.locationflows.its-count-units-stay-in-the" count=this.onHand zone=(this.zoneCode this.zone)}}</span></div>{{/if}}
+            </div>
+        </div>
+        <div class="pk-card" id="pk-loc-part-size">
+            <div class="pk-ch"><b>{{t "pallet.ui.locationflows.size-and-capacity"}}</b></div>
+            <div class="pk-pad pk-col pk-g12">
+                <div class="pk-fields pk-3">
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.capacity"}}</span><span class="pk-in {{if this.isShort 'pk-bad'}}"><input type="number" min="0" value={{this.draft.capacity}} {{on "input" (this.bind "draft" "capacity" "number")}} /><span class="pk-u">{{t "pallet.ui.locationflows.units"}}</span></span></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.max-weight"}}</span><span class="pk-in"><input type="number" min="0" value={{this.draft.max_weight}} {{on "input" (this.bind "draft" "max_weight" "number")}} /><span class="pk-u">kg</span></span></label>
+                    <div class="pk-fld"><span>{{t "pallet.ui.locationflows.dimensions"}}</span><BinLocation::Size @draft={{this.draft}} @bind={{this.bind}} /></div>
+                </div>
+                {{#if this.isShort}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span class="pk-grow">{{t "pallet.ui.locationflows.it-holds-count-set-at-least" count=(this.f.num this.onHand)}}</span><button type="button" class="pk-btn pk-sm" {{on "click" (fn (this.setter "draft" "capacity") this.onHand)}}>{{t "pallet.ui.locationflows.set-count" count=(this.f.num this.onHand)}}</button><button type="button" class="pk-btn pk-sm" {{on "click" this.moveOut}}>{{t "pallet.ui.locationflows.move-stock-out"}}</button></div>{{/if}}
+            </div>
+        </div>
+        <div class="pk-card" id="pk-loc-part-pick">
+            <div class="pk-ch"><b>{{t "pallet.ui.locationflows.picking-and-replenishment"}}</b></div>
+            <div class="pk-pad pk-col pk-g12">
+                <div class="pk-row pk-wrap pk-g14">
+                    <span class="pk-row pk-g8"><button type="button" class="pk-tg {{if this.draft.is_pickable 'pk-on'}}" role="switch" aria-checked={{if this.draft.is_pickable "true" "false"}} aria-label={{t "pallet.ui.locationflows.pickable"}} {{on "click" (fn (this.setter "draft" "is_pickable") (not this.draft.is_pickable))}}></button>{{t "pallet.ui.locationflows.pickable"}}</span>
+                    <span class="pk-row pk-g8"><button type="button" class="pk-tg {{if this.draft.is_replenishable 'pk-on'}}" role="switch" aria-checked={{if this.draft.is_replenishable "true" "false"}} aria-label={{t "pallet.ui.locationflows.replenish-from-bulk"}} {{on "click" (fn (this.setter "draft" "is_replenishable") (not this.draft.is_replenishable))}}></button>{{t "pallet.ui.locationflows.replenish-from-bulk"}}</span>
+                </div>
+                <div class="pk-fields pk-4">
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.more-than-one-sku"}}</span><select class="pk-in" {{on "change" this.setMixed}}><option value="" selected={{eq this.mixes ""}}>{{t "pallet.ui.locationflows.by-the-warehouse-rule"}}</option><option value="yes" selected={{eq this.mixes "yes"}}>{{t "pallet.ui.locationflows.yes"}}</option><option value="no" selected={{eq this.mixes "no"}}>{{t "pallet.ui.locationflows.no-one-only"}}</option></select></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.pick-priority"}}</span><input class="pk-in" type="number" min="0" value={{this.draft.priority}} {{on "input" (this.bind "draft" "priority" "int")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.top-up-below"}}</span><input class="pk-in" type="number" min="0" value={{this.draft.topup_min}} disabled={{not this.draft.is_replenishable}} {{on "input" (this.bind "draft" "topup_min" "int")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.top-up-to"}}</span><input class="pk-in" type="number" min="0" value={{this.draft.topup_max}} disabled={{not this.draft.is_replenishable}} {{on "input" (this.bind "draft" "topup_max" "int")}} /></label>
+                </div>
+                <span class="pk-meta">{{t "pallet.ui.locationflows.a-lower-priority-is-picked-first"}}</span>
+            </div>
+        </div>
+    {{else if (not this.loadError)}}<span class="pk-sk"></span>{{/if}}
+</div>
+<footer class="pk-foot">{{#if this.draft}}{{#if (and (not this.isNew) this.changes.length)}}<span class="pk-loc-dot is-there">{{t "pallet.ui.locationflows.count-changes" count=this.changes.length}}</span>{{/if}}<span class="pk-meta">{{this.missing}}</span>{{/if}}<span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.locationflows.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.draft) (not this.draft.bin_number) this.isShort (and (not this.isNew) (not this.changes.length))}} {{on "click" this.save}}><PkIcon @name="check" />{{if this.isNew (t "pallet.ui.locationflows.create-location") (t "pallet.ui.locationflows.save")}}</button></footer>

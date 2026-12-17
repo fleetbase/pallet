@@ -9,7 +9,6 @@ use Fleetbase\Pallet\Models\ProductVariant;
 use Fleetbase\Pallet\Models\StockAdjustment;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Support\StockAdjustments;
-use Fleetbase\Support\Auth;
 use Fleetbase\Support\Http;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -45,7 +44,8 @@ class StockAdjustmentController extends PalletResourceController
             $type              = data_get($data, 'type', 'correction');
             $requestedQuantity = (int) data_get($data, 'quantity', 0);
 
-            if ($requestedQuantity <= 0) {
+            // a count can be zero; anything else moves at least one unit
+            if ($requestedQuantity < (in_array($type, ['correction', 'count']) && is_numeric(data_get($data, 'quantity')) ? 0 : 1)) {
                 return response()->error('Quantity must be greater than zero.', 422);
             }
 
@@ -90,6 +90,9 @@ class StockAdjustmentController extends PalletResourceController
             }
 
             if (!data_get($data, 'warehouse_uuid')) {
+                $data['warehouse_uuid'] = \Fleetbase\Pallet\Support\Warehouses::defaultUuid();
+            }
+            if (!data_get($data, 'warehouse_uuid')) {
                 return response()->error('Warehouse is required for stock adjustments.', 422);
             }
 
@@ -104,6 +107,19 @@ class StockAdjustmentController extends PalletResourceController
 
             $data['product_uuid']   = $product->uuid;
             $data['warehouse_uuid'] = $warehouse->uuid;
+            if (data_get($data, 'inventory_uuid')) {
+                unset($data['new_row']);
+            } elseif (is_array(data_get($data, 'new_row'))) {
+                if ($product->is_lot_tracked && trim((string) data_get($data, 'new_row.lot_number')) === '') {
+                    return response()->error('It is lot-tracked, so a new row needs a lot.', 422);
+                }
+                if ($product->is_perishable && !data_get($data, 'new_row.expires_at')) {
+                    return response()->error('It is perishable, so a new row needs an expiry date.', 422);
+                }
+                if (!$product->mayBeStockedIn($warehouse->uuid)) {
+                    return response()->error("{$product->name} may not be stocked in {$warehouse->name}. Its edit sheet says where it may.", 422);
+                }
+            }
 
             if ($request->boolean('dry_run') || data_get($data, 'dry_run')) {
                 return response()->json(StockAdjustments::preview($data, $type, $requestedQuantity, $product));
@@ -141,10 +157,19 @@ class StockAdjustmentController extends PalletResourceController
         return $this->decide($id, fn (StockAdjustment $adjustment) => StockAdjustments::reject($adjustment, $request->input('reason')));
     }
 
-    /** POST stock-adjustments/{id}/reverse */
-    public function reverse(string $id)
+    /** POST stock-adjustments/{id}/reverse { reason_code, note, dry_run } */
+    public function reverse(string $id, ?Request $request = null)
     {
-        return $this->respond(fn () => StockAdjustments::reverse($this->adjustment($id)));
+        $with = ($request ?? request())->only(['reason_code', 'note']);
+        if (($request ?? request())->boolean('dry_run')) {
+            try {
+                return response()->json(StockAdjustments::reverse($this->adjustment($id), $with + ['dry_run' => true]));
+            } catch (\RuntimeException $e) {
+                return response()->error($e->getMessage(), 422);
+            }
+        }
+
+        return $this->respond(fn () => StockAdjustments::reverse($this->adjustment($id), $with));
     }
 
     /** GET stock-adjustments/counts */
@@ -158,9 +183,8 @@ class StockAdjustmentController extends PalletResourceController
     protected function decide(string $id, \Closure $decision)
     {
         $adjustment = $this->adjustment($id);
-        $user       = Auth::getUserFromSession();
-        if ($user && $adjustment->created_by_uuid === $user->uuid && !$user->isAdmin() && !$user->hasRole('Administrator')) {
-            return response()->error('Someone other than the person who asked has to decide this.', 403);
+        if ($why = StockAdjustments::cannotDecide($adjustment)) {
+            return response()->error($why, 403);
         }
 
         return $this->respond(fn () => $decision($adjustment));

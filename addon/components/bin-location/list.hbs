@@ -1,0 +1,144 @@
+{{#if (eq this.mode "floor")}}
+    <BinLocation::Floor @list={{this}} ...attributes />
+{{else if (eq this.mode "tree")}}
+    <BinLocation::Tree @list={{this}} ...attributes />
+{{else}}
+    <PkList @list={{this}} @title={{t "pallet.ui.locations.zones-and-locations"}} @searchPlaceholder={{t "pallet.ui.locations.code-or-barcode"}} @openId={{@openId}} @note={{if this.counts.unit this.note}} class="pk-loc-window" ...attributes>
+        <:rail><BinLocation::Rail @list={{this}} /></:rail>
+        <:tools>
+            <PkMenu @class="pk-btn pk-sm pk-loc-chip">
+                <:button><PkIcon @name="warehouse" @size={{13}} /><span class="pk-ell">{{or this.warehouse.name (t "pallet.ui.locations.warehouse")}}</span></:button>
+                <:default>{{#each this.tree.warehouses key="uuid" as |one|}}<button type="button" class="pk-mi {{if (eq one.uuid this.warehouse.uuid) 'pk-on'}}" {{on "click" (fn this.goWarehouse one)}}>{{one.name}}<span class="pk-end pk-meta">{{one.count}}</span></button>{{/each}}</:default>
+            </PkMenu>
+            <PkMenu @class="pk-btn pk-sm pk-loc-chip">
+                <:button><PkIcon @name="layers" @size={{13}} /><span class="pk-ell">{{or this.where (t "pallet.ui.locations.zone")}}</span></:button>
+                <:default>
+                    <button type="button" class="pk-mi {{unless this.state.zone 'pk-on'}}" {{on "click" (fn this.goZone "")}}>{{t "pallet.ui.locations.every-zone"}}</button>
+                    {{#each this.zones key="uuid" as |one|}}<button type="button" class="pk-mi {{if (eq one.uuid this.zone.uuid) 'pk-on'}}" {{on "click" (fn this.goZone one.public_id)}}>{{this.zoneName one}}<span class="pk-end pk-meta">{{one.count}}</span></button>{{/each}}
+                    {{#if this.branch.no_zone}}<button type="button" class="pk-mi {{if (eq this.state.zone 'none') 'pk-on'}}" {{on "click" (fn this.goZone "none")}}>{{t "pallet.ui.locations.no-zone"}}<span class="pk-end pk-meta">{{this.branch.no_zone}}</span></button>{{/if}}
+                    <hr />
+                    {{#if this.zone}}<button type="button" class="pk-mi" {{on "click" (fn this.openZone this.zone)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.locations.open-name" name=(this.zoneCode this.zone)}}</button>{{/if}}
+                    <button type="button" class="pk-mi" {{on "click" this.newZone}}><PkIcon @name="plus" @size={{13}} />{{t "pallet.ui.locations.new-zone"}}</button>
+                </:default>
+            </PkMenu>
+            <PkMenu @class="pk-btn pk-sm pk-loc-chip">
+                <:button><PkIcon @name="filter" @size={{13}} />{{if this.state.type (this.f.label this.state.type) (t "pallet.ui.locations.type")}}</:button>
+                <:default>
+                    <button type="button" class="pk-mi {{unless this.state.type 'pk-on'}}" {{on "click" (fn this.goType "")}}>{{t "pallet.ui.locations.every-type"}}</button>
+                    {{#each this.types as |type|}}<button type="button" class="pk-mi {{if (eq type this.state.type) 'pk-on'}}" {{on "click" (fn this.goType type)}}><span class="pk-b {{this.typeTone type}}">{{this.f.label type}}</span></button>{{/each}}
+                </:default>
+            </PkMenu>
+        </:tools>
+        <:actions>
+            <button type="button" class="pk-btn pk-sm" disabled={{not this.total}} {{on "click" this.print}}><PkIcon @name="printer" />{{t "pallet.ui.locations.print-labels"}}</button>
+            <button type="button" class="pk-btn pk-sm" disabled={{not this.warehouse}} {{on "click" this.generate}}><PkIcon @name="grid" />{{t "pallet.ui.locations.bulk-create"}}</button>
+            <button type="button" class="pk-btn pk-p pk-sm" disabled={{not this.warehouse}} {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.locations.new"}}</button>
+        </:actions>
+        <:above>
+            {{#if this.bulk}}
+                <div class="pk-loc-notice"><div class="pk-callout pk-ok"><PkIcon @name="check" /><span class="pk-grow"><b>{{#if this.bulk.zone}}{{t "pallet.ui.locations.created-created-moved-moved-into-zone" created=this.bulk.created moved=this.bulk.moved zone=(this.zoneCode this.bulk.zone)}}{{else}}{{t "pallet.ui.locations.created-created" created=this.bulk.created}}{{/if}}</b> {{t "pallet.ui.locations.undo-is-open-until-time" time=(this.f.when this.bulk.undo_until)}}</span>
+                    <button type="button" class="pk-btn pk-sm" {{on "click" this.printBulk}}><PkIcon @name="printer" />{{t "pallet.ui.locations.print-count-labels" count=this.total}}</button>
+                    <button type="button" class="pk-btn pk-sm" {{on "click" this.setRules}}>{{t "pallet.ui.locations.set-rules"}}</button>
+                    <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.undoBulk}}>{{t "pallet.ui.locations.undo"}}</button></div></div>
+            {{else if this.raised}}
+                <div class="pk-loc-notice"><div class="pk-callout pk-ok"><PkIcon @name="check" /><span class="pk-grow"><b>{{t "pallet.ui.locations.count-capacity-changed-on-locations" count=this.raised.changed}}</b> {{#if (eq this.changes.length 1)}}{{#each this.changes as |one|}}{{#unless one.isOther}}{{one.name}}: {{one.from}} → {{one.to}}{{/unless}}{{/each}}{{/if}}</span>
+                    <button type="button" class="pk-btn pk-sm" {{on "click" this.undoRaised}}>{{t "pallet.ui.locations.undo"}}</button>
+                    <button type="button" class="pk-ib" aria-label={{t "pallet.ui.locations.dismiss"}} {{on "click" this.dismiss}}><PkIcon @name="x" @size={{12}} /></button></div></div>
+            {{else if this.moved}}
+                <div class="pk-loc-notice"><div class="pk-callout pk-ok"><PkIcon @name="check" /><span class="pk-grow"><b>{{t "pallet.ui.locations.moved-units-units-out-of-name" units=(this.f.num this.moved.units) name=this.moved.from.name}}</b> {{#if this.moved.finished}}{{t "pallet.ui.locations.it-is-retired-now"}}{{else if this.moved.isEmpty}}{{t "pallet.ui.locations.it-is-empty-now"}}{{/if}}</span>
+                    {{#if (and this.moved.isEmpty (not this.moved.finished))}}<button type="button" class="pk-btn pk-sm" {{on "click" this.retireMoved}}>{{t "pallet.ui.locations.retire-name" name=this.moved.from.name}}</button>{{/if}}
+                    <button type="button" class="pk-btn pk-sm" {{on "click" this.printMoved}}><PkIcon @name="printer" />{{t "pallet.ui.locations.print-count-labels" count=this.moved.to.length}}</button>
+                    <button type="button" class="pk-btn pk-sm" {{on "click" this.openMoved}}>{{t "pallet.ui.locations.open-movements"}}</button>
+                    <button type="button" class="pk-ib" aria-label={{t "pallet.ui.locations.dismiss"}} {{on "click" this.dismiss}}><PkIcon @name="x" @size={{12}} /></button></div></div>
+            {{/if}}
+        </:above>
+        <:bulk>
+            <span class="pk-meta pk-ell">{{this.chosenNames}}</span>
+            <span class="pk-vr"></span>
+            {{#if this.areRetired}}
+                <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.restore}}><PkIcon @name="undo" />{{t "pallet.ui.locations.restore"}}</button>
+            {{else}}
+                <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.capacity}}><PkIcon @name="sliders" />{{t "pallet.ui.locations.edit-capacity"}}</button>
+                {{#if this.areBlocked}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.unblock}}>{{t "pallet.ui.locations.unblock-2"}}</button>{{else}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.block}}><PkIcon @name="ban" />{{t "pallet.ui.locations.block-2"}}</button>{{/if}}
+                <button type="button" class="pk-btn pk-sm" disabled={{not this.one.on_hand}} title={{unless this.one (t "pallet.ui.locations.one-location-at-a-time")}} {{on "click" this.move}}><PkIcon @name="move" />{{t "pallet.ui.locations.move-contents"}}</button>
+                <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.print}}><PkIcon @name="printer" />{{t "pallet.ui.locations.print-labels"}}</button>
+                <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.locations.more-actions"}}>
+                    <:button><PkIcon @name="more" @size={{14}} /></:button>
+                    <:default>
+                        <button type="button" class="pk-mi" disabled={{not this.one}} {{on "click" this.merge}}><PkIcon @name="merge" @size={{13}} />{{t "pallet.ui.locations.merge-into-another"}}{{#unless this.one}}<span class="pk-end pk-meta">{{t "pallet.ui.locations.one-at-a-time"}}</span>{{/unless}}</button>
+                        <hr />
+                        <button type="button" class="pk-mi pk-crit" {{on "click" this.retire}}><PkIcon @name="archive" @size={{13}} />{{t "pallet.ui.locations.retire"}}</button>
+                    </:default>
+                </PkMenu>
+            {{/if}}
+        </:bulk>
+        <:body>
+            <table class="pk-t pk-c">
+                <thead>
+                    <tr>
+                        <th scope="col" class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{this.isPagePicked}} indeterminate={{this.isPartPicked}} aria-label={{t "pallet.ui.locations.select-the-page"}} {{on "change" this.togglePage}} /></th>
+                        {{#each this.shownColumns key="id" as |column|}}
+                            <th scope="col" class={{if (eq column.align "r") "pk-r"}} aria-sort={{this.sortOf column}}>{{#if column.sort}}<button type="button" class="pk-sortbtn" {{on "click" (fn this.sortBy column)}}>{{column.label}}<PkIcon @name={{if (eq (this.sortOf column) "descending") "chevron-down" "chevron-up"}} @size={{9}} /></button>{{else}}{{column.label}}{{/if}}</th>
+                        {{/each}}
+                        <th scope="col"><span class="sr-only">{{t "pallet.ui.locations.actions"}}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#if this.isFirstLoad}}
+                        {{#each (array 1 2 3 4 5 6 7 8)}}<tr><td></td>{{#each this.shownColumns key="id"}}<td><span class="pk-sk"></span></td>{{/each}}<td></td></tr>{{/each}}
+                    {{/if}}
+                    {{#each this.groups key="id" as |line|}}
+                        {{#if line.isRack}}
+                            <tr class="pk-grp"><td></td><td colspan={{this.columnCount}}><b>{{line.name}}</b> <span class="pk-muted pk-loc-racknote">{{line.note}}</span></td></tr>
+                        {{else}}
+                            {{#let line.row as |row|}}
+                                {{! template-lint-disable no-invalid-interactive }}
+                                <tr class="pk-click {{if (or (this.isPicked row) (eq @openId row.public_id)) 'pk-sel'}}" tabindex="0" {{on "click" (fn this.openRow row)}} {{on "keydown" (fn this.openKey row)}}>
+                                    <td class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{this.isPicked row}} aria-label={{t "pallet.ui.locations.select-name" name=row.name}} {{on "change" (fn this.togglePick row)}} /></td>
+                                    {{#each this.shownColumns key="id" as |column|}}
+                                        <td class={{if (eq column.align "r") "pk-r"}}>
+                                            {{#if column.isYes}}
+                                                {{#if (column.has row)}}<span class="pk-loc-yes"><PkIcon @name="check" @size={{10}} /><span class="sr-only">{{t "pallet.ui.locations.yes"}}</span></span>{{else}}<span class="pk-loc-no"><span class="sr-only">{{t "pallet.ui.locations.no"}}</span></span>{{/if}}
+                                            {{else if (and (eq column.id "state") (or (eq row.state "blocked") (eq row.state "retired")))}}
+                                                <button type="button" class="pk-loc-state" title={{t "pallet.ui.locations.show-why"}} {{on "click" (fn this.showCard row)}}><PkCell @cell={{column.cell row}} /></button>
+                                            {{else if (and (eq column.id "capacity") (this.was row))}}
+                                                <span class="pk-loc-was">{{this.was row}}</span> → <b class="pk-t-ok">{{this.f.num row.capacity}}</b>
+                                            {{else}}
+                                                <PkCell @cell={{column.cell row}} />
+                                            {{/if}}
+                                        </td>
+                                    {{/each}}
+                                    <td class="pk-r" {{on "click" this.stop}}>
+                                        <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.locations.actions"}}>
+                                            <:button><PkIcon @name="more" @size={{14}} /></:button>
+                                            <:default><BinLocation::Menu @row={{row}} @list={{this}} /></:default>
+                                        </PkMenu>
+                                    </td>
+                                </tr>
+                            {{/let}}
+                        {{/if}}
+                    {{/each}}
+                </tbody>
+            </table>
+        </:body>
+        <:below>
+            {{#if this.moved.ledger.length}}
+                <div class="pk-loc-float pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.locations.ledger-just-posted"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.openMoved}}>{{t "pallet.ui.locations.movements"}} →</button></div>
+                    <table class="pk-t pk-c pk-tight">
+                        <thead><tr><th scope="col">{{t "pallet.ui.locations.type"}}</th><th scope="col">{{t "pallet.ui.locations.product"}}</th><th scope="col">{{t "pallet.ui.locations.location"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locations.qty"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locations.balance"}}</th></tr></thead>
+                        <tbody>{{#each this.moved.ledger as |entry|}}<tr><td>{{if (gt entry.quantity 0) (t "pallet.ui.locations.move-in") (t "pallet.ui.locations.move-out")}}</td><td class="pk-fill">{{entry.product}}</td><td class="pk-mono">{{entry.location}}</td><td class="pk-r {{if (gt entry.quantity 0) 'pk-t-ok'}}">{{this.f.signed entry.quantity}}</td><td class="pk-r">{{this.f.num entry.balance}}</td></tr>{{/each}}</tbody>
+                    </table>
+                </div>
+            {{/if}}
+        </:below>
+        <:empty>
+            <div class="pk-empty">
+                <span class="pk-tile"><PkIcon @name="grid" @size={{20}} /></span>
+                <b>{{t "pallet.ui.locations.no-locations-yet"}}</b>
+                <span>{{t "pallet.ui.locations.a-location-is-where-stock-stands"}}</span>
+                <span class="pk-row pk-g8"><button type="button" class="pk-btn" {{on "click" this.create}}>{{t "pallet.ui.locations.new-location"}}</button><button type="button" class="pk-btn pk-p" {{on "click" this.generate}}><PkIcon @name="grid" />{{t "pallet.ui.locations.bulk-create"}}</button></span>
+            </div>
+        </:empty>
+    </PkList>
+{{/if}}

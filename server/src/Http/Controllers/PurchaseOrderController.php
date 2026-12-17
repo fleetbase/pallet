@@ -8,12 +8,14 @@ use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\Inventory;
 use Fleetbase\Pallet\Models\PurchaseOrder;
 use Fleetbase\Pallet\Models\PurchaseOrderItem;
-use Fleetbase\Pallet\Models\Supplier;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Models\WarehouseZone;
+use Fleetbase\Pallet\Support\Purchasing;
+use Fleetbase\Pallet\Support\Warehouses;
 use Fleetbase\Support\Http;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class PurchaseOrderController extends PalletResourceController
@@ -34,80 +36,23 @@ class PurchaseOrderController extends PalletResourceController
     {
         try {
             $this->validateRequest($request);
-            $data          = $request->input('purchase_order');
-            $supplierUuid  = data_get($data, 'supplier_uuid');
-            $warehouseUuid = data_get($data, 'warehouse_uuid');
+            $data          = (array) $request->input('purchase_order');
+            // an order starts as a draft: what an approval rule asks for is checked when it is submitted
+            $purchaseOrder = DB::transaction(function () use ($data) {
+                $order = Purchasing::save(null, [
+                    'supplier_uuid'  => data_get($data, 'supplier_uuid'),
+                    'warehouse_uuid' => data_get($data, 'warehouse_uuid') ?: Warehouses::defaultUuid(),
+                    'currency'       => data_get($data, 'currency'),
+                    'expected_at'    => data_get($data, 'expected_delivery_at'),
+                    'order_date'     => data_get($data, 'order_date_at'),
+                    'buyer_uuid'     => data_get($data, 'assigned_to_uuid'),
+                    'internal_note'  => data_get($data, 'comments'),
+                    'source'         => data_get($data, 'source'),
+                    'lines'          => collect((array) data_get($data, 'items', []))->filter(fn ($line) => (int) data_get($line, 'quantity') > 0 && data_get($line, 'product_uuid'))->values()->all(),
+                ]);
+                $order->fill(Arr::only($data, ['transaction_uuid', 'point_of_contact_uuid', 'reference_code', 'reference_url', 'description', 'meta']))->save();
 
-            if ($supplierUuid) {
-                $supplier = Supplier::where('company_uuid', session('company'))
-                    ->where(fn ($query) => $query->where('uuid', $supplierUuid)->orWhere('public_id', $supplierUuid))
-                    ->first();
-
-                if (!$supplier) {
-                    return response()->error('Selected supplier could not be found.', 422);
-                }
-
-                $supplierUuid = $supplier->uuid;
-            }
-
-            if ($warehouseUuid) {
-                $warehouse = Warehouse::where('company_uuid', session('company'))
-                    ->where(fn ($query) => $query->where('uuid', $warehouseUuid)->orWhere('public_id', $warehouseUuid))
-                    ->first();
-
-                if (!$warehouse) {
-                    return response()->error('Selected warehouse could not be found.', 422);
-                }
-
-                $warehouseUuid = $warehouse->uuid;
-            }
-
-            $purchaseOrder = new PurchaseOrder([
-                'company_uuid'          => session('company'),
-                'created_by_uuid'       => session('user'),
-                'supplier_uuid'         => $supplierUuid,
-                'warehouse_uuid'        => $warehouseUuid,
-                'transaction_uuid'      => data_get($data, 'transaction_uuid'),
-                'assigned_to_uuid'      => data_get($data, 'assigned_to_uuid'),
-                'point_of_contact_uuid' => data_get($data, 'point_of_contact_uuid'),
-                'status'                => data_get($data, 'status', 'pending'),
-                'reference_code'        => data_get($data, 'reference_code'),
-                'reference_url'         => data_get($data, 'reference_url'),
-                'description'           => data_get($data, 'description'),
-                'comments'              => data_get($data, 'comments'),
-                'currency'              => data_get($data, 'currency'),
-                'meta'                  => data_get($data, 'meta', []),
-                'expected_delivery_at'  => data_get($data, 'expected_delivery_at'),
-                'order_created_at'      => data_get($data, 'order_date_at', now()),
-            ]);
-
-            DB::transaction(function () use ($purchaseOrder, $data) {
-                $purchaseOrder->save();
-                // Lines on the form, so an order is created with what it orders.
-                foreach ((array) data_get($data, 'items', []) as $line) {
-                    $quantity = (int) data_get($line, 'quantity', 0);
-                    if ($quantity <= 0 || !data_get($line, 'product_uuid')) {
-                        continue;
-                    }
-                    $item = new PurchaseOrderItem([
-                        'company_uuid'        => session('company'),
-                        'created_by_uuid'     => session('user'),
-                        'purchase_order_uuid' => $purchaseOrder->uuid,
-                        'product_uuid'        => data_get($line, 'product_uuid'),
-                        'variant_uuid'        => data_get($line, 'variant_uuid'),
-                        'warehouse_uuid'      => $purchaseOrder->warehouse_uuid,
-                        'quantity'            => $quantity,
-                        'quantity_received'   => 0,
-                        'currency'            => $purchaseOrder->currency,
-                        'unit_cost'           => data_get($line, 'unit_cost', 0),
-                        'unit_price'          => data_get($line, 'unit_cost', 0),
-                        'sku'                 => data_get($line, 'sku'),
-                        'status'              => 'pending',
-                        'meta'                => array_filter(['for_sales_order' => data_get($line, 'for_sales_order')]),
-                    ]);
-                    $item->total_price = round((float) $item->unit_cost * $quantity, 4);
-                    $item->save();
-                }
+                return $order;
             });
 
             if (Http::isInternalRequest($request)) {
@@ -122,6 +67,15 @@ class PurchaseOrderController extends PalletResourceController
         } catch (\Exception $e) {
             return response()->error($e->getMessage());
         }
+    }
+
+    /** The header alone. Where an order stands moves by its own steps, never by writing the status. */
+    public function updateRecord(Request $request, string $id)
+    {
+        $data = (array) $request->input('purchase_order', []);
+        $request->merge(['purchase_order' => Arr::except($data, ['status', 'total', 'revision', 'revision_state', 'is_incoming', 'submitted_at', 'submitted_by_uuid', 'approved_at', 'rejected_at', 'sent_at', 'sent_to', 'send_error', 'confirmed_at', 'company_uuid'])]);
+
+        return parent::updateRecord($request, $id);
     }
 
     /**
@@ -280,6 +234,9 @@ class PurchaseOrderController extends PalletResourceController
                     if (!$warehouseUuid) {
                         throw new \RuntimeException('A warehouse is required before purchase order items can be received.');
                     }
+                    if ($item->product && !$item->product->mayBeStockedIn($warehouseUuid)) {
+                        throw new \RuntimeException("{$item->product->name} may not be stocked in that warehouse. Its edit sheet says where it may.");
+                    }
 
                     if ($zoneUuid) {
                         $zone = WarehouseZone::where('company_uuid', $purchaseOrder->company_uuid)
@@ -292,6 +249,11 @@ class PurchaseOrderController extends PalletResourceController
                         }
 
                         $zoneUuid = $zone->uuid;
+                    }
+
+                    // nobody named a place: the warehouse's own default for it, if it has one
+                    if (!$binLocationUuid && !$zoneUuid && ($landsIn = Warehouse::where('uuid', $warehouseUuid)->first())) {
+                        $binLocationUuid = ($item->product?->requires_quality_check ? Warehouses::defaultLocation($landsIn, 'quarantine') : null)?->uuid ?? Warehouses::defaultLocation($landsIn, 'receiving')?->uuid;
                     }
 
                     if ($binLocationUuid) {
@@ -375,6 +337,8 @@ class PurchaseOrderController extends PalletResourceController
                         ]);
                         $inventory->add($qtyToReceive, 'received', $reference);
                     }
+
+                    \Fleetbase\Pallet\Models\ProductSupplier::costReceived($item->product, $purchaseOrder->supplier_uuid, $item->line_cost, $item->currency ?? $purchaseOrder->currency);
 
                     // ----------------------------------------------------------
                     // Update the PO line item

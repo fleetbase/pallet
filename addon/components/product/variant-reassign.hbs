@@ -1,0 +1,21 @@
+<PkHead @icon="swap" @title={{t "pallet.ui.variants.reassign-stock"}} @sub={{t "pallet.ui.variants.from-name-itself-to-its-variants" name=@args.product.name}} @onClose={{@cancel}} />
+<form class="pk-contents" {{on "submit" this.save}}>
+    <div class="pk-flow-body">
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+        <div class="pk-row pk-wrap pk-bottom pk-g12">
+            <label class="pk-fld"><span>{{t "pallet.ui.variants.stock-at"}}</span><select class="pk-in" {{on "change" this.pickPlace}}><option value="">{{t "pallet.ui.variants.all-warehouses"}}</option>{{#each this.places key="uuid" as |place|}}<option value={{place.uuid}} selected={{eq place.uuid this.warehouse}}>{{place.name}} · {{place.free}}</option>{{/each}}</select></label>
+            <span class="pk-inline-check pk-row"><b>{{this.f.num this.free}}</b> {{t "pallet.ui.variants.free-to-assign"}}{{#if this.held}}<span class="pk-meta">· {{t "pallet.ui.variants.count-held-by-orders-stay" count=(this.f.num this.held)}}</span>{{/if}}</span>
+            <span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{not this.free}} {{on "click" this.splitEvenly}}>{{t "pallet.ui.variants.split-evenly"}}</button>
+        </div>
+        <table class="pk-t">
+            <thead><tr><th class="pk-fill">{{t "pallet.ui.variants.variant"}}</th><th>{{t "pallet.ui.variants.sku"}}</th><th class="pk-r">{{t "pallet.ui.variants.on-hand"}}</th><th class="pk-r">{{t "pallet.ui.variants.add"}}</th><th class="pk-r">{{t "pallet.ui.variants.after"}}</th><th></th></tr></thead>
+            <tbody>
+                {{#each this.rows key="uuid" as |row|}}
+                    <tr><td class="pk-fill pk-strong" title={{row.name}}>{{row.name}}</td><td class="pk-mono pk-ptab-cut" title={{row.sku}}>{{or row.sku "—"}}</td><td class="pk-r">{{this.f.num row.has}}</td><td class="pk-r"><input type="number" min="0" class="pk-in pk-num-in pk-ptab-per" aria-label={{t "pallet.ui.variants.units-for-name" name=row.name}} value={{row.add}} {{on "input" (fn this.setAmount row)}} /></td><td class="pk-r pk-strong">{{this.f.num row.after}}</td><td class="pk-r"><button type="button" class="pk-lk" disabled={{lte this.left 0}} {{on "click" (fn this.giveRest row)}}>{{t "pallet.ui.variants.the-rest"}}</button></td></tr>
+                {{/each}}
+            </tbody>
+        </table>
+        <p class="pk-hint">{{t "pallet.ui.variants.moves-stay-in-the-same-location"}}</p>
+    </div>
+    <footer class="pk-foot"><span class="pk-meta {{if (lt this.left 0) 'pk-t-crit'}}">{{#if (lt this.left 0)}}{{t "pallet.ui.variants.count-more-than-there-is" count=(this.f.num this.over)}}{{else}}{{t "pallet.ui.variants.count-left-on-the-product" count=(this.f.num this.left)}}{{/if}}</span><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.variants.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}}>{{#if (eq this.busy "save")}}{{t "pallet.ui.variants.posting"}}{{else}}{{t "pallet.ui.variants.assign-count-units" count=this.given}}{{/if}}</button></footer>
+</form>

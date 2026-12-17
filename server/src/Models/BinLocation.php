@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasMetaAttributes;
 use Fleetbase\Traits\HasPublicId;
@@ -35,6 +36,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?bool                                                    $is_pickable
  * @property ?bool                                                    $is_replenishable
  * @property ?int                                                     $priority
+ * @property ?string                                                  $bin_code
+ * @property ?string                                                  $max_weight
+ * @property ?int                                                     $topup_min
+ * @property ?int                                                     $topup_max
+ * @property ?bool                                                    $allow_mixed
+ * @property ?\Illuminate\Support\Carbon                              $blocked_at
+ * @property ?\Illuminate\Support\Carbon                              $blocked_until
+ * @property ?string                                                  $blocked_by_uuid
+ * @property ?string                                                  $blocked_reason
+ * @property ?string                                                  $blocked_note
+ * @property ?bool                                                    $stops_putaway
+ * @property ?bool                                                    $stops_picking
+ * @property ?bool                                                    $stops_counting
+ * @property ?\Illuminate\Support\Carbon                              $retired_at
+ * @property ?string                                                  $retired_by_uuid
+ * @property ?string                                                  $retired_reason
+ * @property ?bool                                                    $keeps_code
+ * @property ?\Illuminate\Support\Carbon                              $last_printed_at
  * @property ?array                                                   $meta
  * @property ?\Illuminate\Support\Carbon                              $created_at
  * @property ?\Illuminate\Support\Carbon                              $updated_at
@@ -54,6 +73,7 @@ class BinLocation extends Model
     use HasPublicId;
     use HasApiModelBehavior;
     use HasMetaAttributes;
+    use HasOperationalAuditTrail;
 
     /**
      * The database table used by the model.
@@ -102,6 +122,11 @@ class BinLocation extends Model
         'is_pickable',
         'is_replenishable',
         'priority',
+        'bin_code',
+        'max_weight',
+        'topup_min',
+        'topup_max',
+        'allow_mixed',
         'meta',
     ];
 
@@ -118,6 +143,18 @@ class BinLocation extends Model
         'priority'          => 'integer',
         'is_pickable'       => 'boolean',
         'is_replenishable'  => 'boolean',
+        'max_weight'        => 'decimal:2',
+        'topup_min'         => 'integer',
+        'topup_max'         => 'integer',
+        'allow_mixed'       => 'boolean',
+        'blocked_at'        => 'datetime',
+        'blocked_until'     => 'datetime',
+        'stops_putaway'     => 'boolean',
+        'stops_picking'     => 'boolean',
+        'stops_counting'    => 'boolean',
+        'retired_at'        => 'datetime',
+        'keeps_code'        => 'boolean',
+        'last_printed_at'   => 'datetime',
     ];
 
     /**
@@ -148,6 +185,16 @@ class BinLocation extends Model
      * @var array
      */
     protected $searchableColumns = ['bin_number', 'barcode', 'type', 'status'];
+
+    /** Stock cannot be left pointing at a location that is not there. */
+    protected static function booted(): void
+    {
+        static::deleting(function (self $location) {
+            if ($location->inventoryItems()->where('quantity', '>', 0)->exists()) {
+                throw new \RuntimeException("{$location->bin_number} still holds stock. Move it out first, then retire the location.");
+            }
+        });
+    }
 
     /**
      * A location's aisle, rack and level: the stored attributes, or read from a name

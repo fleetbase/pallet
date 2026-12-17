@@ -1,0 +1,2 @@
+<Inventory::Movements @controller={{this}} />
+{{#each (if this.open (array this.open) (array)) key="@identity" as |id|}}<Inventory::Movement @id={{id}} @controller={{this}} />{{/each}}

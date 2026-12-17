@@ -14,6 +14,7 @@ use Fleetbase\Traits\HasUuid;
  * @property string $warehouse_uuid
  * @property ?int   $reorder_point
  * @property ?int   $reorder_quantity
+ * @property ?int   $min_quantity
  * @property ?int   $max_quantity
  */
 class ProductWarehouseSetting extends Model
@@ -34,6 +35,7 @@ class ProductWarehouseSetting extends Model
         'warehouse_uuid',
         'reorder_point',
         'reorder_quantity',
+        'min_quantity',
         'max_quantity',
     ];
 
@@ -41,6 +43,7 @@ class ProductWarehouseSetting extends Model
     protected $casts = [
         'reorder_point'    => 'integer',
         'reorder_quantity' => 'integer',
+        'min_quantity'     => 'integer',
         'max_quantity'     => 'integer',
     ];
 }

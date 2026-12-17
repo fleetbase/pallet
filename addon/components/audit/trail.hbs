@@ -1,0 +1,27 @@
+<PkList @list={{this}} @title={{t "pallet.ui.ledger.audit-trail"}} @searchPlaceholder={{t "pallet.ui.ledger.search-action-reason-number"}} @note={{t "pallet.ui.ledger.events-are-written-as-things-happen"}} ...attributes>
+    <:body>
+        <div class="pk-stk-trail is-page">
+            {{#if this.isFirstLoad}}{{#each (array 1 2 3 4 5 6)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+            {{#each this.days key="key" as |day|}}
+                <h3>{{day.label}}</h3>
+                {{#each day.events key="public_id" as |event|}}
+                    <div class="pk-tl">
+                        <span class="pk-tli"><PkIcon @name={{event.icon}} /></span>
+                        <div class="pk-col pk-grow">
+                            <button type="button" class="pk-stk-event" aria-expanded={{if event.isOpen "true" "false"}} {{on "click" (fn this.toggle event)}}><b>{{event.action}}</b>{{#if event.subject}}<span class="pk-mono pk-ell">{{event.subject}}</span>{{/if}}<span class="pk-sp"></span><PkIcon @name={{if event.isOpen "chevron-up" "chevron-down"}} @size={{10}} /></button>
+                            <span class="pk-meta">{{this.f.time event.created_at}} · {{or event.performed_by_name (t "pallet.ui.ledger.system")}} · {{event.what}}{{#if event.reason}} · {{event.reason}}{{/if}}</span>
+                            {{#if event.isOpen}}
+                                <div class="pk-card">
+                                    {{#if this.changes.length}}<table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.ledger.changed"}}</th><th scope="col">{{t "pallet.ui.ledger.before"}}</th><th scope="col">{{t "pallet.ui.ledger.after"}}</th></tr></thead><tbody>{{#each this.changes as |change|}}<tr><td>{{change.lead}}</td><td><span class="pk-ell pk-stk-cut" title={{change.from}}>{{change.from}}</span></td><td class="pk-fill"><span class="pk-ell pk-stk-cut" title={{change.to}}>{{change.to}}</span></td></tr>{{/each}}</tbody></table>{{else}}<div class="pk-cardnote pk-meta">{{t "pallet.ui.ledger.this-event-kept-no-before-and"}}</div>{{/if}}
+                                    <dl class="pk-stk-facts is-wide">{{#each this.facts as |fact|}}<div><dt>{{fact.label}}</dt><dd>{{fact.text}}</dd></div>{{/each}}</dl>
+                                    {{#if this.link}}<div class="pk-cardnote"><button type="button" class="pk-lk" {{on "click" (fn this.follow this.link)}}>{{t "pallet.ui.ledger.open-name" name=(or event.subject "—")}}</button></div>{{/if}}
+                                </div>
+                            {{else if event.chips.length}}<div class="pk-row pk-wrap">{{#each event.chips as |chip|}}<span class="pk-diff pk-ell" title="{{chip.from}} → {{chip.to}}">{{chip.lead}} <span class="pk-old">{{chip.from}}</span> → {{chip.to}}</span>{{/each}}</div>{{/if}}
+                        </div>
+                    </div>
+                {{/each}}
+            {{/each}}
+        </div>
+    </:body>
+    <:empty><div class="pk-empty"><span class="pk-tile"><PkIcon @name="history" @size={{20}} /></span><b>{{t "pallet.ui.ledger.nothing-has-happened-yet"}}</b><span>{{t "pallet.ui.ledger.receipts-transfers-counts-and-adjustments-are"}}</span></div></:empty>
+</PkList>

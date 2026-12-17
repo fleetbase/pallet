@@ -1,8 +1,0 @@
-<PanelHead @title={{@resource.name}} @header={{this.args}} ...attributes>
-    <:meta>{{@resource.address}}</:meta>
-    <:badges>
-        {{#if @resource.is_3pl}}
-            <Badge @status="info" @hideStatusDot={{true}}>3PL</Badge>
-        {{/if}}
-    </:badges>
-</PanelHead>

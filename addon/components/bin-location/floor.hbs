@@ -1,0 +1,84 @@
+<div class="pk pk-loc-floor" {{window-claim}} {{did-insert this.start}} {{did-update this.load @list.state.warehouse}} ...attributes>
+    <div class="pk-loc-floormain">
+        <div class="pk-row pk-wrap pk-g12">
+            <BinLocation::Modes @list={{@list}} />
+            <PkMenu @class="pk-btn pk-sm pk-loc-chip">
+                <:button><PkIcon @name="warehouse" @size={{13}} /><span class="pk-ell">{{or this.body.warehouse.name (t "pallet.ui.floor.warehouse")}}</span></:button>
+                <:default>{{#each @list.tree.warehouses key="uuid" as |row|}}<button type="button" class="pk-mi {{if (eq row.uuid this.body.warehouse.uuid) 'pk-on'}}" {{on "click" (fn @list.goWarehouse row)}}>{{row.name}}<span class="pk-end pk-meta">{{row.count}}</span></button>{{/each}}</:default>
+            </PkMenu>
+            <span class="pk-row pk-g8"><span class="pk-meta">{{t "pallet.ui.floor.colour-by"}}</span><span class="pk-seg">{{#each this.ways key="id" as |way|}}<button type="button" class={{if (eq way.id this.by) "pk-on"}} aria-pressed={{if (eq way.id this.by) "true" "false"}} {{on "click" (fn (this.set "by") way.id)}}>{{way.label}}</button>{{/each}}</span></span>
+        </div>
+        {{#if this.loadError}}
+            <div class="pk-empty"><b>{{t "pallet.ui.floor.the-floor-could-not-be-read"}}</b><span>{{this.loadError}}</span><button type="button" class="pk-btn" {{on "click" this.load}}>{{t "pallet.ui.floor.try-again"}}</button></div>
+        {{else if this.body}}
+            <div class="pk-row pk-wrap pk-g12 pk-meta">{{#each this.legend as |key|}}<span class="pk-row"><i class="pk-loc-key" data-kind={{key.kind}} style={{key.style}}></i>{{key.label}}</span>{{/each}}</div>
+            {{#let this.parts as |parts|}}
+                {{#each parts.aisles key="id" as |aisle|}}
+                    <div class="pk-card pk-loc-aisle">
+                        <div class="pk-row pk-g8"><b>{{aisle.name}}</b><span class="pk-meta">{{aisle.note}}</span><span class="pk-sp"></span><span class="pk-meta">{{aisle.top}}</span></div>
+                        <div class="pk-loc-gridwrap">
+                            <div class="pk-loc-grid" style={{aisle.style}}>
+                                <span></span>{{#each aisle.racks as |rack|}}<span class="pk-loc-axis">{{rack}}</span>{{/each}}
+                                {{#each aisle.shelves key="shelf" as |row|}}
+                                    <span class="pk-loc-axis">{{row.shelf}}</span>
+                                    {{#each row.cells key="id" as |cell|}}
+                                        <span class="pk-loc-stack">{{#each cell.places key="uuid" as |place|}}<button type="button" class="pk-loc-cell {{if place.isOn 'pk-on'}}" data-kind={{place.heat}} style={{place.style}} title={{place.tip}} aria-label={{place.tip}} {{on "click" (fn this.pick place)}} {{on "dblclick" (fn @list.open place)}}>{{#if (eq place.heat "blocked")}}<PkIcon @name="ban" @size={{11}} />{{else}}{{place.text}}{{/if}}</button>{{/each}}</span>
+                                    {{/each}}
+                                {{/each}}
+                            </div>
+                        </div>
+                    </div>
+                {{/each}}
+                {{#if parts.tiles.length}}
+                    <div class="pk-loc-tiles">
+                        {{#each parts.tiles key="id" as |tile|}}
+                            <div class="pk-card pk-loc-tile">
+                                <div class="pk-row pk-g8">{{#if tile.zone.public_id}}<button type="button" class="pk-mono pk-strong pk-loc-plain" {{on "click" (fn @list.openZone tile.zone)}}>{{tile.code}}</button><span class="pk-b {{this.typeTone tile.zone.type}}">{{this.f.label tile.zone.type}}</span>{{else}}<b>{{tile.code}}</b>{{/if}}</div>
+                                <span class="pk-meta">{{tile.units}}</span>
+                                {{#if tile.cold}}<span>{{tile.cold}}</span>{{else if (is-empty tile.level)}}<span class="pk-muted">{{t "pallet.ui.floor.no-capacity-set"}}</span>{{else}}<span class="pk-row pk-g8"><PkBar @value={{tile.level}} @tone={{tile.tone}} class="pk-loc-bar" />{{tile.text}}</span>{{/if}}
+                                {{#if tile.cells.length}}<div class="pk-row pk-wrap pk-loc-small">{{#each tile.cells key="uuid" as |place|}}<button type="button" class="pk-loc-cell {{if place.isOn 'pk-on'}}" data-kind={{place.heat}} style={{place.style}} title={{place.tip}} aria-label={{place.tip}} {{on "click" (fn this.pick place)}} {{on "dblclick" (fn @list.open place)}}></button>{{/each}}</div>{{/if}}
+                            </div>
+                        {{/each}}
+                    </div>
+                {{/if}}
+                {{#unless (or parts.aisles.length parts.tiles.length)}}
+                    <div class="pk-empty"><span class="pk-tile"><PkIcon @name="grid" @size={{20}} /></span><b>{{t "pallet.ui.floor.nothing-to-draw-yet"}}</b><span>{{t "pallet.ui.floor.the-floor-is-drawn-from-the"}}</span><button type="button" class="pk-btn pk-p" {{on "click" @list.generate}}>{{t "pallet.ui.floor.bulk-create-locations"}}</button></div>
+                {{/unless}}
+            {{/let}}
+        {{else}}
+            <div class="pk-card pk-pad"><span class="pk-sk"></span></div>
+        {{/if}}
+    </div>
+    {{#if this.body}}
+        <aside class="pk-loc-side" aria-label={{t "pallet.ui.floor.the-location-picked"}}>
+            {{#let this.one as |one|}}
+                {{#if one}}
+                    <div class="pk-row pk-g8"><b class="pk-mono pk-ell pk-loc-sidename">{{one.name}}</b><span class="pk-sp"></span><span class="pk-b {{this.stateTone one.state}}">{{this.stateName one.state}}</span><PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.floor.actions"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default><BinLocation::Menu @row={{one}} @list={{@list}} /></:default></PkMenu></div>
+                    <dl class="pk-loc-facts">
+                        <div><dt>{{t "pallet.ui.floor.on-hand"}}</dt><dd>{{this.f.num one.on_hand}}{{#if one.capacity}} / {{this.f.num one.capacity}}{{/if}}</dd></div>
+                        <div><dt>{{t "pallet.ui.floor.skus"}}</dt><dd>{{one.skus}}</dd></div>
+                        <div><dt>{{t "pallet.ui.floor.reserved"}}</dt><dd>{{this.f.num one.reserved}}</dd></div>
+                        <div><dt>{{t "pallet.ui.floor.last-counted"}}</dt><dd>{{this.f.date one.last_counted_at (t "pallet.ui.floor.never")}}</dd></div>
+                    </dl>
+                    {{#if this.spill}}
+                        <hr />
+                        {{#if this.room.length}}
+                            <span class="pk-muted">{{t "pallet.ui.floor.nearest-room-for-count-places" count=(this.f.num this.spill) places=this.roomText}}</span>
+                            {{#let (get this.room "0") as |target|}}<button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.move}}><PkIcon @name="move" />{{t "pallet.ui.floor.move-count-to-name" count=(this.f.num this.spill) name=target.name}}</button>{{/let}}
+                        {{else if this.room}}
+                            <span class="pk-muted">{{t "pallet.ui.floor.no-single-location-here-has-room" count=(this.f.num this.spill)}}</span>
+                        {{/if}}
+                    {{/if}}
+                    <button type="button" class="pk-btn pk-sm" {{on "click" this.open}}>{{t "pallet.ui.floor.open-location"}}</button>
+                    <hr />
+                {{/if}}
+            {{/let}}
+            <b>{{t "pallet.ui.floor.this-view"}}</b>
+            <dl class="pk-loc-facts is-single">
+                <div><dt>{{t "pallet.ui.floor.fullest-racks"}}</dt><dd>{{or this.view.hot (t "pallet.ui.floor.none-over-85")}}</dd></div>
+                <div><dt>{{t "pallet.ui.floor.empty"}}</dt><dd><button type="button" class="pk-lk" {{on "click" this.showEmpty}}>{{t "pallet.ui.floor.count-locations" count=this.view.empty}}</button></dd></div>
+                <div><dt>{{t "pallet.ui.floor.put-away-target"}}</dt><dd>{{or this.view.target "—"}}</dd></div>
+            </dl>
+        </aside>
+    {{/if}}
+</div>

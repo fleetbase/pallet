@@ -100,6 +100,10 @@ class StockTransaction extends Model
         'variant_uuid',
         'batch_uuid',
         'inventory_uuid',
+        'bin_location_uuid',
+        'lot_number',
+        'pair_uuid',
+        'archived_at',
         'transaction_type',
         'quantity',
         'balance_after',
@@ -122,6 +126,7 @@ class StockTransaction extends Model
         'meta'                   => Json::class,
         'quantity'               => 'integer',
         'balance_after'          => 'integer',
+        'archived_at'            => 'datetime',
         'transaction_date_at'    => 'datetime',
         'transaction_created_at' => 'datetime',
     ];
@@ -169,6 +174,12 @@ class StockTransaction extends Model
     public function inventory(): BelongsTo
     {
         return $this->belongsTo(Inventory::class, 'inventory_uuid', 'uuid')->withTrashed();
+    }
+
+    /** Where it happened: kept on the movement, since the stock row can have moved on. */
+    public function binLocation(): BelongsTo
+    {
+        return $this->belongsTo(BinLocation::class, 'bin_location_uuid', 'uuid')->withTrashed();
     }
 
     public function warehouse(): BelongsTo

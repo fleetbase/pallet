@@ -93,6 +93,18 @@ class CycleCountItem extends Model
         'lot_number',
         'serial_number',
         'notes',
+        'batch_uuid',
+        'assigned_to_uuid',
+        'task',
+        'sequence',
+        'is_found',
+        'is_over',
+        'recount_quantity',
+        'recount_by_uuid',
+        'recounted_at',
+        'decision',
+        'final_quantity',
+        'stock_adjustment_uuid',
         'meta',
     ];
 
@@ -107,6 +119,11 @@ class CycleCountItem extends Model
         'counted_quantity'  => 'integer',
         'variance'          => 'integer',
         'counted_at'        => 'datetime',
+        'recounted_at'      => 'datetime',
+        'recount_quantity'  => 'integer',
+        'final_quantity'    => 'integer',
+        'is_found'          => 'boolean',
+        'is_over'           => 'boolean',
     ];
 
     /**

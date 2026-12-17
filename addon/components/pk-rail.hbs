@@ -1,0 +1,11 @@
+{{! Groups of a list page's rail: `[{ label, items: [{ id, label, icon, count, depth, isOn, link, run }] }]`. }}
+{{#each @groups as |group|}}
+    {{#if group.label}}<h6>{{group.label}}</h6>{{/if}}
+    {{#each group.items as |item|}}
+        <button type="button" class="{{if item.isOn 'pk-on'}} {{if item.link 'pk-navlink'}}" data-depth={{item.depth}} aria-current={{if item.isOn "true"}} {{on "click" item.run}}>
+            <PkIcon @name={{item.icon}} @size={{if item.link 12 14}} />
+            <span class="pk-ell">{{item.label}}</span>
+            {{#unless (is-empty item.count)}}<i class="pk-cnt">{{item.count}}</i>{{/unless}}
+        </button>
+    {{/each}}
+{{/each}}

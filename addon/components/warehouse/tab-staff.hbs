@@ -1,0 +1,43 @@
+{{#if this.loadError}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.loadError}}<span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.load}}>{{t "pallet.ui.warehousedoc.try-again"}}</button></div>{{/if}}
+{{#if this.body}}
+    <div class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.team"}}</b><i class="pk-cnt">{{this.members.length}}</i><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.warehousedoc.add-member"}}</button></div>
+        {{#if this.members.length}}
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.member"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.role-here"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.zones"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.shift"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.device"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.last-active"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.open-tasks"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.warehousedoc.actions"}}</span></th></tr></thead>
+                <tbody>{{#each this.members key="id" as |member|}}
+                    <tr><td class="pk-strong pk-fill">{{member.user.name}}</td><td><span class="pk-b {{this.roleTone member.role}}">{{this.roleName member.role}}</span></td><td class="pk-ell">{{member.zoneText}}</td><td>{{this.f.text member.shift}}</td><td>{{this.f.text member.device}}</td><td>{{member.active}}</td><td>{{member.work}}</td>
+                        <td class="pk-r">{{#if member.uuid}}<PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.warehousedoc.actions-for-name" name=member.user.name}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default><button type="button" class="pk-mi" {{on "click" (fn this.edit member)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.warehousedoc.edit"}}</button><hr /><button type="button" class="pk-mi pk-crit" {{on "click" (fn this.remove member)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.warehousedoc.remove-from-the-team"}}</button></:default></PkMenu>{{/if}}</td></tr>
+                {{/each}}</tbody>
+            </table>
+        {{else}}<div class="pk-empty"><b>{{t "pallet.ui.warehousedoc.nobody-is-on-the-team-yet"}}</b><span>{{t "pallet.ui.warehousedoc.everyone-with-pallet-permissions-works-here"}}</span><button type="button" class="pk-btn pk-p" {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.warehousedoc.add-member"}}</button></div>{{/if}}
+    </div>
+    <div class="pk-doc-grid">
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.what-each-role-can-do-here"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.warehousedoc.narrows-permissions-never-widens-them"}}</span></div>
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.can"}}</th>{{#each this.body.roles as |role|}}<th scope="col">{{this.roleName role}}</th>{{/each}}</tr></thead>
+                <tbody>{{#each this.abilities key="id" as |ability|}}<tr><td>{{ability.label}}</td>{{#each ability.roles key="role" as |cell|}}<td>{{#if cell.may}}<span class="pk-t-ok"><PkIcon @name="check" @size={{13}} /></span><span class="sr-only">{{t "pallet.ui.warehousedoc.yes-2"}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td>{{/each}}</tr>{{/each}}</tbody>
+            </table>
+            <p class="pk-cardnote pk-hint">{{t "pallet.ui.warehousedoc.administrators-of-the-organisation-are-not"}}</p>
+        </div>
+        <div class="pk-col pk-g14">
+            <div class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.manager"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.changeManager}}>{{if this.body.manager (t "pallet.ui.warehousedoc.change") (t "pallet.ui.warehousedoc.assign")}}</button></div>
+                <div class="pk-pad pk-col"><b>{{if this.body.manager this.body.manager.name (t "pallet.ui.warehousedoc.nobody")}}</b><span class="pk-meta">{{if this.body.manager (t "pallet.ui.warehousedoc.has-every-ability-here") (t "pallet.ui.warehousedoc.a-manager-has-every-ability-here")}}</span></div></div>
+            <div class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.who-sees-this-warehouse"}}</b></div><div class="pk-pad pk-col pk-g12">
+                {{#each this.sights key="id" as |sight|}}<label class="pk-wh-choice"><input type="radio" class="pk-rd" name="sight" checked={{eq sight.id this.body.access.visibility}} disabled={{this.busy}} {{on "change" (fn this.setSight sight.id)}} /><span><b>{{sight.label}}</b><span class="pk-hint">{{sight.note}}</span></span></label>{{/each}}
+            </div></div>
+            <div class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.approvals"}}</b></div><div class="pk-pad pk-col pk-g12">
+                {{#each this.approvals key="id" as |row|}}
+                    <div class="pk-wh-approval"><span>{{row.label}}</span>
+                        {{#if row.isPlain}}<span></span>{{else}}<span class="pk-in"><input type="number" min="0" step="any" value={{row.over}} aria-label={{row.label}} placeholder={{t "pallet.ui.warehousedoc.off"}} {{on "change" (fn this.setOver row)}} /><span class="pk-u">{{row.unit}}</span></span>{{/if}}
+                        <select class="pk-in" aria-label={{t "pallet.ui.warehousedoc.who-approves"}} {{on "change" (fn this.setRole row)}}>{{#if row.isPlain}}<option value="" selected={{not row.role}}>{{t "pallet.ui.warehousedoc.anyone-who-may"}}</option>{{/if}}{{#each this.body.roles as |role|}}<option value={{role}} selected={{eq role row.role}}>{{this.roleName role}}</option>{{/each}}</select>
+                    </div>
+                {{/each}}
+                <span class="pk-hint">{{t "pallet.ui.warehousedoc.an-empty-limit-means-no-approval"}}</span>
+            </div></div>
+        </div>
+    </div>
+{{else}}
+    <div class="pk-card pk-pad"><span class="pk-sk"></span></div>
+{{/if}}

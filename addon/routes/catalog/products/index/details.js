@@ -1,28 +1,14 @@
-import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
+import PkDocRoute from '../../../../utils/pk-doc-route';
 
-export default class ProductsIndexDetailsRoute extends Route {
-    @service store;
+export default class ProductsIndexDetailsRoute extends PkDocRoute {
+    path = 'products';
+    key = 'product';
 
-    queryParams = {
-        view: { refreshModel: false },
-    };
-
-    model({ public_id }) {
-        return this.store.findRecord('pallet-product', public_id);
-    }
-
-    /**
-     * Leaving the sheet, or opening another product in it, ends editing; edits not
-     * saved are dropped rather than left on the record in the store.
-     */
-    resetController(controller) {
+    resetController(controller, isExiting) {
         super.resetController(...arguments);
-
-        if (controller.editing && controller.model?.hasDirtyAttributes && !controller.model.isSaving) {
-            controller.model.rollbackAttributes();
+        // Going from one product to the edit sheet of another keeps what the edit route just asked for.
+        if (isExiting || controller.editing === this.currentModel?.public_id) {
+            controller.editing = null;
         }
-
-        controller.editing = false;
     }
 }

@@ -99,7 +99,7 @@ class ProductChanges
     {
         return DB::transaction(function () use ($product) {
             $released = static::staleHolds($product->uuid)->filter(fn ($hold) => $hold->release())->count();
-            $product->forceFill(['status' => 'archived', 'meta' => array_merge((array) $product->meta, ['archived_at' => now()->toIso8601String(), 'status_before_archive' => $product->status])])->save();
+            $product->forceFill(['status' => 'archived', 'meta' => array_merge((array) $product->meta, ['archived_at' => now()->toIso8601String(), 'archived_by' => \Fleetbase\Models\User::where('uuid', session('user'))->value('name'), 'status_before_archive' => $product->status])])->save();
 
             return $released;
         });
@@ -115,7 +115,8 @@ class ProductChanges
         $units    = (int) $product->inventories()->sum('quantity');
         $batches  = (int) $product->batches()->sum('quantity');
         $holds    = InventoryReservation::where('product_uuid', $product->uuid)->where('status', 'active')->count();
-        $kits     = DB::table('pallet_product_kit_components as k')->join('pallet_products as p', 'p.uuid', '=', 'k.kit_product_uuid')->where('k.component_product_uuid', $product->uuid)->whereNull('k.deleted_at')->whereNull('p.deleted_at')->count();
+        $in       = DB::table('pallet_product_kit_components as k')->join('pallet_products as p', 'p.uuid', '=', 'k.kit_product_uuid')->where('k.component_product_uuid', $product->uuid)->whereNull('k.deleted_at')->whereNull('p.deleted_at')->pluck('p.public_id');
+        $kits     = $in->count();
         $blockers = [];
         if ($units > 0) {
             $blockers[] = ['kind' => 'stock', 'count' => $units, 'message' => "It still holds {$units} units of stock."];
@@ -129,7 +130,7 @@ class ProductChanges
             $blockers[] = ['kind' => $kind, 'count' => $count, 'message' => 'On ' . static::orders($count, $kind) . '.'];
         }
         if ($kits > 0) {
-            $blockers[] = ['kind' => 'kits', 'count' => $kits, 'message' => 'A component of ' . ($kits === 1 ? '1 kit.' : "{$kits} kits.")];
+            $blockers[] = ['kind' => 'kits', 'id' => $in->first(), 'count' => $kits, 'message' => 'A component of ' . ($kits === 1 ? '1 kit.' : "{$kits} kits.")];
         }
 
         return $blockers;
@@ -161,6 +162,10 @@ class ProductChanges
                 if ($after[$field] < 0) {
                     unset($after[$field]);
                     $notes[] = 'The new price would be below zero.';
+                } elseif ($field === 'unit_price' && data_get($price, 'keep_sale_below') && (float) $product->sale_price > 0 && (float) $product->sale_price >= $after[$field]) {
+                    // the sale price keeps the share of the price it had, so it stays a sale
+                    $share               = (float) $old > 0 ? min(0.99, (float) $product->sale_price / (float) $old) : 0.99;
+                    $after['sale_price'] = round($after[$field] * $share);
                 }
             }
         }
@@ -230,7 +235,7 @@ class ProductChanges
 
     protected static function base(Product $product): array
     {
-        return ['uuid' => $product->uuid, 'id' => $product->public_id, 'name' => $product->name, 'sku' => $product->sku, 'currency' => $product->currency];
+        return ['uuid' => $product->uuid, 'id' => $product->public_id, 'name' => $product->name, 'sku' => $product->sku, 'currency' => $product->currency, 'prices' => $product->only(self::PRICE_FIELDS)];
     }
 
     protected static function orders(int $count, string $kind): string

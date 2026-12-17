@@ -1,0 +1,12 @@
+<div class="pk-wh-day" ...attributes>
+    <span></span>
+    <div class="pk-wh-hours">{{#each this.hours key="hour" as |mark|}}<span style={{mark.style}}>{{mark.label}}</span>{{/each}}</div>
+    {{#each this.lanes key="id" as |lane|}}
+        <span class="pk-ell {{if lane.isMono 'pk-mono'}} pk-strong">{{lane.label}}</span>
+        <div class="pk-wh-lane {{if lane.isOff 'is-off'}}">
+            {{#each lane.items key="id" as |item|}}<button type="button" class="pk-wh-slot {{item.tone}}" style={{item.style}} title={{item.tip}} disabled={{not item.run}} {{on "click" (or item.run this.stop)}}>{{#if item.icon}}<PkIcon @name={{item.icon}} @size={{11}} />{{/if}}<span class="pk-ell">{{item.label}}</span></button>{{/each}}
+            {{#if lane.note}}<span class="pk-wh-lanenote pk-ell">{{lane.note}}</span>{{/if}}
+        </div>
+    {{/each}}
+    {{#if this.now}}<span></span><div class="pk-wh-nowline"><i style={{this.now.style}}><b>{{t "pallet.ui.warehousedoc.now-time" time=this.now.label}}</b></i></div>{{/if}}
+</div>

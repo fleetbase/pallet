@@ -1,0 +1,209 @@
+<?php
+
+use Fleetbase\Pallet\Http\Controllers\WarehouseDocumentController;
+use Fleetbase\Pallet\Http\Controllers\WarehouseSetupController;
+use Fleetbase\Pallet\Models\BinLocation;
+use Fleetbase\Pallet\Models\DockAppointment;
+use Fleetbase\Pallet\Models\Inventory;
+use Fleetbase\Pallet\Models\Product;
+use Fleetbase\Pallet\Models\Warehouse;
+use Fleetbase\Pallet\Models\WarehouseDock;
+use Fleetbase\Pallet\Models\WarehouseMember;
+use Fleetbase\Pallet\Models\WarehouseZone;
+use Fleetbase\Pallet\Support\PutAway;
+use Fleetbase\Pallet\Support\Warehouses;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+/*
+ * The warehouse screens' server: the form and what it refuses, the default, docks and
+ * appointments, put-away rules, the order stock leaves in, labels, and what a role may do.
+ */
+beforeEach(function () {
+    $this->company = (string) Str::uuid();
+    session(['company' => $this->company, 'user' => null]);
+    $this->document  = new WarehouseDocumentController();
+    $this->setup     = new WarehouseSetupController();
+    $this->warehouse = Warehouse::create(['company_uuid' => $this->company, 'name' => 'SDC', 'code' => 'W' . Str::random(6), 'status' => 'active', 'type' => 'standard']);
+    $this->location  = fn (string $code, array $more = []) => BinLocation::create($more + ['company_uuid' => $this->company, 'warehouse_uuid' => $this->warehouse->uuid, 'bin_number' => $code, 'type' => 'storage', 'status' => 'active', 'capacity' => 100]);
+    $this->item      = fn (array $more = []) => Product::create($more + ['company_uuid' => $this->company, 'name' => 'Bracket', 'sku' => 'S-' . Str::random(8)]);
+    $this->hold      = fn (Product $product, int $units, array $more = []) => Inventory::create($more + ['company_uuid' => $this->company, 'product_uuid' => $product->uuid, 'warehouse_uuid' => $this->warehouse->uuid, 'quantity' => $units, 'status' => 'active']);
+    $this->dock      = fn (string $number, array $more = []) => WarehouseDock::create($more + ['company_uuid' => $this->company, 'warehouse_uuid' => $this->warehouse->uuid, 'dock_number' => $number, 'direction' => 'inbound', 'type' => 'leveller', 'status' => 'available']);
+});
+
+function warehouseAsk(array $input = []): Request
+{
+    $request = Request::create('/', 'POST', $input);
+    $request->setLaravelSession(app('session.store'));
+
+    return $request;
+}
+
+function warehouseSaid($response): array
+{
+    return $response->getData(true);
+}
+
+test('a new warehouse is made with its hours and starting zones', function () {
+    $made = warehouseSaid($this->document->store(warehouseAsk([
+        'name'  => 'North', 'code' => 'N-1', 'start' => 'basic', 'timezone' => 'Asia/Singapore',
+        'hours' => [['day' => 'monday', 'open' => true, 'from' => '08:00', 'to' => '18:00']],
+    ])))['warehouse'];
+    $warehouse = Warehouse::where('uuid', $made['uuid'])->first();
+
+    expect($warehouse->name)->toBe('North')
+        ->and($warehouse->timezone)->toBe('Asia/Singapore')
+        ->and(Warehouses::hasHours($warehouse))->toBeTrue()
+        ->and(WarehouseZone::where('warehouse_uuid', $warehouse->uuid)->count())->toBeGreaterThan(0);
+});
+
+test('the form says every refusal beside its field and saves nothing', function () {
+    $response = $this->document->store(warehouseAsk(['name' => '', 'code' => $this->warehouse->code, 'type' => 'hazmat', 'email' => 'nobody', 'hours' => [['day' => 'monday', 'open' => true, 'from' => '18:00', 'to' => '08:00']]]));
+
+    expect($response->status())->toBe(422)
+        ->and(array_keys(warehouseSaid($response)['issues']))->toEqualCanonicalizing(['name', 'code', 'place', 'email', 'hours'])
+        ->and(Warehouse::where('company_uuid', $this->company)->count())->toBe(1);
+});
+
+test('an edit changes only what was sent', function () {
+    $this->document->update(warehouseAsk(['phone' => '123']), $this->warehouse->uuid);
+    $fresh = $this->warehouse->fresh();
+
+    expect($fresh->phone)->toBe('123')->and($fresh->name)->toBe('SDC')->and($fresh->code)->toBe($this->warehouse->code);
+});
+
+test('one warehouse is the default, and only an active one can be', function () {
+    $other = Warehouse::create(['company_uuid' => $this->company, 'name' => 'KL', 'code' => 'K' . Str::random(6), 'status' => 'active']);
+    Warehouses::makeDefault($this->warehouse);
+    $this->document->makeDefault(warehouseAsk(['warehouse' => $other->uuid]));
+    expect(Warehouses::default()->uuid)->toBe($other->uuid)->and((bool) $this->warehouse->fresh()->is_default)->toBeFalse();
+
+    $this->warehouse->update(['status' => 'maintenance']);
+    expect($this->document->makeDefault(warehouseAsk(['warehouse' => $this->warehouse->uuid]))->status())->toBe(422)
+        ->and(Warehouses::default()->uuid)->toBe($other->uuid);
+});
+
+test('a warehouse that holds stock is not closed or deleted', function () {
+    ($this->hold)(($this->item)(), 5);
+
+    expect($this->document->status(warehouseAsk(['status' => 'closed']), $this->warehouse->uuid)->status())->toBe(422)
+        ->and(fn () => $this->warehouse->fresh()->delete())->toThrow(RuntimeException::class)
+        ->and(Warehouse::find($this->warehouse->uuid))->not->toBeNull();
+});
+
+test('what only describes a warehouse goes with it', function () {
+    ($this->location)('A-1');
+    ($this->dock)('D-1');
+    WarehouseZone::create(['company_uuid' => $this->company, 'warehouse_uuid' => $this->warehouse->uuid, 'code' => 'PICK', 'name' => 'Pick', 'type' => 'pick', 'status' => 'active']);
+    $this->warehouse->fresh()->delete();
+
+    foreach ([BinLocation::class, WarehouseDock::class, WarehouseZone::class] as $part) {
+        expect($part::where('warehouse_uuid', $this->warehouse->uuid)->count())->toBe(0);
+    }
+});
+
+test('a dock takes one truck at a time, going its way', function () {
+    $dock = ($this->dock)('D-1', ['capacity' => '10']);
+    $book = fn (array $more = []) => $this->setup->saveAppointment(warehouseAsk($more + ['direction' => 'inbound', 'dock' => $dock->uuid, 'from' => '2027-01-04 09:00', 'to' => '2027-01-04 10:00']), $this->warehouse->uuid);
+
+    expect($book()->status())->toBe(200)
+        ->and($book(['from' => '2027-01-04 09:30', 'to' => '2027-01-04 10:30'])->status())->toBe(422)
+        ->and($book(['from' => '2027-01-04 10:00', 'to' => '2027-01-04 11:00'])->status())->toBe(200)
+        ->and($book(['direction' => 'outbound', 'from' => '2027-01-04 12:00', 'to' => '2027-01-04 13:00'])->status())->toBe(422)
+        ->and($book(['pallets' => 11, 'from' => '2027-01-04 12:00', 'to' => '2027-01-04 13:00'])->status())->toBe(422)
+        ->and($book(['from' => '2027-01-04 13:00', 'to' => '2027-01-04 12:00'])->status())->toBe(422);
+});
+
+test('a truck that arrives occupies its dock until it leaves', function () {
+    $dock  = ($this->dock)('D-1');
+    $truck = DockAppointment::create(['company_uuid' => $this->company, 'warehouse_uuid' => $this->warehouse->uuid, 'dock_uuid' => $dock->uuid, 'direction' => 'inbound', 'status' => 'booked', 'starts_at' => now(), 'ends_at' => now()->addHour()]);
+
+    $this->setup->appointmentStep($this->warehouse->uuid, $truck->uuid, 'arrive');
+    expect($dock->fresh()->status)->toBe('occupied')
+        ->and($this->setup->appointmentStep($this->warehouse->uuid, $truck->uuid, 'arrive')->status())->toBe(422);
+
+    $this->setup->appointmentStep($this->warehouse->uuid, $truck->uuid, 'depart');
+    expect($dock->fresh()->status)->toBe('available')->and($truck->fresh()->status)->toBe('done');
+});
+
+test('the first put-away rule that applies and has room decides', function () {
+    $bulk = ($this->location)('B-1', ['type' => 'bulk', 'capacity' => 500]);
+    $pick = ($this->location)('P-1', ['type' => 'pick', 'capacity' => 20]);
+    $this->setup->saveRules(warehouseAsk(['rules' => [
+        ['when_type' => 'quantity', 'when_value' => 50, 'target_type' => 'type', 'target_value' => 'bulk', 'choose_by' => 'priority', 'is_on' => true],
+        ['when_type' => 'any', 'target_type' => 'type', 'target_value' => 'pick', 'choose_by' => 'priority', 'is_on' => true],
+    ]]), $this->warehouse->uuid);
+    $product = ($this->item)();
+    $where   = fn (int $units) => PutAway::suggest($this->warehouse->fresh(), $product, $units);
+
+    expect($where(60)['location']['uuid'])->toBe($bulk->uuid)
+        ->and($where(10)['location']['uuid'])->toBe($pick->uuid)
+        ->and($where(10)['skipped'])->toBe([['rule' => 1, 'why' => 'too_few']]);
+});
+
+test('a rule that is not finished is refused and the old ones stay', function () {
+    $good = [['when_type' => 'any', 'target_type' => 'type', 'target_value' => 'pick', 'is_on' => true]];
+    $this->setup->saveRules(warehouseAsk(['rules' => $good]), $this->warehouse->uuid);
+
+    expect(fn () => $this->setup->saveRules(warehouseAsk(['rules' => [['when_type' => 'quantity', 'target_type' => 'type', 'target_value' => 'bulk']]]), $this->warehouse->uuid))->toThrow(HttpResponseException::class)
+        ->and(Warehouses::putAwayRules($this->warehouse->uuid)->pluck('when_type')->all())->toBe(['any']);
+});
+
+test('stock leaves in the order the warehouse says', function () {
+    $product = ($this->item)();
+    $old     = ($this->hold)($product, 1, ['received_at' => now()->subDays(9), 'expiry_date_at' => now()->addDays(90)]);
+    $soon    = ($this->hold)($product, 1, ['received_at' => now()->subDay(), 'expiry_date_at' => now()->addDays(5)]);
+    $order   = fn () => Warehouses::rotate(Inventory::query()->where('product_uuid', $product->uuid), $this->warehouse->uuid)->pluck('uuid')->all();
+    $set     = fn (array $rotation) => Warehouses::saveSettings($this->warehouse->fresh(), 'rules', ['rotation' => $rotation]);
+
+    expect($order())->toBe([$soon->uuid, $old->uuid]);
+    $set(['first_out' => 'fifo']);
+    expect($order())->toBe([$old->uuid, $soon->uuid]);
+    $set(['stop_before_days' => 10]);
+    expect($order())->toBe([$old->uuid]);
+});
+
+test('a print job is kept, and can be marked as not printed', function () {
+    $location = ($this->location)('A-1');
+    $this->setup->printed(warehouseAsk(['kind' => 'locations', 'title' => 'A-1', 'labels' => 1, 'locations' => [$location->uuid]]), $this->warehouse->uuid);
+    $job = warehouseSaid($this->setup->labels($this->warehouse->uuid))['jobs'][0];
+    expect($job['status'])->toBe('printed')->and($location->fresh()->last_printed_at)->not->toBeNull();
+
+    $this->setup->printJob(warehouseAsk(['status' => 'failed']), $this->warehouse->uuid, $job['uuid']);
+    expect(warehouseSaid($this->setup->labels($this->warehouse->uuid))['jobs'][0]['status'])->toBe('failed');
+});
+
+test('a role at a warehouse takes away, and somebody without one is not limited by roles', function () {
+    if (!Schema::hasTable('company_users')) {
+        Schema::create('company_users', function ($table) {
+            $table->increments('id');
+            foreach (['uuid', 'company_uuid', 'user_uuid', 'status'] as $column) {
+                $table->string($column)->nullable();
+            }
+            $table->timestamps();
+            $table->softDeletes();
+        });
+    }
+    $person = (object) ['uuid' => (string) Str::uuid()];
+    DB::table('users')->insert(['uuid' => $person->uuid, 'company_uuid' => $this->company, 'name' => 'Pat']);
+    WarehouseMember::create(['company_uuid' => $this->company, 'warehouse_uuid' => $this->warehouse->uuid, 'user_uuid' => $person->uuid, 'role' => 'picker']);
+    $other = Warehouse::create(['company_uuid' => $this->company, 'name' => 'KL', 'code' => 'K' . Str::random(6), 'status' => 'active']);
+    session(['user' => $person->uuid]);
+
+    expect(Warehouses::refusal($this->warehouse, 'pick'))->toBeNull()
+        ->and(Warehouses::refusal($this->warehouse, 'adjust'))->toContain('picker')
+        ->and(Warehouses::refusal($other, 'adjust'))->toBeNull();
+
+    Warehouses::saveSettings($other, 'access', ['visibility' => 'members']);
+    expect(Warehouses::refusal($other->fresh(), 'see'))->not->toBeNull()
+        ->and(Warehouses::query()->pluck('uuid')->all())->toBe([$this->warehouse->uuid]);
+});
+
+test('another organisation cannot open a warehouse', function () {
+    session(['company' => (string) Str::uuid()]);
+
+    expect(fn () => $this->document->structure($this->warehouse->uuid))->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+});

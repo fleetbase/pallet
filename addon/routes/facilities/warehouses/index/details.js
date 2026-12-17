@@ -1,14 +1,13 @@
-import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
+import PkDocRoute from '../../../../utils/pk-doc-route';
 
-export default class WarehousesIndexDetailsRoute extends Route {
-    @service store;
+export default class WarehousesIndexDetailsRoute extends PkDocRoute {
+    path = 'warehouses';
+    key = 'warehouse';
 
-    queryParams = {
-        view: { refreshModel: false },
-    };
-
-    model({ public_id }) {
-        return this.store.findRecord('warehouse', public_id);
+    resetController(controller) {
+        super.resetController(...arguments);
+        controller.editing = false;
+        controller.tab = '';
+        controller.find = '';
     }
 }

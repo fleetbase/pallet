@@ -1,0 +1,6 @@
+{{! Length, width and height in one field. `@draft` holds length, width, height; `@bind` writes them. }}
+<span class="pk-in pk-loc-size">
+    <input type="number" min="0" value={{@draft.length}} placeholder={{t "pallet.ui.locationflows.l"}} aria-label={{t "pallet.ui.locationflows.length"}} {{on "input" (@bind "draft" "length" "number")}} /><i>×</i>
+    <input type="number" min="0" value={{@draft.width}} placeholder={{t "pallet.ui.locationflows.w"}} aria-label={{t "pallet.ui.locationflows.width"}} {{on "input" (@bind "draft" "width" "number")}} /><i>×</i>
+    <input type="number" min="0" value={{@draft.height}} placeholder={{t "pallet.ui.locationflows.h"}} aria-label={{t "pallet.ui.locationflows.height"}} {{on "input" (@bind "draft" "height" "number")}} /><span class="pk-u">{{or @draft.unit "mm"}}</span>
+</span>

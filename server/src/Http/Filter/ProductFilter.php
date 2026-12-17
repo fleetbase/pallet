@@ -2,10 +2,26 @@
 
 namespace Fleetbase\Pallet\Http\Filter;
 
+use Fleetbase\Pallet\Models\ProductKitComponent;
+use Fleetbase\Pallet\Support\Extensions;
 use Fleetbase\Pallet\Support\Utils;
+use Illuminate\Database\Eloquent\Builder;
 
 class ProductFilter extends PalletFilter
 {
+    /** Pallet's own filters, then those other extensions added. */
+    public function apply(Builder $builder): Builder
+    {
+        parent::apply($builder);
+        foreach (Extensions::all(Extensions::PRODUCT_FILTERS) as $name => $filter) {
+            if ($this->request->filled($name)) {
+                $filter($this->builder, $this->request->input($name));
+            }
+        }
+
+        return $this->builder;
+    }
+
     /**
      * Name, SKU, barcode, internal ID or description. The builder has no search()
      * macro here, so every product search answered 500 and every product picker
@@ -184,14 +200,23 @@ class ProductFilter extends PalletFilter
         $this->builder->searchWhere('barcode', $barcode);
     }
 
-    public function storefront(?string $state)
-    {
-        $this->group($state === 'linked' ? 'linked' : 'unlinked');
-    }
-
     public function kit($value)
     {
         $this->builder->where('pallet_products.is_kit', filter_var($value, FILTER_VALIDATE_BOOLEAN));
+    }
+
+    /** What a kit can be made of: not the product itself, nor a kit that already contains it. */
+    public function componentFor(?string $product)
+    {
+        if (!$product) {
+            return;
+        }
+        $outer = [$product];
+        for ($depth = 0, $next = $outer; $next && $depth < 10; $depth++) {
+            $next  = ProductKitComponent::whereIn('component_product_uuid', $next)->pluck('kit_product_uuid')->diff($outer)->values()->all();
+            $outer = array_merge($outer, $next);
+        }
+        $this->builder->whereNotIn('pallet_products.uuid', $outer);
     }
 
     public function variants($value)
@@ -241,12 +266,6 @@ class ProductFilter extends PalletFilter
             case 'no_image':
                 $this->builder->whereNull('pallet_products.photo_uuid');
                 break;
-            case 'unlinked':
-                $this->builder->whereNull('pallet_products.storefront_product_uuid');
-                break;
-            case 'linked':
-                $this->builder->whereNotNull('pallet_products.storefront_product_uuid');
-                break;
             case 'kits':
                 $this->builder->where('pallet_products.is_kit', true);
                 break;
@@ -256,6 +275,11 @@ class ProductFilter extends PalletFilter
             case 'serialised':
                 $this->builder->where('pallet_products.is_serialized', true);
                 break;
+            default:
+                // a group of another extension
+                if ($added = Extensions::get(Extensions::PRODUCT_GROUPS, $group)) {
+                    $added($this->builder);
+                }
         }
     }
 
@@ -285,6 +309,26 @@ class ProductFilter extends PalletFilter
     public static function availableSql(): string
     {
         return '(select coalesce(sum(i.available_quantity), 0) from pallet_inventories i where i.product_uuid = pallet_products.uuid and i.deleted_at is null and (pallet_products.has_variants = 1 or i.variant_uuid is null))';
+    }
+
+    public function createdFrom($date)
+    {
+        $this->builder->where('pallet_products.created_at', '>=', $date);
+    }
+
+    public function createdTo($date)
+    {
+        $this->builder->whereDate('pallet_products.created_at', '<=', $date);
+    }
+
+    public function updatedFrom($date)
+    {
+        $this->builder->where('pallet_products.updated_at', '>=', $date);
+    }
+
+    public function updatedTo($date)
+    {
+        $this->builder->whereDate('pallet_products.updated_at', '<=', $date);
     }
 
     public function createdAt($createdAt)

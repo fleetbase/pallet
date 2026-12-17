@@ -1,0 +1,64 @@
+{{#if this.loadError}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.loadError}}<span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.load}}>{{t "pallet.ui.warehousedoc.try-again"}}</button></div>{{/if}}
+{{#if this.body}}
+    <div class="pk-strip pk-wh-strip">{{#each this.figures key="label" as |figure|}}<div><span>{{figure.label}}</span><b class={{figure.tone}}>{{figure.value}}</b><i>{{figure.note}}</i></div>{{/each}}</div>
+    <div class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.docks"}}</b><i class="pk-cnt">{{this.docks.length}}</i><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.edit null)}}><PkIcon @name="plus" />{{t "pallet.ui.warehousedoc.new-dock"}}</button></div>
+        {{#if this.docks.length}}
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.dock"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.direction"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.type"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.max-pallets"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.now"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.next"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.status"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.warehousedoc.actions"}}</span></th></tr></thead>
+                <tbody>
+                    {{#each this.docks key="uuid" as |dock|}}
+                        <tr>
+                            <td class="pk-mono pk-strong">{{dock.number}}</td><td>{{this.directionName dock.direction}}</td><td>{{this.typeName dock.type}}</td><td class="pk-r">{{this.f.text dock.pallets}}</td>
+                            <td>{{#if dock.doing}}<span class="pk-row pk-g8"><span class="pk-b pk-dot pk-info">{{dock.doing}}</span>{{#if dock.what}}<button type="button" class="pk-lk pk-mono pk-ell" {{on "click" (fn this.openSlot dock.now)}}>{{dock.what}}</button>{{/if}}</span>{{else}}<span class="pk-muted">{{if dock.isOut (t "pallet.ui.warehousedoc.out-of-service") (t "pallet.ui.warehousedoc.free")}}</span>{{/if}}</td>
+                            <td class="pk-fill">{{dock.after}}</td>
+                            <td><span class="pk-b pk-dot {{dock.tone}}" title={{dock.note}}>{{dock.state}}</span></td>
+                            <td class="pk-r"><PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.warehousedoc.actions-for-dock" dock=dock.number}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default>
+                                <button type="button" class="pk-mi" {{on "click" (fn this.edit dock)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.warehousedoc.edit"}}</button>
+                                {{#if dock.isOut}}<button type="button" class="pk-mi" {{on "click" (fn this.patch dock (hash status="available" note=""))}}><PkIcon @name="play" @size={{13}} />{{t "pallet.ui.warehousedoc.back-in-service"}}</button>{{else}}<button type="button" class="pk-mi" {{on "click" (fn this.patch dock (hash status="maintenance"))}}><PkIcon @name="ban" @size={{13}} />{{t "pallet.ui.warehousedoc.out-of-service"}}</button>{{/if}}
+                                <hr /><button type="button" class="pk-mi pk-crit" {{on "click" (fn this.remove dock)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.warehousedoc.delete"}}</button>
+                            </:default></PkMenu></td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        {{else}}<div class="pk-empty"><b>{{t "pallet.ui.warehousedoc.no-docks-yet"}}</b><span>{{t "pallet.ui.warehousedoc.add-the-doors-trucks-stop-at"}}</span><button type="button" class="pk-btn pk-p" {{on "click" (fn this.edit null)}}><PkIcon @name="plus" />{{t "pallet.ui.warehousedoc.new-dock"}}</button></div>{{/if}}
+    </div>
+    {{#if this.docks.length}}
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{if this.isWeek (t "pallet.ui.warehousedoc.this-week-at-the-docks") (if (eq this.span "tomorrow") (t "pallet.ui.warehousedoc.tomorrow-at-the-docks") (t "pallet.ui.warehousedoc.today-at-the-docks"))}}</b><span class="pk-sp"></span>
+                <span class="pk-seg">{{#each this.spans key="id" as |one|}}<button type="button" class={{if (eq one.id this.span) "pk-on"}} {{on "click" (fn this.setSpan one.id)}}>{{one.label}}</button>{{/each}}</span>
+                <button type="button" class="pk-btn pk-sm" {{on "click" this.book}}><PkIcon @name="calendar" />{{t "pallet.ui.warehousedoc.book-appointment"}}</button>
+            </div>
+            {{#if this.isWeek}}
+                <div class="pk-wh-week">{{#each this.week key="day" as |day|}}<div><b>{{day.label}}</b>{{#each day.booked key="id" as |slot|}}<button type="button" class="pk-wh-slot {{slot.tone}}" title={{slot.text}} {{on "click" slot.run}}><span class="pk-ell">{{slot.text}}</span></button>{{else}}<span class="pk-meta">{{t "pallet.ui.warehousedoc.none"}}</span>{{/each}}</div>{{/each}}</div>
+            {{else}}
+                <div class="pk-pad"><Warehouse::DayStrip @lanes={{this.lanes}} @day={{this.day}} @now={{this.body.now}} @timezone={{this.body.timezone}} /></div>
+            {{/if}}
+        </div>
+    {{/if}}
+    <div class="pk-doc-grid">
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.staging-lanes"}}</b><i class="pk-cnt">{{this.staging.length}}</i><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.newLanes}}>{{t "pallet.ui.warehousedoc.add-lanes"}}</button></div>
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.lane"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.dock"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.holding"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.units"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.cap"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.since"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.status"}}</th></tr></thead>
+                <tbody>
+                    {{#each this.staging key="uuid" as |lane|}}
+                        <tr><td class="pk-mono pk-strong">{{lane.name}}</td>
+                            <td><PkMenu @class="pk-lk pk-mono"><:button>{{or lane.dock_number "—"}}</:button><:default><button type="button" class="pk-mi" {{on "click" (fn this.setLane lane null)}}>{{t "pallet.ui.warehousedoc.no-dock"}}</button>{{#each this.docks key="uuid" as |dock|}}<button type="button" class="pk-mi pk-mono {{if (eq dock.uuid lane.dock) 'pk-on'}}" {{on "click" (fn this.setLane lane dock.uuid)}}>{{dock.number}}</button>{{/each}}</:default></PkMenu></td>
+                            <td class="pk-fill {{if lane.units 'pk-mono' 'pk-muted'}}">{{lane.holds}}</td><td class="pk-r">{{this.f.num lane.units}}</td><td class="pk-r">{{if lane.capacity (this.f.num lane.capacity) "—"}}</td><td>{{this.f.when lane.since}}</td><td><span class="pk-b {{lane.tone}}">{{lane.text}}</span></td></tr>
+                    {{else}}<tr><td colspan="7" class="pk-muted">{{t "pallet.ui.warehousedoc.no-staging-lanes-a-lane-is"}}</td></tr>{{/each}}
+                </tbody>
+            </table>
+        </div>
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.dock-rules"}}</b></div>
+            <div class="pk-pad pk-col pk-g12">
+                {{#each this.rules key="id" as |rule|}}<div class="pk-col"><span class="pk-row pk-g8"><button type="button" role="switch" aria-checked={{if rule.isOn "true" "false"}} aria-label={{rule.label}} class="pk-tg {{if rule.isOn 'pk-on'}}" disabled={{this.busy}} {{on "click" (fn this.toggle rule)}}></button><span>{{rule.label}}</span></span>{{#if rule.note}}<span class="pk-hint">{{rule.note}}</span>{{/if}}</div>{{/each}}
+                <label class="pk-row pk-g8">{{t "pallet.ui.warehousedoc.flag-staged-stock-after"}}<span class="pk-sp"></span><span class="pk-in pk-wh-short"><input type="number" min="0" step="0.5" value={{this.wait}} aria-label={{t "pallet.ui.warehousedoc.hours-staged-stock-may-wait"}} {{on "change" this.saveWait}} /><span class="pk-u">{{t "pallet.ui.warehousedoc.h"}}</span></span></label>
+            </div>
+        </div>
+    </div>
+{{else}}
+    <div class="pk-card pk-pad"><span class="pk-sk"></span></div>
+{{/if}}

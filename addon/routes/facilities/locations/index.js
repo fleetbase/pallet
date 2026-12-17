@@ -1,21 +1,4 @@
 import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
 
-export default class LocationsIndexRoute extends Route {
-    @service store;
-
-    queryParams = {
-        page: { refreshModel: true },
-        limit: { refreshModel: true },
-        sort: { refreshModel: true },
-        query: { refreshModel: true },
-        status: { refreshModel: true },
-        type: { refreshModel: true },
-        created_at: { refreshModel: true },
-        updated_at: { refreshModel: true },
-    };
-
-    model(params) {
-        return this.store.query('bin-location', { ...params, with: ['warehouse', 'zone'] });
-    }
-}
+/** Zones and locations are one window, which reads what it shows itself. */
+export default class LocationsIndexRoute extends Route {}

@@ -1,0 +1,28 @@
+<PkHead @icon="sliders" @title={{t "pallet.ui.productedit.custom-fields"}} @sub={{t "pallet.ui.productedit.every-product-gets-these-fields"}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    {{#if this.fields.length}}
+        <table class="pk-t pk-c">
+            <thead><tr><th>{{t "pallet.ui.productedit.field"}}</th><th>{{t "pallet.ui.productedit.holds"}}</th><th>{{t "pallet.ui.productedit.needed"}}</th><th></th></tr></thead>
+            <tbody>
+                {{#each this.fields key="uuid" as |field|}}
+                    <tr><td><b>{{field.label}}</b></td><td class="pk-fill" title={{join ", " field.options}}>{{this.typeName field.type}}{{#if field.options.length}} · {{join ", " field.options}}{{/if}}</td><td>{{if field.required (t "pallet.ui.productedit.yes") (t "pallet.ui.productedit.no")}}</td><td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.productedit.delete-field"}} title={{t "pallet.ui.productedit.delete-field"}} {{on "click" (fn this.remove field)}}><PkIcon @name="trash" /></button></td></tr>
+                {{/each}}
+            </tbody>
+        </table>
+    {{else}}
+        <p class="pk-para pk-meta">{{t "pallet.ui.productedit.no-custom-fields-yet"}}</p>
+    {{/if}}
+    <div class="pk-sec">{{t "pallet.ui.productedit.add-a-field"}}</div>
+    <div class="pk-fields">
+        <label class="pk-fld"><span>{{t "pallet.ui.productedit.name"}}</span><input class="pk-in" data-autofocus value={{this.draft.label}} placeholder={{t "pallet.ui.productedit.e-g-hs-code"}} {{on "input" (this.bind "draft" "label")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.productedit.holds"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "type")}}>{{#each this.types key="id" as |type|}}<option value={{type.id}} selected={{eq type.id this.draft.type}}>{{type.name}}</option>{{/each}}</select></label>
+        {{#if (eq this.draft.type "select")}}<label class="pk-fld pk-wide"><span>{{t "pallet.ui.productedit.choices-separated-by-commas"}}</span><input class="pk-in" value={{this.draft.options}} {{on "input" (this.bind "draft" "options")}} /></label>{{/if}}
+        <label class="pk-row pk-g8 pk-wide"><input type="checkbox" class="pk-cb" checked={{this.draft.required}} {{on "change" (this.bind "draft" "required")}} />{{t "pallet.ui.productedit.a-product-cannot-be-saved-without"}}</label>
+    </div>
+</div>
+<footer class="pk-foot">
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productedit.done"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.draft.label)}} {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.productedit.add-field"}}</button>
+</footer>

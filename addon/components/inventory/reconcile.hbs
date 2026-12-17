@@ -1,0 +1,26 @@
+<div class="pk pk-doc pk-stk-page" {{window-claim}} ...attributes>
+    <div class="pk-tbar"><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.openMovements (hash))}}><PkIcon @name="chevron-left" @size={{11}} />{{t "pallet.ui.ledger.movements"}}</button><span class="pk-meta">{{#if this.look}}{{t "pallet.ui.ledger.checked-when" when=(this.f.when this.look.at)}}{{/if}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.again}}><PkIcon @name="refresh" />{{t "pallet.ui.ledger.check-again"}}</button></div>
+    <div class="pk-doc-body">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+        {{#if this.look}}
+            <div class="pk-strip">{{#each this.figures as |figure|}}<div><span>{{figure.label}}</span><b class={{figure.tone}}>{{figure.value}}</b><i>{{figure.note}}</i></div>{{/each}}</div>
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.ledger.stock-rows"}}</b><span class="pk-meta">{{t "pallet.ui.ledger.reservations-change-nothing-on-hand-so-2"}}</span></div>
+                <div class="pk-stk-scroll"><table class="pk-t pk-c">
+                    <thead><tr><th scope="col">{{t "pallet.ui.ledger.product"}}</th><th scope="col">{{t "pallet.ui.ledger.warehouse"}}</th><th scope="col">{{t "pallet.ui.ledger.location"}}</th><th scope="col">{{t "pallet.ui.ledger.stock-row"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.ledger.movements"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.ledger.on-hand"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.ledger.ledger"}}</th><th scope="col">{{t "pallet.ui.ledger.result"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.ledger.actions"}}</span></th></tr></thead>
+                    <tbody>{{#each this.rows key="uuid" as |row|}}<tr><td class="pk-strong">{{this.f.text row.product}}</td><td>{{this.f.text row.warehouse}}</td><td class={{if row.location "pk-mono" "pk-muted"}}>{{this.placeOf row}}</td><td><button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openStock row)}}>{{row.public_id}}</button></td><td class="pk-r">{{this.f.num row.movements}}</td><td class="pk-r">{{this.f.num row.on_hand}}</td><td class="pk-r">{{this.f.num row.ledger}}</td><td>{{#if row.off}}<span class="pk-b pk-crit">{{t "pallet.ui.ledger.off-by-count" count=(this.f.signed row.off)}}</span>{{else}}<span class="pk-b pk-ok">{{t "pallet.ui.ledger.agrees"}}</span>{{/if}}</td><td class="pk-r">{{#if row.off}}<button type="button" class="pk-lk" {{on "click" (fn this.fix row)}}>{{t "pallet.ui.ledger.adjust"}}</button>{{/if}}</td></tr>{{else}}<tr><td colspan="9" class="pk-muted">{{t "pallet.ui.ledger.there-is-no-stock-yet"}}</td></tr>{{/each}}</tbody>
+                </table></div>
+            </section>
+            {{#if this.look.orphans.length}}
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.ledger.movements-whose-stock-row-is-gone"}}</b><span class="pk-meta">{{t "pallet.ui.ledger.the-row-was-removed-what-it"}}</span></div>
+                    <div class="pk-stk-scroll"><table class="pk-t pk-c">
+                        <thead><tr><th scope="col">{{t "pallet.ui.ledger.product"}}</th><th scope="col">{{t "pallet.ui.ledger.stock-row"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.ledger.rows"}}</th><th scope="col">{{t "pallet.ui.ledger.movements"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.ledger.net"}}</th><th scope="col">{{t "pallet.ui.ledger.when"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.ledger.actions"}}</span></th></tr></thead>
+                        <tbody>{{#each this.look.orphans key="row" as |row|}}<tr><td>{{or row.product (t "pallet.ui.ledger.deleted-product")}}</td><td class="pk-mono" title={{row.row}}>{{this.shortId row.row}}</td><td class="pk-r">{{row.rows}}</td><td>{{this.movesOf row}}</td><td class="pk-r">{{#if row.net}}{{this.f.signed row.net}}{{else}}<span class="pk-b pk-ok">{{t "pallet.ui.ledger.balanced"}}</span>{{/if}}</td><td>{{this.f.when row.at}}</td><td class="pk-r"><button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" (fn this.putAside row)}}>{{t "pallet.ui.ledger.put-aside"}}</button></td></tr>{{/each}}</tbody>
+                    </table></div>
+                </section>
+            {{/if}}
+            {{#if this.look.archived}}<span class="pk-hint">{{t "pallet.ui.ledger.count-movements-are-already-put-aside" count=this.look.archived}}</span>{{/if}}
+        {{else if (not this.loadError)}}{{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+    </div>
+</div>

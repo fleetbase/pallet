@@ -23,6 +23,8 @@ class BinLocationController extends PalletResourceController
     public function onQueryRecord($query)
     {
         static::withStock($query);
+        // a retired location is history: only the locations window lists those
+        $query->whereNull('pallet_bin_locations.retired_at');
     }
 
     public function onFindRecord($query)

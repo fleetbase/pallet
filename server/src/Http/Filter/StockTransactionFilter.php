@@ -56,7 +56,7 @@ class StockTransactionFilter extends PalletFilter
             'fulfilments' => $this->builder->whereIn('transaction_type', ['fulfilled', 'fulfilled_reserved']),
             'transfers'   => $this->builder->where('transaction_type', 'transferred'),
             'adjustments' => $this->builder->where('transaction_type', 'adjusted'),
-            'moves'       => $this->builder->where('transaction_type', 'put_away'),
+            'moves'       => $this->builder->whereIn('transaction_type', ['put_away', 'moved']),
             default       => null,
         };
     }

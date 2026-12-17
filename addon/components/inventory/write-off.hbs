@@ -1,0 +1,24 @@
+<PkHead @icon="trash" @tone="pk-crit" @title={{if this.look (t "pallet.ui.stock.write-off-count-units" count=this.units) (t "pallet.ui.stock.write-off")}} @sub={{if this.look this.sub}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    <div class="pk-fields">
+        <label class="pk-fld"><span>{{t "pallet.ui.stock.reason"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "reason")}}>{{#each this.picks as |reason|}}<option value={{reason}} selected={{eq reason this.draft.reason}}>{{reason}}</option>{{/each}}</select></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.stock.disposal"}}</span><input class="pk-in" list="pk-stk-disposals" value={{this.draft.disposal}} placeholder={{t "pallet.ui.stock.how-it-leaves"}} {{on "input" (this.bind "draft" "disposal")}} /><datalist id="pk-stk-disposals">{{#each this.disposals as |way|}}<option value={{way}}></option>{{/each}}</datalist></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.stock.reference"}}</span><input class="pk-in" value={{this.draft.reference}} placeholder={{t "pallet.ui.stock.disposal-note-number"}} {{on "input" (this.bind "draft" "reference")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.stock.note"}}</span><input class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
+    </div>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.stock.what-posting-writes"}}</b><span class="pk-sp"></span>{{#if this.look}}{{#if this.asking.length}}<span class="pk-b pk-warn">{{t "pallet.ui.stock.count-need-approval" count=this.asking.length}}</span>{{else}}<span class="pk-b pk-ok">{{t "pallet.ui.stock.no-approval-needed"}}</span>{{/if}}{{/if}}</div>
+        <table class="pk-t pk-c pk-tight">
+            <thead><tr><th scope="col">{{t "pallet.ui.stock.product"}}</th><th scope="col">{{t "pallet.ui.stock.lot"}}</th><th scope="col">{{t "pallet.ui.stock.location"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.before"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.write-off"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.after"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.value"}}</th></tr></thead>
+            <tbody>
+                {{#each this.lines key="uuid" as |line|}}<tr><td class="pk-fill"><span class="pk-ell" title={{line.product}}>{{line.product}}</span></td><td class="pk-mono">{{this.f.text line.lot}}</td><td class="pk-mono">{{or line.location (t "pallet.ui.stock.unbinned")}}</td><td class="pk-r">{{this.f.num line.before}}</td><td class="pk-r pk-t-crit">−{{this.f.num line.quantity}}</td><td class="pk-r">{{this.f.num line.after}}</td><td class="pk-r">{{this.worth line.value line.currency}}</td></tr>
+                {{else}}<tr><td colspan="7">{{#unless this.loadError}}<span class="pk-sk"></span>{{/unless}}</td></tr>{{/each}}
+            </tbody>
+        </table>
+    </section>
+    {{#if this.held}}<div class="pk-callout pk-warn"><PkIcon @name="lock" /><span>{{t "pallet.ui.stock.count-of-these-units-are-reserved" count=this.held}}</span></div>{{/if}}
+    {{#each this.asking key="uuid" as |line|}}<div class="pk-callout pk-warn"><PkIcon @name="shield" /><span>{{line.product}}: {{line.approval.reason}}</span></div>{{/each}}
+    <span class="pk-hint">{{t "pallet.ui.stock.each-row-posts-its-own-adjustment"}}</span>
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.stock.cancel"}}</button><button type="button" class="pk-btn pk-danger" disabled={{or this.busy (not this.units)}} {{on "click" this.post}}><PkIcon @name="check" />{{t "pallet.ui.stock.post-write-off"}}</button></footer>

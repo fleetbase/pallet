@@ -2,6 +2,7 @@
 
 namespace Fleetbase\Pallet\Support;
 
+use Fleetbase\Pallet\Models\Audit;
 use Fleetbase\Pallet\Models\Inventory;
 use Fleetbase\Pallet\Models\InventoryReservation;
 use Fleetbase\Pallet\Models\Product;
@@ -12,41 +13,164 @@ use Illuminate\Support\Str;
 /**
  * Many variants at once: generated from options, edited as a sheet, and given the stock
  * the product already held. Option definitions live on the product (meta.options): each
- * has a name, how Storefront shows it, and its values with the code a SKU uses.
+ * has a name, how a shop shows it, and its values with the code a SKU uses.
  */
 class ProductVariants
 {
     public const LIMIT  = 200;
-    public const FIELDS = ['name', 'sku', 'barcode', 'unit_price', 'sale_price', 'unit_cost', 'weight', 'weight_unit', 'status'];
+    public const FIELDS = ['name', 'sku', 'barcode', 'unit_price', 'sale_price', 'unit_cost', 'weight', 'weight_unit', 'status', 'photo_uuid'];
 
-    /** Options as defined, or read back from the variants a product already has. */
+    /** Options as defined, with whatever values its variants use that the definition does not list. */
     public static function options(Product $product): array
     {
-        $defined = (array) data_get($product->meta, 'options', []);
-        if ($defined) {
-            return $defined;
-        }
-        $options = [];
+        $options = collect((array) data_get($product->meta, 'options', []))->keyBy('name')->all();
         foreach ($product->variants as $variant) {
             foreach ((array) $variant->option_values as $name => $value) {
-                if (is_scalar($value) && $value !== '') {
-                    $options[$name][(string) $value] = ['value' => (string) $value, 'code' => static::code((string) $value)];
+                if (!is_scalar($value) || $value === '') {
+                    continue;
+                }
+                $options[$name] ??= ['name' => (string) $name, 'display' => 'select', 'values' => []];
+                if (!in_array((string) $value, array_column($options[$name]['values'], 'value'), true)) {
+                    $options[$name]['values'][] = ['value' => (string) $value, 'code' => static::codeIn($variant->sku, (string) $value)];
                 }
             }
         }
 
-        return collect($options)->map(fn ($values, $name) => ['name' => (string) $name, 'display' => 'select', 'values' => array_values($values)])->values()->all();
+        return array_values($options);
     }
 
-    /** BLACK → BLK, 300 mm → 300: what stands for a value in a SKU. */
+    /** The code a SKU already uses for a value, when it is easy to tell; otherwise the usual one. */
+    protected static function codeIn(?string $sku, string $value): string
+    {
+        $words = preg_split('/[^\pL\pN]+/u', $value, -1, PREG_SPLIT_NO_EMPTY);
+        $short = strtoupper(implode('', array_map(fn ($word) => mb_substr($word, 0, 1), $words)));
+        foreach (preg_split('/[^\pL\pN]+/u', strtoupper((string) $sku), -1, PREG_SPLIT_NO_EMPTY) as $part) {
+            if (preg_match('/^\d+$/', $part) ? in_array($part, $words, true) : (strlen($part) > 1 && ($part === $short || str_starts_with(strtoupper($words[0] ?? ''), $part)))) {
+                return $part;
+            }
+        }
+
+        return static::code($value);
+    }
+
+    /**
+     * Change what a product's variants vary by. `was` says which option or value a row used to
+     * be: one that is gone from the list takes its variants with it, unless they hold stock
+     * or are on an order. A new option gives the variants that exist its first value.
+     *
+     * @return array{removes: array<int, array{uuid: string, name: string}>, renames: int, blocked: ?string}
+     */
+    public static function saveOptions(Product $product, array $options, bool $dryRun): array
+    {
+        $clean = static::clean($options);
+        $names = array_map(fn ($option) => mb_strtolower($option['name']), $clean);
+        if (count($names) !== count(array_unique($names))) {
+            throw new \RuntimeException('Two options have the same name.');
+        }
+        if (count($clean) > 3) {
+            throw new \RuntimeException('A product varies by at most 3 options.');
+        }
+        foreach ($clean as $option) {
+            $values = array_map(fn ($value) => mb_strtolower($value['value'] ?? ''), $option['values']);
+            if (in_array('', $values, true) || count($values) !== count(array_unique($values))) {
+                throw new \RuntimeException("{$option['name']} has the same value twice, or an empty one.");
+            }
+        }
+
+        $variants = $product->variants()->get();
+        $named    = collect($options)->filter(fn ($option) => trim((string) data_get($option, 'name')) !== '')->values();
+        $by       = $named->filter(fn ($option) => data_get($option, 'was'))->keyBy('was');
+        $used     = fn (string $name) => $variants->map(fn ($variant) => data_get((array) $variant->option_values, $name))->filter()->unique();
+        foreach ($variants->flatMap(fn ($variant) => array_keys((array) $variant->option_values))->unique()->reject(fn ($name) => $by->has($name)) as $gone) {
+            if ($used($gone)->count() > 1) {
+                throw new \RuntimeException("{$gone} has {$used($gone)->count()} values in use. Remove all but one of them first.");
+            }
+        }
+
+        $drop = collect();
+        $next = [];
+        foreach ($variants as $variant) {
+            $values = [];
+            foreach ((array) $variant->option_values as $name => $value) {
+                if (!$option = $by->get($name)) {
+                    continue;
+                }
+                $kept = collect(data_get($option, 'values', []))->first(fn ($row) => (string) data_get($row, 'was', data_get($row, 'value')) === (string) $value);
+                if (!$kept) {
+                    $drop->push($variant);
+                    continue 2;
+                }
+                $values[trim($option['name'])] = trim((string) $kept['value']);
+            }
+            foreach ($clean as $option) {
+                $values[$option['name']] ??= $option['values'][0]['value'] ?? null;
+            }
+            $next[$variant->uuid] = array_filter($values, fn ($value) => $value !== null);
+        }
+        if (count(array_unique(array_map([static::class, 'combination'], $next))) !== count($next)) {
+            throw new \RuntimeException('That would leave two variants with the same values.');
+        }
+
+        $blocked = $drop->map(fn ($variant) => static::inUse($variant))->filter()->first();
+        $summary = ['removes' => $drop->map(fn ($variant) => ['uuid' => $variant->uuid, 'name' => $variant->name])->values()->all(), 'renames' => $variants->filter(fn ($variant) => isset($next[$variant->uuid]) && static::combination($next[$variant->uuid]) !== static::combination((array) $variant->option_values))->count(), 'blocked' => $blocked];
+        if ($dryRun) {
+            return $summary;
+        }
+        if ($blocked) {
+            throw new \RuntimeException($blocked);
+        }
+        DB::transaction(function () use ($product, $variants, $drop, $next, $clean) {
+            $drop->each->delete();
+            foreach ($variants as $variant) {
+                if (isset($next[$variant->uuid])) {
+                    static::revalue($variant, $next[$variant->uuid], $clean);
+                }
+            }
+            $product->forceFill(['has_variants' => $product->variants()->exists(), 'meta' => array_merge((array) $product->meta, ['options' => $clean])])->save();
+        });
+
+        return $summary;
+    }
+
+    /** Give a variant its values; a name that was made of the old ones is made again. */
+    protected static function revalue(ProductVariant $variant, array $values, array $options): void
+    {
+        $order = fn (array $set) => collect($options)->pluck('name')->map(fn ($name) => $set[$name] ?? null)->filter()->implode(' · ');
+        $old   = (array) $variant->option_values;
+        if (static::combination($old) === static::combination($values)) {
+            return;
+        }
+        $parts = preg_split('/\s*[·\/]\s*/u', (string) $variant->name);
+        $made  = !$variant->name || !array_diff($parts, array_map('strval', array_values($old)));
+        $variant->forceFill(['option_values' => $values] + ($made ? ['name' => $order($values)] : []))->save();
+    }
+
+    /** One text for one set of values, however the database ordered its keys. */
+    public static function combination(array $values): string
+    {
+        ksort($values);
+
+        return mb_strtolower((string) json_encode(array_map('strval', $values), JSON_UNESCAPED_UNICODE));
+    }
+
+    /** Why a variant cannot be taken away, or null. */
+    protected static function inUse(ProductVariant $variant): ?string
+    {
+        $stock = (int) Inventory::where('variant_uuid', $variant->uuid)->sum('quantity');
+        $lines = DB::table('pallet_sales_order_items')->where('variant_uuid', $variant->uuid)->whereNull('deleted_at')->count() + DB::table('pallet_purchase_order_items')->where('variant_uuid', $variant->uuid)->whereNull('deleted_at')->count() + InventoryReservation::where('variant_uuid', $variant->uuid)->where('status', 'active')->count();
+
+        return $stock ? "{$variant->name} holds {$stock} units. Move its stock first." : ($lines ? "{$variant->name} is on an order, so it stays. Set it inactive instead." : null);
+    }
+
+    /** Zinc → ZIN, Powder-coated black → PCB, 300 mm → 300: what stands for a value in a SKU. */
     public static function code(string $value): string
     {
         if (preg_match('/\d+/', $value, $number)) {
             return $number[0];
         }
-        $word = strtoupper(Str::ascii(preg_replace('/[^\pL\pN]+/u', '', $value)));
+        $words = preg_split('/[^A-Z0-9]+/', strtoupper(Str::ascii($value)), -1, PREG_SPLIT_NO_EMPTY);
 
-        return strlen($word) <= 3 ? $word : substr($word[0] . preg_replace('/[AEIOU]/', '', substr($word, 1)) . substr($word, 1), 0, 3);
+        return substr(count($words) > 1 ? implode('', array_map(fn ($word) => $word[0], $words)) : ($words[0] ?? ''), 0, 3);
     }
 
     /**
@@ -67,6 +191,10 @@ class ProductVariants
 
         return DB::transaction(function () use ($product, $options, $rows, $stock, $summary) {
             $created = [];
+            $defined = static::clean($options);
+            foreach ($product->variants()->get() as $existing) {
+                static::revalue($existing, (array) $existing->option_values + collect($defined)->filter(fn ($option) => isset($option['values'][0]))->mapWithKeys(fn ($option) => [$option['name'] => $option['values'][0]['value']])->all(), $defined);
+            }
             foreach ($rows as $row) {
                 $variant = ProductVariant::create(array_merge(array_intersect_key($row, array_flip(self::FIELDS)), [
                     'uuid'            => (string) Str::uuid(),
@@ -79,7 +207,7 @@ class ProductVariants
                 ]));
                 $created[] = $variant->uuid;
             }
-            $product->forceFill(['has_variants' => true, 'meta' => array_merge((array) $product->meta, ['options' => static::clean($options)])])->save();
+            $product->forceFill(['has_variants' => true, 'meta' => array_merge((array) $product->meta, ['options' => $defined])])->save();
 
             $moved = 0;
             $mode  = data_get($stock, 'mode', 'unassigned');
@@ -158,7 +286,8 @@ class ProductVariants
             $checked[$index] = array_merge(['uuid' => $variant->uuid], $row);
             foreach (array_intersect_key($row, array_flip(self::FIELDS)) as $field => $value) {
                 $value = $value === '' ? null : $value;
-                if (json_encode(\Fleetbase\Pallet\Models\ChangeSet::plain($variant->{$field})) !== json_encode(\Fleetbase\Pallet\Models\ChangeSet::plain($value))) {
+                $plain = fn ($given) => in_array($field, ['unit_price', 'sale_price', 'unit_cost', 'weight']) && is_numeric($given) ? (float) $given : ($given === '' ? null : $given);
+                if ($plain($variant->{$field}) !== $plain($value)) {
                     $changes[] = ['index' => $index, 'uuid' => $variant->uuid, 'variant' => $variant->name, 'field' => $field, 'from' => $variant->{$field}, 'to' => $value];
                 }
             }
@@ -168,11 +297,15 @@ class ProductVariants
             return ['changes' => $changes, 'problems' => $problems, 'saved' => 0];
         }
         $bad   = collect($problems)->map(fn ($problem) => $problem['index'] . ':' . $problem['field'])->flip();
-        $saved = DB::transaction(function () use ($changes, $variants, $bad) {
+        $saved = DB::transaction(function () use ($product, $changes, $variants, $bad) {
             $saved = 0;
             foreach (collect($changes)->reject(fn ($change) => $bad->has($change['index'] . ':' . $change['field']))->groupBy('uuid') as $uuid => $edits) {
                 $variants->get($uuid)->fill($edits->pluck('to', 'field')->all())->save();
                 $saved += $edits->count();
+                $made = $edits->map(fn ($change) => ['field' => $change['field'], 'variant' => $change['variant'], 'from' => $change['from'], 'to' => $change['to']])->merge($made ?? []);
+            }
+            if ($saved) {
+                Audit::create(['company_uuid' => $product->company_uuid, 'created_by_uuid' => session('user'), 'performed_by_uuid' => session('user'), 'auditable_uuid' => $product->uuid, 'auditable_type' => Product::class, 'event_type' => 'manual', 'action' => 'Changed ' . ($saved === 1 ? '1 value' : "{$saved} values") . ' on its variants', 'type' => 'variants', 'meta' => ['changes' => $made->values()->all()]]);
             }
 
             return $saved;
@@ -186,7 +319,7 @@ class ProductVariants
     {
         $problems = [];
         $seen     = ['sku' => [], 'barcode' => []];
-        $combos   = $product->variants()->get()->keyBy(fn ($variant) => json_encode((array) $variant->option_values));
+        $combos   = $product->variants()->get()->keyBy(fn ($variant) => static::combination((array) $variant->option_values));
         if (count($rows) > self::LIMIT) {
             $problems[] = ['index' => 0, 'field' => 'name', 'message' => 'At most ' . self::LIMIT . ' variants at a time.'];
         }
@@ -209,13 +342,16 @@ class ProductVariants
             if ($wrong = Barcode::problem((string) data_get($row, 'barcode'))) {
                 $add('barcode', $wrong['message'], ['suggestion' => $wrong['suggestion']]);
             }
+            if (($photo = data_get($row, 'photo_uuid')) && !DB::table('files')->where('uuid', $photo)->where('company_uuid', $product->company_uuid)->whereNull('deleted_at')->exists()) {
+                $add('photo_uuid', 'That image no longer exists.');
+            }
             foreach (['unit_price', 'sale_price', 'unit_cost', 'weight'] as $field) {
                 $value = data_get($row, $field);
                 if ($value !== null && $value !== '' && (!is_numeric($value) || (float) $value < 0)) {
                     $add($field, 'Enter a number of zero or more.');
                 }
             }
-            if (!$except && ($combos[json_encode((array) data_get($row, 'option_values', []))] ?? null)) {
+            if (!$except && data_get($row, 'option_values') && $combos->has(static::combination((array) $row['option_values']))) {
                 $add('option_values', 'This combination already exists.');
             }
         }

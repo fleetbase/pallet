@@ -1,0 +1,6 @@
+<PkHead @icon="user" @title={{t "pallet.ui.warehousedoc.assign-number" number=@args.list.number}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    <div class="pk-fld"><span>{{t "pallet.ui.warehousedoc.picker"}}</span><PkPick @name={{t "pallet.ui.warehousedoc.picker"}} @endpoint="warehouses/people" @value={{this.person}} @meta={{this.emailOf}} @placeholder={{t "pallet.ui.warehousedoc.choose-somebody"}} @onPick={{this.set "person"}} /></div>
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.warehousedoc.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.person)}} {{on "click" this.save}}>{{t "pallet.ui.warehousedoc.assign"}}</button></footer>

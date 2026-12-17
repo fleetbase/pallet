@@ -1,0 +1,54 @@
+<PkDoc @doc={{this}} @width="820px" ...attributes>
+    <:above>
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        {{#if this.isWaiting}}
+            {{#if this.record.rule}}<div class="pk-callout pk-warn"><PkIcon @name="shield" /><span class="pk-grow">{{this.record.rule}}{{#if this.record.approvers.length}} {{t "pallet.ui.adjustments.told"}} {{join ", " this.record.approvers}}.{{/if}}</span></div>{{/if}}
+            {{#if this.record.is_changed}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.adjustments.stock-has-moved-since-this-was" before=(this.f.num this.record.before) now=(this.f.num this.record.now.on_hand)}}</span></div>{{/if}}
+        {{/if}}
+        {{#if this.record.rejected_because}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span><b>{{t "pallet.ui.adjustments.rejected"}}</b> {{this.record.rejected_because}} {{t "pallet.ui.adjustments.nothing-was-posted"}}</span></div>{{/if}}
+        {{#if this.record.reverses}}<div class="pk-callout pk-info"><PkIcon @name="undo" /><span class="pk-grow">{{t "pallet.ui.adjustments.this-reverses-number" number=this.record.reverses.number}}</span><button type="button" class="pk-lk" {{on "click" (fn this.openOther this.record.reverses)}}>{{t "pallet.ui.adjustments.open-it"}}</button></div>{{/if}}
+        {{#if this.record.reversal}}<div class="pk-callout pk-info"><PkIcon @name="undo" /><span class="pk-grow">{{#if (eq this.record.reversal.status "pending")}}{{t "pallet.ui.adjustments.its-reversal-number-waits-for-approval" number=this.record.reversal.number}}{{else}}{{t "pallet.ui.adjustments.reversed-by-number" number=this.record.reversal.number}}{{/if}}</span><button type="button" class="pk-lk" {{on "click" (fn this.openOther this.record.reversal)}}>{{t "pallet.ui.adjustments.open-it"}}</button></div>{{/if}}
+    </:above>
+    <:default>
+        {{#if this.isWaiting}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.adjustments.what-approving-does"}}</b>{{#unless this.record.is_changed}}<span class="pk-b pk-ok">{{t "pallet.ui.adjustments.stock-unchanged-since-the-request"}}</span>{{/unless}}</div>
+                <table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.adjustments.location"}}</th><th scope="col">{{t "pallet.ui.adjustments.lot"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.adjustments.when-asked"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.adjustments.now"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.adjustments.after"}}</th></tr></thead><tbody><tr><td class="pk-mono">{{this.placeOf this.record}}</td><td class="pk-mono">{{this.f.text this.record.lot}}</td><td class="pk-r">{{this.f.num this.record.before}}</td><td class="pk-r">{{this.f.num this.record.now.on_hand "—"}}</td><td class="pk-r"><b>{{this.f.num this.record.after_now "—"}}</b></td></tr></tbody></table>
+            </section>
+        {{/if}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.adjustments.details"}}</b></div>
+            <dl class="pk-stk-facts is-wide">{{#each this.details key="label" as |line|}}<div><dt>{{line.label}}</dt><dd>{{line.text}}</dd></div>{{/each}}</dl>
+            {{#if this.record.files.length}}<div class="pk-row pk-wrap pk-g8 pk-pad">{{#each this.record.files key="uuid" as |file|}}<a class="pk-stk-file" href={{file.url}} target="_blank" rel="noopener noreferrer" title={{file.name}}>{{#if file.is_image}}<img src={{file.url}} alt={{file.name}} loading="lazy" />{{else}}<PkIcon @name="file" />{{file.name}}{{/if}}</a>{{/each}}</div>{{/if}}
+        </section>
+        {{#if this.record.ledger.length}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.adjustments.what-the-ledger-says"}}</b></div>
+                <table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.adjustments.when"}}</th><th scope="col">{{t "pallet.ui.adjustments.location"}}</th><th scope="col">{{t "pallet.ui.adjustments.lot"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.adjustments.change"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.adjustments.balance"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.adjustments.open"}}</span></th></tr></thead><tbody>{{#each this.record.ledger key="id" as |line|}}<tr><td>{{this.f.when line.at}}</td><td class="pk-mono">{{this.placeOf line}}</td><td class="pk-mono">{{this.f.text line.lot}}</td><td class="pk-r {{this.changeTone line.change}}">{{this.f.signed line.change}}</td><td class="pk-r">{{this.f.num line.balance "—"}}</td><td class="pk-r"><button type="button" class="pk-lk" {{on "click" (fn this.openLine line)}}>{{t "pallet.ui.adjustments.open"}}</button></td></tr>{{/each}}</tbody></table>
+            </section>
+        {{/if}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.adjustments.trail"}}</b></div>
+            <div class="pk-stk-trail">
+                {{#each this.trail key="key" as |line|}}
+                    <div class="pk-tl"><span class="pk-tli"><PkIcon @name={{if line.isTalk "message" "history"}} /></span><div class="pk-col pk-grow"><b>{{line.text}}</b><span class="pk-meta">{{this.f.when line.at}}{{#if line.by}} · {{line.by}}{{/if}}</span>{{#if line.body}}<p class="pk-para">{{line.body}}</p>{{/if}}{{#if line.chips.length}}<div class="pk-row pk-wrap">{{#each line.chips as |chip|}}<span class="pk-diff">{{chip.lead}} <span class="pk-old">{{chip.from}}</span> → {{chip.to}}</span>{{/each}}</div>{{/if}}</div></div>
+                {{else}}<span class="pk-muted">{{t "pallet.ui.adjustments.made-before-the-trail-was-kept"}}</span>{{/each}}
+            </div>
+            <form class="pk-row pk-g8 pk-pad" {{on "submit" this.prevent}}>
+                <input type="text" class="pk-in pk-grow {{if this.wantsReason 'pk-bad'}}" value={{this.note}} placeholder={{if this.isWaiting (t "pallet.ui.adjustments.comment-or-why-you-reject-it") (t "pallet.ui.adjustments.add-a-comment")}} aria-label={{t "pallet.ui.adjustments.comment"}} {{on "input" this.write}} />
+                <button type="button" class="pk-btn" disabled={{or this.busy (not this.note)}} {{on "click" this.ask}}><PkIcon @name="message" />{{if this.isWaiting (t "pallet.ui.adjustments.ask-a-question") (t "pallet.ui.adjustments.comment")}}</button>
+            </form>
+            {{#if this.wantsReason}}<div class="pk-pad"><span class="pk-err"><PkIcon @name="warning" @size={{12}} />{{t "pallet.ui.adjustments.say-why-so-name-knows-what" name=(or this.record.by "—")}}</span></div>{{/if}}
+        </section>
+        <PkSlot @resource="adjustment" @name="sections" @subject={{this.record}} />
+    </:default>
+    <:foot>
+        {{#if this.isWaiting}}
+            <footer class="pk-foot pk-stk-sticky">
+                <span class="pk-meta pk-ell">{{this.record.cannot_decide}}</span><span class="pk-sp"></span>
+                <button type="button" class="pk-btn" disabled={{or this.busy this.record.cannot_decide}} {{on "click" this.reject}}><PkIcon @name="ban" />{{t "pallet.ui.adjustments.reject"}}</button>
+                <button type="button" class="pk-btn pk-p" disabled={{or this.busy this.record.cannot_decide}} {{on "click" this.approve}}><PkIcon @name="check" />{{t "pallet.ui.adjustments.approve-and-post"}}</button>
+            </footer>
+        {{/if}}
+    </:foot>
+</PkDoc>

@@ -100,6 +100,10 @@ class StockAdjustment extends Model
     protected $fillable = [
         'uuid',
         'public_id',
+        'number',
+        'group_uuid',
+        'reference',
+        'disposal',
         'company_uuid',
         'created_by_uuid',
         'product_uuid',
@@ -200,10 +204,18 @@ class StockAdjustment extends Model
         return $this->belongsTo(User::class, 'approved_by_uuid', 'uuid');
     }
 
-    /** The adjustment that undid this one. */
+    /** The next readable number, in the company's own series. */
+    public static function nextNumber(?string $company): string
+    {
+        $last = (int) substr((string) static::withoutGlobalScopes()->where('company_uuid', $company)->whereNotNull('number')->orderByRaw('length(number) desc')->orderByDesc('number')->value('number'), 4);
+
+        return 'ADJ-' . str_pad((string) ($last + 1), 6, '0', STR_PAD_LEFT);
+    }
+
+    /** The adjustment that undid this one, or asks to. */
     public function reversal(): HasOne
     {
-        return $this->hasOne(StockAdjustment::class, 'reversal_of_uuid', 'uuid');
+        return $this->hasOne(StockAdjustment::class, 'reversal_of_uuid', 'uuid')->where(fn ($query) => $query->whereNull('status')->orWhere('status', '!=', 'rejected'));
     }
 
     public function files(): HasMany
@@ -219,6 +231,10 @@ class StockAdjustment extends Model
     {
         parent::boot();
 
+        static::creating(function (StockAdjustment $adjustment) {
+            $adjustment->number ??= static::nextNumber($adjustment->company_uuid ?? session('company'));
+        });
+
         static::created(function (StockAdjustment $adjustment) {
             $adjustment->logAuditEvent(
                 AuditEventType::STOCK_ADJUSTMENT,
@@ -233,6 +249,8 @@ class StockAdjustment extends Model
                     'before_quantity' => $adjustment->before_quantity,
                     'after_quantity'  => $adjustment->after_quantity,
                     'quantity_delta'  => $adjustment->quantity,
+                    'number'          => $adjustment->number,
+                    'status'          => $adjustment->status,
                 ],
                 ['on_hand' => $adjustment->before_quantity],
                 ['on_hand' => $adjustment->after_quantity]

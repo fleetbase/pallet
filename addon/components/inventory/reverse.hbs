@@ -1,0 +1,11 @@
+<PkHead @icon="undo" @title={{t "pallet.ui.adjustments.reverse-number" number=@args.number}} @sub={{t "pallet.ui.adjustments.posts-an-opposite-adjustment-linked-to"}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.look}}
+        {{#if this.look.refusal}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span>{{this.look.refusal}}</span></div>{{/if}}
+        <table class="pk-t pk-c"><thead><tr><th></th><th scope="col" class="pk-r">{{t "pallet.ui.adjustments.now"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.adjustments.after"}}</th></tr></thead><tbody>{{#each this.lines key="label" as |line|}}<tr><td>{{line.label}}</td><td class="pk-r">{{this.f.num line.before}}</td><td class="pk-r"><b>{{this.f.num line.after}}</b></td></tr>{{/each}}</tbody></table>
+        {{#if this.needs}}<div class="pk-callout pk-warn"><PkIcon @name="shield" /><span>{{this.look.approval.reason}}</span></div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.adjustments.note"}}</span><input class="pk-in" data-autofocus value={{this.note}} {{on "input" (this.set "note")}} /></label>
+    {{else if (not this.loadError)}}<span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.adjustments.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.look) this.look.refusal}} {{on "click" this.post}}>{{if this.needs (t "pallet.ui.adjustments.ask-for-approval") (t "pallet.ui.adjustments.reverse")}}</button></footer>

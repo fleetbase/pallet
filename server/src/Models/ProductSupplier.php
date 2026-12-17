@@ -79,12 +79,30 @@ class ProductSupplier extends Model
         return $this->belongsTo(Supplier::class, 'supplier_uuid', 'uuid');
     }
 
+    /** What a product's suppliers do by themselves, until someone switches it off for it. */
+    public const RULES = ['use_preferred' => true, 'update_cost' => true, 'warn_below_minimum' => true];
+
+    /** @return array<string, bool> */
+    public static function rules(Product $product): array
+    {
+        return array_merge(self::RULES, array_intersect_key((array) data_get($product->meta, 'supplier_rules', []), self::RULES));
+    }
+
+    /** A receipt says what this supplier charges now. */
+    public static function costReceived(?Product $product, ?string $supplierUuid, mixed $cost, ?string $currency = null): void
+    {
+        if ($product && $supplierUuid && (float) $cost > 0 && self::rules($product)['update_cost']) {
+            static::where('product_uuid', $product->uuid)->where('supplier_uuid', $supplierUuid)->first()?->fill(['unit_cost' => $cost] + array_filter(['currency' => $currency]))->save();
+        }
+    }
+
     /** Make this the one preferred supplier, and the product's supplier. */
     public function prefer(): void
     {
         static::where('product_uuid', $this->product_uuid)->where('uuid', '!=', $this->uuid)->update(['is_preferred' => false]);
         $this->is_preferred = true;
         $this->save();
-        Product::where('uuid', $this->product_uuid)->update(['supplier_uuid' => $this->supplier_uuid]);
+        // through the model, so the change reaches the product's activity
+        Product::where('uuid', $this->product_uuid)->first()?->update(['supplier_uuid' => $this->supplier_uuid]);
     }
 }

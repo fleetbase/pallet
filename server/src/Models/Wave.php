@@ -271,8 +271,8 @@ class Wave extends Model
                 ->where('warehouse_uuid', $pickList->warehouse_uuid)
                 ->whereIn('status', ['active', 'available'])
                 ->where('available_quantity', '>', 0)
-                ->orderByRaw('CASE WHEN expiry_date_at IS NULL THEN 1 ELSE 0 END')
-                ->orderBy('expiry_date_at')
+                ->tap(fn ($query) => \Fleetbase\Pallet\Support\Locations::allowing($query, 'picking'))
+                ->tap(fn ($query) => \Fleetbase\Pallet\Support\Lots::order($query, $orderItem->product_uuid, $pickList->warehouse_uuid))
                 ->lockForUpdate()
                 ->first();
 

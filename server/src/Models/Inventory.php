@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasMetaAttributes;
 use Fleetbase\Traits\HasPublicId;
@@ -75,6 +76,7 @@ class Inventory extends Model
     use HasPublicId;
     use HasApiModelBehavior;
     use HasMetaAttributes;
+    use HasOperationalAuditTrail;
 
     /**
      * The database table used by the model.
@@ -129,6 +131,8 @@ class Inventory extends Model
         'in_transit',
         'on_order',
         'quarantined',
+        'damaged',
+        'label_printed_at',
         'min_quantity',
         'max_quantity',
         'reorder_point',
@@ -160,6 +164,8 @@ class Inventory extends Model
         'in_transit'          => 'integer',
         'on_order'            => 'integer',
         'quarantined'         => 'integer',
+        'damaged'             => 'integer',
+        'label_printed_at'    => 'datetime',
         'min_quantity'        => 'integer',
         'max_quantity'        => 'integer',
         'reorder_point'       => 'integer',
@@ -500,6 +506,9 @@ class Inventory extends Model
             'variant_uuid'            => $this->variant_uuid,
             'batch_uuid'              => $this->batch_uuid,
             'inventory_uuid'          => $this->uuid,
+            'bin_location_uuid'       => $this->bin_location_uuid,
+            'lot_number'              => $this->lot_number ?: $this->batch?->batch_number,
+            'pair_uuid'               => $meta['pair_uuid'] ?? null,
             'transaction_type'        => $type,
             'quantity'                => $quantity,
             // The on-hand figure this movement left behind, so a ledger row can
@@ -633,6 +642,13 @@ class Inventory extends Model
         });
 
         static::saving(function ($model) {
+            // blocked for want of a lot or an expiry date: having one is what it waited for
+            $needs = data_get($model->meta, 'needs');
+            if (($needs === 'lot' && ($model->lot_number || $model->batch_uuid)) || ($needs === 'expiry' && $model->expiry_date_at)) {
+                $model->meta   = array_diff_key((array) $model->meta, ['needs' => 1]);
+                $model->status = $model->status === 'quarantined' ? 'active' : $model->status;
+            }
+
             // Ensure available quantity is calculated correctly
             if ($model->isDirty(['quantity', 'reserved_quantity'])) {
                 $model->syncAvailableQuantity();

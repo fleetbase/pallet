@@ -22,6 +22,7 @@ use Fleetbase\Pallet\Models\WarehouseDock;
 use Fleetbase\Pallet\Models\WarehouseRack;
 use Fleetbase\Pallet\Models\WarehouseSection;
 use Fleetbase\Pallet\Models\WarehouseZone;
+use Fleetbase\Pallet\Support\Warehouses;
 use Fleetbase\Support\Http;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -114,7 +115,7 @@ class WarehouseController extends PalletResourceController
         // (reserved_quantity was never written) still counts here.
         $held = (int) InventoryReservation::where('warehouse_uuid', $uuid)->whereIn('status', ['active', 'reserved', 'pending'])->sum('quantity');
 
-        $incoming = (int) PurchaseOrderItem::whereIn('purchase_order_uuid', PurchaseOrder::where('warehouse_uuid', $uuid)->whereIn('status', self::OPEN_PURCHASE)->select('uuid'))
+        $incoming = (int) PurchaseOrderItem::whereIn('purchase_order_uuid', PurchaseOrder::where('warehouse_uuid', $uuid)->whereIn('status', Warehouses::INCOMING_PURCHASE)->where('is_incoming', true)->select('uuid'))
             ->selectRaw('coalesce(sum(greatest(quantity - coalesce(quantity_received, 0), 0)), 0) as outstanding')->value('outstanding');
 
         $zoneCapacity = (float) $zones->sum('capacity');
@@ -160,7 +161,7 @@ class WarehouseController extends PalletResourceController
         ]);
     }
 
-    private const OPEN_PURCHASE = ['pending', 'approved', 'ordered', 'sent', 'partial', 'partially_received'];
+    private const OPEN_PURCHASE = Warehouses::OPEN_PURCHASE;
     private const OPEN_SALES    = ['pending', 'confirmed', 'processing', 'partial', 'partially_fulfilled', 'allocated'];
     private const OPEN_PICKING  = ['pending', 'released', 'assigned', 'in_progress'];
     private const OPEN_COUNTS   = ['pending', 'scheduled', 'in_progress', 'counted', 'review'];
@@ -350,81 +351,6 @@ class WarehouseController extends PalletResourceController
         });
 
         return response()->json(['dry_run' => false, 'summary' => $summary, 'locations' => $plan]);
-    }
-
-    /**
-     * The warehouse's docks. Docks had a model but no route, so the old panel's
-     * warehouse-docks request answered 404.
-     *
-     * GET|POST warehouses/{id}/docks, PATCH|DELETE warehouses/{id}/docks/{dock}
-     */
-    public function docks(string $id)
-    {
-        $warehouse = $this->findWarehouse($id);
-
-        return response()->json(['docks' => WarehouseDock::where('warehouse_uuid', $warehouse->uuid)->orderBy('dock_number')->get()->map(fn ($dock) => $this->dockPayload($dock))]);
-    }
-
-    public function createDock(Request $request, string $id)
-    {
-        $warehouse = $this->findWarehouse($id);
-        $number    = trim((string) $request->input('dock_number'));
-        if ($number === '') {
-            return response()->error('A dock needs a number.', 422);
-        }
-        if (WarehouseDock::where('warehouse_uuid', $warehouse->uuid)->where('dock_number', $number)->exists()) {
-            return response()->error("Dock {$number} already exists at {$warehouse->name}.", 422);
-        }
-
-        $dock = WarehouseDock::create([
-            'company_uuid'    => session('company'),
-            'created_by_uuid' => session('user'),
-            'warehouse_uuid'  => $warehouse->uuid,
-            'dock_number'     => $number,
-            'direction'       => $request->input('direction', 'inbound'),
-            'type'            => $request->input('type', 'standard'),
-            'capacity'        => $request->input('capacity'),
-            'status'          => $request->input('status', 'available'),
-            'meta'            => array_filter(['zone_uuid' => $request->input('zone_uuid'), 'hours' => $request->input('hours')], fn ($value) => $value !== null && $value !== ''),
-        ]);
-
-        return response()->json(['dock' => $this->dockPayload($dock)]);
-    }
-
-    public function updateDock(Request $request, string $id, string $dockId)
-    {
-        $warehouse = $this->findWarehouse($id);
-        $dock      = WarehouseDock::where('warehouse_uuid', $warehouse->uuid)->where(fn ($where) => $where->where('uuid', $dockId)->orWhere('public_id', $dockId))->firstOrFail();
-        $dock->fill($request->only(['dock_number', 'direction', 'type', 'capacity', 'status']));
-        if ($request->hasAny(['zone_uuid', 'hours'])) {
-            $dock->meta = array_merge((array) $dock->meta, $request->only(['zone_uuid', 'hours']));
-        }
-        $dock->save();
-
-        return response()->json(['dock' => $this->dockPayload($dock)]);
-    }
-
-    public function deleteDock(string $id, string $dockId)
-    {
-        $warehouse = $this->findWarehouse($id);
-        WarehouseDock::where('warehouse_uuid', $warehouse->uuid)->where(fn ($where) => $where->where('uuid', $dockId)->orWhere('public_id', $dockId))->firstOrFail()->delete();
-
-        return response()->json(['status' => 'ok']);
-    }
-
-    private function dockPayload(WarehouseDock $dock): array
-    {
-        return [
-            'id'          => $dock->public_id,
-            'uuid'        => $dock->uuid,
-            'dock_number' => $dock->dock_number,
-            'direction'   => $dock->direction,
-            'type'        => $dock->type,
-            'capacity'    => $dock->capacity,
-            'status'      => $dock->status,
-            'zone_uuid'   => data_get($dock->meta, 'zone_uuid'),
-            'hours'       => data_get($dock->meta, 'hours'),
-        ];
     }
 
     /**

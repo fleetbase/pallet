@@ -1,0 +1,28 @@
+<form class="pk-contents" {{on "submit" this.save}}>
+    <PkHead @icon={{if (eq this.kind "tags") "tag" (if (eq this.kind "supplier") "truck" (if (eq this.kind "reorder") "bell" "lock"))}} @title={{this.title}} @sub={{t "pallet.ui.products.count-products-selected" count=@args.count}} @onClose={{@cancel}} />
+    <div class="pk-flow-body">
+        {{#if (eq this.kind "tags")}}
+            <label class="pk-fld"><span>{{t "pallet.ui.products.add"}}</span><input class="pk-in" data-autofocus placeholder={{t "pallet.ui.products.separate-tags-with-a-comma"}} value={{this.draft.add}} {{on "input" (this.bind "draft" "add")}} /></label>
+            {{#if @args.tags.length}}
+                <div class="pk-fld"><span>{{t "pallet.ui.products.remove"}}</span>
+                    <div class="pk-row pk-wrap">{{#each @args.tags as |tag|}}<button type="button" class="pk-chip {{if (this.includes this.draft.remove tag) 'pk-chip-off'}}" aria-pressed={{if (this.includes this.draft.remove tag) "true" "false"}} {{on "click" (fn this.toggleTag tag)}}>{{tag}}</button>{{/each}}</div>
+                </div>
+            {{/if}}
+        {{else if (eq this.kind "supplier")}}
+            <div class="pk-fld"><span>{{t "pallet.ui.products.supplier"}}</span><PkPick @endpoint="suppliers" @value={{this.draft.supplier}} @onPick={{this.setter "draft" "supplier"}} @name={{t "pallet.ui.products.supplier"}} @placeholder={{t "pallet.ui.products.choose-a-supplier"}} /><em class="pk-hint">{{t "pallet.ui.products.it-becomes-each-products-preferred-supplier"}}</em></div>
+        {{else if (eq this.kind "reorder")}}
+            <div class="pk-fields">
+                <label class="pk-fld"><span>{{t "pallet.ui.products.reorder-point"}}</span><input class="pk-in" type="number" min="0" data-autofocus value={{this.draft.point}} {{on "input" (this.bind "draft" "point")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.products.reorder-quantity"}}</span><input class="pk-in" type="number" min="0" placeholder={{t "pallet.ui.products.leave-as-it-is"}} value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity")}} /></label>
+            </div>
+            <p class="pk-hint">{{t "pallet.ui.products.a-product-counts-as-low-once"}}</p>
+        {{else}}
+            <div class="pk-fields">
+                <label class="pk-fld"><span>{{t "pallet.ui.products.track"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "flag")}}>{{#each this.flags key="id" as |flag|}}<option value={{flag.id}}>{{flag.label}}</option>{{/each}}</select></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.products.turn-it"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "value")}}><option value="on">{{t "pallet.ui.products.on-2"}}</option><option value="off">{{t "pallet.ui.products.off-2"}}</option></select></label>
+            </div>
+            <div class="pk-callout pk-info"><PkIcon @name="info" />{{t "pallet.ui.products.products-that-hold-stock-are-skipped"}}</div>
+        {{/if}}
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.products.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{not this.answer}}>{{t "pallet.ui.products.apply"}}</button></footer>
+</form>

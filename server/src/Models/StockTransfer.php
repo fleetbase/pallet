@@ -4,6 +4,8 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Support\Holds;
+use Fleetbase\Pallet\Support\Transfers;
 use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasMetaAttributes;
@@ -92,6 +94,17 @@ class StockTransfer extends Model
         'approved_by_uuid',
         'shipped_at',
         'received_at',
+        'needed_by_at',
+        'reference',
+        'carrier',
+        'tracking_number',
+        'eta_at',
+        'submitted_at',
+        'approved_at',
+        'closed_at',
+        'shipped_by_uuid',
+        'received_by_uuid',
+        'return_of_uuid',
         'notes',
         'meta',
     ];
@@ -102,9 +115,14 @@ class StockTransfer extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'meta'        => Json::class,
-        'shipped_at'  => 'datetime',
-        'received_at' => 'datetime',
+        'meta'         => Json::class,
+        'shipped_at'   => 'datetime',
+        'received_at'  => 'datetime',
+        'needed_by_at' => 'datetime',
+        'eta_at'       => 'datetime',
+        'submitted_at' => 'datetime',
+        'approved_at'  => 'datetime',
+        'closed_at'    => 'datetime',
     ];
 
     /**
@@ -219,6 +237,12 @@ class StockTransfer extends Model
         if ($this->status !== 'approved') {
             throw new \RuntimeException('Only approved stock transfers can be shipped.');
         }
+        // approved in the console, where approving sets the units aside
+        if (Transfers::holds($this)->exists()) {
+            Transfers::ship($this);
+
+            return $this->refresh()->exists;
+        }
 
         $result = DB::transaction(function () {
             foreach ($this->items as $item) {
@@ -311,14 +335,14 @@ class StockTransfer extends Model
         }
 
         if ($arrived !== null && array_sum(array_map('intval', $arrived)) === 0 && !$lost) {
-            $shipped = (int) $this->items->sum(fn ($item) => (int) $item->quantity - (int) $item->quantity_received);
+            $shipped = (int) $this->items->sum(fn ($item) => $item->shipped() - (int) $item->quantity_received);
             throw new \RuntimeException("Nothing was entered as arrived. Receive what arrived, or record the {$shipped} as lost.");
         }
 
         $result = DB::transaction(function () use ($arrived, $lost, $note) {
             $missing = 0;
             foreach ($this->items as $item) {
-                $outstanding = (int) $item->quantity - (int) $item->quantity_received;
+                $outstanding = $item->shipped() - (int) $item->quantity_received;
                 if ($outstanding <= 0) {
                     continue;
                 }
@@ -398,7 +422,7 @@ class StockTransfer extends Model
      */
     public function cancel()
     {
-        if (in_array($this->status, ['completed', 'cancelled'])) {
+        if (in_array($this->status, ['completed', 'discrepancy', 'cancelled'])) {
             throw new \RuntimeException('Completed or cancelled stock transfers cannot be cancelled.');
         }
 
@@ -406,9 +430,10 @@ class StockTransfer extends Model
         $restoreStock = $this->status === 'in_transit';
 
         $result = DB::transaction(function () use ($restoreStock) {
+            Transfers::holds($this)->get()->each(fn ($hold) => Holds::release($hold, null, "{$this->transfer_number} cancelled"));
             if ($restoreStock) {
                 foreach ($this->items as $item) {
-                    foreach ($this->spread($item, 0, (int) $item->quantity) as $allocation) {
+                    foreach ($this->spread($item, 0, $item->shipped()) as $allocation) {
                         $scope = Inventory::where('company_uuid', $this->company_uuid)
                             ->where('product_uuid', $item->product_uuid)
                             ->where('variant_uuid', $item->variant_uuid)
@@ -471,7 +496,7 @@ class StockTransfer extends Model
      *
      * @return array<int, array<string, mixed>>
      */
-    protected function spread(StockTransferItem $item, int $from, int $quantity): array
+    public function spread(StockTransferItem $item, int $from, int $quantity): array
     {
         $allocations = data_get($item->meta, 'allocations') ?: [[
             'batch_uuid'     => data_get($item->meta, 'batch_uuid'),
@@ -519,7 +544,7 @@ class StockTransfer extends Model
      * What a transfer's movements carry, so the ledger and a lot's trace can name the
      * transfer and pair its out with its in.
      */
-    protected function movementReference($item): array
+    public function movementReference($item): array
     {
         return [
             'reference_number' => $this->transfer_number,

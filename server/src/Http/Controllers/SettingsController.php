@@ -61,7 +61,7 @@ class SettingsController extends Controller
 
         return [
             'settings' => PalletSettings::all(),
-            'defaults' => PalletSettings::DEFAULTS,
+            'defaults' => PalletSettings::defaults(),
             'applied'  => PalletSettings::APPLIED,
             'can_edit' => $this->canEdit($request),
             'counts'   => ['open_holds_without_expiry' => $openWithoutExpiry],
@@ -78,7 +78,7 @@ class SettingsController extends Controller
             return true;
         }
         try {
-            return $user->hasRole('Administrator') || $user->can('pallet update settings');
+            return (bool) $user->loadCompanyUser()->companyUser?->hasRole('Administrator') || $user->can('pallet update settings');
         } catch (\Throwable $e) {
             return false;
         }

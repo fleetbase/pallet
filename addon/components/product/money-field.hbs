@@ -1,0 +1,10 @@
+{{! A price of a product: the currency's sign, the amount, and what it was. `@form`, `@key`, `@label`, `@note`, `@warn`. }}
+<label class="pk-fld" data-field={{@key}}>
+    <span>{{@label}}</span>
+    <span class="pk-in {{if @warn 'pk-bad' (@form.dirtyClass @key)}}"><span class="pk-muted">{{@form.f.symbol @form.draft.currency}}</span><input type="number" min="0" step="any" placeholder="—" value={{get @form.draft @key}} {{on "input" (@form.bind "draft" @key)}} /></span>
+    {{#if @warn}}
+        <span class="pk-hint pk-pedit-fix"><PkIcon @name="warning" @size={{12}} /><span>{{@warn}}</span></span>
+    {{else}}
+        {{#let (or (@form.was @key) @note) as |note|}}{{#if note}}<span class="pk-hint">{{note}}</span>{{/if}}{{/let}}
+    {{/if}}
+</label>

@@ -1,0 +1,29 @@
+{{! What can be done to one stock row, location line, low line or lot: `@row`, and `@on`, the screen that does it. }}
+{{#let @row @on as |row screen|}}
+    {{#if (eq row.kind "row")}}
+        <button type="button" class="pk-mi" {{on "click" (fn screen.openStock row)}}><PkIcon @name="eye" />{{t "pallet.ui.stock.open"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn screen.adjustRow row)}}><PkIcon @name="sliders" />{{t "pallet.ui.stock.adjust"}}</button>
+        {{#if row.location_uuid}}<button type="button" class="pk-mi" {{on "click" (fn screen.moveRow row)}}><PkIcon @name="move" />{{t "pallet.ui.stock.move"}}</button>{{else}}<button type="button" class="pk-mi" {{on "click" (fn screen.putAwayRow row)}}><PkIcon @name="download" />{{t "pallet.ui.stock.put-away"}}</button>{{/if}}
+        <button type="button" class="pk-mi" disabled={{not row.available}} {{on "click" (fn screen.transferRow row)}}><PkIcon @name="truck" />{{t "pallet.ui.stock.transfer-to-a-warehouse"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn screen.countRow row)}}><PkIcon @name="clipboard" />{{t "pallet.ui.stock.count-this-row"}}</button>
+        <button type="button" class="pk-mi" disabled={{not row.available}} {{on "click" (fn screen.holdRow row)}}><PkIcon @name="lock" />{{t "pallet.ui.stock.reserve-or-hold"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn screen.thresholds row)}}><PkIcon @name="bell" />{{t "pallet.ui.stock.set-reorder-point"}}</button>
+        <hr />
+        <button type="button" class="pk-mi" {{on "click" (fn screen.openMovements (hash row=row.public_id))}}><PkIcon @name="history" />{{t "pallet.ui.stock.movements"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn screen.openProduct row)}}><PkIcon @name="box" />{{t "pallet.ui.stock.open-product"}}</button>
+        {{#if (and row.is_first row.place.uuid)}}<button type="button" class="pk-mi" {{on "click" (fn screen.emptyPlace row)}}><PkIcon @name="logout" />{{t "pallet.ui.stock.empty-name" name=row.place.name}}</button>{{/if}}
+        {{#if (eq row.state "expired")}}<hr /><button type="button" class="pk-mi pk-crit" {{on "click" (fn screen.writeOff row)}}><PkIcon @name="trash" />{{t "pallet.ui.stock.write-off"}}</button>{{/if}}
+    {{else if (eq row.kind "empty")}}
+        <button type="button" class="pk-mi" {{on "click" (fn screen.openLocation row.place)}}><PkIcon @name="eye" />{{t "pallet.ui.stock.open-location"}}</button>
+    {{else if (eq row.kind "low")}}
+        <button type="button" class="pk-mi" {{on "click" (fn screen.suggest row)}}><PkIcon @name="check" />{{screen.suggestionOf row}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn screen.thresholds row)}}><PkIcon @name="bell" />{{t "pallet.ui.stock.set-reorder-point"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn screen.openProduct row)}}><PkIcon @name="box" />{{t "pallet.ui.stock.open-product"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn screen.openMovements (hash product=row.product_id))}}><PkIcon @name="history" />{{t "pallet.ui.stock.movements"}}</button>
+    {{else if (eq row.kind "lot")}}
+        <button type="button" class="pk-mi" {{on "click" (fn screen.openLot row)}}><PkIcon @name="eye" />{{t "pallet.ui.stock.open-lot"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn screen.openProduct row)}}><PkIcon @name="box" />{{t "pallet.ui.stock.open-product"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn screen.openMovements (hash q=row.lot))}}><PkIcon @name="history" />{{t "pallet.ui.stock.movements"}}</button>
+        {{#if (and (eq row.state "expired") row.stock.length)}}<hr /><button type="button" class="pk-mi pk-crit" {{on "click" (fn screen.writeOff row)}}><PkIcon @name="trash" />{{t "pallet.ui.stock.write-off"}}</button>{{/if}}
+    {{/if}}
+{{/let}}

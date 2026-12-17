@@ -1,0 +1,65 @@
+<PkHead @icon="plus" @title={{t "pallet.ui.productedit.new-product"}} @sub={{t "pallet.ui.productedit.required-name-and-sku-the-rest"}} @onClose={{@cancel}} />
+{{#if this.draft}}
+    <div class="pk-pedit-body pk-pedit-new" {{did-insert this.setRoot}}>
+        <div class="pk-pedit-main">
+            {{#if (or this.error this.shown.length)}}
+                <div class="pk-callout pk-crit pk-pedit-top"><PkIcon @name="warning" /><span>{{#if this.error}}{{this.error}}{{else}}{{#each this.shown as |problem index|}}{{#if index}} · {{/if}}<button type="button" class="pk-lk" {{on "click" (fn this.goTo problem.key)}}>{{problem.text}}</button>{{/each}}{{/if}}</span></div>
+            {{/if}}
+            <section class="pk-pedit-part">
+                <div class="pk-sec">{{t "pallet.ui.productedit.product"}}</div>
+                <div class="pk-fields">
+                    <label class="pk-fld" data-field="name"><span>{{t "pallet.ui.productedit.name"}} <b class="pk-t-crit">*</b></span><input class="pk-in {{if (and this.hasTried (this.hasProblem 'name')) 'pk-bad'}}" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
+                    <Product::Fields @form={{this}} @show="category"><span class="pk-hint"><button type="button" class="pk-lk" {{on "click" this.newCategory}}>{{t "pallet.ui.productedit.new-category"}}</button></span></Product::Fields>
+                </div>
+            </section>
+            <section class="pk-pedit-part">
+                <div class="pk-sec">{{t "pallet.ui.productedit.identification"}}</div>
+                <div class="pk-fields pk-3">
+                    <Product::Fields @form={{this}} @show="sku"><span class="pk-hint">{{t "pallet.ui.productedit.pattern-pattern" pattern=this.pattern}} · <button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" (fn this.generate "sku")}}>{{t "pallet.ui.productedit.generate"}}</button></span></Product::Fields>
+                    <Product::Fields @form={{this}} @show="barcode"><span class="pk-hint">{{#if this.isPrefixed}}{{t "pallet.ui.productedit.generated-from-prefix-prefix" prefix=this.prefix}}{{else}}{{t "pallet.ui.productedit.prefix-prefix" prefix=this.prefix}} · <button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" this.generateBarcode}}>{{t "pallet.ui.productedit.generate-an-ean-13"}}</button>{{/if}}</span></Product::Fields>
+                    <Product::Fields @form={{this}} @show="uom" />
+                </div>
+            </section>
+            <section class="pk-pedit-part">
+                <div class="pk-sec">{{t "pallet.ui.productedit.pricing"}}<span class="pk-pedit-currency"><PkPick @options={{this.currencies}} @value={{this.currencyPick}} @meta={{this.titleOf}} @onPick={{this.pickCurrency}} @name={{t "pallet.ui.productedit.currency"}} /></span></div>
+                <div class="pk-fields pk-3">
+                    <Product::MoneyField @form={{this}} @key="unit_price" @label={{t "pallet.ui.productedit.unit-price"}} />
+                    <Product::MoneyField @form={{this}} @key="unit_cost" @label={{t "pallet.ui.productedit.unit-cost"}} @warn={{if this.costIsAbove (t "pallet.ui.productedit.above-the-unit-price-allowed")}} />
+                    <Product::Fields @form={{this}} @show="supplier" @placeholder={{t "pallet.ui.productedit.none"}} />
+                </div>
+            </section>
+            <section class="pk-pedit-part">
+                <div class="pk-sec">{{t "pallet.ui.productedit.tracking"}}<span class="pk-meta">{{t "pallet.ui.productedit.can-change-later-later-changes-ask"}}</span></div>
+                <Product::Fields @form={{this}} @show="tracking" />
+            </section>
+            <section class="pk-pedit-part pk-pedit-choices">
+                <div class="pk-sec">{{t "pallet.ui.productedit.starts-as"}}</div>
+                <label><input type="radio" name="starts-as" class="pk-rd" checked={{eq this.draft.status "active"}} {{on "change" (fn this.setStatus "active")}} /><b>{{t "pallet.ui.productedit.active"}}</b><span class="pk-meta">· {{t "pallet.ui.productedit.can-be-received-and-sold-now"}}</span></label>
+                <label><input type="radio" name="starts-as" class="pk-rd" checked={{eq this.draft.status "draft"}} {{on "change" (fn this.setStatus "draft")}} /><b>{{t "pallet.ui.productedit.draft"}}</b><span class="pk-meta">· {{t "pallet.ui.productedit.hidden-from-picking-and-sale-until"}}</span></label>
+            </section>
+            <section class="pk-pedit-part pk-pedit-choices">
+                <div class="pk-sec">{{t "pallet.ui.productedit.after-saving"}}</div>
+                <label><input type="checkbox" class="pk-cb" checked={{this.after.open}} {{on "change" (fn this.setAfter "open")}} />{{t "pallet.ui.productedit.open-the-product"}}</label>
+                <label><input type="checkbox" class="pk-cb" checked={{this.after.stock}} {{on "change" (fn this.setAfter "stock")}} />{{t "pallet.ui.productedit.add-opening-stock"}}<span class="pk-meta">{{t "pallet.ui.productedit.opens-adjust-stock-with-a-reason"}}</span></label>
+                <label><input type="checkbox" class="pk-cb" checked={{this.after.another}} {{on "change" (fn this.setAfter "another")}} />{{t "pallet.ui.productedit.create-another"}}<span class="pk-meta">{{t "pallet.ui.productedit.keeps-category-and-supplier"}}</span></label>
+            </section>
+            {{#if this.isMore}}
+                <section class="pk-pedit-part"><Product::Fields @form={{this}} @show="description" /></section>
+                <Product::Fields @form={{this}} @show="media" />
+                <Product::Fields @form={{this}} @show="measurements" />
+                <Product::Fields @form={{this}} @show="reorder" />
+                <Product::Fields @form={{this}} @show="custom" />
+            {{else}}
+                <section class="pk-pedit-part"><button type="button" class="pk-lk pk-row pk-g8" {{on "click" this.more}}><PkIcon @name="chevron-down" @size={{11}} />{{t "pallet.ui.productedit.more-fields-description-media-measurements-reorder"}}</button></section>
+            {{/if}}
+        </div>
+    </div>
+    <footer class="pk-foot">
+        <span class="pk-meta"><kbd class="pk-kbdh">⌘↵</kbd> {{t "pallet.ui.productedit.create"}}</span>
+        <span class="pk-sp"></span>
+        <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productedit.cancel"}}</button>
+        <button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" this.save}}><PkIcon @name="check" />{{if (eq this.busy "save") (t "pallet.ui.productedit.creating") (t "pallet.ui.productedit.create-product")}}</button>
+    </footer>
+{{else}}
+    <div class="pk-flow-body">{{#if this.loadError}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.loadError}}</div>{{else}}{{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}{{/if}}</div>
+{{/if}}

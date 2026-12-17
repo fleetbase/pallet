@@ -1,9 +1,12 @@
 <?php
 
-use Fleetbase\Pallet\Http\Controllers\StorefrontInventoryController;
 use Fleetbase\Pallet\Models\Product;
 use Fleetbase\Pallet\Models\ProductVariant;
+use Fleetbase\Storefront\Http\Controllers\Pallet\InventoryController as StorefrontInventoryController;
 use Illuminate\Http\Request;
+
+// Storefront plugs itself into Pallet: these run where its package is installed beside this one.
+beforeEach(fn () => class_exists(StorefrontInventoryController::class) || $this->markTestSkipped('Storefront is not installed.'));
 
 function makeLinkFixture(): array
 {

@@ -42,6 +42,30 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property ?array                                                           $meta
  * @property ?\Illuminate\Support\Carbon                                      $order_created_at
  * @property ?\Illuminate\Support\Carbon                                      $expected_delivery_at
+ * @property ?string                                                          $payment_terms
+ * @property ?string                                                          $incoterms
+ * @property ?string                                                          $ship_via
+ * @property ?string                                                          $supplier_quote
+ * @property ?string                                                          $supplier_reference
+ * @property ?array                                                           $contact
+ * @property ?array                                                           $charges
+ * @property ?string                                                          $supplier_note
+ * @property ?string                                                          $internal_note
+ * @property ?string                                                          $receive_into_uuid
+ * @property ?string                                                          $source
+ * @property ?string                                                          $total
+ * @property ?int                                                             $revision
+ * @property ?string                                                          $revision_state
+ * @property ?bool                                                            $is_incoming
+ * @property ?string                                                          $submitted_by_uuid
+ * @property ?\Illuminate\Support\Carbon                                      $submitted_at
+ * @property ?\Illuminate\Support\Carbon                                      $approved_at
+ * @property ?\Illuminate\Support\Carbon                                      $rejected_at
+ * @property ?\Illuminate\Support\Carbon                                      $sent_at
+ * @property ?string                                                          $sent_to
+ * @property ?string                                                          $send_error
+ * @property ?\Illuminate\Support\Carbon                                      $confirmed_at
+ * @property ?string                                                          $confirm_token
  * @property ?\Illuminate\Support\Carbon                                      $created_at
  * @property ?\Illuminate\Support\Carbon                                      $updated_at
  * @property ?\Illuminate\Support\Carbon                                      $deleted_at
@@ -115,13 +139,34 @@ class PurchaseOrder extends Model
         'status',
         'order_created_at',
         'expected_delivery_at',
+        'payment_terms',
+        'incoterms',
+        'ship_via',
+        'supplier_quote',
+        'supplier_reference',
+        'contact',
+        'charges',
+        'supplier_note',
+        'internal_note',
+        'receive_into_uuid',
+        'source',
+        'total',
+        'revision',
+        'revision_state',
+        'is_incoming',
+        'submitted_at',
+        'submitted_by_uuid',
+        'approved_at',
+        'rejected_at',
+        'sent_at',
+        'sent_to',
+        'send_error',
+        'confirmed_at',
         'created_at',
         'updated_at',
     ];
 
     public $timestamps = true;
-
-    protected $dates = ['expected_delivery_at'];
 
     /**
      * The attributes that should be cast to native types.
@@ -129,7 +174,18 @@ class PurchaseOrder extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'meta' => Json::class,
+        'meta'                 => Json::class,
+        'contact'              => Json::class,
+        'charges'              => Json::class,
+        'is_incoming'          => 'boolean',
+        'revision'             => 'integer',
+        'order_created_at'     => 'datetime',
+        'expected_delivery_at' => 'datetime',
+        'submitted_at'         => 'datetime',
+        'approved_at'          => 'datetime',
+        'rejected_at'          => 'datetime',
+        'sent_at'              => 'datetime',
+        'confirmed_at'         => 'datetime',
     ];
 
     /**
@@ -144,7 +200,7 @@ class PurchaseOrder extends Model
      *
      * @var array<int, string>
      */
-    protected $hidden = [];
+    protected $hidden = ['confirm_token'];
 
     /**
      * @var array<int, string>
@@ -291,7 +347,7 @@ class PurchaseOrder extends Model
 
         static::creating(function ($model) {
             $model->created_at       = now();
-            $model->order_created_at = now();
+            $model->order_created_at ??= now();
 
             // every other numbered record in the module carries its own series —
             // transfers TR-, waves WAVE-, cycle counts CC-, pick lists PL-. Orders

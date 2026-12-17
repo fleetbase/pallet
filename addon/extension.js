@@ -25,8 +25,7 @@ export const PALLET_PAGE_SECTIONS = [
         icon: 'warehouse',
         items: [
             ['warehouses', 'warehouse', 'facilities.warehouses', ['facilities', 'storage', 'warehouse']],
-            ['locations', 'sitemap', 'facilities.locations', ['bins', 'bin locations', 'storage locations']],
-            ['zones', 'border-all', 'facilities.zones', ['warehouse zones', 'areas', 'storage zones']],
+            ['locations', 'sitemap', 'facilities.locations', ['bins', 'bin locations', 'storage locations', 'warehouse zones', 'areas', 'racks', 'floor']],
         ],
     },
     {
@@ -35,7 +34,10 @@ export const PALLET_PAGE_SECTIONS = [
         items: [
             ['inventory-index', 'barcode', 'inventory.index', ['stock', 'inventory levels', 'available quantity']],
             ['batches', 'layer-group', 'inventory.batches', ['lots', 'lot number', 'batch number']],
+            ['put-away', 'dolly', 'inventory.put-away', ['putaway', 'unbinned', 'scan', 'bin']],
             ['stock-adjustments', 'sliders-h', 'inventory.adjustments', ['adjustments', 'corrections', 'inventory changes']],
+            ['movements', 'timeline', 'inventory.movements', ['ledger', 'stock transactions', 'history']],
+            ['kits', 'cubes', 'inventory.kits', ['build', 'assemble', 'break', 'bundle']],
             ['low-stock', 'exclamation-triangle', 'inventory.low-stock', ['reorder', 'low inventory', 'shortage']],
             ['expired-stock', 'calendar-times', 'inventory.expired-stock', ['expiry', 'expiration', 'perishable']],
         ],

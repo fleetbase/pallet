@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Console\Commands;
 
 use Fleetbase\Pallet\Models\InventoryReservation;
+use Fleetbase\Pallet\Support\Holds;
 use Illuminate\Console\Command;
 
 class ReleaseExpiredReservations extends Command
@@ -39,6 +40,7 @@ class ReleaseExpiredReservations extends Command
             ->limit($limit)
             ->get()
             ->each(function (InventoryReservation $reservation) use (&$released, &$failed) {
+                $reservation->release_reason = 'Expired';
                 // release() re-reads the row under lock and returns false when a
                 // concurrent release/fulfill already transitioned it
                 if ($reservation->release()) {
@@ -49,6 +51,7 @@ class ReleaseExpiredReservations extends Command
 
                 $failed++;
             });
+        Holds::ran($released, $failed);
 
         $this->info("Released {$released} expired inventory reservations.");
 

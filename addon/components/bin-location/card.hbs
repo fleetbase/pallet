@@ -1,0 +1,17 @@
+<PkHead @icon={{if this.body.retired "archive" "ban"}} @tone={{unless this.body.retired "pk-crit pk-toned"}} @title={{@args.location.name}} @sub={{this.sub}} @onClose={{@cancel}}>{{#if this.row}}<span class="pk-b {{this.stateTone this.row.state}}">{{this.stateName this.row.state}}</span>{{#if this.body.block}}<span class="pk-b pk-neu">{{this.body.block.reason}}</span>{{/if}}{{/if}}</PkHead>
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.row}}
+        {{#if this.body.retired}}
+            {{#if this.body.retired.reason}}<span>{{this.body.retired.reason}}</span>{{/if}}
+            <div class="pk-card"><table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.locationflows.when"}}</th><th scope="col">{{t "pallet.ui.locationflows.event"}}</th><th scope="col">{{t "pallet.ui.locationflows.by"}}</th></tr></thead><tbody>{{#each this.events key="id" as |event|}}<tr><td>{{this.f.when event.at}}</td><td class="pk-fill"><span class="pk-ell pk-loc-cut" title={{event.text}}>{{event.text}}</span></td><td>{{this.f.text event.by}}</td></tr>{{/each}}</tbody></table></div>
+        {{else}}
+            <dl class="pk-loc-facts">
+                <div><dt>{{t "pallet.ui.locationflows.holds"}}</dt><dd>{{#if this.row.on_hand}}{{t "pallet.ui.locationflows.units-units-count-skus-2" units=this.row.on_hand count=this.row.skus}}{{else}}{{t "pallet.ui.locationflows.nothing"}}{{/if}}</dd></div>
+                {{#each this.stops as |stop|}}<div><dt>{{stop.label}}</dt><dd>{{if stop.isStopped (t "pallet.ui.locationflows.stopped") (t "pallet.ui.locationflows.allowed")}}</dd></div>{{/each}}
+            </dl>
+            {{#if this.body.block.note}}<span class="pk-meta">{{t "pallet.ui.locationflows.note-note" note=this.body.block.note}}</span>{{/if}}
+        {{/if}}
+    {{else if (not this.loadError)}}<span class="pk-sk"></span>{{/if}}
+</div>
+<footer class="pk-foot"><button type="button" class="pk-lk" disabled={{not this.row}} {{on "click" this.open}}>{{t "pallet.ui.locationflows.open-location"}}</button><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.locationflows.close"}}</button>{{#if this.body.retired}}<button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" this.restore}}>{{t "pallet.ui.locationflows.restore"}}</button>{{else if this.body.block}}<button type="button" class="pk-btn pk-p" {{on "click" this.unblock}}>{{t "pallet.ui.locationflows.unblock"}}</button>{{/if}}</footer>

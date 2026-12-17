@@ -1,0 +1,15 @@
+<PkDoc @doc={{this}} @width="1100px">
+    <:above>
+        {{#if (not-eq this.record.state "cancelled")}}<PkSteps class="pk-ctl-steps" @steps={{this.words.steps}} @at={{this.words.at this.record}} @allDone={{eq this.record.state "completed"}} />{{/if}}
+    </:above>
+    <:default>
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+        {{#if (eq this.mode "before")}}<StockTransfer::Before @doc={{this}} />
+        {{else if (eq this.mode "pick")}}<StockTransfer::Pick @doc={{this}} />
+        {{else if (eq this.mode "transit")}}<StockTransfer::Transit @doc={{this}} />
+        {{else if (eq this.mode "receive")}}<StockTransfer::Receive @doc={{this}} />
+        {{else if (eq this.mode "resolve")}}<StockTransfer::Resolve @doc={{this}} />
+        {{else}}<StockTransfer::Done @doc={{this}} />{{/if}}
+        <PkSlot @resource="transfer" @name="document" @subject={{this.record}} />
+    </:default>
+</PkDoc>

@@ -1,0 +1,19 @@
+<PkHead @icon="file" @title={{t "pallet.ui.stock.replenish-count-products" count=this.lines.length}} @sub={{t "pallet.ui.stock.one-purchase-order-per-supplier-and"}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+    {{#each this.orders key="key" as |order|}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.stock.purchase-order"}}</b><span class="pk-sp"></span><b>{{order.cost}}</b></div>
+            <div class="pk-fields pk-pad">
+                <div class="pk-fld"><span>{{t "pallet.ui.stock.supplier"}}</span><PkPick @endpoint="suppliers" @value={{order.supplier}} @onPick={{fn this.setOn order "supplier"}} @allowClear={{true}} @clearLabel={{t "pallet.ui.stock.choose-later"}} @placeholder={{t "pallet.ui.stock.choose-later"}} @name={{t "pallet.ui.stock.supplier"}} /></div>
+                <div class="pk-fld"><span>{{t "pallet.ui.stock.deliver-to"}}</span><PkPick @endpoint="warehouses" @value={{order.warehouse}} @onPick={{fn this.setOn order "warehouse"}} @placeholder={{t "pallet.ui.stock.choose"}} @name={{t "pallet.ui.stock.deliver-to"}} /></div>
+            </div>
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col">{{t "pallet.ui.stock.product"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.available"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.incoming"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.maximum"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.order"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.cost"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.stock.take-off"}}</span></th></tr></thead>
+                <tbody>{{#each order.lines key="key" as |line|}}<tr><td class="pk-fill"><span class="pk-ell" title={{line.row.product}}>{{line.row.product}}</span></td><td class="pk-r">{{this.f.num line.row.available}}</td><td class="pk-r">{{this.f.num line.row.incoming}}</td><td class="pk-r">{{this.f.num line.row.max "—"}}</td><td class="pk-r"><input type="number" min="0" step="1" class="pk-in pk-stk-num" value={{line.quantity}} aria-label={{t "pallet.ui.stock.how-many-name-to-order" name=line.row.product}} {{on "input" (fn this.setQuantity line)}} /></td><td class="pk-r">{{this.costOf line}}</td><td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.stock.take-off"}} title={{t "pallet.ui.stock.take-off"}} {{on "click" (fn this.take line)}}><PkIcon @name="x" @size={{11}} /></button></td></tr>{{/each}}</tbody>
+            </table>
+        </section>
+    {{else}}<div class="pk-empty"><b>{{t "pallet.ui.stock.nothing-left-to-order"}}</b></div>{{/each}}
+    <span class="pk-hint">{{t "pallet.ui.stock.orders-wait-in-purchase-orders-where"}}</span>
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.stock.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.save}}><PkIcon @name="check" />{{t "pallet.ui.stock.create-count-purchase-orders" count=this.orders.length}}</button></footer>

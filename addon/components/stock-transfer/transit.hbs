@@ -1,0 +1,21 @@
+<div class="pk-ctl-beside">
+    <div class="pk-ctl-stack">
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.transfers.in-transit"}}</b><span class="pk-sp"></span>{{#each this.short key="uuid" as |line|}}<span class="pk-b pk-warn">{{t "pallet.ui.transfers.line-n-closed-short-short" n=line.line short=line.short}}</span>{{/each}}</div>
+            <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.transfers.product"}}</th><th>{{t "pallet.ui.transfers.lot"}}</th><th class="pk-r">{{t "pallet.ui.transfers.shipped"}}</th><th class="pk-r">{{t "pallet.ui.transfers.received"}}</th></tr></thead>
+                <tbody>{{#each this.record.items key="uuid" as |line|}}<tr><td class="pk-fill"><PkCell @cell={{hash text=line.product.name icon="box" photo=line.product.photo}} /></td><td>{{#if line.lot}}<span class="pk-chip pk-mono" title={{line.lot}}>{{line.lot}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td><td class="pk-r">{{this.f.num line.shipped}}</td><td class="pk-r {{unless line.received 'pk-muted'}}">{{this.f.num line.received}}</td></tr>{{/each}}</tbody>
+            </table></div>
+        </section>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.transfers.both-warehouses-see-it"}}</b></div>
+            <table class="pk-t pk-c"><thead><tr><th>{{t "pallet.ui.transfers.warehouse"}}</th><th></th><th class="pk-r">{{t "pallet.ui.transfers.on-hand"}}</th><th class="pk-r">{{t "pallet.ui.transfers.in-transit"}}</th></tr></thead><tbody>
+                <tr><td class="pk-fill">{{this.record.from.name}}</td><td>{{t "pallet.ui.transfers.out"}}</td><td class="pk-r pk-t-crit">−{{this.f.num this.record.shipped}}</td><td class="pk-r pk-strong">{{t "pallet.ui.transfers.n-out" n=(this.f.num this.record.shipped)}}</td></tr>
+                <tr><td class="pk-fill">{{this.record.to.name}}</td><td>{{t "pallet.ui.transfers.in"}}</td><td class="pk-r pk-muted">0</td><td class="pk-r pk-strong">{{t "pallet.ui.transfers.n-in" n=(this.f.num this.record.shipped)}}</td></tr>
+            </tbody></table>
+        </section>
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.trail"}}</b></div><div class="pk-pad"><PkTrail @lines={{this.doc.words.trail this.record}} @empty={{t "pallet.ui.transfers.nothing-yet"}} /></div></section>
+        <span class="pk-hint pk-row pk-g8"><PkIcon @name="info" @size={{12}} />{{t "pallet.ui.transfers.cancelling-while-it-is-in-transit" from=this.record.from.name}}</span>
+    </div>
+    <StockTransfer::Route @record={{this.record}} />
+</div>

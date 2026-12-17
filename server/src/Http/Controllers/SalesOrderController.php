@@ -37,7 +37,7 @@ class SalesOrderController extends PalletResourceController
             $this->validateRequest($request);
             $data          = $request->input('sales_order');
             $supplierUuid  = data_get($data, 'supplier_uuid');
-            $warehouseUuid = data_get($data, 'warehouse_uuid');
+            $warehouseUuid = data_get($data, 'warehouse_uuid') ?: \Fleetbase\Pallet\Support\Warehouses::defaultUuid();
             $customerUuid  = data_get($data, 'customer_uuid');
 
             if ($supplierUuid) {

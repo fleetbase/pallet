@@ -1,0 +1,84 @@
+<PkHead @icon="folder" @title={{t "pallet.ui.categories.product-categories"}} @sub={{t "pallet.ui.categories.shown-in-the-products-rail-filters"}} @onClose={{@cancel}}>{{#if this.categories.length}}<span class="pk-b pk-neu">{{this.categories.length}}</span>{{/if}}<span class="pk-sp"></span><button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.categories.new-category"}}</button></PkHead>
+<div class="pk-pedit-cats">
+    <div class="pk-pedit-tree">
+        <span class="pk-in"><PkIcon @name="search" /><input type="text" placeholder={{t "pallet.ui.categories.search-categories"}} aria-label={{t "pallet.ui.categories.search-categories"}} value={{this.query}} {{on "input" (this.set "query")}} /></span>
+        {{#if this.hasLoaded}}
+            <div class="pk-pedit-nodes" role="list">
+                {{#each this.rows key="uuid" as |row|}}
+                    <div role="listitem" class="pk-pedit-node {{if row.isOn 'pk-on'}} {{row.drop}} {{if row.isDragged 'pk-pedit-moving'}}" data-level={{row.level}} draggable="true" {{on "dragstart" (fn this.startDrag row)}} {{on "dragend" this.endDrag}} {{on "dragover" (fn this.dragOver row)}} {{on "drop" (fn this.drop row)}}>
+                        <PkIcon @name="grip" @size={{11}} />
+                        {{#if row.hasChildren}}<button type="button" class="pk-pedit-twist" aria-label={{if row.isClosed (t "pallet.ui.categories.open") (t "pallet.ui.categories.fold")}} aria-expanded={{if row.isClosed "false" "true"}} {{on "click" (fn this.toggleOpen row.uuid)}}><PkIcon @name={{if row.isClosed "chevron-right" "chevron-down"}} @size={{11}} /></button>{{else}}<span class="pk-pedit-twist"></span>{{/if}}
+                        <button type="button" class="pk-pedit-name" title={{row.name}} {{on "click" (fn this.choose row.uuid)}}><PkIcon @name="folder" @size={{13}} /><span class="pk-ell">{{row.name}}</span></button>
+                        <span class="pk-b pk-neu">{{row.total}}</span>
+                    </div>
+                {{else}}
+                    <span class="pk-meta">{{if this.query (t "pallet.ui.categories.no-category-by-that-name") (t "pallet.ui.categories.no-categories-yet")}}</span>
+                {{/each}}
+            </div>
+            <hr />
+            <div class="pk-pedit-node {{if this.isNone 'pk-on'}}"><span class="pk-pedit-twist"></span><button type="button" class="pk-pedit-name" {{on "click" (fn this.choose "none")}}><PkIcon @name="layers" @size={{13}} /><span>{{t "pallet.ui.categories.uncategorised-2"}}</span></button><span class="pk-b pk-neu">{{this.uncategorised}}</span></div>
+            <button type="button" class="pk-lk pk-row pk-g8 pk-pedit-more" {{on "click" this.create}}><PkIcon @name="plus" @size={{11}} />{{t "pallet.ui.categories.new-category"}}</button>
+            <span class="pk-meta pk-pedit-more">{{t "pallet.ui.categories.drag-to-reorder-or-nest-3"}}</span>
+        {{else if (not this.loadError)}}
+            {{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}
+        {{/if}}
+    </div>
+    <div class="pk-flow-body">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+        {{#if this.isNone}}
+            <div class="pk-row pk-g8"><b class="pk-pedit-title">{{t "pallet.ui.categories.uncategorised-2"}}</b><span class="pk-meta">{{t "pallet.ui.categories.products-without-a-category"}}</span></div>
+        {{else if (and this.hasLoaded this.at)}}
+            <div class="pk-row pk-g8"><b class="pk-pedit-title pk-ell">{{if this.isNew (t "pallet.ui.categories.new-category") this.selected.name}}</b><span class="pk-meta pk-ell">{{this.path}}</span><span class="pk-sp"></span>
+                {{#unless this.isNew}}
+                    <PkMenu @class="pk-ib" @label={{t "pallet.ui.categories.more"}} @align="end">
+                        <:button><PkIcon @name="more" /></:button>
+                        <:default as |close|>
+                            <button type="button" class="pk-mi" disabled={{gte this.selected.level 3}} {{on "click" (fn this.addInside close)}}><PkIcon @name="plus" @size={{13}} />{{t "pallet.ui.categories.new-category-inside"}}</button>
+                            <button type="button" class="pk-mi" disabled={{this.places.isFirst}} {{on "click" (fn this.step -1 close)}}><PkIcon @name="chevron-up" @size={{13}} />{{t "pallet.ui.categories.move-up"}}</button>
+                            <button type="button" class="pk-mi" disabled={{this.places.isLast}} {{on "click" (fn this.step 1 close)}}><PkIcon @name="chevron-down" @size={{13}} />{{t "pallet.ui.categories.move-down"}}</button>
+                            <hr />
+                            <button type="button" class="pk-mi" {{on "click" (fn this.remove true close)}}><PkIcon @name="merge" @size={{13}} />{{t "pallet.ui.categories.merge-into-another"}}</button>
+                            <button type="button" class="pk-mi pk-crit" {{on "click" (fn this.remove false close)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.categories.delete"}}</button>
+                        </:default>
+                    </PkMenu>
+                {{/unless}}
+            </div>
+            <div class="pk-fields">
+                <label class="pk-fld"><span>{{t "pallet.ui.categories.name"}} <b class="pk-t-crit">*</b></span><input class="pk-in" maxlength="120" value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.categories.parent"}}</span><select class="pk-in" {{on "change" (fn this.setOrNone "parent_uuid")}}><option value="" selected={{not this.draft.parent_uuid}}>{{t "pallet.ui.categories.none-top-level"}}</option>{{#each this.parents key="uuid" as |parent|}}<option value={{parent.uuid}} selected={{eq parent.uuid this.draft.parent_uuid}}>{{parent.name}}</option>{{/each}}</select></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.categories.sku-prefix"}}</span><input class="pk-in" maxlength="12" placeholder={{t "pallet.ui.categories.none"}} value={{this.draft.sku_prefix}} {{on "input" (this.bind "draft" "sku_prefix")}} /><span class="pk-hint">{{t "pallet.ui.categories.used-by-generate-on-new-products"}}</span></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.categories.default-label"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "label_template")}}><option value="" selected={{not this.draft.label_template}}>{{t "pallet.ui.categories.the-one-in-settings"}}</option>{{#each this.templates key="id" as |template|}}<option value={{template.id}} selected={{eq template.id this.draft.label_template}}>{{template.name}}</option>{{/each}}</select></label>
+                <label class="pk-fld pk-wide"><span>{{t "pallet.ui.categories.description"}}</span><input class="pk-in" placeholder={{t "pallet.ui.categories.optional"}} value={{this.draft.description}} {{on "input" (this.bind "draft" "description")}} /></label>
+            </div>
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.categories.defaults-for-new-products"}}</b><span class="pk-meta">{{t "pallet.ui.categories.existing-products-dont-change"}}</span></div>
+                {{#each this.toggles key="key" as |toggle|}}<div class="pk-pedit-rule"><span>{{toggle.name}}</span><span class="pk-sp"></span><button type="button" role="switch" aria-checked={{if toggle.isOn "true" "false"}} aria-label={{toggle.name}} class="pk-tg {{if toggle.isOn 'pk-on'}}" {{on "click" (fn this.flip toggle.key)}}></button></div>{{/each}}
+                <div class="pk-pedit-rule"><span>{{t "pallet.ui.categories.reorder-point"}}</span><span class="pk-sp"></span><span class="pk-in pk-sm pk-pedit-short"><input type="number" min="0" step="1" placeholder="—" aria-label={{t "pallet.ui.categories.reorder-point"}} value={{this.draft.reorder_point}} {{on "input" (this.bind "draft" "reorder_point" "int")}} /><span class="pk-u">{{t "pallet.ui.categories.units"}}</span></span></div>
+            </section>
+            <PkSlot @resource="category" @name="editor" @with={{hash draft=this.draft put=this.setAdded}} />
+        {{/if}}
+        {{#if this.shownProducts}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.categories.products"}}</b><span class="pk-meta">{{this.productCount}}</span><span class="pk-sp"></span>{{#unless this.isNone}}<span class="pk-pedit-adder"><PkPick @class="pk-sm" @endpoint="products" @meta={{this.metaOf}} @onPick={{this.addProduct}} @placeholder={{t "pallet.ui.categories.add-products"}} @disabled={{this.busy}} @name={{t "pallet.ui.categories.add-products"}} /></span>{{/unless}}</div>
+                {{#if this.shownProducts.rows.length}}
+                    <table class="pk-t pk-c">
+                        <thead><tr><th>{{t "pallet.ui.categories.product"}}</th><th>{{t "pallet.ui.categories.sku"}}</th><th>{{t "pallet.ui.categories.stock"}}</th><th class="pk-r">{{t "pallet.ui.categories.on-hand"}}</th></tr></thead>
+                        <tbody>{{#each this.productRows key="uuid" as |product|}}<tr><td class="pk-fill" title={{product.name}}><button type="button" class="pk-pedit-name" {{on "click" (fn this.openProduct product)}}><PkIcon @name={{if product.is_kit "kit" "box"}} @size={{13}} /><b class="pk-ell">{{product.name}}</b></button></td><td class="pk-mono">{{or product.sku "—"}}</td><td><span class="pk-b pk-dot {{product.tone}}">{{product.stock}}</span></td><td class="pk-r">{{this.f.num product.total_stock 0}}</td></tr>{{/each}}</tbody>
+                    </table>
+                    {{#if this.moreProducts}}<div class="pk-pad pk-meta">{{t "pallet.ui.categories.and-count-more-in-the-products" count=this.moreProducts}}</div>{{/if}}
+                {{else}}
+                    <div class="pk-pad pk-meta">{{if this.isNone (t "pallet.ui.categories.every-product-has-a-category") (t "pallet.ui.categories.no-products-in-it-yet")}}</div>
+                {{/if}}
+            </section>
+        {{/if}}
+    </div>
+</div>
+<footer class="pk-foot">
+    {{#if this.isDirty}}
+        <span class="pk-row pk-g8 pk-pedit-sum"><span class="pk-pedit-mark"></span><span class="pk-ell" title={{this.changesNote}}>{{this.changesNote}}</span></span><span class="pk-sp"></span>
+        <button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.discard}}>{{t "pallet.ui.categories.discard"}}</button>
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canSave)}} {{on "click" this.save}}><PkIcon @name="check" />{{if this.isNew (t "pallet.ui.categories.create-category") (t "pallet.ui.categories.save")}}</button>
+    {{else}}
+        <span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.categories.close"}}</button>
+    {{/if}}
+</footer>

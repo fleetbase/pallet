@@ -42,6 +42,11 @@ class AuditEventType
     public const PO_RECEIVED = 'po_received';
 
     /**
+     * A purchase order was submitted, approved, sent, confirmed or changed.
+     */
+    public const PURCHASE_ORDER = 'purchase_order';
+
+    /**
      * A sales order was fulfilled and dispatched.
      * Triggered by SalesOrderController::fulfill().
      */
@@ -57,6 +62,26 @@ class AuditEventType
      * A wave was released and pick lists were allocated.
      */
     public const WAVE_RELEASED = 'wave_released';
+
+    /**
+     * Stock changed location inside a warehouse: put away, moved, or moved back.
+     */
+    public const STOCK_MOVED = 'stock_moved';
+
+    /**
+     * Units were kept for somebody, pinned to a pick list, or let go.
+     */
+    public const RESERVATION = 'reservation';
+
+    /**
+     * A lot was inspected, held, released, recalled, split or given an expiry date.
+     */
+    public const LOT = 'lot';
+
+    /**
+     * Kits were built from their components or taken apart again.
+     */
+    public const KIT_BUILD = 'kit_build';
 
     /**
      * A new inventory record was created (initial stock intake).
@@ -82,6 +107,9 @@ class AuditEventType
      */
     public const BATCH_EXPIRED = 'batch_expired';
 
+    /** A location or zone was created, changed, blocked, retired or restored. */
+    public const LOCATION = 'location';
+
     /**
      * A manually created audit note with no specific system trigger.
      */
@@ -98,12 +126,19 @@ class AuditEventType
             'stock_adjustment'  => self::STOCK_ADJUSTMENT,
             'cycle_count'       => self::CYCLE_COUNT,
             'po_received'       => self::PO_RECEIVED,
+            'purchase_order'    => self::PURCHASE_ORDER,
             'so_fulfilled'      => self::SO_FULFILLED,
             'stock_transfer'    => self::STOCK_TRANSFER,
+            'stock_moved'       => self::STOCK_MOVED,
+            'reservation'       => self::RESERVATION,
+            'lot'               => self::LOT,
+            'kit_build'         => self::KIT_BUILD,
+            'wave_released'     => self::WAVE_RELEASED,
             'inventory_created' => self::INVENTORY_CREATED,
             'inventory_updated' => self::INVENTORY_UPDATED,
             'batch_created'     => self::BATCH_CREATED,
             'batch_expired'     => self::BATCH_EXPIRED,
+            'location'          => self::LOCATION,
             'manual'            => self::MANUAL,
         ];
     }

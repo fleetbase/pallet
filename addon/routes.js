@@ -36,6 +36,8 @@ export default buildRoutes(function () {
         this.route('locations', function () {
             this.route('index', { path: '/' }, function () {
                 this.route('new');
+                this.route('new-zone', { path: '/zone/new' });
+                this.route('zone', { path: '/zone/:public_id' });
                 this.route('details', { path: '/:public_id' }, function () {
                     this.route('index', { path: '/' });
                 });
@@ -57,6 +59,11 @@ export default buildRoutes(function () {
         this.route('expired-stock');
         this.route('batches');
         this.route('adjustments');
+        this.route('adjustment-settings', { path: '/adjustments/rules' });
+        this.route('movements');
+        this.route('reconcile', { path: '/movements/reconcile' });
+        this.route('put-away');
+        this.route('kits');
         this.route('index', { path: '/' }, function () {
             this.route('new');
             this.route('new-stock-adjustment');

@@ -1,0 +1,94 @@
+<div class="pk pk-page pk-wh-mapview" {{window-claim}}>
+    <div class="pk-col pk-wh-maplist">
+        <div class="pk-tabs" role="tablist">
+            {{#each this.tabs key="id" as |tab|}}
+                <button type="button" role="tab" aria-selected={{if (eq tab.id this.view) "true" "false"}} class={{if (eq tab.id this.view) "pk-on"}} {{on "click" (fn (this.set "view") tab.id)}}>{{tab.label}}<i class="pk-cnt">{{tab.count}}</i></button>
+            {{/each}}
+        </div>
+        <div class="pk-tbar">
+            <span class="pk-in pk-grow"><PkIcon @name="search" /><input type="search" value={{this.query}} placeholder={{t "pallet.ui.warehouses.search-warehouses"}} aria-label={{t "pallet.ui.warehouses.search-warehouses"}} {{on "input" (this.set "query")}} /></span>
+            <PkMenu @class="pk-btn pk-sm">
+                <:button><PkIcon @name="filter" />{{if this.status (this.f.label this.status) (t "pallet.ui.warehouses.status")}}</:button>
+                <:default>
+                    <button type="button" class="pk-mi {{unless this.status 'pk-on'}}" {{on "click" (fn (this.set "status") "")}}>{{t "pallet.ui.warehouses.any-status"}}</button>
+                    {{#each this.statuses as |status|}}<button type="button" class="pk-mi {{if (eq status this.status) 'pk-on'}}" {{on "click" (fn (this.set "status") status)}}>{{this.f.label status}}</button>{{/each}}
+                </:default>
+            </PkMenu>
+            <Warehouse::ViewSwitch @list={{@list}} />
+            <button type="button" class="pk-btn pk-p pk-sm" {{on "click" @list.create}}><PkIcon @name="plus" />{{t "pallet.ui.warehouses.new"}}</button>
+        </div>
+        <div class="pk-scroll pk-grow">
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehouses.warehouse"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehouses.on-hand"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehouses.unbinned"}}</th><th scope="col">{{t "pallet.ui.warehouses.map"}}</th></tr></thead>
+                <tbody>
+                    {{#each this.rows key="uuid" as |row|}}
+                        {{! template-lint-disable no-invalid-interactive }}
+                        <tr class="pk-click {{if (eq row.uuid this.pinned) 'pk-sel'}}" {{on "click" (fn this.choose row)}}>
+                            <td><button type="button" class="pk-wh-rowname pk-strong pk-ell">{{row.name}}</button></td>
+                            <td class="pk-r">{{this.f.num row.on_hand}}</td>
+                            <td class="pk-r {{if row.unbinned 'pk-t-warn pk-strong'}}">{{this.f.num row.unbinned}}</td>
+                            <td><span class="pk-b {{if row.point 'pk-ok' 'pk-warn'}}">{{if row.point (t "pallet.ui.warehouses.on-map") (t "pallet.ui.warehouses.not-placed")}}</span></td>
+                        </tr>
+                    {{else}}
+                        <tr><td colspan="4" class="pk-muted">{{if this.info (t "pallet.ui.warehouses.nothing-matches") (t "pallet.ui.warehouses.loading")}}</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            <div class="pk-col pk-g12 pk-wh-mapside">
+                {{#if this.loadError}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.loadError}}</div>{{/if}}
+                {{#if this.missing.length}}
+                    <div class="pk-callout pk-warn"><PkIcon @name="pin" />
+                        <span><b>{{t "pallet.ui.warehouses.count-warehouses-are-not-on-the" count=this.missing.length}}</b> {{t "pallet.ui.warehouses.names-count-have-no-address-with" names=this.missingNames count=this.missing.length}}</span>
+                        <span class="pk-sp"></span>
+                        <PkMenu @class="pk-btn pk-sm" @align="end">
+                            <:button>{{t "pallet.ui.warehouses.add-addresses"}}</:button>
+                            <:default>{{#each this.missing key="uuid" as |row|}}<button type="button" class="pk-mi" {{on "click" (fn this.addAddress row)}}><PkIcon @name="pin" @size={{13}} />{{row.name}}</button>{{/each}}</:default>
+                        </PkMenu>
+                    </div>
+                {{/if}}
+                <b>{{t "pallet.ui.warehouses.map-layers"}}</b>
+                {{#each this.layerList key="id" as |layer|}}
+                    <span class="pk-row pk-g8"><button type="button" role="switch" aria-checked={{if layer.isOn "true" "false"}} aria-label={{layer.label}} class="pk-tg {{if layer.isOn 'pk-on'}}" {{on "click" (fn this.toggleLayer layer.id)}}></button>{{layer.label}}</span>
+                {{/each}}
+                {{#if (and this.layers.suppliers this.hiddenSuppliers)}}<span class="pk-hint">{{t "pallet.ui.warehouses.count-suppliers-with-open-pos-have" count=this.hiddenSuppliers}}</span>{{/if}}
+            </div>
+        </div>
+    </div>
+    <div class="pk-wh-map">
+        <LeafletMap class="pk-wh-leaflet" @lat={{1.3521}} @lng={{103.8198}} @zoom={{5}} @zoomControl={{true}} @onLoad={{this.ready}} as |tiles|>
+            <tiles.themed-tile />
+            {{#if this.layers.suppliers}}
+                {{#each this.suppliers as |supplier|}}
+                    {{#if supplier.path}}<tiles.polyline @locations={{supplier.path}} @className="pk-wh-line is-supplier" @weight={{2}} @dashArray="4 6" @interactive={{false}} />{{/if}}
+                    <tiles.circle-marker @location={{supplier.at}} @radius={{6}} @className="pk-wh-supplier" as |dot|><dot.tooltip>{{supplier.note}}</dot.tooltip></tiles.circle-marker>
+                {{/each}}
+            {{/if}}
+            {{#if this.layers.transfers}}
+                {{#each this.lines key="public_id" as |line|}}<tiles.polyline @locations={{line.path}} @className="pk-wh-line" @weight={{3}} @dashArray="8 8" as |way|><way.tooltip @sticky={{true}}>{{line.number}}</way.tooltip></tiles.polyline>{{/each}}
+            {{/if}}
+            {{#each this.pins key="uuid" as |row|}}
+                {{#if (and this.layers.backlog row.ring)}}<tiles.circle-marker @location={{row.at}} @radius={{row.ring}} @className="pk-wh-ring" @interactive={{false}} />{{/if}}
+                {{#if this.layers.warehouses}}<tiles.marker @location={{row.at}} @icon={{row.icon}} @title={{row.name}} @onClick={{fn this.choose row}} />{{/if}}
+            {{/each}}
+        </LeafletMap>
+        {{#if this.pin}}
+            <div class="pk-card pk-wh-pincard">
+                <div class="pk-row"><b class="pk-ell">{{this.pin.name}}</b><span class="pk-sp"></span><button type="button" class="pk-ib" aria-label={{t "pallet.ui.warehouses.close"}} {{on "click" this.unpin}}><PkIcon @name="x" @size={{12}} /></button></div>
+                <div class="pk-strip">
+                    <div><span>{{t "pallet.ui.warehouses.on-hand"}}</span><b>{{this.f.num this.pin.on_hand}}</b></div>
+                    <div><span>{{t "pallet.ui.warehouses.unbinned"}}</span><b class={{if this.pin.unbinned "pk-t-warn"}}>{{this.f.num this.pin.unbinned}}</b></div>
+                    <div><span>{{t "pallet.ui.warehouses.inbound"}}</span><b>{{this.f.num this.pin.inbound}}</b></div>
+                    <div><span>{{t "pallet.ui.warehouses.to-ship"}}</span><b>{{this.f.num this.pin.to_ship}}</b></div>
+                </div>
+                <span class="pk-row pk-meta"><PkIcon @name="pin" @size={{12}} /><span class="pk-ell">{{#if this.pin.address}}{{this.pin.address}}{{else}}{{this.pin.point.lat}}, {{this.pin.point.lng}}{{/if}}</span></span>
+                <div class="pk-row pk-g8">
+                    <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.open this.pin)}}>{{t "pallet.ui.warehouses.open"}}</button>
+                    <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.floor this.pin)}}><PkIcon @name="grid" />{{t "pallet.ui.warehouses.floor"}}</button>
+                    <span class="pk-sp"></span>
+                    {{#if this.pin.unbinned}}<button type="button" class="pk-btn pk-p pk-sm" {{on "click" (fn this.putAway this.pin)}}>{{t "pallet.ui.warehouses.put-away-units" units=(this.f.num this.pin.unbinned)}}</button>{{/if}}
+                </div>
+            </div>
+        {{/if}}
+        {{#if (and this.info (not this.pins.length))}}<div class="pk-card pk-wh-nopins"><b>{{t "pallet.ui.warehouses.no-warehouse-to-show-here"}}</b><span class="pk-muted">{{t "pallet.ui.warehouses.add-an-address-with-coordinates-and"}}</span></div>{{/if}}
+    </div>
+</div>

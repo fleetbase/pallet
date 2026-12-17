@@ -8,8 +8,15 @@ use Fleetbase\Pallet\Http\Filter\ProductFilter;
 use Fleetbase\Pallet\Http\Requests\Internal\v1\CreateProductRequest;
 use Fleetbase\Pallet\Http\Resources\Internal\v1\Product as ProductResource;
 use Fleetbase\Pallet\Models\Product;
+use Fleetbase\Pallet\Models\ProductSupplier;
 use Fleetbase\Pallet\Models\ProductVariant;
 use Fleetbase\Pallet\Models\Supplier;
+use Fleetbase\Pallet\Support\Barcode;
+use Fleetbase\Pallet\Support\Extensions;
+use Fleetbase\Pallet\Support\ProductChanges;
+use Fleetbase\Pallet\Support\ProductFields;
+use Fleetbase\Pallet\Support\ProductTimeline;
+use Fleetbase\Pallet\Support\Warehouses;
 use Fleetbase\Support\Http;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -42,6 +49,9 @@ class ProductController extends PalletResourceController
             if ($this->skuExists(data_get($data, 'sku'))) {
                 return response()->error('The SKU is already in use by another Pallet product or variant.', 422);
             }
+            if ($reason = $this->unfit($data)) {
+                return response()->error($reason, 422);
+            }
 
             $normalized = $this->normalizeProductReferences($data);
             if (!is_array($normalized)) {
@@ -53,7 +63,10 @@ class ProductController extends PalletResourceController
                 'created_by_uuid' => session('user'),
                 'status'          => data_get($normalized, 'status', 'active'),
             ]));
-            $product->save();
+            DB::transaction(function () use ($product, $data) {
+                $product->save();
+                $this->afterSave($product, $data);
+            });
 
             if (Http::isInternalRequest($request)) {
                 ProductResource::wrap($this->resourceSingularlName);
@@ -81,14 +94,20 @@ class ProductController extends PalletResourceController
             if ($this->skuExists(data_get($data, 'sku'), $product->uuid)) {
                 return response()->error('The SKU is already in use by another Pallet product or variant.', 422);
             }
+            if ($reason = $this->unfit($data, $product)) {
+                return response()->error($reason, 422);
+            }
 
             $normalized = $this->normalizeProductReferences($data);
             if (!is_array($normalized)) {
                 return $normalized;
             }
 
-            $product->fill($normalized);
-            $product->save();
+            DB::transaction(function () use ($product, $normalized, $data) {
+                $product->fill($normalized);
+                $product->save();
+                $this->afterSave($product, $data);
+            });
 
             if (Http::isInternalRequest($request)) {
                 ProductResource::wrap($this->resourceSingularlName);
@@ -185,7 +204,7 @@ class ProductController extends PalletResourceController
         }
         $costHistory = array_reverse($costHistory);
 
-        $open     = ['pending', 'sent', 'ordered', 'approved', 'partial', 'partially_received'];
+        $open     = Warehouses::INCOMING_PURCHASE;
         $incoming = DB::table('pallet_purchase_order_items as i')
             ->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')
             ->where('i.product_uuid', $product->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereIn('o.status', $open)
@@ -249,10 +268,6 @@ class ProductController extends PalletResourceController
 
                 return ['type' => $row->transaction_type, 'quantity' => (int) $row->quantity, 'reference' => $meta['reference_number'] ?? $meta['reference'] ?? null, 'reason' => $meta['reason'] ?? null, 'warehouse' => $row->warehouse, 'by' => $row->by, 'at' => $row->at];
             });
-        // The Activity tab merges movements, recorded changes and comments into one timeline.
-        $activityCount = DB::table('pallet_stock_transactions')->where('product_uuid', $product->uuid)->whereNull('deleted_at')->whereNotIn('transaction_type', ['reserved', 'released'])->count()
-            + DB::table('pallet_audits')->where('auditable_uuid', $product->uuid)->whereNull('deleted_at')->count()
-            + DB::table('comments')->where('subject_uuid', $product->uuid)->whereNull('parent_comment_uuid')->whereNull('deleted_at')->count();
 
         return response()->json([
             'cost_history'   => $costHistory,
@@ -262,9 +277,9 @@ class ProductController extends PalletResourceController
             'kits'           => $kitsUsing->map(fn ($kit) => ['id' => $kit->id, 'name' => $kit->name, 'sku' => $kit->sku, 'quantity' => (int) $kit->quantity])->values(),
             'components'     => $components->map(fn ($c) => ['id' => $c->public_id, 'name' => $c->name, 'sku' => $c->sku, 'quantity' => (int) $c->quantity, 'available' => (int) $c->available, 'builds' => $c->quantity > 0 ? intdiv(max(0, (int) $c->available), (int) $c->quantity) : 0])->values(),
             'movements_30d'  => $movements30,
-            'suppliers'      => $supplierTerms ? [$supplierTerms] : [],
+            'suppliers'      => array_merge($supplierTerms ? [$supplierTerms] : [], DB::table('pallet_product_suppliers as t')->join('vendors as v', 'v.uuid', '=', 't.supplier_uuid')->where('t.product_uuid', $product->uuid)->whereNull('t.deleted_at')->where('t.supplier_uuid', '!=', (string) $product->supplier_uuid)->orderBy('t.created_at')->get(['v.public_id as id', 'v.name', 't.unit_cost as last_cost'])->map(fn ($row) => ['id' => $row->id, 'name' => $row->name, 'preferred' => false, 'last_cost' => $row->last_cost !== null ? (float) $row->last_cost : null])->all()),
             'recent'         => $recent,
-            'activity_count' => $activityCount,
+            'activity_count' => ProductTimeline::count($product),
             'updated_by'     => DB::table('users')->where('uuid', $product->updated_by_uuid ?? $product->created_by_uuid)->value('name'),
             'created_by'     => DB::table('users')->where('uuid', $product->created_by_uuid)->value('name'),
         ]);
@@ -298,7 +313,7 @@ class ProductController extends PalletResourceController
             return $query->toBase()->count();
         };
         $groups = ['total' => $live()->toBase()->count()];
-        foreach (['in_stock', 'out_of_stock', 'low_stock', 'unbinned', 'no_price', 'no_barcode', 'no_image', 'no_reorder_point', 'unlinked', 'kits', 'with_variants', 'tracked', 'lot_tracked', 'serialised'] as $group) {
+        foreach (['in_stock', 'out_of_stock', 'low_stock', 'unbinned', 'no_price', 'no_barcode', 'no_image', 'no_reorder_point', 'kits', 'with_variants', 'tracked', 'lot_tracked', 'serialised', ...array_keys(Extensions::all(Extensions::PRODUCT_GROUPS))] as $group) {
             $groups[$group] = $count($group);
         }
         $categories = $live()->toBase()->whereNotNull('category_uuid')->selectRaw('category_uuid, COUNT(*) as count')->groupBy('category_uuid')->pluck('count', 'category_uuid')->map(fn ($count) => (int) $count);
@@ -316,6 +331,44 @@ class ProductController extends PalletResourceController
             'on_hand'       => (int) $totals->on_hand,
             'reserved'      => (int) $totals->reserved,
         ]);
+    }
+
+    /** Why a product cannot be saved with these values, or null. */
+    protected function unfit(array $data, ?Product $product = null): ?string
+    {
+        $barcode = trim((string) data_get($data, 'barcode'));
+        if ($barcode !== '' && $barcode !== (string) $product?->barcode && ($owner = Barcode::owner('barcode', $barcode, $product?->uuid))) {
+            return "The barcode {$barcode} is used by {$owner->name}.";
+        }
+        $least = data_get($data, 'min_quantity', $product?->min_quantity);
+        $most  = data_get($data, 'max_quantity', $product?->max_quantity);
+        if (is_numeric($least) && is_numeric($most) && (int) $most < (int) $least) {
+            return 'The maximum cannot be below the minimum.';
+        }
+        // these decide what every stock row must carry, so with stock they go through products/{id}/tracking
+        foreach ($product ? array_diff(ProductChanges::TRACKING, ['requires_quality_check']) : [] as $flag) {
+            if (array_key_exists($flag, $data) && (bool) $data[$flag] !== (bool) $product->{$flag} && (int) $product->inventories()->sum('quantity') > 0) {
+                return 'It holds stock, so tracking is changed by confirming its stock rows first.';
+            }
+        }
+
+        return null;
+    }
+
+    /** The company's own fields, and the supplier row that a chosen preferred supplier stands for. */
+    protected function afterSave(Product $product, array $data): void
+    {
+        if (is_array(data_get($data, 'custom_fields'))) {
+            ProductFields::save($product, $data['custom_fields']);
+        }
+        if (!array_key_exists('supplier_uuid', $data) || !ProductSupplier::where('product_uuid', $product->uuid)->exists()) {
+            return;
+        }
+        if ($product->supplier_uuid) {
+            ProductSupplier::firstOrCreate(['product_uuid' => $product->uuid, 'supplier_uuid' => $product->supplier_uuid], ['company_uuid' => $product->company_uuid, 'created_by_uuid' => session('user'), 'currency' => $product->currency])->prefer();
+        } else {
+            ProductSupplier::where('product_uuid', $product->uuid)->update(['is_preferred' => false]);
+        }
     }
 
     protected function skuExists(?string $sku, ?string $exceptProductUuid = null): bool

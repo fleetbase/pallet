@@ -42,8 +42,7 @@ class OrderFulfilment
             ->when($warehouse, fn ($query) => $query->where('warehouse_uuid', $warehouse))
             ->when($inventoryId, fn ($query) => $query->where(fn ($where) => $where->where('uuid', $inventoryId)->orWhere('public_id', $inventoryId)))
             ->when(!$inventoryId, fn ($query) => $query->whereIn('status', ['active', 'available']))
-            ->orderByRaw('expiry_date_at is null, expiry_date_at asc')
-            ->orderBy('received_at')
+            ->tap(fn ($query) => $inventoryId ? $query : Lots::order($query, $item->product_uuid, $warehouse))
             ->lockForUpdate()
             ->get()
             ->keyBy('uuid');
@@ -77,8 +76,10 @@ class OrderFulfilment
             }
         }
 
+        // units nobody holds are not taken from a location where picking has stopped
+        $closed = $inventoryId ? collect() : Locations::closed('picking')->whereIn('closed.uuid', $rows->pluck('bin_location_uuid')->filter())->pluck('closed.uuid');
         foreach ($rows as $row) {
-            $take = min($left, (int) $row->available_quantity);
+            $take = $closed->contains($row->bin_location_uuid) ? 0 : min($left, (int) $row->available_quantity);
             if ($take > 0) {
                 $plan->steps[] = ['inventory' => $row, 'hold' => null, 'quantity' => $take, 'reserved' => false];
                 $left -= $take;

@@ -1,6 +1,0 @@
-<PanelHead @title={{@resource.name}} @header={{this.args}} ...attributes>
-    <:meta>{{t "operations.common.warehouse"}}: {{n-a @resource.warehouse.name}}</:meta>
-    <:badges>
-        <Badge @status={{@resource.status}}>{{smart-humanize (n-a @resource.status)}}</Badge>
-    </:badges>
-</PanelHead>

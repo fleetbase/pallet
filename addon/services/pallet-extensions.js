@@ -1,0 +1,65 @@
+import Service, { inject as service } from '@ember/service';
+
+/**
+ * What other extensions add to Pallet. Pallet names the places and knows nothing of who fills them.
+ *
+ * Tabs are menu items, as in Fleet-Ops:
+ * ```js
+ * menuService.registerMenuItem('pallet:component:product:details', new MenuItem({ title, slug, icon, priority, component: new ExtensionComponent(engine, path) }));
+ * ```
+ * Everything else a resource's list, document and dialogs can show is one contribution, whose keys are all optional:
+ * ```js
+ * registryService.register('pallet:product', 'contribution', 'my-extension', {
+ *     badges: (product, t) => [{ text, tone, dot }],             // beside the title
+ *     menu: (product, t, host) => [{ label, icon, run }],        // in the document's ⋯ menu
+ *     views: (counts, t) => [{ id, label, count }],              // above the list; `id` goes to the server as `view`
+ *     columns: (t) => [{ id, label, hidden, cell }],
+ *     filters: (t, one) => [{ key, label, … }],
+ *     bulk: (t, host) => [{ label, icon, single, run }],         // `run(products)`; `single` needs exactly one
+ *     exports: (t) => [['key', 'Label']],
+ *     activity: (t) => [{ id, label, icon }],                    // groups of the Activity tab
+ *     setup: (product, t, host) => [{ id, title, note, isDone, run }],
+ *     facts: (subject, t) => [{ name, text }],                   // lines in archive, delete and adjust dialogs
+ *     slots: { overview, edit, variants, category: ExtensionComponent },
+ * });
+ * ```
+ * Priorities order tabs; an extension's component gets `@kit` (Pallet's components), `@host` (its services) and what the place is about.
+ */
+export default class PalletExtensionsService extends Service {
+    @service('universe/menu-service') menuService;
+    @service('universe/registry-service') registryService;
+    @service intl;
+
+    t = (key, options) => this.intl.t(key, options);
+
+    /** @param {string} resource `product`, `category`, `warehouse`, `sales-order`… */
+    for(resource) {
+        return this.registryService?.getRegistry?.(`pallet:${resource}`, 'contribution') ?? [];
+    }
+
+    /** Asks every contribution for one key and joins the answers. One that throws is left out, not fatal. */
+    collect(resource, key, ...args) {
+        return this.for(resource).flatMap((contribution) => {
+            try {
+                return contribution[key]?.(...args) ?? [];
+            } catch (error) {
+                console.error(`An extension's "${key}" for Pallet's ${resource} failed`, error);
+                return [];
+            }
+        });
+    }
+
+    /** @returns {Array<{ id, label, icon, component }>} */
+    tabs(resource) {
+        return [...(this.menuService?.getMenuItems?.(`pallet:component:${resource}:details`) ?? [])]
+            .sort((one, other) => (one.priority ?? 9) - (other.priority ?? 9))
+            .map(({ slug, label, title, intl, icon, component }) => ({ id: slug, label: intl ? this.t(intl) : (label ?? title), icon, component }));
+    }
+
+    /** The components that fill one named part of a screen. */
+    slot(resource, name) {
+        return this.for(resource)
+            .map((contribution) => contribution.slots?.[name])
+            .filter(Boolean);
+    }
+}

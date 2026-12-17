@@ -5,6 +5,7 @@ namespace Fleetbase\Pallet\Http\Controllers;
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\Category;
 use Fleetbase\Pallet\Models\Product;
+use Fleetbase\Pallet\Support\Extensions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -13,13 +14,19 @@ use Illuminate\Support\Facades\DB;
 /**
  * Pallet's own categories: core categories kept apart by `for = pallet_product`, up to
  * three levels deep. Each can carry a SKU prefix, the defaults new products start with,
- * a label template and the Storefront category it stands for.
+ * a label template, and whatever another extension keeps with it.
  */
 class ProductCategoryController extends Controller
 {
     public const FOR      = 'pallet_product';
     public const DEPTH    = 3;
-    public const SETTINGS = ['sku_prefix', 'label_template', 'defaults', 'storefront_category_uuid'];
+    public const SETTINGS = ['sku_prefix', 'label_template', 'defaults'];
+
+    /** @return string[] */
+    protected static function settingKeys(): array
+    {
+        return [...self::SETTINGS, ...Extensions::collect(Extensions::CATEGORY_SETTINGS)];
+    }
 
     public function index()
     {
@@ -58,6 +65,9 @@ class ProductCategoryController extends Controller
     public function change(Request $request, string $id)
     {
         $category = $this->category($id);
+        if ($request->has('name') && $this->siblings($category->parent_uuid)->contains(fn ($sibling) => $sibling->uuid !== $category->uuid && strcasecmp($sibling->name, trim((string) $request->input('name'))) === 0)) {
+            return response()->error('There is already a category with that name here.', 422);
+        }
         if ($request->has('name')) {
             $name = trim((string) $request->input('name'));
             if ($name === '') {
@@ -111,15 +121,20 @@ class ProductCategoryController extends Controller
         $inside   = self::withDescendants($category->uuid);
         $children = $this->siblings($category->uuid);
         $count    = Product::where('company_uuid', session('company'))->where('category_uuid', $category->uuid)->count();
-        $childTo  = $request->input('children_to', 'parent') === 'parent' ? $category->parent_uuid : $this->target($request->input('children_to'), $inside);
-        $prodTo   = in_array($request->input('products_to', 'none'), ['none', null], true) ? null : $this->target($request->input('products_to'), [$category->uuid]);
+        // deleting the subcategories too takes everything under this one, with their products where its own go
+        $wipe     = $request->input('children_to') === 'delete';
+        $childTo  = in_array($request->input('children_to', 'parent'), ['parent', 'delete', null], true) ? $category->parent_uuid : $this->target($request->input('children_to'), $inside);
+        $prodTo   = in_array($request->input('products_to', 'none'), ['none', null], true) ? null : $this->target($request->input('products_to'), $wipe ? $inside : [$category->uuid]);
+        $gone     = $wipe ? $inside : [$category->uuid];
 
         if ($childTo !== $category->parent_uuid && $childTo && $children->isNotEmpty() && $this->level($childTo) + 1 > self::DEPTH) {
             return response()->error('Those subcategories would be too deep there.', 422);
         }
         $result = [
             'products'    => $count,
-            'children'    => $children->map(fn ($child) => ['uuid' => $child->uuid, 'name' => $child->name])->values(),
+            'under'       => Product::where('company_uuid', session('company'))->whereIn('category_uuid', array_diff($inside, [$category->uuid]))->count(),
+            'children'    => $children->map(fn ($child) => ['uuid' => $child->uuid, 'name' => $child->name, 'products' => Product::where('company_uuid', session('company'))->whereIn('category_uuid', self::withDescendants($child->uuid))->count()])->values(),
+            'deleted'     => count($gone),
             'products_to' => $prodTo ? Category::where('uuid', $prodTo)->value('name') : null,
             'children_to' => $childTo ? Category::where('uuid', $childTo)->value('name') : null,
         ];
@@ -127,10 +142,12 @@ class ProductCategoryController extends Controller
             return response()->json($result);
         }
 
-        DB::transaction(function () use ($category, $childTo, $prodTo) {
-            Category::where('parent_uuid', $category->uuid)->update(['parent_uuid' => $childTo]);
-            Product::where('company_uuid', session('company'))->where('category_uuid', $category->uuid)->update(['category_uuid' => $prodTo]);
-            $category->delete();
+        DB::transaction(function () use ($category, $childTo, $prodTo, $wipe, $gone) {
+            if (!$wipe) {
+                Category::where('parent_uuid', $category->uuid)->update(['parent_uuid' => $childTo]);
+            }
+            Product::where('company_uuid', session('company'))->whereIn('category_uuid', $gone)->update(['category_uuid' => $prodTo]);
+            Category::where('company_uuid', session('company'))->whereIn('uuid', $gone)->get()->each->delete();
         });
 
         return response()->json($result + ['categories' => $this->rows()]);
@@ -173,17 +190,18 @@ class ProductCategoryController extends Controller
                     $own   = (int) ($counts[$category->uuid] ?? 0);
 
                     return collect([[
-                        'id'          => $category->public_id,
-                        'uuid'        => $category->uuid,
-                        'name'        => $category->name,
-                        'description' => $category->description,
-                        'parent_uuid' => $category->parent_uuid,
-                        'level'       => $level,
-                        'order'       => (int) $category->order,
-                        'count'       => $own,
-                        'total'       => $own + $under->sum('count'),
-                        'children'    => $under->where('parent_uuid', $category->uuid)->count(),
-                    ] + Arr::only((array) $category->meta, self::SETTINGS) + array_fill_keys(self::SETTINGS, null)])->concat($under);
+                        'id'             => $category->public_id,
+                        'uuid'           => $category->uuid,
+                        'name'           => $category->name,
+                        'description'    => $category->description,
+                        'parent_uuid'    => $category->parent_uuid,
+                        'level'          => $level,
+                        'order'          => (int) $category->order,
+                        'count'          => $own,
+                        'total'          => $own + $under->sum('count'),
+                        'products_total' => $own + $under->sum('count'),
+                        'children'       => $under->where('parent_uuid', $category->uuid)->count(),
+                    ] + Arr::only((array) $category->meta, self::settingKeys()) + array_fill_keys(self::settingKeys(), null)])->concat($under);
                 });
         };
 
@@ -192,7 +210,7 @@ class ProductCategoryController extends Controller
 
     protected function settings(Request $request): array
     {
-        return array_intersect_key($request->only(self::SETTINGS), $request->all());
+        return array_intersect_key($request->only(self::settingKeys()), $request->all());
     }
 
     protected function siblings(?string $parent): Collection

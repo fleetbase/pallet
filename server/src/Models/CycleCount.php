@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Support\Counts;
 use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasMetaAttributes;
@@ -93,6 +94,13 @@ class CycleCount extends Model
         'started_at',
         'completed_at',
         'notes',
+        'created_by_uuid',
+        'approved_by_uuid',
+        'stage',
+        'scope',
+        'rules',
+        'due_at',
+        'posted_at',
         'meta',
     ];
 
@@ -106,6 +114,10 @@ class CycleCount extends Model
         'scheduled_at' => 'datetime',
         'started_at'   => 'datetime',
         'completed_at' => 'datetime',
+        'scope'        => Json::class,
+        'rules'        => Json::class,
+        'due_at'       => 'datetime',
+        'posted_at'    => 'datetime',
     ];
 
     /**
@@ -217,6 +229,12 @@ class CycleCount extends Model
         if ($this->status !== 'pending') {
             throw new \RuntimeException('Only pending cycle counts can be started.');
         }
+        // planned in the console: it knows its scope, its rules and who counts what
+        if ($this->rules) {
+            Counts::start($this);
+
+            return $this->refresh()->exists;
+        }
 
         return DB::transaction(function () {
             if ($this->items()->count() === 0) {
@@ -239,6 +257,11 @@ class CycleCount extends Model
     {
         if ($this->status !== 'in_progress') {
             throw new \RuntimeException('Only in-progress cycle counts can be completed.');
+        }
+        if ($this->rules) {
+            Counts::close($this);
+
+            return $this->refresh()->exists;
         }
 
         if ($this->items()->count() === 0) {
@@ -314,6 +337,11 @@ class CycleCount extends Model
         if ($this->status !== 'completed') {
             throw new \RuntimeException('Only completed cycle counts can be approved.');
         }
+        if ($this->rules) {
+            Counts::post($this);
+
+            return $this->refresh()->exists;
+        }
 
         // apply every discrepancy adjustment and the status change atomically —
         // a failing item must not leave the count half-applied
@@ -328,6 +356,9 @@ class CycleCount extends Model
 
             return $this->save();
         });
+
+        // locations that waited for this count before picking resumes
+        \Fleetbase\Pallet\Support\LocationChanges::counted($this);
 
         // Log operational audit event
         $this->logAuditEvent(

@@ -58,9 +58,13 @@ class Product extends FleetbaseResource
             'is_kit'                  => (bool) $this->is_kit,
             'is_perishable'           => (bool) $this->is_perishable,
             'requires_quality_check'  => (bool) $this->requires_quality_check,
-            'reorder_point'           => (int) $this->reorder_point,
-            'reorder_quantity'        => (int) $this->reorder_quantity,
-            'shelf_life_days'         => (int) $this->shelf_life_days,
+            'reorder_point'           => $this->reorder_point,
+            'reorder_quantity'        => $this->reorder_quantity,
+            'min_quantity'            => $this->min_quantity,
+            'max_quantity'            => $this->max_quantity,
+            'stocked_in'              => $this->stocked_in ?? [],
+            'label_template'          => $this->label_template,
+            'shelf_life_days'         => $this->shelf_life_days,
             'total_stock'             => (int) $this->total_stock,
             'available_stock'         => (int) $this->available_stock,
             'reserved_stock'          => (int) $this->reserved_stock,
@@ -81,7 +85,7 @@ class Product extends FleetbaseResource
                 'incoming_quantity'        => (int) DB::table('pallet_purchase_order_items as i')
                     ->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')
                     ->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')
-                    ->whereIn('o.status', ['pending', 'sent', 'ordered', 'approved', 'partial', 'partially_received'])
+                    ->whereIn('o.status', \Fleetbase\Pallet\Support\Warehouses::INCOMING_PURCHASE)->where('o.is_incoming', true)
                     ->sum(DB::raw('CASE WHEN i.quantity > i.quantity_received THEN i.quantity - i.quantity_received ELSE 0 END')),
                 'lot_count'                => (int) DB::table('pallet_inventories as v')
                     ->leftJoin('pallet_batches as b', 'b.uuid', '=', 'v.batch_uuid')

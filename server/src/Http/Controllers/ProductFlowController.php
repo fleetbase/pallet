@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Models\Category;
 use Fleetbase\Models\Comment;
+use Fleetbase\Models\User;
 use Fleetbase\Pallet\Models\Audit;
 use Fleetbase\Pallet\Models\Batch;
 use Fleetbase\Pallet\Models\Inventory;
@@ -13,15 +14,22 @@ use Fleetbase\Pallet\Models\ProductKitComponent;
 use Fleetbase\Pallet\Models\ProductSupplier;
 use Fleetbase\Pallet\Models\ProductVariant;
 use Fleetbase\Pallet\Models\ProductWarehouseSetting;
+use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\Warehouse;
+use Fleetbase\Pallet\Notifications\ProductMention;
 use Fleetbase\Pallet\Support\Barcode;
+use Fleetbase\Pallet\Support\Extensions;
+use Fleetbase\Pallet\Support\KitBuilds;
 use Fleetbase\Pallet\Support\Kits;
 use Fleetbase\Pallet\Support\PalletSettings;
 use Fleetbase\Pallet\Support\ProductChanges;
+use Fleetbase\Pallet\Support\ProductFields;
+use Fleetbase\Pallet\Support\ProductTimeline;
+use Fleetbase\Pallet\Support\Warehouses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /**
@@ -62,7 +70,7 @@ class ProductFlowController extends PalletResourceController
         }
         $pattern = (string) PalletSettings::get('catalog.sku_pattern');
         $width   = preg_match('/\{seq:(\d+)\}/', $pattern, $parts) ? (int) $parts[1] : 4;
-        $stem    = str_replace('{category}', $prefix, preg_replace('/\{seq(:\d+)?\}.*/', '', $pattern));
+        $stem    = str_replace('{category}', rtrim($prefix, '-_ '), preg_replace('/\{seq(:\d+)?\}.*/', '', $pattern));
         $last    = collect([Product::class, ProductVariant::class])->map(fn ($class) => $class::withTrashed()->where('company_uuid', session('company'))->where('sku', 'like', addcslashes($stem, '%_\\') . '%')->pluck('sku')->map(fn ($sku) => preg_match('/^' . preg_quote($stem, '/') . '(\d+)$/', (string) $sku, $found) ? (int) $found[1] : 0)->max() ?? 0)->max();
 
         return response()->json(['sku' => $stem . str_pad((string) ($last + 1), $width, '0', STR_PAD_LEFT), 'barcodes' => Barcode::generate(max(1, min(200, (int) $request->input('count', 1))))]);
@@ -100,6 +108,8 @@ class ProductFlowController extends PalletResourceController
             'quantity'   => $quantity,
             'warehouse'  => $warehouse ? ['uuid' => $warehouse->uuid, 'name' => $warehouse->name] : null,
             'result'     => $free >= $quantity ? 'enough' : ($others->sum('available') >= $quantity - $free && $others->isNotEmpty() ? 'elsewhere' : (!$stocked && $rows->isEmpty() ? 'not_stocked' : 'short')),
+            'stocked'    => $stocked,
+            'places'     => $here->pluck('warehouse_uuid')->unique()->count(),
             'available'  => $free,
             'shortfall'  => max(0, $quantity - $free),
             'allocation' => $allocation,
@@ -133,6 +143,9 @@ class ProductFlowController extends PalletResourceController
                 'reserved'    => (int) $row->reserved_quantity,
                 'available'   => (int) $row->available_quantity,
                 'quarantined' => (int) $row->quarantined,
+                'damaged'     => (int) $row->damaged,
+                'printed_at'  => $row->label_printed_at,
+                'needs'       => data_get($row->meta, 'needs'),
                 'on_order'    => (int) $row->on_order,
                 'in_transit'  => (int) $row->in_transit,
                 'unit_cost'   => $row->unit_cost !== null ? (float) $row->unit_cost : null,
@@ -145,12 +158,19 @@ class ProductFlowController extends PalletResourceController
                 return ['id' => $batch->public_id, 'uuid' => $batch->uuid, 'number' => $batch->batch_number, 'recorded' => (int) $batch->quantity, 'on_hand' => (int) $held->sum('quantity'), 'expires_at' => $batch->expiry_date_at, 'made_at' => $batch->manufacture_date_at, 'warehouses' => $held->map(fn ($row) => $row->warehouse?->name)->filter()->unique()->values(), 'quarantined' => $held->isNotEmpty() && $held->every(fn ($row) => $row->status === 'quarantine' || $row->status === 'quarantined')];
             }),
             'holds'    => InventoryReservation::with(['salesOrder', 'warehouse'])->where('company_uuid', session('company'))->where('product_uuid', $product->uuid)->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")->orderByDesc('created_at')->limit(50)->get()->map(fn ($hold) => ['id' => $hold->public_id, 'uuid' => $hold->uuid, 'quantity' => (int) $hold->quantity, 'status' => $hold->status, 'type' => $hold->type, 'order' => $hold->salesOrder?->order_number ?: $hold->salesOrder?->public_id, 'order_id' => $hold->salesOrder?->public_id, 'order_status' => $hold->salesOrder?->status, 'warehouse' => $hold->warehouse?->name, 'stale' => $stale->contains($hold->uuid), 'expires_at' => $hold->expires_at, 'reserved_at' => $hold->reserved_at ?? $hold->created_at]),
-            'settings' => $names->map(fn ($warehouse) => ['warehouse_uuid' => $warehouse->uuid, 'name' => $warehouse->name, 'reorder_point' => $settings->get($warehouse->uuid)?->reorder_point, 'reorder_quantity' => $settings->get($warehouse->uuid)?->reorder_quantity, 'max_quantity' => $settings->get($warehouse->uuid)?->max_quantity, 'available' => (int) $rows->where('warehouse_uuid', $warehouse->uuid)->sum('available_quantity')])->sortBy('name')->values(),
+            'settings' => $names->map(fn ($warehouse) => ['warehouse_uuid' => $warehouse->uuid, 'name' => $warehouse->name, 'reorder_point' => $settings->get($warehouse->uuid)?->reorder_point, 'reorder_quantity' => $settings->get($warehouse->uuid)?->reorder_quantity, 'min_quantity' => $settings->get($warehouse->uuid)?->min_quantity, 'max_quantity' => $settings->get($warehouse->uuid)?->max_quantity, 'available' => (int) $rows->where('warehouse_uuid', $warehouse->uuid)->sum('available_quantity')])->sortBy('name')->values(),
             'incoming' => $this->incoming($product),
+            'defaults' => ['reorder_point' => $product->reorder_point ?: null, 'reorder_quantity' => $product->reorder_quantity ?: null],
+            'totals'   => [
+                'in_transit'  => (int) DB::table('pallet_stock_transfer_items as i')->join('pallet_stock_transfers as t', 't.uuid', '=', 'i.stock_transfer_uuid')->where('i.product_uuid', $product->uuid)->whereIn('t.status', ['in_transit', 'shipped', 'partially_received'])->whereNull('i.deleted_at')->whereNull('t.deleted_at')->sum(DB::raw('GREATEST(i.quantity - COALESCE(i.quantity_received, 0), 0)')),
+                'quarantined' => (int) $rows->sum(fn ($row) => in_array($row->status, ['quarantine', 'quarantined']) ? max((int) $row->quantity, (int) $row->quarantined) : (int) $row->quarantined),
+                'damaged'     => (int) $rows->sum(fn ($row) => $row->status === 'damaged' ? (int) $row->quantity : (int) ($row->damaged ?? 0)),
+                'on_order'    => (int) DB::table('pallet_sales_order_items as i')->join('pallet_sales_orders as o', 'o.uuid', '=', 'i.sales_order_uuid')->where('i.product_uuid', $product->uuid)->whereNotIn('o.status', array_merge(SalesOrder::ENDED, ['draft']))->whereNull('i.deleted_at')->whereNull('o.deleted_at')->sum(DB::raw('GREATEST(i.quantity - COALESCE(i.quantity_fulfilled, 0), 0)')),
+            ],
         ]);
     }
 
-    /** PUT products/{id}/warehouse-settings { warehouse_uuid, reorder_point, reorder_quantity, max_quantity } */
+    /** PUT products/{id}/warehouse-settings { warehouse_uuid, reorder_point, reorder_quantity, min_quantity, max_quantity } */
     public function warehouseSettings(Request $request, string $id)
     {
         $product   = $this->product($id);
@@ -158,94 +178,87 @@ class ProductFlowController extends PalletResourceController
         if (!$warehouse) {
             return response()->error('Choose a warehouse.', 422);
         }
-        $request->validate(['reorder_point' => 'nullable|integer|min:0', 'reorder_quantity' => 'nullable|integer|min:0', 'max_quantity' => 'nullable|integer|min:0']);
-        $values = $request->only(['reorder_point', 'reorder_quantity', 'max_quantity']);
+        $request->validate(['reorder_point' => 'nullable|integer|min:0', 'reorder_quantity' => 'nullable|integer|min:0', 'min_quantity' => 'nullable|integer|min:0', 'max_quantity' => 'nullable|integer|min:0']);
+        $values = $request->only(['reorder_point', 'reorder_quantity', 'min_quantity', 'max_quantity']);
         if (isset($values['reorder_point'], $values['max_quantity']) && $values['max_quantity'] < $values['reorder_point']) {
             return response()->error('The maximum cannot be below the reorder point.', 422);
+        }
+        if (isset($values['min_quantity'], $values['max_quantity']) && $values['max_quantity'] < $values['min_quantity']) {
+            return response()->error('The maximum cannot be below the minimum.', 422);
         }
         $setting = ProductWarehouseSetting::firstOrNew(['product_uuid' => $product->uuid, 'warehouse_uuid' => $warehouse->uuid]);
         $setting->fill($values + ['company_uuid' => session('company')])->save();
 
-        return response()->json($setting->only(['warehouse_uuid', 'reorder_point', 'reorder_quantity', 'max_quantity']));
+        return response()->json($setting->only(['warehouse_uuid', 'reorder_point', 'reorder_quantity', 'min_quantity', 'max_quantity']));
     }
 
-    /** GET products/{id}/movements?type=&page=: its ledger, newest first. */
+    /** GET products/{id}/movements?type=&from=&to=&page=&format=csv: its ledger, newest first. */
     public function movements(Request $request, string $id)
     {
         $product = $this->product($id);
-        $holds   = "t.transaction_type in ('reserved', 'released')";
-        $changes = "t.transaction_type in ('adjusted', 'counted', 'reassigned', 'put_away')";
-        $groups  = ['in' => "t.quantity > 0 and not {$holds} and not {$changes}", 'out' => "t.quantity < 0 and not {$holds} and not {$changes}", 'adjusted' => $changes, 'holds' => $holds];
-        $query   = DB::table('pallet_stock_transactions as t')
-            ->leftJoin('pallet_warehouses as w', 'w.uuid', '=', 't.destination_uuid')->leftJoin('users as u', 'u.uuid', '=', 't.created_by_uuid')
-            ->leftJoin('pallet_inventories as i', 'i.uuid', '=', 't.inventory_uuid')->leftJoin('pallet_bin_locations as b', 'b.uuid', '=', 'i.bin_location_uuid')->leftJoin('pallet_product_variants as v', 'v.uuid', '=', 't.variant_uuid')
-            ->where('t.company_uuid', session('company'))->where('t.product_uuid', $product->uuid)->whereNull('t.deleted_at');
-        $counts  = (clone $query)->selectRaw(collect($groups)->map(fn ($sql, $name) => "COALESCE(SUM(CASE WHEN {$sql} THEN 1 ELSE 0 END), 0) as `{$name}_count`")->implode(', '))->first();
-        if ($sql = $groups[$request->input('type')] ?? null) {
-            $query->whereRaw($sql);
-        }
-        $limit = max(1, min(100, (int) $request->input('limit', 25)));
-        $total = (clone $query)->count();
-        $rows  = $query->orderByDesc(DB::raw('COALESCE(t.transaction_created_at, t.created_at)'))->orderByDesc('t.id')->offset((max(1, (int) $request->input('page', 1)) - 1) * $limit)->limit($limit)
-            ->get(['t.public_id as id', 't.transaction_type as type', 't.quantity', 't.balance_after', 't.meta', 'w.name as warehouse', 'b.bin_number as location', 'i.lot_number as lot', 'v.name as variant', 'u.name as by', DB::raw('COALESCE(t.transaction_created_at, t.created_at) as at')])
-            ->map(fn ($row) => $this->movement($row));
+        $when    = DB::raw('COALESCE(t.transaction_created_at, t.created_at)');
+        $query   = fn () => ProductTimeline::ledger($product)
+            ->when($request->input('from'), fn ($query, $from) => $query->where($when, '>=', Carbon::parse($from)->utc()->toDateTimeString()))
+            ->when($request->input('to'), fn ($query, $to) => $query->where($when, '<=', Carbon::parse($to)->utc()->toDateTimeString()));
+        $type    = $request->input('type');
 
-        return response()->json(['movements' => $rows, 'total' => $total, 'counts' => collect($groups)->map(fn ($sql, $name) => (int) $counts->{"{$name}_count"})]);
+        if ($request->input('format') === 'csv') {
+            $rows = ProductTimeline::movements(ProductTimeline::only($query(), $type), 5000)->map(fn ($row) => [$row['at'], $row['type'], $row['sub'], $row['reference'], $row['reason'], $row['warehouse'], $row['location'], $row['lot'], $row['variant'], $row['quantity'], $row['balance'], $row['by']]);
+
+            return ProductTimeline::csv(['When', 'Type', 'Kind', 'Reference', 'Reason', 'Warehouse', 'Location', 'Lot', 'Variant', 'Quantity', 'Balance', 'By'], $rows, ($product->sku ?: $product->public_id) . '-movements.csv');
+        }
+
+        $limit  = max(1, min(100, (int) $request->input('limit', 25)));
+        $counts = collect(['receipts', 'fulfilment', 'transfers', 'adjustments', 'holds'])->mapWithKeys(fn ($group) => [$group => ProductTimeline::only($query(), $group)->count()]);
+
+        return response()->json([
+            'movements'        => ProductTimeline::movements(ProductTimeline::only($query(), $type), $limit, (max(1, (int) $request->input('page', 1)) - 1) * $limit),
+            'total'            => ProductTimeline::only($query(), $type)->count(),
+            'all'              => $counts->sum(),
+            'counts'           => $counts,
+            'balances_started' => ProductTimeline::ledger($product)->whereNotNull('t.balance_after')->min('t.created_at'),
+        ]);
     }
 
     /**
-     * GET products/{id}/activity?kind=&person=&from=&to=: one timeline of stock movements, recorded
-     * field changes, orders and comments, newest first.
+     * GET products/{id}/activity?kind=&groups=&person=&query=&from=&to=&limit=&format=csv: one
+     * timeline of stock movements, field changes, orders, what other extensions did and comments.
      */
     public function activity(Request $request, string $id)
     {
         $product = $this->product($id);
-        $limit   = max(10, min(300, (int) $request->input('limit', 100)));
-        $events  = collect();
+        $all     = ProductTimeline::events($product);
+        $found   = ProductTimeline::filter($all, $request->only(['kind', 'groups', 'person', 'query', 'from', 'to']));
 
-        DB::table('pallet_stock_transactions as t')->leftJoin('pallet_warehouses as w', 'w.uuid', '=', 't.destination_uuid')->leftJoin('users as u', 'u.uuid', '=', 't.created_by_uuid')->leftJoin('pallet_inventories as i', 'i.uuid', '=', 't.inventory_uuid')->leftJoin('pallet_bin_locations as b', 'b.uuid', '=', 'i.bin_location_uuid')->leftJoin('pallet_product_variants as v', 'v.uuid', '=', 't.variant_uuid')
-            ->where('t.company_uuid', session('company'))->where('t.product_uuid', $product->uuid)->whereNull('t.deleted_at')->orderByDesc('t.id')->limit($limit)
-            ->get(['t.public_id as id', 't.transaction_type as type', 't.quantity', 't.balance_after', 't.meta', 'w.name as warehouse', 'b.bin_number as location', 'i.lot_number as lot', 'v.name as variant', 'u.name as by', DB::raw('COALESCE(t.transaction_created_at, t.created_at) as at')])
-            ->each(fn ($row) => $events->push(['kind' => 'stock'] + $this->movement($row)));
+        if ($request->input('format') === 'csv') {
+            $rows = $found->map(fn ($event) => [$event['at'], $event['group'], $event['type'] ?? $event['event'] ?? $event['action'] ?? $event['order_type'] ?? 'comment', $event['quantity'] ?? null, $event['reference'] ?? null, $event['warehouse'] ?? null, $event['content'] ?? $event['message'] ?? $event['reason'] ?? collect($event['changes'] ?? [])->map(fn ($change) => "{$change['field']}: " . json_encode($change['from']) . ' → ' . json_encode($change['to']))->implode('; '), $event['by']]);
 
-        if (Schema::hasTable('activity')) {
-            DB::table('activity as a')->leftJoin('users as u', 'u.uuid', '=', 'a.causer_id')->where('a.subject_id', $product->uuid)->where('a.subject_type', 'like', '%Pallet%Product')->orderByDesc('a.id')->limit($limit)
-                ->get(['a.id', 'a.event', 'a.description', 'a.properties', 'a.created_at as at', 'u.name as by'])
-                ->each(function ($row) use ($events) {
-                    $properties = json_decode($row->properties ?? 'null', true) ?: [];
-                    $changes    = collect($properties['attributes'] ?? [])->reject(fn ($value, $field) => in_array($field, ['updated_at', 'created_at', 'slug']))->map(fn ($value, $field) => ['field' => $field, 'from' => $properties['old'][$field] ?? null, 'to' => $value])->filter(fn ($change) => $change['from'] !== $change['to'])->values();
-                    if ($row->event === 'updated' && $changes->isEmpty()) {
-                        return;
-                    }
-                    $events->push(['kind' => 'change', 'id' => "activity-{$row->id}", 'event' => $row->event, 'changes' => $row->event === 'created' ? [] : $changes, 'by' => $row->by, 'at' => $row->at]);
-                });
+            return ProductTimeline::csv(['When', 'Kind', 'What', 'Quantity', 'Reference', 'Warehouse', 'Detail', 'By'], $rows, ($product->sku ?: $product->public_id) . '-activity.csv');
         }
 
-        foreach (['sales' => ['pallet_sales_order_items', 'pallet_sales_orders', 'sales_order_uuid'], 'purchase' => ['pallet_purchase_order_items', 'pallet_purchase_orders', 'purchase_order_uuid']] as $type => [$lines, $orders, $key]) {
-            DB::table("{$lines} as i")->join("{$orders} as o", 'o.uuid', '=', "i.{$key}")->leftJoin('users as u', 'u.uuid', '=', 'o.created_by_uuid')->where('i.product_uuid', $product->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->orderByDesc('o.id')->limit($limit)
-                ->get(['o.public_id', 'o.order_number', 'o.status', 'i.quantity', 'o.created_at as at', 'u.name as by'])
-                ->each(fn ($row) => $events->push(['kind' => 'order', 'id' => "{$type}-{$row->public_id}", 'order_type' => $type, 'order' => $row->order_number ?: $row->public_id, 'order_id' => $row->public_id, 'status' => $row->status, 'quantity' => (int) $row->quantity, 'by' => $row->by, 'at' => $row->at]));
-        }
+        $limit = max(10, min(ProductTimeline::LIMIT, (int) $request->input('limit', 100)));
+        $kinds = $all->countBy('kind');
 
-        DB::table('pallet_audits as a')->leftJoin('users as u', 'u.uuid', '=', 'a.performed_by_uuid')->where('a.auditable_uuid', $product->uuid)->whereNull('a.deleted_at')->orderByDesc('a.id')->limit($limit)
-            ->get(['a.public_id as id', 'a.action', 'a.reason', 'a.created_at as at', 'u.name as by'])->each(fn ($row) => $events->push(['kind' => 'record', 'id' => $row->id, 'action' => $row->action, 'reason' => $row->reason, 'by' => $row->by, 'at' => $row->at]));
-        DB::table('comments as c')->leftJoin('users as u', 'u.uuid', '=', 'c.author_uuid')->where('c.subject_uuid', $product->uuid)->whereNull('c.deleted_at')->orderByDesc('c.id')->limit($limit)
-            ->get(['c.public_id as id', 'c.content', 'c.created_at as at', 'u.name as by'])->each(fn ($row) => $events->push(['kind' => 'comment', 'id' => $row->id, 'content' => $row->content, 'by' => $row->by, 'at' => $row->at]));
-
-        $people = $events->pluck('by')->filter()->unique()->sort()->values();
-        $counts = $events->countBy('kind');
-        $events = $events
-            ->when($request->input('kind'), fn ($list, $kind) => $list->where('kind', $kind))
-            ->when($request->input('person'), fn ($list, $person) => $list->where('by', $person))
-            ->when($request->input('from'), fn ($list, $from) => $list->filter(fn ($event) => (string) $event['at'] >= $from))
-            ->when($request->input('to'), fn ($list, $to) => $list->filter(fn ($event) => substr((string) $event['at'], 0, 10) <= $to))
-            ->sortByDesc(fn ($event) => (string) $event['at'])->values()->take($limit)
-            ->map(fn ($event) => array_merge($event, ['at' => Carbon::parse($event['at'])->toIso8601String()]));
-
-        return response()->json(['events' => $events, 'people' => $people, 'counts' => $counts]);
+        return response()->json([
+            'events' => $found->take($limit)->values(),
+            'total'  => $found->count(),
+            'all'    => $all->count(),
+            'people' => $all->pluck('by')->filter()->unique()->sort()->values(),
+            'counts' => $kinds->put('change', $kinds->get('change', 0) + $kinds->get('record', 0)),
+            'groups' => $all->countBy('group'),
+        ]);
     }
 
-    /** POST products/{id}/comments { content } */
+    /** GET products/{id}/people?query=: who a comment can mention. */
+    public function people(Request $request, string $id)
+    {
+        $this->product($id);
+        $like = '%' . addcslashes(trim((string) $request->input('query')), '%_\\') . '%';
+
+        return response()->json(['people' => DB::table('users as u')->join('company_users as c', 'c.user_uuid', '=', 'u.uuid')->where('c.company_uuid', session('company'))->whereNull('c.deleted_at')->whereNull('u.deleted_at')->where(fn ($query) => $query->whereNull('u.type')->orWhereNotIn('u.type', ['customer', 'contact', 'driver']))->where('u.name', 'like', $like)->orderBy('u.name')->distinct()->limit(8)->get(['u.uuid', 'u.name'])]);
+    }
+
+    /** POST products/{id}/comments { content, mentions: [user uuid] } */
     public function comment(Request $request, string $id)
     {
         $product = $this->product($id);
@@ -253,9 +266,16 @@ class ProductFlowController extends PalletResourceController
         if ($content === '') {
             return response()->error('Write a comment first.', 422);
         }
-        $comment = Comment::create(['company_uuid' => session('company'), 'author_uuid' => session('user'), 'subject_uuid' => $product->uuid, 'subject_type' => Product::class, 'content' => $content]);
+        // Core guards whose comment it is and what it is on, so a plain create would lose them.
+        $comment = (new Comment())->forceFill(['company_uuid' => session('company'), 'author_uuid' => session('user'), 'subject_uuid' => $product->uuid, 'subject_type' => Product::class, 'content' => $content]);
+        $comment->save();
+        // Only people who are named in the text and belong to this company hear about it.
+        $named  = (array) $request->input('mentions', []);
+        $people = !$named ? collect() : User::whereIn('uuid', $named)->where('uuid', '!=', session('user'))->whereExists(fn ($query) => $query->from('company_users')->whereColumn('company_users.user_uuid', 'users.uuid')->where('company_users.company_uuid', session('company'))->whereNull('company_users.deleted_at'))->get()
+            ->filter(fn ($person) => str_contains($content, "@{$person->name}"));
+        $people->isNotEmpty() && Notification::send($people, new ProductMention($product, $content, (string) DB::table('users')->where('uuid', session('user'))->value('name')));
 
-        return response()->json(['id' => $comment->public_id, 'content' => $comment->content]);
+        return response()->json(['id' => $comment->public_id, 'content' => $comment->content, 'notified' => $people->count()]);
     }
 
     /** POST products/{id}/duplicate { name, sku, status, copy: [...], variant_skus } */
@@ -278,12 +298,28 @@ class ProductFlowController extends PalletResourceController
                 'pricing'      => ['unit_price', 'sale_price', 'unit_cost', 'declared_value'],
                 'measurements' => ['weight', 'weight_unit', 'length', 'width', 'height', 'dimensions_unit', 'dimensions'],
                 'tracking'     => ['is_serialized', 'is_lot_tracked', 'is_perishable', 'requires_quality_check'],
-                'reorder'      => ['reorder_point', 'reorder_quantity'],
+                'reorder'      => ['reorder_point', 'reorder_quantity', 'min_quantity', 'max_quantity', 'shelf_life_days'],
                 'images'       => ['photo_uuid'],
+                'labels'       => ['label_template', 'stocked_in'],
             ];
+            $copy[] = 'labels';
             $fields = array_merge(['currency'], ...array_values(array_intersect_key($groups, array_flip($copy))));
             $new    = Product::create($source->only($fields) + ['name' => $name, 'sku' => $sku, 'status' => $request->input('status', 'draft'), 'company_uuid' => $source->company_uuid, 'created_by_uuid' => session('user'), 'is_kit' => false, 'has_variants' => false, 'meta' => ['duplicated_from' => $source->uuid]]);
 
+            if (in_array('custom', $copy)) {
+                ProductFields::save($new, ProductFields::values($source));
+                $own = collect((array) $source->meta)->except([...ProductFields::RESERVED_META, ...Extensions::collect(Extensions::PRODUCT_META)])->filter(fn ($value) => is_scalar($value))->all();
+                $new->forceFill(['meta' => ['duplicated_from' => $source->uuid] + $own])->save();
+            }
+            if (in_array('images', $copy)) {
+                foreach ($source->files as $file) {
+                    $twin = $file->replicate(['id', 'uuid', 'public_id', 'slug']);
+                    $twin->forceFill(['subject_uuid' => $new->uuid, 'subject_type' => Product::class])->save();
+                    if ($file->uuid === $source->photo_uuid) {
+                        $new->forceFill(['photo_uuid' => $twin->uuid])->save();
+                    }
+                }
+            }
             if (in_array('suppliers', $copy)) {
                 $new->forceFill(['supplier_uuid' => $source->supplier_uuid])->save();
                 foreach ($source->suppliers as $row) {
@@ -304,7 +340,7 @@ class ProductFlowController extends PalletResourceController
                     $taken[] = $next;
                     ProductVariant::create($variant->only(['company_uuid', 'name', 'option_values', 'currency', 'unit_cost', 'unit_price', 'sale_price', 'declared_value', 'weight', 'weight_unit', 'status']) + ['uuid' => (string) Str::uuid(), 'product_uuid' => $new->uuid, 'sku' => $next, 'created_by_uuid' => session('user')]);
                 }
-                $new->forceFill(['has_variants' => true, 'meta' => array_filter(['duplicated_from' => $source->uuid, 'options' => data_get($source->meta, 'options')])])->save();
+                $new->forceFill(['has_variants' => true, 'meta' => array_filter(array_merge((array) $new->meta, ['options' => data_get($source->meta, 'options')]))])->save();
             }
 
             return $new;
@@ -321,11 +357,14 @@ class ProductFlowController extends PalletResourceController
         return response()->json([
             'on_hand'         => (int) $product->inventories()->sum('quantity'),
             'warehouses'      => $product->inventories()->where('quantity', '>', 0)->distinct()->count('warehouse_uuid'),
+            'rows'            => $product->inventories()->with('warehouse')->where('quantity', '>', 0)->get()->map(fn ($row) => ['uuid' => $row->uuid, 'warehouse' => $row->warehouse?->name, 'on_hand' => (int) $row->quantity])->values(),
+            'held'            => (int) InventoryReservation::where('product_uuid', $product->uuid)->where('status', 'active')->sum('quantity'),
+            'active_holds'    => InventoryReservation::with('salesOrder')->where('product_uuid', $product->uuid)->where('status', 'active')->limit(20)->get()->map(fn ($hold) => ['id' => $hold->public_id, 'quantity' => (int) $hold->quantity, 'order' => $hold->salesOrder?->order_number ?: $hold->salesOrder?->public_id])->values(),
+            'lot_units'       => (int) $product->batches()->sum('quantity'),
             'movements'       => DB::table('pallet_stock_transactions')->where('product_uuid', $product->uuid)->whereNull('deleted_at')->count(),
             'orders'          => $product->openOrders(),
             'holds'           => InventoryReservation::where('product_uuid', $product->uuid)->where('status', 'active')->count(),
             'stale_holds'     => ProductChanges::staleHolds($product->uuid)->map(fn ($hold) => ['id' => $hold->public_id, 'quantity' => (int) $hold->quantity, 'order' => $hold->salesOrder?->order_number ?: $hold->salesOrder?->public_id])->values(),
-            'storefront'      => (bool) $product->storefront_product_uuid,
             'archive_blocker' => ProductChanges::archiveBlocker($product),
             'blockers'        => ProductChanges::blockers($product),
         ]);
@@ -371,7 +410,8 @@ class ProductFlowController extends PalletResourceController
 
     /**
      * POST products/{id}/tracking { flag, value, lots: { inventory: { number, expires_at } }, dry_run }.
-     * Turning lots on names every row with stock and takes the lot for the ones without, all or nothing.
+     * Turning lots on names every row with stock and takes the lot for the ones without, all or nothing;
+     * with `rest: block` a row given none is kept out of picking until it gets one.
      */
     public function tracking(Request $request, string $id)
     {
@@ -396,11 +436,13 @@ class ProductFlowController extends PalletResourceController
         if ($flag === 'is_serialized' && $value && $list->contains('needs', true)) {
             return response()->error('Serial numbers are one per unit. Count its stock to record them, then turn this on.', 422);
         }
-        if ($list->contains('needs', true)) {
+        $block = $request->input('rest') === 'block';
+        if (!$block && $list->contains('needs', true)) {
             return response()->error($flag === 'is_perishable' ? 'Every stock row needs an expiry date first.' : 'Every stock row needs a lot number first.', 422);
         }
 
-        DB::transaction(function () use ($product, $rows, $lots, $flag, $value) {
+        $needs = $list->where('needs', true)->pluck('uuid');
+        DB::transaction(function () use ($product, $rows, $lots, $flag, $value, $needs) {
             foreach ($rows as $row) {
                 $number  = trim((string) data_get($lots, "{$row->uuid}.number"));
                 $expires = data_get($lots, "{$row->uuid}.expires_at");
@@ -412,12 +454,15 @@ class ProductFlowController extends PalletResourceController
                 if ($value && $expires) {
                     $row->forceFill(['expiry_date_at' => $expires]);
                 }
+                if ($value && $needs->contains($row->uuid)) {
+                    $row->forceFill(['status' => 'quarantined', 'meta' => array_merge((array) $row->meta, ['needs' => $flag === 'is_perishable' ? 'expiry' : 'lot'])]);
+                }
                 $row->save();
             }
             $product->forceFill([$flag => $value])->save();
         });
 
-        return response()->json(['flag' => $flag, 'value' => $value, 'rows' => $list->count()]);
+        return response()->json(['flag' => $flag, 'value' => $value, 'rows' => $list->count(), 'blocked' => $needs->count()]);
     }
 
     /** GET products/{id}/kit?warehouse= */
@@ -450,22 +495,26 @@ class ProductFlowController extends PalletResourceController
         return response()->json(['rules' => data_get($product->meta, 'kit_rules')]);
     }
 
-    /** POST products/{id}/assemble and /disassemble { quantity, warehouse } */
+    /** POST products/{id}/assemble and /disassemble { quantity, warehouse, variant } */
     public function assemble(Request $request, string $id)
     {
-        return $this->answer(fn () => ['assembled' => Kits::assemble($this->product($id), (int) $request->input('quantity'), $this->warehouse($request))]);
+        return $this->answer(fn () => ['assembled' => KitBuilds::quick('build', $this->product($id), (int) $request->input('quantity'), $this->warehouse($request), $request->input('variant'))]);
     }
 
     public function disassemble(Request $request, string $id)
     {
-        return $this->answer(fn () => ['disassembled' => Kits::disassemble($this->product($id), (int) $request->input('quantity'), $this->warehouse($request))]);
+        return $this->answer(fn () => ['disassembled' => KitBuilds::quick('break', $this->product($id), (int) $request->input('quantity'), $this->warehouse($request), $request->input('variant'))]);
     }
 
-    /** POST products/{id}/labels { count, template }: printing is written into the product's activity. */
+    /** POST products/{id}/labels { count, template, rows: [uuid] }: printing is written into the product's activity and on the rows it was for. */
     public function labelled(Request $request, string $id)
     {
         $product = $this->product($id);
         $count   = max(1, (int) $request->input('count', 1));
+        Inventory::where('product_uuid', $product->uuid)->whereIn('uuid', (array) $request->input('rows', []))->toBase()->update(['label_printed_at' => now()]);
+        if (data_get($product->meta, 'setup') && !data_get($product->meta, 'setup.printed')) {
+            $product->forceFill(['meta' => array_merge((array) $product->meta, ['setup' => ['printed' => true] + (array) data_get($product->meta, 'setup')])])->save();
+        }
         Audit::create(['company_uuid' => session('company'), 'created_by_uuid' => session('user'), 'performed_by_uuid' => session('user'), 'auditable_uuid' => $product->uuid, 'auditable_type' => Product::class, 'event_type' => 'manual', 'action' => "Printed {$count} " . ($count === 1 ? 'label' : 'labels'), 'type' => 'labels', 'meta' => $request->only(['count', 'template'])]);
 
         return response()->json(['count' => $count]);
@@ -493,16 +542,9 @@ class ProductFlowController extends PalletResourceController
     protected function incoming(Product $product, ?string $warehouse = null): array
     {
         return DB::table('pallet_purchase_order_items as i')->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')->where('i.product_uuid', $product->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')
-            ->whereNotIn('o.status', ['received', 'closed', 'cancelled', 'draft'])->when($warehouse, fn ($query) => $query->where(fn ($where) => $where->where('o.warehouse_uuid', $warehouse)->orWhereNull('o.warehouse_uuid')))->whereColumn('i.quantity', '>', DB::raw('COALESCE(i.quantity_received, 0)'))
-            ->orderBy('o.expected_delivery_at')->get(['o.public_id as order_id', 'o.order_number', 'o.status', 'o.expected_delivery_at as expected_at', 'i.quantity', 'i.quantity_received'])
-            ->map(fn ($row) => ['order_id' => $row->order_id, 'order' => $row->order_number ?: $row->order_id, 'status' => $row->status, 'expected_at' => $row->expected_at, 'quantity' => (int) $row->quantity - (int) $row->quantity_received])->all();
-    }
-
-    protected function movement(object $row): array
-    {
-        $meta = json_decode($row->meta ?? 'null', true) ?: [];
-
-        return ['id' => $row->id, 'type' => $row->type, 'quantity' => (int) $row->quantity, 'balance' => $row->balance_after !== null ? (int) $row->balance_after : null, 'reference' => $meta['reference_number'] ?? $meta['reference'] ?? $meta['order_number'] ?? null, 'reason' => $meta['reason'] ?? null, 'warehouse' => $row->warehouse, 'location' => $row->location, 'lot' => $row->lot ?? ($meta['batch_number'] ?? null), 'variant' => $row->variant, 'by' => $row->by, 'at' => $row->at];
+            ->whereIn('o.status', Warehouses::INCOMING_PURCHASE)->where('o.is_incoming', true)->when($warehouse, fn ($query) => $query->where(fn ($where) => $where->where('o.warehouse_uuid', $warehouse)->orWhereNull('o.warehouse_uuid')))->whereColumn('i.quantity', '>', DB::raw('COALESCE(i.quantity_received, 0)'))
+            ->orderBy('o.expected_delivery_at')->get(['o.public_id as order_id', 'o.order_number', 'o.warehouse_uuid', 'o.status', 'o.expected_delivery_at as expected_at', 'i.quantity', 'i.quantity_received'])
+            ->map(fn ($row) => ['warehouse_uuid' => $row->warehouse_uuid, 'order_id' => $row->order_id, 'order' => $row->order_number ?: $row->order_id, 'status' => $row->status, 'expected_at' => $row->expected_at, 'quantity' => (int) $row->quantity - (int) $row->quantity_received])->all();
     }
 
     protected function owner(Product|ProductVariant|null $owner): ?array

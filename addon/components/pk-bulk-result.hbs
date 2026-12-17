@@ -1,0 +1,29 @@
+<PkHead @icon={{if this.isClean "check" "warning"}} @tone={{if this.isClean "pk-ok" "pk-warn"}} @title="{{@args.label}}: {{t "pallet.ui.kit.changed-of-total-changed" changed=this.summary.changed total=this.total}}" @sub={{t "pallet.ui.kit.finished-time" time=(this.f.time this.finishedAt)}} @onClose={{@close}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    {{#if this.undone}}<div class="pk-callout pk-ok"><PkIcon @name="undo" />{{t "pallet.ui.kit.put-back-as-it-was-count" count=this.undone.undone kept=this.undone.kept}}</div>{{/if}}
+    <div class="pk-strip">
+        <div><span>{{t "pallet.ui.kit.changed"}}</span><b class="pk-t-ok">{{this.summary.changed}}</b></div>
+        <div><span>{{t "pallet.ui.kit.skipped"}}</span><b class={{if this.summary.skipped "pk-t-warn"}}>{{this.summary.skipped}}</b></div>
+        <div><span>{{t "pallet.ui.kit.failed"}}</span><b class={{if this.summary.failed "pk-t-crit"}}>{{this.summary.failed}}</b></div>
+    </div>
+    {{#if this.others.length}}
+        <div class="pk-scroll pk-result-rows">
+            <table class="pk-t">
+                <thead><tr><th>{{t "pallet.ui.kit.product"}}</th><th>{{t "pallet.ui.kit.sku"}}</th><th>{{t "pallet.ui.kit.result"}}</th><th class="pk-fill">{{t "pallet.ui.kit.why"}}</th></tr></thead>
+                <tbody>
+                    {{#each this.others key="uuid" as |row|}}
+                        <tr><td><b>{{row.name}}</b></td><td class="pk-mono">{{or row.sku "—"}}</td><td><span class="pk-b {{if (eq row.outcome 'failed') 'pk-crit' 'pk-warn'}}">{{if (eq row.outcome "failed") (t "pallet.ui.kit.failed") (t "pallet.ui.kit.skipped")}}</span></td><td title={{row.reason}}>{{row.reason}}</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+    {{/if}}
+    {{#if this.result.change_set}}<p class="pk-hint"><PkIcon @name="history" @size={{12}} />{{t "pallet.ui.kit.recorded-in-each-products-activity-undo" time=(this.f.when this.result.change_set.undo_until)}}</p>{{/if}}
+</div>
+<footer class="pk-foot">
+    <button type="button" class="pk-btn" {{on "click" this.download}}><PkIcon @name="download" />{{t "pallet.ui.kit.download-report"}}</button>
+    <span class="pk-sp"></span>
+    {{#if (and this.result.change_set (not this.undone))}}<button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.undo}}><PkIcon @name="undo" />{{t "pallet.ui.kit.undo"}}</button>{{/if}}
+    <button type="button" class="pk-btn pk-p" data-autofocus {{on "click" @close}}>{{t "pallet.ui.kit.done"}}</button>
+</footer>

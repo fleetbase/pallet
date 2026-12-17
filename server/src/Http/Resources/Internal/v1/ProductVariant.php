@@ -38,6 +38,8 @@ class ProductVariant extends FleetbaseResource
             'display_name'            => $this->display_name,
             'sku'                     => $this->sku,
             'barcode'                 => $this->barcode,
+            'photo_uuid'              => $this->photo_uuid,
+            'photo_url'               => $this->photo_uuid ? $this->photo?->url : null,
             'option_values'           => $this->option_values,
             'currency'                => $this->currency,
             'unit_cost'               => $this->unit_cost,
