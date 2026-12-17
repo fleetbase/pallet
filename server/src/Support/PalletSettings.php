@@ -43,10 +43,11 @@ class PalletSettings
             'count_unbinned' => true,
         ],
         'adjustments' => [
-            'approval_above' => 50,
-            'approver'       => 'warehouse_manager',
-            'reason_codes'   => ['Damaged', 'Lost', 'Found', 'Correction', 'Write-off', 'Expired'],
-            'lock_direct'    => true,
+            'approval_above'       => 50,
+            'approval_above_value' => 50000,
+            'approver'             => 'warehouse_manager',
+            'reason_codes'         => ['Damaged', 'Lost', 'Found', 'Correction', 'Write-off', 'Expired'],
+            'lock_direct'          => true,
         ],
         'reorder' => [
             'reorder_point'    => null,
@@ -68,6 +69,11 @@ class PalletSettings
             'product_label'  => '100x50',
             'location_label' => '100x50',
             'barcode'        => 'code128',
+            'barcode_prefix' => null,
+        ],
+        'catalog' => [
+            'new_status'  => 'active',
+            'sku_pattern' => '{category}-{seq:4}',
         ],
         'scanner' => [
             'picker_pins'    => false,
@@ -97,6 +103,12 @@ class PalletSettings
         'counts.tolerance',
         'counts.blind',
         'notifications.transfer_short',
+        'adjustments.approval_above',
+        'adjustments.approval_above_value',
+        'adjustments.reason_codes',
+        'labels.barcode_prefix',
+        'catalog.new_status',
+        'catalog.sku_pattern',
     ];
 
     public static function all(?string $companyUuid = null): array

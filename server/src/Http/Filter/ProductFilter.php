@@ -99,7 +99,104 @@ class ProductFilter extends PalletFilter
             return;
         }
 
-        $this->builder->where('pallet_products.category_uuid', $categoryUuid);
+        // a category lists what is in its subcategories too
+        $ids = \Fleetbase\Pallet\Http\Controllers\ProductCategoryController::withDescendants((string) $categoryUuid);
+        $this->builder->whereIn('pallet_products.category_uuid', $ids ?: [$categoryUuid]);
+    }
+
+    /** Set once the request asks for a status of its own, archived included. */
+    protected bool $statusChosen = false;
+
+    public function status($status)
+    {
+        $this->statusChosen = true;
+        $this->builder->whereIn('pallet_products.status', is_array($status) ? $status : explode(',', (string) $status));
+    }
+
+    /** The list's view tabs: the same conditions products/counts counts them with. */
+    public function view(?string $view)
+    {
+        if ($view === 'archived') {
+            $this->status('archived');
+        } elseif ($view && $view !== 'all') {
+            $this->group($view);
+        }
+    }
+
+    public function withArchived($value)
+    {
+        $this->statusChosen = $this->statusChosen || filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /** Archived products leave every list and picker that does not ask for them. */
+    public function queryForInternal()
+    {
+        parent::queryForInternal();
+        if (!$this->statusChosen) {
+            $this->builder->where(fn ($query) => $query->whereNull('pallet_products.status')->orWhere('pallet_products.status', '!=', 'archived'));
+        }
+    }
+
+    public function warehouse(?string $warehouse)
+    {
+        $this->builder->whereRaw('exists (select 1 from pallet_inventories i join pallet_warehouses w on w.uuid = i.warehouse_uuid where i.product_uuid = pallet_products.uuid and i.deleted_at is null and i.quantity > 0 and (w.uuid = ? or w.public_id = ?))', [$warehouse, $warehouse]);
+    }
+
+    public function tag($tag)
+    {
+        foreach (is_array($tag) ? $tag : explode(',', (string) $tag) as $one) {
+            $this->builder->whereJsonContains('pallet_products.tags', trim($one));
+        }
+    }
+
+    public function tracking(?string $tracking)
+    {
+        $column = ['lot' => 'is_lot_tracked', 'serial' => 'is_serialized', 'perishable' => 'is_perishable', 'qc' => 'requires_quality_check'][$tracking] ?? null;
+        if ($column) {
+            $this->builder->where("pallet_products.{$column}", true);
+        } elseif ($tracking === 'standard') {
+            $this->builder->where(fn ($query) => $query->where('pallet_products.is_lot_tracked', false)->where('pallet_products.is_serialized', false));
+        }
+    }
+
+    public function priceMin($value)
+    {
+        $this->builder->where('pallet_products.unit_price', '>=', (float) $value);
+    }
+
+    public function priceMax($value)
+    {
+        $this->builder->where('pallet_products.unit_price', '<=', (float) $value);
+    }
+
+    public function costMin($value)
+    {
+        $this->builder->where('pallet_products.unit_cost', '>=', (float) $value);
+    }
+
+    public function costMax($value)
+    {
+        $this->builder->where('pallet_products.unit_cost', '<=', (float) $value);
+    }
+
+    public function barcode(?string $barcode)
+    {
+        $this->builder->searchWhere('barcode', $barcode);
+    }
+
+    public function storefront(?string $state)
+    {
+        $this->group($state === 'linked' ? 'linked' : 'unlinked');
+    }
+
+    public function kit($value)
+    {
+        $this->builder->where('pallet_products.is_kit', filter_var($value, FILTER_VALIDATE_BOOLEAN));
+    }
+
+    public function variants($value)
+    {
+        $this->builder->where('pallet_products.has_variants', filter_var($value, FILTER_VALIDATE_BOOLEAN));
     }
 
     /**
@@ -119,6 +216,24 @@ class ProductFilter extends PalletFilter
                 break;
             case 'out_of_stock':
                 $this->builder->whereRaw("{$available} <= 0");
+                break;
+            case 'in_stock':
+                $this->builder->whereRaw("{$available} > 0");
+                break;
+            case 'unbinned':
+                $this->builder->whereRaw(static::unbinnedSql() . ' > 0');
+                break;
+            case 'no_price':
+                $this->builder->where(fn ($query) => $query->whereNull('pallet_products.unit_price')->orWhere('pallet_products.unit_price', '<=', 0));
+                break;
+            case 'no_barcode':
+                $this->builder->where(fn ($query) => $query->whereNull('pallet_products.barcode')->orWhere('pallet_products.barcode', ''));
+                break;
+            case 'with_variants':
+                $this->builder->where('pallet_products.has_variants', true);
+                break;
+            case 'tracked':
+                $this->builder->where(fn ($query) => $query->where('pallet_products.is_lot_tracked', true)->orWhere('pallet_products.is_serialized', true));
                 break;
             case 'no_reorder_point':
                 $this->builder->whereNull('pallet_products.reorder_point');
@@ -159,6 +274,12 @@ class ProductFilter extends PalletFilter
     public static function availableSqlFor(string $alias): string
     {
         return "(select coalesce(sum(i.available_quantity), 0) from pallet_inventories i where i.product_uuid = {$alias}.uuid and i.deleted_at is null and ({$alias}.has_variants = 1 or i.variant_uuid is null))";
+    }
+
+    /** Units on hand that are in no location. */
+    public static function unbinnedSql(): string
+    {
+        return '(select coalesce(sum(i.quantity), 0) from pallet_inventories i where i.product_uuid = pallet_products.uuid and i.deleted_at is null and i.bin_location_uuid is null)';
     }
 
     public static function availableSql(): string

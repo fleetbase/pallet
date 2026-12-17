@@ -2953,3 +2953,1230 @@ main[class*='console-pallet-'] .next-table-wrapper tbody td.overflow-visible:las
     flex-direction: column;
     gap: 6px;
 }
+
+/* ==========================================================================
+   The Pallet kit (pk-). The building blocks every Pallet document, list and
+   flow is drawn with: cards, figure strips, tabs, single-line tables, badges,
+   fields, steppers, callouts and the 52px foot. Values are --fb-* tokens, so
+   light and dark both follow the shell. Modifiers are kit classes too
+   (pk-btn pk-p, pk-b pk-warn pk-dot, pk-t pk-c).
+   ========================================================================== */
+
+.pk {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--fb-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.pk b,
+.pk strong {
+    font-weight: 600;
+}
+
+.pk svg {
+    flex: none;
+}
+
+.pk-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.pk-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.pk-wrap {
+    flex-wrap: wrap;
+}
+
+.pk-sp {
+    flex: 1;
+}
+
+.pk-grow {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pk-g8 {
+    gap: 8px;
+}
+
+.pk-g10 {
+    gap: 10px;
+}
+
+.pk-g12 {
+    gap: 12px;
+}
+
+.pk-g14 {
+    gap: 14px;
+}
+
+.pk-g16 {
+    gap: 16px;
+}
+
+.pk-small {
+    font-size: 12px;
+}
+
+.pk-tiny {
+    font-size: 11.5px;
+}
+
+.pk-strong {
+    font-weight: 600;
+}
+
+.pk-tone {
+    color: var(--t);
+}
+
+.pk-right {
+    text-align: right;
+}
+
+.pk-ell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pk-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.pk-btn,
+.pk-ib {
+    flex: none;
+    font: inherit;
+    font-variant-numeric: inherit;
+    cursor: pointer;
+}
+
+.pk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.pk-btn:hover:not(:disabled) {
+    background: var(--fb-subtle);
+}
+
+.pk-btn.pk-p:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--fb-primary) 88%, #000);
+}
+
+.pk-btn.pk-danger {
+    border-color: transparent;
+    background: var(--fb-critical-dot);
+    color: #fff;
+    font-weight: 600;
+}
+
+.pk-btn.pk-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--fb-critical-dot) 88%, #000);
+}
+
+.pk-btn:disabled,
+.pk-ib:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.pk-btn svg,
+.pk-ib svg {
+    width: 14px;
+    height: 13px;
+}
+
+.pk-btn:focus-visible,
+.pk-ib:focus-visible,
+.pk-lk:focus-visible,
+.pk-tabs :is(a, button):focus-visible,
+.pk-seg :is(a, button):focus-visible,
+.pk-nav :is(a, button):focus-visible,
+.pk-tg:focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 2px;
+}
+
+.pk-ib {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--fb-muted);
+}
+
+.pk-ib:hover:not(:disabled) {
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.pk-ib.pk-bd {
+    border: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+}
+
+.pk-tile {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--fb-mod-pallet) 14%, var(--fb-surface));
+    color: var(--fb-mod-pallet);
+    flex: none;
+    overflow: hidden;
+}
+
+.pk-tile.pk-sm {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+}
+
+.pk-ttl {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.pk-meta {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.pk-b {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--t);
+    background: var(--tb);
+    border: 1px solid color-mix(in srgb, var(--t) 16%, transparent);
+}
+
+.pk-b.pk-dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--td);
+}
+
+.pk-ok {
+    --t: var(--fb-ok);
+    --tb: var(--fb-ok-subtle);
+    --td: var(--fb-ok-dot);
+}
+
+.pk-warn {
+    --t: var(--fb-warn);
+    --tb: var(--fb-warn-subtle);
+    --td: var(--fb-warn-dot);
+}
+
+.pk-crit {
+    --t: var(--fb-critical);
+    --tb: var(--fb-critical-subtle);
+    --td: var(--fb-critical-dot);
+}
+
+.pk-info {
+    --t: var(--fb-info);
+    --tb: var(--fb-info-subtle);
+    --td: var(--fb-info-dot);
+}
+
+.pk-neu {
+    --t: var(--fb-neutral);
+    --tb: var(--fb-neutral-subtle);
+    --td: var(--fb-neutral-dot);
+}
+
+.pk-vio {
+    --t: var(--fb-hue-violet);
+    --tb: var(--fb-hue-violet-subtle);
+    --td: var(--fb-hue-violet-dot);
+}
+
+.pk-sky {
+    --t: var(--fb-hue-sky);
+    --tb: var(--fb-hue-sky-subtle);
+    --td: var(--fb-hue-sky-dot);
+}
+
+.pk-btn.pk-p {
+    background: var(--fb-primary);
+    color: var(--fb-primary-fg);
+    border-color: transparent;
+    font-weight: 600;
+}
+
+.pk-btn.pk-sm {
+    height: 26px;
+    font-size: 12px;
+    padding: 0 8px;
+}
+
+.pk-btn.pk-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--fb-muted);
+}
+
+.pk-btn.pk-dis {
+    opacity: 0.5;
+}
+
+.pk-tabs {
+    display: flex;
+    gap: 18px;
+    border-bottom: 1px solid var(--fb-border);
+    padding: 0 16px;
+    flex: none;
+}
+
+.pk-tabs :is(a, button) {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fb-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    white-space: nowrap;
+}
+
+.pk-tabs :is(a, button).pk-on {
+    color: var(--fb-text);
+    font-weight: 600;
+    border-color: var(--fb-accent);
+}
+
+.pk-cnt {
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0 5px;
+    min-width: 18px;
+    text-align: center;
+    border-radius: 6px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+    border: 1px solid var(--fb-border);
+    line-height: 16px;
+}
+
+.pk-fld {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pk-fld > span {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--fb-text);
+}
+
+.pk-tbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    flex: none;
+}
+
+table.pk-t {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.pk-t th {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--fb-muted);
+    text-align: left;
+    padding: 0 12px;
+    height: 32px;
+    border-bottom: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+    white-space: nowrap;
+}
+
+.pk-t td {
+    padding: 0 12px;
+    height: 40px;
+    border-bottom: 1px solid var(--fb-border);
+    white-space: nowrap;
+}
+
+.pk-t.pk-c td {
+    height: 34px;
+}
+
+.pk-t tr.pk-sel td {
+    background: var(--fb-unread-row);
+}
+
+.pk-t td.pk-r,
+.pk-t th.pk-r {
+    text-align: right;
+}
+
+.pk-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+}
+
+.pk-muted {
+    color: var(--fb-muted);
+}
+
+.pk-card {
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background: var(--fb-surface);
+}
+
+.pk-ch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.pk-ch b {
+    font-size: 13px;
+}
+
+.pk-strip {
+    display: grid;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--fb-surface);
+}
+
+.pk-strip > div {
+    padding: 9px 14px;
+    border-left: 1px solid var(--fb-border);
+}
+
+.pk-strip > div:first-child {
+    border-left: 0;
+}
+
+.pk-strip span {
+    font-size: 11.5px;
+    color: var(--fb-muted);
+}
+
+.pk-strip b {
+    display: block;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.pk-strip i {
+    display: block;
+    font-style: normal;
+    font-size: 11.5px;
+    color: var(--fb-muted);
+}
+
+.pk-tg {
+    width: 28px;
+    height: 16px;
+    border-radius: 9px;
+    background: var(--fb-border);
+    position: relative;
+    display: inline-block;
+    flex: none;
+}
+
+.pk-tg.pk-on {
+    background: var(--fb-accent);
+}
+
+.pk-tg.pk-on::after {
+    left: 14px;
+}
+
+.pk-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 7px;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.pk-chip i {
+    font-style: normal;
+    color: var(--fb-muted);
+    font-weight: 600;
+}
+
+.pk-foot {
+    height: 52px;
+    flex: none;
+    border-top: 1px solid var(--fb-border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px 0 16px;
+    background: var(--fb-subtle);
+}
+
+.pk-nav {
+    width: 186px;
+    flex: none;
+    border-right: 1px solid var(--fb-border);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.pk-nav h6 {
+    margin: 12px 8px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fb-muted);
+}
+
+.pk-nav :is(a, button) {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.pk-nav :is(a, button).pk-on {
+    background: color-mix(in srgb, var(--fb-mod-pallet) 13%, transparent);
+    font-weight: 600;
+}
+
+.pk-nav :is(a, button).pk-off {
+    color: var(--fb-muted);
+}
+
+.pk-nav :is(a, button) .pk-cnt,
+.pk-nav :is(a, button) .pk-end {
+    margin-left: auto;
+}
+
+.pk-sec {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pk-kv {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 24px;
+}
+
+.pk-kv > div > span:first-child {
+    display: block;
+    font-size: 11.5px;
+    color: var(--fb-muted);
+    margin-bottom: 1px;
+}
+
+.pk-seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
+    flex: none;
+}
+
+.pk-seg :is(a, button) {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.pk-seg :is(a, button).pk-on {
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+}
+
+.pk-hr {
+    height: 1px;
+    background: var(--fb-border);
+    flex: none;
+}
+
+.pk-pad {
+    padding: 14px 16px;
+}
+
+.pk-bar {
+    height: 6px;
+    border-radius: 4px;
+    background: var(--fb-subtle);
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+}
+
+.pk-bar > i {
+    display: block;
+    height: 100%;
+    background: var(--fb-mod-pallet);
+}
+
+.pk-ph {
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fb-mod-pallet) 10%, var(--fb-subtle)) 0 8px, var(--fb-subtle) 8px 16px);
+    border: 1px solid var(--fb-border);
+}
+
+.pk-lk {
+    color: var(--fb-accent);
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.pk-in.pk-bad {
+    border: 1.5px solid var(--fb-critical-dot);
+    background: color-mix(in srgb, var(--fb-critical-subtle) 40%, var(--fb-surface));
+}
+
+.pk-in.pk-good {
+    border: 1.5px solid var(--fb-ok-dot);
+}
+
+.pk-in.pk-dirty {
+    border: 1.5px solid var(--fb-warn-dot);
+}
+
+.pk-ce {
+    display: block;
+    margin: 0 -6px;
+    padding: 0 6px;
+    height: 26px;
+    line-height: 26px;
+    border-radius: 6px;
+}
+
+.pk-ce.pk-chg {
+    background: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+    font-weight: 600;
+}
+
+.pk-ce.pk-act {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: -1px;
+    position: relative;
+}
+
+.pk-ce.pk-act::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 7px;
+    height: 7px;
+    background: var(--fb-accent);
+    border: 1px solid var(--fb-surface);
+}
+
+.pk-ce.pk-bad {
+    background: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+    font-weight: 600;
+}
+
+.pk-ce.pk-fill {
+    background: color-mix(in srgb, var(--fb-accent) 10%, transparent);
+}
+
+.pk-tl {
+    display: flex;
+    gap: 12px;
+    padding: 11px 0;
+    border-top: 1px solid var(--fb-border);
+}
+
+.pk-tl:first-child {
+    border-top: 0;
+}
+
+.pk-tli {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex: none;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+}
+
+.pk-diff {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.pk-callout {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--t) 22%, transparent);
+    background: var(--tb);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.pk-callout > svg {
+    color: var(--t);
+    margin-top: 1px;
+}
+
+.pk-t th,
+.pk-t td {
+    padding: 0 10px;
+}
+
+.pk-card,
+.pk-callout {
+    flex-shrink: 0;
+}
+
+.pk-grp td {
+    background: var(--fb-subtle);
+    font-weight: 600;
+    height: 30px;
+}
+
+.pk-t th .pk-cb,
+.pk-t td .pk-cb {
+    vertical-align: middle;
+}
+
+.pk-num {
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 1.2;
+}
+
+.pk-keyrow {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 9px 0;
+    border-top: 1px solid var(--fb-border);
+    font-size: 12.5px;
+}
+
+.pk-keyrow:first-child {
+    border-top: 0;
+}
+
+.pk-keyrow > span:first-child {
+    width: 130px;
+    flex: none;
+    color: var(--fb-muted);
+}
+
+.pk-stepnum {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--fb-subtle);
+    border: 1px solid var(--fb-border);
+    flex: none;
+}
+
+.pk-tabs.pk-dt {
+    gap: 4px;
+    padding: 0 12px;
+}
+
+.pk-tabs.pk-dt :is(a, button) {
+    padding: 0 10px;
+}
+
+.pk-hl {
+    background: color-mix(in srgb, var(--fb-accent) 8%, transparent);
+}
+
+.pk-newrow td {
+    background: color-mix(in srgb, var(--fb-ok-dot) 9%, transparent);
+}
+
+.pk-badrow td {
+    background: color-mix(in srgb, var(--fb-critical-dot) 7%, transparent);
+}
+
+.pk-warnrow td {
+    background: color-mix(in srgb, var(--fb-warn-dot) 8%, transparent);
+}
+
+/* Fields: the same box for a real input, a select, a textarea or a static value. */
+.pk .pk-in {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 30px;
+    padding: 0 9px;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background-color: var(--fb-surface);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.pk select.pk-in {
+    padding-right: 28px;
+}
+
+.pk textarea.pk-in {
+    display: block;
+    height: auto;
+    min-height: 58px;
+    padding: 7px 9px;
+    resize: vertical;
+    white-space: pre-wrap;
+}
+
+.pk .pk-in::placeholder,
+.pk .pk-in input::placeholder {
+    color: var(--fb-muted);
+    opacity: 1;
+}
+
+.pk .pk-in:focus,
+.pk .pk-in:focus-within {
+    border-color: var(--fb-accent);
+    outline: 0;
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+.pk .pk-in:disabled {
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+/* A field with a unit, an icon or a button inside it: the box is the label, the input is bare. */
+.pk .pk-in > input {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    outline: 0;
+}
+
+.pk .pk-in > svg {
+    width: 14px;
+    height: 13px;
+    color: var(--fb-muted);
+}
+
+.pk .pk-in .pk-u {
+    margin-left: auto;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.pk .pk-in.pk-num-in,
+.pk .pk-in.pk-num-in input {
+    text-align: right;
+}
+
+.pk .pk-in.pk-bad {
+    border-color: var(--fb-critical-dot);
+    background-color: color-mix(in srgb, var(--fb-critical-subtle) 40%, var(--fb-surface));
+    box-shadow: inset 0 0 0 0.5px var(--fb-critical-dot);
+}
+
+.pk .pk-in.pk-good {
+    border-color: var(--fb-ok-dot);
+    box-shadow: inset 0 0 0 0.5px var(--fb-ok-dot);
+}
+
+.pk .pk-in.pk-dirty {
+    border-color: var(--fb-warn-dot);
+    box-shadow: inset 0 0 0 0.5px var(--fb-warn-dot);
+}
+
+.pk-err {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--fb-critical);
+    font-size: 11.5px;
+}
+
+.pk-hint {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.pk-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+}
+
+.pk-fields.pk-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pk-fields.pk-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pk-fields > .pk-wide {
+    grid-column: 1 / -1;
+}
+
+.pk input[type='checkbox'].pk-cb,
+.pk input[type='radio'].pk-rd {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    border: 1.5px solid var(--fb-border);
+    background-color: var(--fb-surface);
+    box-shadow: none;
+    color: var(--fb-accent);
+    cursor: pointer;
+}
+
+.pk input[type='checkbox'].pk-cb {
+    border-radius: 4px;
+}
+
+.pk input[type='radio'].pk-rd {
+    border-radius: 50%;
+}
+
+.pk input[type='checkbox'].pk-cb:checked,
+.pk input[type='checkbox'].pk-cb:indeterminate {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+}
+
+.pk input[type='radio'].pk-rd:checked {
+    border: 5px solid var(--fb-accent);
+    background-color: var(--fb-surface);
+    background-image: none;
+}
+
+.pk-tg {
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+}
+
+.pk-tg::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: left 120ms ease;
+}
+
+.pk-tg:disabled {
+    cursor: not-allowed;
+}
+
+.pk-thumb {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.pk-thumb.pk-lg {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+}
+
+.pk-thumb svg {
+    width: 12px;
+    height: 12px;
+}
+
+.pk-thumb img,
+.pk-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pk-tabs :is(a, button),
+.pk-seg :is(a, button),
+.pk-nav :is(a, button),
+.pk-lk {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.pk-nav :is(a, button) {
+    width: 100%;
+    color: var(--fb-accent);
+    text-align: left;
+}
+
+.pk-nav :is(a, button).pk-off {
+    color: var(--fb-muted);
+}
+
+.pk-nav :is(a, button):hover {
+    background: var(--fb-subtle);
+}
+
+.pk-nav :is(a, button).pk-on:hover {
+    background: color-mix(in srgb, var(--fb-mod-pallet) 13%, transparent);
+}
+
+.pk-nav svg {
+    width: 14px;
+    height: 13px;
+}
+
+.pk-drop {
+    display: grid;
+    place-items: center;
+    border: 1.5px dashed var(--fb-border);
+    border-radius: 12px;
+    color: var(--fb-muted);
+    text-align: center;
+    cursor: pointer;
+}
+
+.pk-drop:hover,
+.pk-drop.pk-over {
+    border-color: var(--fb-accent);
+    background: color-mix(in srgb, var(--fb-accent) 5%, transparent);
+}
+
+.pk-sk {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: var(--fb-subtle);
+    animation: pk-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pk-pulse {
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pk-sk {
+        animation: none;
+    }
+}
+
+.pk-t tbody tr.pk-click {
+    cursor: pointer;
+}
+
+.pk-t tbody tr.pk-click:hover td {
+    background: var(--fb-subtle);
+}
+
+.pk-t tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.pk-t td.pk-fill {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pk-t tfoot td {
+    border-top: 1px solid var(--fb-border);
+    border-bottom: 0;
+    background: var(--fb-subtle);
+    font-weight: 600;
+}
+
+.pk-card {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pk-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 28px 20px;
+    color: var(--fb-muted);
+    text-align: center;
+}
+
+.pk-empty b {
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+/* A flow sheet: steps, a scrolling body and the 52px foot, inside a stacked sheet. */
+.pk-flow {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.pk-flow-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    padding: 14px 16px;
+    overflow: auto;
+}
+
+.pk-steps {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--fb-border);
+    font-size: 12px;
+}
+
+.pk-steps > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fb-muted);
+    white-space: nowrap;
+}
+
+.pk-steps > i {
+    flex: 1;
+    max-width: 40px;
+    height: 1px;
+    background: var(--fb-border);
+}
+
+.pk-steps > span.pk-on {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.pk-steps > span.pk-on .pk-stepnum {
+    border-color: var(--fb-accent);
+    background: var(--fb-accent);
+    color: #fff;
+}
+
+.pk-steps > span.pk-done .pk-stepnum {
+    border-color: transparent;
+    background: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.resource-panel-sheet-body.pk-sheet-body,
+.resource-panel-sheet-body.pk-sheet-body > .resource-context-panel-content {
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+}

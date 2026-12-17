@@ -35,6 +35,8 @@ class Product extends FleetbaseResource
             'internal_id'             => $this->internal_id,
             'name'                    => $this->name,
             'description'             => $this->description,
+            'tags'                    => $this->tags ?? [],
+            'uom'                     => $this->uom,
             'sku'                     => $this->sku,
             'barcode'                 => $this->barcode,
             'currency'                => $this->currency,

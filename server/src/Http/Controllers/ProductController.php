@@ -279,7 +279,6 @@ class ProductController extends PalletResourceController
     public function counts(Request $request)
     {
         $company   = session('company');
-        $available = ProductFilter::availableSql();
         $base      = fn () => DB::table('pallet_products')->where('pallet_products.company_uuid', $company)->whereNull('pallet_products.deleted_at');
 
         $statuses = $base()
@@ -288,30 +287,34 @@ class ProductController extends PalletResourceController
             ->pluck('count', 'status')
             ->map(fn ($count) => (int) $count);
 
-        $groups = [
-            'low_stock'        => $base()->whereNotNull('reorder_point')->whereRaw("{$available} > 0")->whereRaw("{$available} <= pallet_products.reorder_point")->count(),
-            'out_of_stock'     => $base()->whereRaw("{$available} <= 0")->count(),
-            'no_reorder_point' => $base()->whereNull('reorder_point')->count(),
-            'no_image'         => $base()->whereNull('photo_uuid')->count(),
-            'unlinked'         => $base()->whereNull('storefront_product_uuid')->count(),
-            'kits'             => $base()->where('is_kit', true)->count(),
-            'lot_tracked'      => $base()->where('is_lot_tracked', true)->count(),
-            'serialised'       => $base()->where('is_serialized', true)->count(),
-        ];
+        // Every view and group counts with the filter the list applies for it, so a
+        // tab's number is always what the tab shows.
+        $live  = fn () => Product::query()->where('pallet_products.company_uuid', $company)->where(fn ($query) => $query->whereNull('pallet_products.status')->orWhere('pallet_products.status', '!=', 'archived'));
+        $count = function (string $group) use ($live, $request) {
+            $query  = $live();
+            $filter = new ProductFilter($request);
+            $filter->on($query)->group($group);
 
-        $categories = $base()
-            ->whereNotNull('category_uuid')
-            ->selectRaw('category_uuid, COUNT(*) as count')
-            ->groupBy('category_uuid')
-            ->pluck('count', 'category_uuid')
-            ->map(fn ($count) => (int) $count);
+            return $query->toBase()->count();
+        };
+        $groups = ['total' => $live()->toBase()->count()];
+        foreach (['in_stock', 'out_of_stock', 'low_stock', 'unbinned', 'no_price', 'no_barcode', 'no_image', 'no_reorder_point', 'unlinked', 'kits', 'with_variants', 'tracked', 'lot_tracked', 'serialised'] as $group) {
+            $groups[$group] = $count($group);
+        }
+        $categories = $live()->toBase()->whereNotNull('category_uuid')->selectRaw('category_uuid, COUNT(*) as count')->groupBy('category_uuid')->pluck('count', 'category_uuid')->map(fn ($count) => (int) $count);
+        $totals     = DB::table('pallet_inventories as i')->join('pallet_products as p', 'p.uuid', '=', 'i.product_uuid')
+            ->where('p.company_uuid', $company)->whereNull('p.deleted_at')->whereNull('i.deleted_at')->where(fn ($query) => $query->whereNull('p.status')->orWhere('p.status', '!=', 'archived'))
+            ->selectRaw('COALESCE(SUM(i.quantity), 0) as on_hand, COALESCE(SUM(i.reserved_quantity), 0) as reserved')->first();
 
         return response()->json([
-            'total'         => (int) $base()->count(),
+            'total'         => $groups['total'],
+            'archived'      => (int) ($statuses['archived'] ?? 0),
             'statuses'      => $statuses,
             'groups'        => $groups,
             'categories'    => $categories,
-            'uncategorised' => (int) $base()->whereNull('category_uuid')->count(),
+            'uncategorised' => $live()->toBase()->whereNull('category_uuid')->count(),
+            'on_hand'       => (int) $totals->on_hand,
+            'reserved'      => (int) $totals->reserved,
         ]);
     }
 

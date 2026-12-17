@@ -218,8 +218,62 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         $router->fleetbaseRoutes('products', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
                             $router->get('counts', $controller('counts'));
+                            // before {id}, which would take these words for a product
+                            $router->get('check', 'ProductFlowController@check');
+                            $router->get('next-codes', 'ProductFlowController@nextCodes');
+                            $router->get('deleted', 'ProductFlowController@deleted');
                         });
+                        $router->post('products/bulk', 'ProductBulkController@update');
+                        $router->post('products/bulk/end', 'ProductBulkController@end');
+                        $router->get('change-sets/{id}', 'ProductBulkController@show');
+                        $router->post('change-sets/{id}/undo', 'ProductBulkController@undo');
+                        $router->post('products/import', 'ProductImportController@upload');
+                        $router->get('products/import/template', 'ProductImportController@template');
+                        $router->get('products/import/{id}', 'ProductImportController@show');
+                        $router->put('products/import/{id}', 'ProductImportController@review');
+                        $router->post('products/import/{id}/commit', 'ProductImportController@commit');
+                        $router->post('products/export', 'ProductImportController@export');
                         $router->get('products/{id}/insight', 'ProductController@insight');
+                        foreach (['availability', 'stock', 'movements', 'activity', 'ending', 'kit'] as $section) {
+                            $router->get("products/{id}/{$section}", "ProductFlowController@{$section}");
+                        }
+                        $router->put('products/{id}/warehouse-settings', 'ProductFlowController@warehouseSettings');
+                        $router->post('products/{id}/comments', 'ProductFlowController@comment');
+                        $router->post('products/{id}/kit', 'ProductFlowController@convertToKit');
+                        $router->put('products/{id}/kit-rules', 'ProductFlowController@kitRules');
+                        $router->post('products/{id}/labels', 'ProductFlowController@labelled');
+                        foreach (['duplicate', 'archive', 'restore', 'tracking', 'assemble', 'disassemble'] as $flow) {
+                            $router->post("products/{id}/{$flow}", "ProductFlowController@{$flow}");
+                        }
+                        // Suppliers of a product, with their terms
+                        $router->get('products/{product}/suppliers', 'ProductSupplierController@index');
+                        $router->post('products/{product}/suppliers', 'ProductSupplierController@store');
+                        $router->put('products/{product}/suppliers/{row}', 'ProductSupplierController@update');
+                        $router->delete('products/{product}/suppliers/{row}', 'ProductSupplierController@destroy');
+                        // Storefront link
+                        $router->get('products/{id}/storefront', 'ProductStorefrontController@show');
+                        $router->get('products/{id}/storefront/search', 'ProductStorefrontController@candidates');
+                        $router->get('products/{id}/storefront/choices', 'ProductStorefrontController@choices');
+                        $router->post('products/{id}/storefront/create', 'ProductStorefrontController@createProduct');
+                        $router->post('products/{id}/storefront/link', 'ProductStorefrontController@link');
+                        $router->post('products/{id}/storefront/unlink', 'ProductStorefrontController@unlink');
+                        $router->post('products/{id}/storefront/sync', 'ProductStorefrontController@sync');
+                        $router->put('products/{id}/storefront/rules', 'ProductStorefrontController@rules');
+                        $router->get('products/{id}/storefront/variants', 'ProductStorefrontController@variants');
+                        $router->put('products/{id}/storefront/variants', 'ProductStorefrontController@mapVariants');
+                        // Variants in bulk
+                        $router->get('products/{product}/options', 'ProductVariantController@options');
+                        $router->patch('products/{product}/variants', 'ProductVariantController@bulk');
+                        $router->post('products/{product}/variants/generate', 'ProductVariantController@generate');
+                        $router->post('products/{product}/variants/reassign', 'ProductVariantController@reassign');
+                        $router->post('products/{product}/variants/undo', 'ProductVariantController@undo');
+                        // Pallet's own categories
+                        $router->get('product-categories', 'ProductCategoryController@index');
+                        $router->post('product-categories', 'ProductCategoryController@store');
+                        $router->put('product-categories/{id}', 'ProductCategoryController@change');
+                        $router->post('product-categories/{id}/move', 'ProductCategoryController@move');
+                        $router->post('product-categories/{id}/merge', 'ProductCategoryController@merge');
+                        $router->post('product-categories/{id}/remove', 'ProductCategoryController@remove');
                         $router->get('products/{product}/variants', 'ProductVariantController@index');
                         $router->get('products/{id}/usage', 'ProductController@usage');
                         $router->post('products/{product}/variants', 'ProductVariantController@store');
@@ -276,7 +330,12 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         | Stock Adjustments
                         |--------------------------------------------------------------
                         */
-                        $router->fleetbaseRoutes('stock-adjustments');
+                        $router->fleetbaseRoutes('stock-adjustments', function ($router, $controller) {
+                            $router->get('counts', $controller('counts'));
+                        });
+                        foreach (['approve', 'reject', 'reverse'] as $decision) {
+                            $router->post("stock-adjustments/{id}/{$decision}", "StockAdjustmentController@{$decision}");
+                        }
 
                         /*
                         |--------------------------------------------------------------

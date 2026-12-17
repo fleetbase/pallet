@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
+use Fleetbase\Models\File;
 use Fleetbase\Models\Model;
 use Fleetbase\Models\User;
 use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
@@ -10,6 +11,8 @@ use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasPublicId;
 use Fleetbase\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -106,6 +109,14 @@ class StockAdjustment extends Model
         'assignee_uuid',
         'type',
         'reason',
+        'reason_code',
+        'note',
+        'status',
+        'effective_at',
+        'approved_by_uuid',
+        'approved_at',
+        'reversal_of_uuid',
+        'meta',
         'approval_required',
         'before_quantity',
         'after_quantity',
@@ -122,6 +133,8 @@ class StockAdjustment extends Model
     protected $casts = [
         'meta'              => Json::class,
         'approval_required' => 'boolean',
+        'effective_at'      => 'datetime',
+        'approved_at'       => 'datetime',
     ];
 
     /**
@@ -182,6 +195,22 @@ class StockAdjustment extends Model
         return $this->belongsTo(User::class, 'assignee_uuid', 'uuid');
     }
 
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_uuid', 'uuid');
+    }
+
+    /** The adjustment that undid this one. */
+    public function reversal(): HasOne
+    {
+        return $this->hasOne(StockAdjustment::class, 'reversal_of_uuid', 'uuid');
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(File::class, 'subject_uuid', 'uuid');
+    }
+
     /**
      * Boot the model.
      * Automatically logs an operational audit event when a stock adjustment is created.
@@ -193,7 +222,7 @@ class StockAdjustment extends Model
         static::created(function (StockAdjustment $adjustment) {
             $adjustment->logAuditEvent(
                 AuditEventType::STOCK_ADJUSTMENT,
-                'Stock Adjusted',
+                $adjustment->status === 'pending' ? 'Stock Adjustment Requested' : 'Stock Adjusted',
                 $adjustment->type,
                 $adjustment->reason,
                 [

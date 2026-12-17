@@ -43,6 +43,14 @@ abstract class PalletFilter extends Filter
         return $this->builder;
     }
 
+    /** Point the filter at a query directly, to use one of its conditions on its own. */
+    public function on(Builder $builder): static
+    {
+        $this->builder = $builder;
+
+        return $this;
+    }
+
     public function queryForInternal()
     {
         $this->scopeToCompany();

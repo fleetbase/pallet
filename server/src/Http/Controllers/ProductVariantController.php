@@ -5,6 +5,7 @@ namespace Fleetbase\Pallet\Http\Controllers;
 use Fleetbase\Pallet\Http\Resources\Internal\v1\ProductVariant as ProductVariantResource;
 use Fleetbase\Pallet\Models\Product;
 use Fleetbase\Pallet\Models\ProductVariant;
+use Fleetbase\Pallet\Support\ProductVariants;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -77,6 +78,74 @@ class ProductVariantController extends PalletResourceController
         $variant->delete();
 
         return response()->json(['status' => 'ok', 'message' => 'Product variant deleted.']);
+    }
+
+    /** GET products/{id}/options: what its variants vary by, and the stock that is on none of them. */
+    public function options(string $product)
+    {
+        $product = $this->product($product);
+
+        return response()->json([
+            'options'    => ProductVariants::options($product->load('variants')),
+            'unassigned' => (int) $product->inventories()->whereNull('variant_uuid')->sum('quantity'),
+            'held'       => (int) $product->inventories()->whereNull('variant_uuid')->sum('reserved_quantity'),
+            'limit'      => ProductVariants::LIMIT,
+        ]);
+    }
+
+    /** POST products/{id}/variants/generate { options, rows, stock, unit_price, dry_run } */
+    public function generate(Request $request, string $product)
+    {
+        $product = $this->product($product);
+        if (!$request->input('rows')) {
+            return response()->error('Choose at least one combination.', 422);
+        }
+
+        return $this->answer(function () use ($request, $product) {
+            $result = ProductVariants::generate($product, (array) $request->input('options', []), array_values((array) $request->input('rows')), (array) $request->input('stock', []), $request->boolean('dry_run'));
+            if ($result['created'] && is_numeric($request->input('unit_price'))) {
+                $product->forceFill(['unit_price' => $request->input('unit_price')])->save();
+            }
+
+            return $result;
+        });
+    }
+
+    /** PATCH products/{id}/variants { rows, dry_run, skip_invalid } */
+    public function bulk(Request $request, string $product)
+    {
+        return $this->answer(fn () => ProductVariants::edit($this->product($product), (array) $request->input('rows', []), $request->boolean('dry_run'), $request->boolean('skip_invalid')));
+    }
+
+    /** POST products/{id}/variants/reassign { moves: [{ variant, quantity }], warehouse } */
+    public function reassign(Request $request, string $product)
+    {
+        $moves = collect((array) $request->input('moves', []))->filter(fn ($move) => (int) data_get($move, 'quantity') > 0)->mapWithKeys(fn ($move) => [$move['variant'] => (int) $move['quantity']])->all();
+        if (!$moves) {
+            return response()->error('Enter how many units go to a variant.', 422);
+        }
+
+        return $this->answer(fn () => ['moved' => ProductVariants::reassign($this->product($product), $moves, $request->input('warehouse'))]);
+    }
+
+    /** POST products/{id}/variants/undo { ids } */
+    public function undo(Request $request, string $product)
+    {
+        return $this->answer(fn () => ProductVariants::remove($this->product($product), (array) $request->input('ids', [])));
+    }
+
+    protected function answer(\Closure $action)
+    {
+        try {
+            return response()->json($action());
+        } catch (\RuntimeException $e) {
+            return response()->error($e->getMessage(), 422);
+        }
+    }
+
+    protected function product(string $id): Product
+    {
+        return Product::where('company_uuid', session('company'))->where(fn ($query) => $query->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
     }
 
     protected function skuExists(?string $sku, ?string $exceptVariantUuid = null): bool

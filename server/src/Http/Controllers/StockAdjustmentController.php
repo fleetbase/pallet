@@ -8,10 +8,11 @@ use Fleetbase\Pallet\Models\Product;
 use Fleetbase\Pallet\Models\ProductVariant;
 use Fleetbase\Pallet\Models\StockAdjustment;
 use Fleetbase\Pallet\Models\Warehouse;
+use Fleetbase\Pallet\Support\StockAdjustments;
+use Fleetbase\Support\Auth;
 use Fleetbase\Support\Http;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class StockAdjustmentController extends PalletResourceController
 {
@@ -105,68 +106,10 @@ class StockAdjustmentController extends PalletResourceController
             $data['warehouse_uuid'] = $warehouse->uuid;
 
             if ($request->boolean('dry_run') || data_get($data, 'dry_run')) {
-                return response()->json($this->preview($data, $type, $requestedQuantity, $product));
+                return response()->json(StockAdjustments::preview($data, $type, $requestedQuantity, $product));
             }
 
-            $adjustment = DB::transaction(function () use ($data, $type, $requestedQuantity, $product) {
-                $inventory = $this->resolveInventory($data);
-
-                if (!$inventory && $type === 'add') {
-                    $inventory = Inventory::create([
-                        'company_uuid'       => session('company'),
-                        'created_by_uuid'    => session('user'),
-                        'product_uuid'       => $product->uuid,
-                        'variant_uuid'       => data_get($data, 'variant_uuid'),
-                        'warehouse_uuid'     => data_get($data, 'warehouse_uuid'),
-                        'quantity'           => 0,
-                        'reserved_quantity'  => 0,
-                        'available_quantity' => 0,
-                        'status'             => 'active',
-                        'comments'           => data_get($data, 'reason'),
-                        'received_at'        => now(),
-                    ]);
-                }
-
-                if (!$inventory) {
-                    throw new \RuntimeException('No matching inventory record was found for this adjustment.');
-                }
-
-                $beforeQuantity   = (int) $inventory->quantity;
-                $reservedQuantity = (int) $inventory->reserved_quantity;
-                $afterQuantity    = $this->calculateAfterQuantity($type, $beforeQuantity, $requestedQuantity);
-
-                if ($afterQuantity < 0) {
-                    throw new \RuntimeException('Stock adjustment cannot reduce inventory below zero.');
-                }
-
-                if ($afterQuantity < $reservedQuantity) {
-                    throw new \RuntimeException('Stock adjustment cannot reduce on-hand inventory below reserved stock.');
-                }
-
-                $inventory->quantity = $afterQuantity;
-                $inventory->syncAvailableQuantity();
-                $inventory->save();
-                $inventory->recordStockTransaction('adjusted', $afterQuantity - $beforeQuantity, [
-                    'adjustment_type' => $type,
-                    'reason'          => data_get($data, 'reason'),
-                ]);
-
-                return StockAdjustment::create([
-                    'company_uuid'       => session('company'),
-                    'created_by_uuid'    => session('user'),
-                    'product_uuid'       => $product->uuid,
-                    'variant_uuid'       => data_get($data, 'variant_uuid'),
-                    'inventory_uuid'     => $inventory->uuid,
-                    'warehouse_uuid'     => data_get($data, 'warehouse_uuid'),
-                    'assignee_uuid'      => data_get($data, 'assignee_uuid'),
-                    'type'               => $type,
-                    'reason'             => data_get($data, 'reason'),
-                    'approval_required'  => (bool) data_get($data, 'approval_required', false),
-                    'before_quantity'    => $beforeQuantity,
-                    'after_quantity'     => $afterQuantity,
-                    'quantity'           => $afterQuantity - $beforeQuantity,
-                ]);
-            });
+            $adjustment = StockAdjustments::make($data, $type, $requestedQuantity, $product);
 
             $adjustment->load(['product', 'variant', 'inventory', 'warehouse']);
 
@@ -186,68 +129,57 @@ class StockAdjustmentController extends PalletResourceController
         }
     }
 
-    /**
-     * What posting would do, without writing anything: the row's on hand and available
-     * before and after, the product's total across warehouses, the value of the change
-     * at the row's unit cost, and the reason it would be refused when it would.
-     */
-    protected function preview(array $data, string $type, int $requested, Product $product): array
+    /** POST stock-adjustments/{id}/approve: whoever asked cannot also approve, unless they run the organisation. */
+    public function approve(string $id)
     {
-        $inventory = $this->resolveInventory($data);
-        $before    = (int) ($inventory?->quantity ?? 0);
-        $reserved  = (int) ($inventory?->reserved_quantity ?? 0);
-        $after     = $this->calculateAfterQuantity($type, $before, $requested);
-        $total     = (int) Inventory::where('company_uuid', session('company'))->where('product_uuid', $product->uuid)->sum('quantity');
-        $unitCost  = (float) ($inventory?->unit_cost ?? $product->unit_cost ?? 0);
-
-        $refusal = null;
-        if (!$inventory && $type !== 'add') {
-            $refusal = 'There is no stock row to remove from or count.';
-        } elseif ($after < 0) {
-            $refusal = "On hand cannot go below zero: the row holds {$before}.";
-        } elseif ($after < $reserved) {
-            $refusal = "{$reserved} of this row are reserved, so on hand cannot go below {$reserved}.";
-        }
-
-        return [
-            'dry_run'   => true,
-            'on_hand'   => ['before' => $before, 'after' => $after],
-            'available' => ['before' => max(0, $before - $reserved), 'after' => max(0, $after - $reserved)],
-            'product'   => ['before' => $total, 'after' => $total + ($after - $before)],
-            'change'    => $after - $before,
-            'value'     => round(($after - $before) * $unitCost, 2),
-            'refusal'   => $refusal,
-        ];
+        return $this->decide($id, fn (StockAdjustment $adjustment) => StockAdjustments::approve($adjustment));
     }
 
-    protected function resolveInventory(array $data): ?Inventory
+    /** POST stock-adjustments/{id}/reject { reason } */
+    public function reject(Request $request, string $id)
     {
-        if (data_get($data, 'inventory_uuid')) {
-            $inventoryId = data_get($data, 'inventory_uuid');
-
-            return Inventory::where('company_uuid', session('company'))
-                ->where(fn ($query) => $query->where('uuid', $inventoryId)->orWhere('public_id', $inventoryId))
-                ->lockForUpdate()
-                ->first();
-        }
-
-        return Inventory::where('company_uuid', session('company'))
-            ->where('product_uuid', data_get($data, 'product_uuid'))
-            ->where('warehouse_uuid', data_get($data, 'warehouse_uuid'))
-            ->when(data_get($data, 'variant_uuid'), fn ($query, $variantUuid) => $query->where('variant_uuid', $variantUuid), fn ($query) => $query->whereNull('variant_uuid'))
-            ->where('status', 'active')
-            ->orderByDesc('created_at')
-            ->lockForUpdate()
-            ->first();
+        return $this->decide($id, fn (StockAdjustment $adjustment) => StockAdjustments::reject($adjustment, $request->input('reason')));
     }
 
-    protected function calculateAfterQuantity(string $type, int $beforeQuantity, int $requestedQuantity): int
+    /** POST stock-adjustments/{id}/reverse */
+    public function reverse(string $id)
     {
-        return match ($type) {
-            'add', 'receive', 'found'            => $beforeQuantity + $requestedQuantity,
-            'remove', 'damage', 'expiry', 'loss' => $beforeQuantity - $requestedQuantity,
-            'correction', 'count'                => $requestedQuantity,
-            default                              => $beforeQuantity + $requestedQuantity,
-        };
+        return $this->respond(fn () => StockAdjustments::reverse($this->adjustment($id)));
+    }
+
+    /** GET stock-adjustments/counts */
+    public function counts()
+    {
+        $counts = StockAdjustment::where('company_uuid', session('company'))->selectRaw("COALESCE(status, 'posted') as status, COUNT(*) as count")->groupByRaw("COALESCE(status, 'posted')")->toBase()->pluck('count', 'status')->map(fn ($count) => (int) $count);
+
+        return response()->json(['total' => $counts->sum(), 'statuses' => $counts]);
+    }
+
+    protected function decide(string $id, \Closure $decision)
+    {
+        $adjustment = $this->adjustment($id);
+        $user       = Auth::getUserFromSession();
+        if ($user && $adjustment->created_by_uuid === $user->uuid && !$user->isAdmin() && !$user->hasRole('Administrator')) {
+            return response()->error('Someone other than the person who asked has to decide this.', 403);
+        }
+
+        return $this->respond(fn () => $decision($adjustment));
+    }
+
+    protected function respond(\Closure $action)
+    {
+        try {
+            $adjustment = $action();
+        } catch (\RuntimeException $e) {
+            return response()->error($e->getMessage(), 422);
+        }
+        $this->resource::wrap($this->resourceSingularlName);
+
+        return new $this->resource($adjustment->load(['product', 'variant', 'inventory', 'warehouse']));
+    }
+
+    protected function adjustment(string $id): StockAdjustment
+    {
+        return StockAdjustment::where('company_uuid', session('company'))->where(fn ($query) => $query->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
     }
 }

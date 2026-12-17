@@ -315,6 +315,14 @@ abstract class TestCase extends TestbenchTestCase
                 $table->string('public_id', 191)->nullable()->index();
                 $table->string('company_uuid', 191)->nullable()->index();
                 $table->string('name')->nullable();
+                foreach (['parent_uuid', 'owner_uuid', 'owner_type', 'icon_file_uuid', 'internal_id', 'for', 'slug', 'icon', 'icon_color'] as $column) {
+                    $table->string($column, 191)->nullable();
+                }
+                foreach (['description', 'translations', 'tags', 'meta'] as $column) {
+                    $table->text($column)->nullable();
+                }
+                $table->boolean('core_category')->default(false);
+                $table->integer('order')->nullable();
                 $table->timestamps();
                 $table->softDeletes();
             },
