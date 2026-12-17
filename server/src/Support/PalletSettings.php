@@ -190,6 +190,12 @@ class PalletSettings
             }
         }
         $merged = array_replace_recursive(self::all(), $clean);
+        if (Arr::has($values, 'general.own_currency') || Arr::has($values, 'general.currency')) {
+            $own = strtoupper(trim((string) Arr::get($values, Arr::has($values, 'general.own_currency') ? 'general.own_currency' : 'general.currency')));
+            Arr::set($merged, 'general.own_currency', strlen($own) === 3 && $own !== self::companyCurrency() ? $own : null);
+        }
+        // worked out on reading, so it follows the organization
+        Arr::forget($merged, 'general.currency');
         if (Arr::has($values, 'counts.programme.warehouses')) {
             Arr::set($merged, 'counts.programme.warehouses', array_values(array_filter((array) Arr::get($values, 'counts.programme.warehouses'), 'strlen')));
         }
@@ -208,12 +214,6 @@ class PalletSettings
             Arr::set($merged, 'purchasing.approval.rates', collect((array) Arr::get($values, 'purchasing.approval.rates'))->map(fn ($row) => ['currency' => strtoupper(substr(trim((string) data_get($row, 'currency')), 0, 3)), 'rate' => $number(data_get($row, 'rate'))])->filter(fn ($row) => strlen($row['currency']) === 3 && $row['rate'] > 0)->unique('currency')->values()->all());
         }
         if (Arr::has($values, 'purchasing.taxes')) {
-        if (Arr::has($values, 'general.own_currency') || Arr::has($values, 'general.currency')) {
-            $own = strtoupper(trim((string) Arr::get($values, Arr::has($values, 'general.own_currency') ? 'general.own_currency' : 'general.currency')));
-            Arr::set($merged, 'general.own_currency', strlen($own) === 3 && $own !== self::companyCurrency() ? $own : null);
-        }
-        // worked out on reading, so it follows the organization
-        Arr::forget($merged, 'general.currency');
             Arr::set($merged, 'purchasing.taxes', collect((array) Arr::get($values, 'purchasing.taxes'))->map(fn ($row) => ['name' => trim((string) data_get($row, 'name')), 'rate' => min(100, $number(data_get($row, 'rate')))])->filter(fn ($row) => $row['name'] !== '')->unique('name')->values()->all());
         }
         Arr::set($merged, 'adjustments.reason_codes', Arr::get($clean, 'adjustments.reason_codes', Arr::get($merged, 'adjustments.reason_codes')));
