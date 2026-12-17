@@ -19,6 +19,7 @@ export default class WarehouseDeleteComponent extends PkComponent {
             { what: this.intl.t('pallet.ui.warehouses.open-transfers'), count: links.transfers_in + links.transfers_out, blocks: true },
             { what: this.intl.t('pallet.ui.warehouses.open-pick-lists'), count: links.pick_lists, blocks: true },
             { what: this.intl.t('pallet.ui.warehouses.open-counts'), count: links.counts },
+            ...(links.facts ?? []).map(({ name, text }) => ({ what: name, count: text })),
         ].filter((row) => row.count);
     }
 

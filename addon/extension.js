@@ -91,8 +91,13 @@ function translate(t, key) {
     }
 }
 
-/** The page tree as dock flyout menu panels. */
-export function buildPalletPagePanels(t) {
+/** Pages other extensions registered in a section: menu items of `engine:pallet`, drawn by the `virtual` route. */
+function extensionPages(menuService, section) {
+    return (menuService?.getMenuItems?.(PALLET_PAGES_REGISTRY) ?? []).filter((item) => (item.section ?? null) === section);
+}
+
+/** The page tree as dock flyout menu panels. A panel's pages are read when the menu is drawn: an extension may register after Pallet. */
+export function buildPalletPagePanels(t, menuService = null) {
     return PALLET_PAGE_SECTIONS.map((section, sectionIndex) => ({
         title: section.key ? translate(t, `navigation.${section.key}.label`) : null,
         slug: `pallet-${section.key ?? 'home'}`,
@@ -100,20 +105,24 @@ export function buildPalletPagePanels(t) {
         open: true,
         priority: sectionIndex,
         _isMenuPanel: true,
-        items: section.items.map(([key, icon, route], index) => ({
-            id: `pallet:${route}`,
-            title: translate(t, `navigation.${key}.label`),
-            icon,
-            route: `${PALLET_ROUTE_PREFIX}${route}`,
-            priority: index,
-            section: section.key ?? 'home',
-            _isPanelItem: true,
-        })),
+        get items() {
+            const pages = section.items.map(([key, icon, route], index) => ({
+                id: `pallet:${route}`,
+                title: translate(t, `navigation.${key}.label`),
+                icon,
+                route: `${PALLET_ROUTE_PREFIX}${route}`,
+                priority: index,
+                section: section.key ?? 'home',
+                _isPanelItem: true,
+            }));
+            // shown here, so not again under the panels
+            return [...pages, ...extensionPages(menuService, section.key).map((item) => Object.assign(item, { _isPanelItem: true }))];
+        },
     }));
 }
 
 /** The page tree as Layout::Sidebar::Navigator items (the classic sidebar): sections drill down to their pages. */
-export function buildPalletNavigatorItems(t) {
+export function buildPalletNavigatorItems(t, menuService = null) {
     const page = ([key, icon, route, keywords]) => ({
         label: translate(t, `navigation.${key}.label`),
         description: translate(t, `navigation.${key}.description`),
@@ -121,6 +130,7 @@ export function buildPalletNavigatorItems(t) {
         route: `${PALLET_ROUTE_PREFIX}${route}`,
         keywords,
     });
+    const added = ({ title, description, icon, route, routeParams, queryParams }) => ({ label: title, description, icon, route, models: routeParams, queryParams });
     return PALLET_PAGE_SECTIONS.flatMap((section) =>
         section.key
             ? [
@@ -128,7 +138,7 @@ export function buildPalletNavigatorItems(t) {
                       label: translate(t, `navigation.${section.key}.label`),
                       description: translate(t, `navigation.${section.key}.description`),
                       icon: section.icon,
-                      children: section.items.map(page),
+                      children: [...section.items.map(page), ...extensionPages(menuService, section.key).map(added)],
                   },
               ]
             : section.items.map(page)
@@ -136,11 +146,11 @@ export function buildPalletNavigatorItems(t) {
 }
 
 /** Register the page tree for the dock flyout. */
-export function registerPalletPages(registryService, t) {
+export function registerPalletPages(registryService, t, menuService = null) {
     if (!registryService || typeof registryService.register !== 'function') {
         return [];
     }
-    const panels = buildPalletPagePanels(t);
+    const panels = buildPalletPagePanels(t, menuService);
     for (const panel of panels) {
         registryService.register(PALLET_PAGES_REGISTRY, 'menu-panel', panel.slug, panel);
     }
@@ -158,7 +168,7 @@ export default {
         menuService.registerHeaderMenuItem('Pallet', 'console.pallet', { icon: 'pallet', priority: 1, description: 'Warehouse and inventory management.' });
 
         // Pallet's pages for the canvas dock flyout, in collapsible sections like Fleet-Ops'.
-        registerPalletPages(registryService, (key) => intlService?.t(key));
+        registerPalletPages(registryService, (key) => intlService?.t(key), menuService);
 
         // Register dashboard and widgets
         this.registerWidgets(widgetService);

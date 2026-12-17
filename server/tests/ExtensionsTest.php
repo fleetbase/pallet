@@ -65,3 +65,11 @@ test('settings and meta keys of another extension sit beside Pallet’s own', fu
 
     expect(PalletSettings::defaults()['shop'])->toBe(['push' => true])->and(Extensions::collect(Extensions::PRODUCT_META)->all())->toBe(['shop', 'shop_log']);
 });
+
+test('another extension says what relies on a warehouse, and one that fails is left out', function () {
+    $house = Fleetbase\Pallet\Models\Warehouse::create(['company_uuid' => $this->company, 'name' => 'Depot', 'code' => 'D' . Str::random(6), 'status' => 'active']);
+    Extensions::add(Extensions::WAREHOUSE_FACTS, 'shop', fn ($warehouse) => [['name' => 'Shop', 'text' => "Ships from {$warehouse->name}"]]);
+    Extensions::add(Extensions::WAREHOUSE_FACTS, 'broken', fn () => throw new RuntimeException('Not now.'));
+
+    expect(Fleetbase\Pallet\Support\Warehouses::links($house)['facts'])->toBe([['name' => 'Shop', 'text' => 'Ships from Depot']]);
+});

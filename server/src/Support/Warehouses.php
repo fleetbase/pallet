@@ -269,6 +269,7 @@ class Warehouses
             'pick_lists'    => $count(PickList::where('warehouse_uuid', $uuid), self::OPEN_PICKING),
             'counts'        => $count(CycleCount::where('warehouse_uuid', $uuid), self::OPEN_COUNTS),
             'is_default'    => (bool) $warehouse->is_default,
+            'facts'         => Extensions::collect(Extensions::WAREHOUSE_FACTS, $warehouse)->all(),
         ];
     }
 

@@ -46,6 +46,8 @@ export default class WarehouseMakeDefaultComponent extends PkComponent {
             { what: this.intl.t('pallet.ui.warehouses.new-purchase-orders'), now: ask, after: name },
             { what: this.intl.t('pallet.ui.warehouses.new-sales-orders'), now: ask, after: name },
             { what: this.intl.t('pallet.ui.warehouses.stock-adjustments'), now: ask, after: name },
+            // what other extensions say it changes for them
+            ...(this.info?.others ?? []).map((row) => ({ what: row.name, now: row.now, after: row.after })),
         ];
     }
 

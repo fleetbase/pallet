@@ -68,6 +68,11 @@ class Delivery
         if ($why = self::refusal($order)) {
             throw new \RuntimeException($why);
         }
+        if ($known = self::known($order, $shipment)) {
+            $shipment->update(['meta' => ['is_shared_order' => true] + (array) $shipment->meta]);
+
+            return $known;
+        }
         $contact = Backorders::contact($order);
         $there   = self::place((array) $order->ship_to, $order->customer?->name, $contact['phone'] ?? null);
         $made    = self::order($order, $order->warehouse->place_uuid, $there->uuid, $packages->map(fn ($package) => [
@@ -76,6 +81,21 @@ class Delivery
         ])->all(), ['internal_id' => $shipment->number, 'pod' => data_get($shipment->meta, 'pod'), 'start' => $shipment->window_start, 'end' => $shipment->window_end, 'notes' => $shipment->dock ? "Collect at {$shipment->dock}" : null, 'meta' => ['pallet_shipment' => $shipment->public_id]]);
 
         return $made;
+    }
+
+    /** The delivery an extension made for this order already. It serves one shipment: what goes later needs its own. */
+    private static function known(SalesOrder $order, Shipment $shipment): ?Order
+    {
+        $known = Extensions::collect(Extensions::DELIVERY_ORDERS, $order, $shipment)->first(fn ($one) => $one instanceof Order);
+        $isTaken = $known && Shipment::where('sales_order_uuid', $order->uuid)->where('uuid', '!=', $shipment->uuid)->where('fleetops_order_uuid', $known->uuid)->where('status', '!=', 'cancelled')->exists();
+
+        return $known && !$isTaken && !in_array($known->status, ['canceled', 'cancelled', 'order_canceled'], true) ? $known : null;
+    }
+
+    /** Whether its Fleet-Ops order is one another extension made and keeps. */
+    public static function isShared(Shipment $shipment): bool
+    {
+        return (bool) data_get($shipment->meta, 'is_shared_order');
     }
 
     /** A driver fetches goods from the customer. */
@@ -114,13 +134,18 @@ class Delivery
     {
         $order = self::find($shipment->fleetops_order_uuid);
 
+        if ($order && self::isShared($shipment)) {
+            // it can be dispatched long before Pallet packs, so only a driver who set off counts
+            return (bool) $order->started;
+        }
+
         return $order && !in_array($order->status, ['canceled', 'cancelled'], true) && ($order->dispatched || $order->started || $order->driver_assigned_uuid);
     }
 
     /** Calls off an order nobody was sent for. */
     public static function cancel(Shipment $shipment): void
     {
-        $order = self::find($shipment->fleetops_order_uuid);
+        $order = self::isShared($shipment) ? null : self::find($shipment->fleetops_order_uuid);
         if ($order && !self::isMoving($shipment) && !in_array($order->status, ['canceled', 'cancelled', 'completed'], true)) {
             $order->cancel();
         }
@@ -146,9 +171,10 @@ class Delivery
     /** A Fleet-Ops order moved: collected posts its shipment, completed closes it. A return that was fetched is marked so. */
     public static function changed(Order $order): void
     {
-        $shipment = Shipment::where('fleetops_order_uuid', $order->uuid)->where('status', '!=', 'cancelled')->first();
-        $return   = $shipment ? null : SalesReturn::where('fleetops_order_uuid', $order->uuid)->first();
-        if (!$shipment && !$return) {
+        // one delivery can bring the orders of several stores
+        $shipments = Shipment::where('fleetops_order_uuid', $order->uuid)->where('status', '!=', 'cancelled')->get();
+        $return    = $shipments->isNotEmpty() ? null : SalesReturn::where('fleetops_order_uuid', $order->uuid)->first();
+        if ($shipments->isEmpty() && !$return) {
             return;
         }
         $had = session('company');
@@ -158,7 +184,7 @@ class Delivery
             if ($return && ($order->started || $isDone) && !data_get($return->meta, 'collected_at')) {
                 $return->update(['meta' => array_merge((array) $return->meta, ['collected_at' => Carbon::now()->toIso8601String()])]);
             }
-            if ($shipment) {
+            foreach ($shipments as $shipment) {
                 if (!$shipment->posted_at && $shipment->status === 'waiting' && ($order->started || $isDone)) {
                     $shipment->driver = $order->driverAssigned?->name;
                     $shipment->save();

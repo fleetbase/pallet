@@ -158,4 +158,6 @@ export default buildRoutes(function () {
             });
         });
     });
+    // A page another extension adds to Pallet's menu. Last: every page above keeps its own path.
+    this.route('virtual', { path: '/:section/:slug' });
 });

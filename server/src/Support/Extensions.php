@@ -35,6 +35,12 @@ class Extensions
     /** key → fn (Supplier $supplier): [['owed' => int, 'overdue' => int, 'currency' => string, 'url' => ?string]], in minor units, from whoever keeps the books. */
     public const SUPPLIER_PAYABLES = 'supplier.payables';
 
+    /** key → fn (Warehouse $warehouse): [['name' => string, 'text' => string]], what else relies on a warehouse, shown before it is closed or deleted. */
+    public const WAREHOUSE_FACTS = 'warehouse.facts';
+
+    /** key → fn (Warehouse $next, ?Warehouse $now): [['name' => string, 'now' => string, 'after' => string]], what another default warehouse changes for an extension. */
+    public const WAREHOUSE_DEFAULT = 'warehouse.default';
+
     /**
      * key → a carrier that sells labels: ['label' => string, 'rates' => fn (SalesOrder $order, Collection $packages): array of
      * ['id', 'service', 'arrives_at', 'price', 'currency', 'tracked'], 'buy' => fn (Shipment $shipment, string $rate): ['tracking_number', 'tracking_url', 'label_url']].
@@ -46,6 +52,12 @@ class Extensions
 
     /** key → fn (Shipment $shipment, string $event): void, told after stock was written: `shipped`, `delivered` or `undone`. */
     public const SHIPMENT_EVENTS = 'sales.shipment_events';
+
+    /**
+     * key → fn (SalesOrder $order, Shipment $shipment): Order[], the Fleet-Ops order that already delivers this sales order, when the extension made one.
+     * Our own fleet then uses it, so nobody is sent twice. It stays the extension's: Pallet never cancels it.
+     */
+    public const DELIVERY_ORDERS = 'sales.delivery_orders';
 
     /** key → fn (SalesReturn $return, bool $isPreview): [['name' => string, 'text' => string, 'url' => ?string]], what crediting a return writes in the books, or wrote. */
     public const RETURN_CREDITS = 'sales.return_credits';

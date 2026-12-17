@@ -20,6 +20,7 @@ use Fleetbase\Pallet\Models\WarehouseDock;
 use Fleetbase\Pallet\Models\WarehouseZone;
 use Fleetbase\Pallet\Models\Wave;
 use Fleetbase\Pallet\Notifications\WarehouseMention;
+use Fleetbase\Pallet\Support\Extensions;
 use Fleetbase\Pallet\Support\Locations;
 use Fleetbase\Pallet\Support\WarehouseFields;
 use Fleetbase\Pallet\Support\PalletSettings;
@@ -790,6 +791,7 @@ class WarehouseDocumentController extends Controller
         return response()->json([
             'refusal' => Warehouses::defaultRefusal($warehouse), 'now' => $default ? ['uuid' => $default->uuid, 'name' => $default->name] : null,
             'zones'   => WarehouseZone::where('warehouse_uuid', $warehouse->uuid)->count(), 'locations' => BinLocation::where('warehouse_uuid', $warehouse->uuid)->whereNull('retired_at')->count(),
+            'others'  => Extensions::collect(Extensions::WAREHOUSE_DEFAULT, $warehouse, $default)->all(),
         ]);
     }
 

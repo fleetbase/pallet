@@ -7,10 +7,11 @@ export default class ApplicationController extends Controller {
     @service fetch;
     @service intl;
     @service shell;
+    @service('universe/menu-service') menuService;
 
     /** The classic sidebar's navigator, from the page tree the canvas flyout also uses. */
     get navigationItems() {
-        return buildPalletNavigatorItems((key) => this.intl.t(key));
+        return buildPalletNavigatorItems((key) => this.intl.t(key), this.menuService);
     }
 
     @action

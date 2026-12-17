@@ -128,10 +128,23 @@ class Shipping
         $shipment = DB::transaction(fn () => self::make($order, $data));
         foreach ($method === 'own_fleet' ? (array) ($data['with'] ?? []) : [] as $id) {
             $other = Selling::find($id);
-            self::refusal($other) === null && DB::transaction(fn () => self::make($other, array_diff_key($data, ['packages' => 1])));
+            self::refusal($other) === null && self::leave(DB::transaction(fn () => self::make($other, array_diff_key($data, ['packages' => 1]))));
         }
 
-        return $shipment->post_at === 'now' ? self::post($shipment) : $shipment;
+        return self::leave($shipment);
+    }
+
+    /** Posts what leaves now. A delivery that was there already can be on its way, or done. */
+    private static function leave(Shipment $shipment): Shipment
+    {
+        if ($shipment->post_at === 'now') {
+            return self::post($shipment);
+        }
+        if (Delivery::isShared($shipment) && ($fleet = Delivery::find($shipment->fleetops_order_uuid)) && ($fleet->started || $fleet->status === 'completed')) {
+            Delivery::changed($fleet);
+        }
+
+        return $shipment->refresh();
     }
 
     private static function make(SalesOrder $order, array $data): Shipment

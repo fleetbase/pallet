@@ -534,7 +534,7 @@ export default class WarehouseEditComponent extends PkComponent {
                 ...(links.is_default && other ? { fix: this.intl.t('pallet.ui.warehouseform.make-name-the-default', { name: other.name }), run: this.makeOtherDefault } : {}),
             },
             // lines other extensions add about this warehouse
-            ...this.extensions.collect('warehouse', 'facts', warehouse, this.extensions.t).map(({ name, text }) => ({ what: name, count: text })),
+            ...[...(links.facts ?? []), ...this.extensions.collect('warehouse', 'facts', warehouse, this.extensions.t)].map(({ name, text }) => ({ what: name, count: text })),
         ];
     }
 
