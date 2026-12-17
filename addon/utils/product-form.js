@@ -139,7 +139,7 @@ export default class ProductForm extends PkComponent {
         draft.is_kit = Boolean(saved.is_kit);
         draft.status = draft.status || 'active';
         draft.uom = draft.uom || 'each';
-        draft.currency = draft.currency || settings.currency || 'USD';
+        draft.currency = draft.currency || settings.currency || this.f.homeCurrency();
         draft.weight_unit = draft.weight_unit || 'kg';
         draft.dimensions_unit = draft.dimensions_unit || 'mm';
         draft.label_template = draft.label_template || settings.label || '100x50';

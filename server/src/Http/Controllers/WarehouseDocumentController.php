@@ -22,6 +22,7 @@ use Fleetbase\Pallet\Models\Wave;
 use Fleetbase\Pallet\Notifications\WarehouseMention;
 use Fleetbase\Pallet\Support\Locations;
 use Fleetbase\Pallet\Support\WarehouseFields;
+use Fleetbase\Pallet\Support\PalletSettings;
 use Fleetbase\Pallet\Support\Warehouses;
 use Fleetbase\Pallet\Support\WarehouseTimeline;
 use Illuminate\Http\Request;
@@ -412,7 +413,8 @@ class WarehouseDocumentController extends Controller
         $total    = (int) $rows->sum('quantity');
         $isHeld   = fn ($row) => (int) $row->quarantined > 0 || $row->status === 'quarantined' || $row->binLocation?->type === 'quarantine';
         $leaving  = (int) DB::table('pallet_stock_transfer_items as x')->join('pallet_stock_transfers as t', 't.uuid', '=', 'x.stock_transfer_uuid')->where('t.from_warehouse_uuid', $warehouse->uuid)->whereIn('t.status', Warehouses::IN_TRANSIT)->whereNull('x.deleted_at')->whereNull('t.deleted_at')->selectRaw('coalesce(sum(greatest(x.quantity - coalesce(x.quantity_received, 0), 0)), 0) as units')->value('units');
-        $worth    = fn (string $field) => $rows->groupBy(fn ($row) => $row->product?->currency ?: 'USD')->map(fn ($group) => $group->sum(fn ($row) => (int) $row->quantity * (float) ($field === 'unit_cost' && (float) $row->unit_cost > 0 ? $row->unit_cost : $row->product?->{$field})))->filter()->all();
+        $home     = PalletSettings::currency();
+        $worth    = fn (string $field) => $rows->groupBy(fn ($row) => $row->product?->currency ?: $home)->map(fn ($group) => $group->sum(fn ($row) => (int) $row->quantity * (float) ($field === 'unit_cost' && (float) $row->unit_cost > 0 ? $row->unit_cost : $row->product?->{$field})))->filter()->all();
         $location = (int) $rows->whereNotNull('bin_location_uuid')->reject($isHeld)->sum('quantity');
 
         return response()->json([

@@ -86,7 +86,7 @@ export default class WarehouseTabStaffComponent extends PkComponent {
     }
 
     get currency() {
-        return this.currentUser.getCompany?.()?.currency ?? this.currentUser.company?.currency;
+        return this.f.homeCurrency();
     }
 
     save = async (values) => {

@@ -4213,6 +4213,10 @@ pallet:
             available: "Available"
             reversal-of-number-sent-for-approval: "Reversal of {number} sent for approval"
             number-reversed: "{number} reversed"
+            currency: "Currency"
+            amounts-in-pallet: "Amounts in Pallet"
+            used-where-a-record-has-no: "Used where a record has no currency of its own. Saved records keep theirs."
+            same-as-the-organization-code: "Same as the organization ({code})"
         moves:
             put-away: "Put away"
             all: "All"

@@ -62,6 +62,7 @@ class SettingsController extends Controller
         return [
             'settings' => PalletSettings::all(),
             'defaults' => PalletSettings::defaults(),
+            'company_currency' => PalletSettings::companyCurrency(),
             'applied'  => PalletSettings::APPLIED,
             'can_edit' => $this->canEdit($request),
             'counts'   => ['open_holds_without_expiry' => $openWithoutExpiry],

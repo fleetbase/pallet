@@ -244,7 +244,7 @@ export default class ProductListComponent extends PkListBase {
     }
 
     get currency() {
-        return this.rows?.[0]?.currency ?? this.currentUser.getCompanyOption?.('currency') ?? 'USD';
+        return this.rows?.[0]?.currency ?? this.f.homeCurrency();
     }
 
     /* ── Rows ───────────────────────────────────────────────────────────── */

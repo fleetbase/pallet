@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Pallet\Support\PalletSettings;
 use Fleetbase\Pallet\Models\CycleCount;
 use Fleetbase\Pallet\Models\Inventory;
 use Fleetbase\Pallet\Models\InventoryReservation;
@@ -47,7 +48,7 @@ class MetricsController extends Controller
             'value'    => $value,
             'format'   => $format,
             'footnote' => $footnote,
-        ];
+        ] + ($format === 'currency' ? ['currency' => PalletSettings::currency()] : []);
     }
 
     /**
@@ -291,7 +292,7 @@ class MetricsController extends Controller
             'reserved'    => ['value' => $reserved, 'unit' => 'units', 'chip' => $holdCount . ' active', 'footnote' => $holdRef ?? ($holdCount ? "{$holdCount} holds" : 'nothing held'), 'hint' => 'Held by active reservations'],
             'incoming'    => ['value' => (int) $lines->outstanding, 'unit' => 'units', 'chip' => $orderCount . ' open PO' . ($orderCount === 1 ? '' : 's'), 'footnote' => $incomingNote, 'hint' => 'Outstanding quantity on open purchase orders'],
             'low_stock'   => ['value' => $out + $below, 'unit' => 'products', 'chip' => "{$out} out", 'chip_tone' => $out ? 'down' : 'flat', 'footnote' => "{$below} below reorder point", 'tone' => ($out + $below) > 0 ? 'warn' : null, 'hint' => 'Products at or below their reorder point, or out of stock'],
-            'stock_value' => ['value' => $stock['value'], 'format' => 'currency', 'chip' => $stock['value'] === null ? 'no unit costs' : null, 'footnote' => $stock['value'] === null ? null : $stock['footnote'], 'action' => $stock['value'] === null ? 'Add costs' : null, 'hint' => 'Sum of on hand × unit cost'],
+            'stock_value' => ['value' => $stock['value'], 'format' => 'currency', 'currency' => PalletSettings::currency(), 'chip' => $stock['value'] === null ? 'no unit costs' : null, 'footnote' => $stock['value'] === null ? null : $stock['footnote'], 'action' => $stock['value'] === null ? 'Add costs' : null, 'hint' => 'Sum of on hand × unit cost'],
         ]);
     }
 

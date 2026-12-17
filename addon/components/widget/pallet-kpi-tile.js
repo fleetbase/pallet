@@ -3,6 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
+import { homeCurrency } from '../../utils/pk-format';
 
 export default class WidgetPalletKpiTileComponent extends Component {
     @service palletDashboard;
@@ -66,7 +67,7 @@ export default class WidgetPalletKpiTileComponent extends Component {
         if (this.metric.format === 'currency') {
             return new Intl.NumberFormat(locale, {
                 style: 'currency',
-                currency: this.metric.currency ?? 'USD',
+                currency: this.metric.currency ?? homeCurrency(),
                 maximumFractionDigits: 0,
             }).format(Number(value));
         }

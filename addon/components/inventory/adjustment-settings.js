@@ -1,4 +1,6 @@
+import { currencies } from '@fleetbase/ember-ui/utils/get-currency';
 import PkComponent, { tracked } from '../../utils/pk-component';
+import { setHomeCurrency } from '../../utils/pk-format';
 
 const blank = () => ({ code: '', direction: 'either', evidence: 'none', approval: 'limit' });
 
@@ -8,6 +10,7 @@ export default class InventoryAdjustmentSettingsComponent extends PkComponent {
     @tracked rules = [];
     @tracked saved = null;
     @tracked canEdit = false;
+    codes = [...new Set(currencies.filter((currency) => !currency.hidden).map((currency) => currency.code))].sort();
 
     constructor() {
         super(...arguments);
@@ -24,12 +27,12 @@ export default class InventoryAdjustmentSettingsComponent extends PkComponent {
 
     fill(settings) {
         const { adjustments: rules, notifications, general } = settings;
-        this.currency = general?.currency;
         this.draft = {
+            currency: general?.own_currency ?? '',
             units: rules.approval_above ?? '',
             value: rules.approval_above_value === null || Number(rules.approval_above_value) === 0 ? '' : this.f.toMajor(rules.approval_above_value),
             hold: rules.hold_while_waiting !== false,
-            tell: notifications?.adjustment_pending !== false,
+            tell: notifications?.adjustment_pending?.console !== false,
         };
         // a reason without rules of its own follows the limits
         this.rules = rules.reason_codes.map((code, index) => ({ ...blank(), ...(rules.reason_rules.find((rule) => rule.code === code) ?? {}), code, key: index }));
@@ -45,7 +48,7 @@ export default class InventoryAdjustmentSettingsComponent extends PkComponent {
     }
 
     get symbol() {
-        return this.f.symbol(this.currency);
+        return this.f.symbol(this.draft?.currency || this.body?.company_currency);
     }
 
     get choices() {
@@ -101,12 +104,14 @@ export default class InventoryAdjustmentSettingsComponent extends PkComponent {
                         reason_rules: rules,
                         reason_codes: rules.map((rule) => rule.code),
                     },
-                    notifications: { adjustment_pending: this.draft.tell },
+                    notifications: { adjustment_pending: { console: this.draft.tell } },
+                    general: { own_currency: this.draft.currency || null },
                 },
             })
         );
         if (body) {
             this.body = body;
+            setHomeCurrency(body.settings.general.currency);
             this.fill(body.settings);
             this.api.changed('settings');
             this.flow.toast({ text: this.intl.t('pallet.ui.adjustments.adjustment-rules-saved') });

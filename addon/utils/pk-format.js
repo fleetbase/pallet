@@ -8,6 +8,17 @@ import formatCurrency from '@fleetbase/ember-ui/utils/format-currency';
 
 const NONE = '—';
 
+/** What an amount without a currency of its own is in: the organization's, or the one set for Pallet. */
+let home = 'USD';
+
+export function setHomeCurrency(currency) {
+    home = currency || home;
+}
+
+export function homeCurrency() {
+    return home;
+}
+
 function asDate(value) {
     if (!value) {
         return null;
@@ -21,12 +32,12 @@ function asDate(value) {
 }
 
 /** An amount in minor units (4500 → S$45.00), or the fallback when there is none. */
-export function money(amount, currency = 'USD', fallback = NONE) {
+export function money(amount, currency = home, fallback = NONE) {
     if (amount === null || amount === undefined || amount === '') {
         return fallback;
     }
 
-    return formatCurrency(Number(amount), currency || 'USD');
+    return formatCurrency(Number(amount), currency || home);
 }
 
 /** 1234.5 → 1,234.5 */
@@ -155,7 +166,7 @@ export function toMajor(value) {
 
 /** "S$", "$", "€": what a money field shows before its amount. */
 export function symbol(currency) {
-    return formatCurrency(0, currency || 'USD').replace(/[\d.,\s]/g, '');
+    return formatCurrency(0, currency || home).replace(/[\d.,\s]/g, '');
 }
 
-export default { money, num, signed, pct, date, fullDate, time, when, ago, text, label, tone, toMinor, toMajor, symbol };
+export default { money, num, signed, pct, date, fullDate, time, when, ago, text, label, tone, toMinor, toMajor, symbol, homeCurrency };

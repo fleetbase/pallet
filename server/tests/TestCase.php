@@ -190,6 +190,7 @@ abstract class TestCase extends TestbenchTestCase
                 $table->increments('id');
                 $table->string('uuid', 191)->nullable()->index();
                 $table->string('public_id', 191)->nullable()->index();
+                $table->string('currency', 3)->nullable();
                 $table->string('name')->nullable();
                 $table->timestamps();
                 $table->softDeletes();

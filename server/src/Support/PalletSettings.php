@@ -2,6 +2,7 @@
 
 namespace Fleetbase\Pallet\Support;
 
+use Fleetbase\Models\Company;
 use Fleetbase\Models\Setting;
 use Illuminate\Support\Arr;
 
@@ -19,7 +20,8 @@ class PalletSettings
     public const DEFAULTS = [
         'general' => [
             'default_warehouse_uuid' => null,
-            'currency'               => 'USD',
+            // null: the organization's currency. Read it with `general.currency`, which is never null
+            'own_currency'           => null,
             'date_format'            => 'MMM d, yyyy HH:mm',
             'unit_of_measure'        => 'each',
             'timezone'               => null,
@@ -144,7 +146,27 @@ class PalletSettings
     {
         $stored = $companyUuid ? Setting::lookupForCompany($companyUuid, self::KEY, []) : Setting::lookupFromCompany(self::KEY, []);
 
-        return array_replace_recursive(self::defaults(), is_array($stored) ? $stored : []);
+        $all = array_replace_recursive(self::defaults(), is_array($stored) ? $stored : []);
+
+        // Saving any setting used to store the old default, USD, next to it: that one was never a choice.
+        $own = data_get($stored, 'general.own_currency') ?: (($old = data_get($stored, 'general.currency')) && $old !== 'USD' ? $old : null);
+        $all['general']['own_currency'] = $own;
+        $all['general']['currency']     = $own ?: self::companyCurrency($companyUuid);
+
+        return $all;
+    }
+
+    /** The organization's currency, which Pallet uses unless it has one of its own. */
+    public static function companyCurrency(?string $companyUuid = null): string
+    {
+        $currency = Company::where('uuid', $companyUuid ?: session('company'))->value('currency');
+
+        return strtoupper(trim((string) $currency)) ?: 'USD';
+    }
+
+    public static function currency(?string $companyUuid = null): string
+    {
+        return self::all($companyUuid)['general']['currency'];
     }
 
     public static function get(string $key, $default = null, ?string $companyUuid = null)
@@ -186,11 +208,17 @@ class PalletSettings
             Arr::set($merged, 'purchasing.approval.rates', collect((array) Arr::get($values, 'purchasing.approval.rates'))->map(fn ($row) => ['currency' => strtoupper(substr(trim((string) data_get($row, 'currency')), 0, 3)), 'rate' => $number(data_get($row, 'rate'))])->filter(fn ($row) => strlen($row['currency']) === 3 && $row['rate'] > 0)->unique('currency')->values()->all());
         }
         if (Arr::has($values, 'purchasing.taxes')) {
+        if (Arr::has($values, 'general.own_currency') || Arr::has($values, 'general.currency')) {
+            $own = strtoupper(trim((string) Arr::get($values, Arr::has($values, 'general.own_currency') ? 'general.own_currency' : 'general.currency')));
+            Arr::set($merged, 'general.own_currency', strlen($own) === 3 && $own !== self::companyCurrency() ? $own : null);
+        }
+        // worked out on reading, so it follows the organization
+        Arr::forget($merged, 'general.currency');
             Arr::set($merged, 'purchasing.taxes', collect((array) Arr::get($values, 'purchasing.taxes'))->map(fn ($row) => ['name' => trim((string) data_get($row, 'name')), 'rate' => min(100, $number(data_get($row, 'rate')))])->filter(fn ($row) => $row['name'] !== '')->unique('name')->values()->all());
         }
         Arr::set($merged, 'adjustments.reason_codes', Arr::get($clean, 'adjustments.reason_codes', Arr::get($merged, 'adjustments.reason_codes')));
         Setting::configureCompany(self::KEY, $merged);
 
-        return $merged;
+        return self::all();
     }
 }

@@ -5,6 +5,12 @@
         {{#if this.draft}}
             {{#unless this.canEdit}}<div class="pk-callout pk-info"><PkIcon @name="lock" /><span>{{t "pallet.ui.adjustments.only-admins-change-these-rules"}}</span></div>{{/unless}}
             <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.adjustments.currency"}}</b></div>
+                <div class="pk-stk-sets">
+                    <label><span><b>{{t "pallet.ui.adjustments.amounts-in-pallet"}}</b><i>{{t "pallet.ui.adjustments.used-where-a-record-has-no"}}</i></span><select class="pk-in" disabled={{not this.canEdit}} {{on "change" (this.bind "draft" "currency")}}><option value="" selected={{not this.draft.currency}}>{{t "pallet.ui.adjustments.same-as-the-organization-code" code=this.body.company_currency}}</option>{{#each this.codes as |iso|}}<option value={{iso}} selected={{eq iso this.draft.currency}}>{{iso}}</option>{{/each}}</select></label>
+                </div>
+            </section>
+            <section class="pk-card">
                 <div class="pk-ch"><b>{{t "pallet.ui.adjustments.approval"}}</b></div>
                 <div class="pk-stk-sets">
                     <label><span><b>{{t "pallet.ui.adjustments.unit-limit"}}</b><i>{{t "pallet.ui.adjustments.an-adjustment-of-more-units-waits"}}</i></span><span class="pk-in"><input type="number" min="0" step="1" value={{this.draft.units}} disabled={{not this.canEdit}} {{on "input" (this.bind "draft" "units")}} /><span class="pk-u">{{t "pallet.ui.adjustments.units"}}</span></span></label>
