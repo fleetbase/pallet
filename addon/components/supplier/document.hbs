@@ -1,0 +1,29 @@
+<PkDoc @doc={{this}}>
+    <:above>
+        {{#if (and this.error (not this.form))}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        {{#if (eq this.record.status "on_hold")}}<div class="pk-callout pk-warn"><PkIcon @name="ban" /><span><b>{{t "pallet.ui.suppliers.on-hold"}}{{if this.record.hold_reason (concat ": " this.record.hold_reason)}}</b> {{t "pallet.ui.suppliers.new-pos-are-blocked-open-ones"}}</span></div>
+        {{else if (eq this.record.status "archived")}}<div class="pk-callout pk-warn"><PkIcon @name="archive" /><span><b>{{t "pallet.ui.suppliers.archived"}}</b> {{t "pallet.ui.suppliers.it-is-left-out-wherever-you"}}</span></div>{{/if}}
+    </:above>
+    <:default>
+        {{#if this.form}}
+            {{! template-lint-disable no-invalid-interactive }}
+            <div class="pk-col pk-g14" {{on "keydown" this.onEditKey}}><Supplier::Form @form={{this.form}} @doc={{this}} /></div>
+        {{else if (eq this.tab "overview")}}<Supplier::TabOverview @doc={{this}} />
+        {{else if (eq this.tab "products")}}<Supplier::TabProducts @doc={{this}} />
+        {{else if (eq this.tab "orders")}}<Supplier::TabOrders @doc={{this}} />
+        {{else if (eq this.tab "performance")}}<Supplier::TabPerformance @doc={{this}} />
+        {{else if (eq this.tab "contacts")}}<Supplier::Contacts @doc={{this}} />
+        {{else if (eq this.tab "documents")}}<Supplier::TabDocuments @doc={{this}} />
+        {{else if (eq this.tab "activity")}}<Supplier::TabActivity @doc={{this}} />{{/if}}
+    </:default>
+    <:foot>
+        {{#if this.form}}
+            <footer class="pk-foot pk-sup-save">
+                {{#if this.form.count}}<b>{{t "pallet.ui.suppliers.count-unsaved-changes" count=this.form.count}}</b><span class="pk-meta">{{t "pallet.ui.suppliers.s-to-save"}}</span>{{else}}<span class="pk-meta">{{t "pallet.ui.suppliers.nothing-changed-yet"}}</span>{{/if}}
+                <span class="pk-sp"></span>
+                <button type="button" class="pk-btn" {{on "click" this.stopEdit}}>{{t "pallet.ui.suppliers.discard"}}</button>
+                <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.form.count)}} {{on "click" this.saveEdit}}><PkIcon @name="check" />{{t "pallet.ui.suppliers.save-changes"}}</button>
+            </footer>
+        {{/if}}
+    </:foot>
+</PkDoc>

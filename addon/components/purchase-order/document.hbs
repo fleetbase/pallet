@@ -1,136 +1,37 @@
-<div class="pallet-po-doc" ...attributes>
-    <article class="pallet-po-main" aria-label={{@resource.order_number}}>
-        <header class="pallet-po-head">
-            <div class="pallet-po-heading">
-                <span class="pallet-po-kicker">{{t "purchase-order.document.kicker"}}</span>
-                <h1>{{@resource.order_number}}</h1>
-                <span class="pallet-po-route">
-                    {{n-a @resource.supplier.name}}
-                    →
-                    {{n-a @resource.warehouse.name}}
-                    {{#if @resource.expected_delivery_at}}
-                        ·
-                        {{t "purchase-order.document.expected" date=(format-date-fns @resource.expected_delivery_at "MMM d, yyyy")}}
-                    {{/if}}
-                </span>
-            </div>
-            <span class="pallet-po-status is-{{this.statusTone}}" data-test-po-status>
-                ●
-                {{t (concat "status." (or @resource.status "pending"))}}
-                {{#if (eq @resource.status "partial")}}· {{t "purchase-order.document.lines-in" done=this.receiving.linesComplete total=this.receiving.lines}}{{/if}}
-            </span>
-        </header>
-
-        <ol class="pallet-po-life" aria-label={{t "purchase-order.document.lifecycle"}}>
-            {{#each this.lifecycle as |step|}}
-                <li class="is-{{step.state}}" aria-current={{if (eq step.state "current") "step"}}>
-                    <span class="pallet-po-life-bar"></span>
-                    <span class="pallet-po-life-label">{{step.label}}</span>
-                    <span class="pallet-po-life-detail">{{if step.detail (if step.date (format-date-fns step.detail "MMM d") step.detail) "—"}}</span>
-                </li>
-            {{/each}}
-        </ol>
-
-        {{#if this.isCancelled}}
-            <div class="pallet-po-next is-cancelled" role="note">
-                <strong>{{t "purchase-order.document.cancelled"}}</strong>
-            </div>
-        {{else if @canReceive}}
-            <div class="pallet-po-next" role="note">
-                <strong>{{t "purchase-order.document.next"}}</strong>
-                <span>{{t "purchase-order.document.receive-remaining" count=this.receiving.outstanding warehouse=(n-a @resource.warehouse.name)}}</span>
-                <button type="button" class="pallet-po-btn is-warn" data-test-po-receive {{on "click" @onReceive}}>{{t
-                        "purchase-order.document.receive"
-                        count=this.receiving.outstanding
-                    }}</button>
-            </div>
-        {{/if}}
-
-        <div class="pallet-po-body">
-            {{#if this.lines.length}}
-                <div class="pallet-po-lines" role="table" aria-label={{t "purchase-order.sections.line-items"}}>
-                    <div class="pallet-po-line is-head" role="row">
-                        <span role="columnheader">{{t "purchase-order.document.sku"}}</span>
-                        <span role="columnheader">{{t "purchase-order.document.item"}}</span>
-                        <span role="columnheader" class="is-num">{{t "columns.ordered"}}</span>
-                        <span role="columnheader">{{t "columns.received"}}</span>
-                        <span role="columnheader" class="is-num">{{t "columns.unit-price"}}</span>
-                        <span role="columnheader" class="is-num">{{t "columns.total"}}</span>
-                    </div>
-                    {{#each this.lines as |line|}}
-                        <div class="pallet-po-line" role="row">
-                            <span role="cell" class="pallet-po-sku">{{n-a (or line.item.sku line.item.product.sku)}}</span>
-                            <strong role="cell" class="pallet-po-item">{{n-a line.item.product.name}}</strong>
-                            <span role="cell" class="is-num">{{format-number line.ordered}}</span>
-                            <span role="cell" class="pallet-po-progress">
-                                <span class="pallet-po-track"><span
-                                        class="pallet-po-fill {{if line.complete 'is-complete'}}"
-                                        {{set-css-var "--po-fill" (concat line.percent "%")}}
-                                    ></span></span>
-                                <span class="pallet-po-received">{{format-number line.received}}</span>
-                            </span>
-                            <span role="cell" class="is-num">{{format-currency line.item.unit_price (or line.item.currency this.currency)}}</span>
-                            <strong role="cell" class="is-num">{{format-currency line.item.total_price (or line.item.currency this.currency)}}</strong>
+<PkDoc @doc={{this}} @width="1180px">
+    <:default>
+        {{#let this.order as |order|}}
+            <div class="pk-po-doc">
+                <div class="pk-po-main">
+                    <div class="pk-doc-top">
+                        {{#let this.banner as |banner|}}
+                            {{#if banner}}
+                                <div class="pk-callout {{banner.tone}}" role="status"><PkIcon @name={{banner.icon}} /><span class="pk-po-say">{{banner.before}} <b>{{banner.strong}}</b> {{banner.text}}</span>{{#if banner.action}}<span class="pk-sp"></span><button type="button" class="pk-btn pk-sm {{if banner.action.primary 'pk-p'}}" {{on "click" banner.action.run}}>{{#if banner.action.icon}}<PkIcon @name={{banner.action.icon}} />{{/if}}{{banner.action.label}}</button>{{/if}}</div>
+                            {{/if}}
+                        {{/let}}
+                        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+                        <div class="pk-strip pk-po-strip">
+                            {{#each this.strip key="label" as |figure|}}<div><span>{{figure.label}}</span><b class={{figure.tone}} title={{figure.value}}>{{figure.value}}</b><i title={{figure.note}}>{{figure.note}}</i></div>{{/each}}
                         </div>
+                    </div>
+                    <div class="pk-tabs pk-dt pk-doc-tabs" role="tablist">
+                        {{#each this.sections key="id" as |tab|}}
+                            <button type="button" role="tab" aria-selected={{if (eq tab.id this.tab) "true" "false"}} class={{if (eq tab.id this.tab) "pk-on"}} {{on "click" (fn this.goTab tab.id)}}>{{tab.label}}{{#unless (is-empty tab.count)}}<i class="pk-cnt">{{tab.count}}</i>{{/unless}}</button>
+                        {{/each}}
+                    </div>
+                    <div class="pk-doc-body">
+                        {{component this.section doc=this}}
+                        <PkSlot @resource="purchase-order" @name="document" @doc={{this}} @subject={{order}} />
+                    </div>
+                </div>
+                <aside class="pk-po-aside" aria-label={{t "pallet.ui.purchasing.about-this-order"}}>
+                    {{#each this.aside key="title" as |group|}}
+                        <section><h3>{{group.title}}</h3>
+                            <dl>{{#each group.facts key="label" as |fact|}}<div class={{if fact.isWide "pk-wide"}}><dt>{{fact.label}}</dt><dd title={{fact.value}}>{{#if fact.open}}<button type="button" class="pk-lk" {{on "click" fact.open}}>{{fact.value}}</button>{{else}}{{fact.value}}{{/if}}</dd></div>{{/each}}</dl>
+                        </section>
                     {{/each}}
-                </div>
-                <dl class="pallet-po-totals">
-                    <div><dt>{{t "purchase-order.document.subtotal"}}</dt><dd>{{format-currency this.subtotal this.currency}}</dd></div>
-                    <div class="is-total"><dt>{{t "columns.total"}}</dt><dd>{{format-currency this.total this.currency}}</dd></div>
-                </dl>
-                {{#if this.receiving.over}}
-                    <p class="pallet-po-over">{{t "purchase-order.over-received" quantity=this.receiving.over}}</p>
-                {{/if}}
-            {{else}}
-                <p class="pallet-po-empty">{{t "purchase-order.no-line-items"}}</p>
-            {{/if}}
-
-            <CustomField::Yield @subject={{@resource}} @viewMode={{true}} @wrapperClass="bordered-top" />
-            {{#unless (is-object-empty @resource.meta)}}
-                <ContentPanel @title={{t "common.metadata"}} @open={{false}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">
-                    <MetadataViewer @metadata={{@resource.meta}} />
-                </ContentPanel>
-            {{/unless}}
-        </div>
-    </article>
-
-    <aside class="pallet-po-side" aria-label={{t "purchase-order.document.about"}}>
-        <section class="pallet-po-card" aria-label={{t "purchase-order.fields.supplier"}}>
-            <span class="pallet-po-card-title">{{t "purchase-order.fields.supplier"}}</span>
-            <div class="pallet-po-party">
-                <span class="pallet-po-avatar" aria-hidden="true">{{or this.supplierInitials "—"}}</span>
-                <strong>{{n-a @resource.supplier.name}}</strong>
+                </aside>
             </div>
-        </section>
-        <section class="pallet-po-card" aria-label={{t "purchase-order.sections.receiving"}}>
-            <span class="pallet-po-card-title">{{t "purchase-order.sections.receiving"}}</span>
-            <div class="pallet-po-figures">
-                <div>
-                    <strong>{{format-number this.receiving.received}} / {{format-number this.receiving.ordered}}</strong>
-                    <span>{{t "purchase-order.document.units-in"}}</span>
-                </div>
-                <div>
-                    <strong>{{format-number this.receiving.outstanding}}</strong>
-                    <span>{{t "purchase-order.fields.quantity-outstanding"}}</span>
-                </div>
-            </div>
-            <span class="pallet-po-where">{{n-a @resource.warehouse.name}}</span>
-        </section>
-        <section class="pallet-po-card" aria-label={{t "purchase-order.document.dates"}}>
-            <span class="pallet-po-card-title">{{t "purchase-order.document.dates"}}</span>
-            <dl class="pallet-po-facts">
-                <div><dt>{{t "purchase-order.document.ordered-on"}}</dt><dd>{{n-a (format-date-fns (or @resource.order_date_at @resource.created_at) "MMM d, yyyy")}}</dd></div>
-                <div><dt>{{t "purchase-order.fields.expected-delivery"}}</dt><dd>{{n-a (format-date-fns @resource.expected_delivery_at "MMM d, yyyy")}}</dd></div>
-                {{#if @resource.reference_code}}
-                    <div><dt>{{t "purchase-order.document.reference"}}</dt><dd>{{@resource.reference_code}}</dd></div>
-                {{/if}}
-            </dl>
-        </section>
-        {{#if @resource.comments}}
-            <section class="pallet-po-card" aria-label={{t "common.notes"}}>
-                <span class="pallet-po-card-title">{{t "common.notes"}}</span>
-                <p class="pallet-po-notes">{{@resource.comments}}</p>
-            </section>
-        {{/if}}
-    </aside>
-</div>
+        {{/let}}
+    </:default>
+</PkDoc>

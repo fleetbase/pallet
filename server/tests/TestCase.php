@@ -67,6 +67,8 @@ abstract class TestCase extends TestbenchTestCase
 
         $permissionPath = InstalledVersions::getInstallPath('spatie/laravel-permission');
         $app['config']->set('permission', require $permissionPath . '/config/permission.php');
+        // as in the console: permission ids are text, and the stock models would read them as numbers
+        $app['config']->set('permission.models', ['permission' => \Fleetbase\Models\Permission::class, 'role' => \Fleetbase\Models\Role::class]);
 
         // model saves flush the response cache and log activity; keep both inert in tests
         $app['config']->set('responsecache.enabled', false);

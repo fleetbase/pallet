@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\User;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\CycleCount;
 use Fleetbase\Pallet\Models\CycleCountItem;
@@ -92,8 +93,8 @@ class CountController extends Controller
 
     public function saveProgramme(Request $request)
     {
-        if (!Warehouses::runsEverything()) {
-            return response()->error('Only an administrator changes the programme.', 403);
+        if ($why = Access::refusal('update setting')) {
+            return response()->error($why, 403);
         }
         $classes = array_map('intval', array_intersect_key((array) $request->input('classes', []), array_flip(CountPlans::CLASSES)));
         if (collect($classes)->contains(fn ($days) => $days < 1 || $days > 1095)) {
@@ -192,7 +193,7 @@ class CountController extends Controller
 
             return [
                 'uuid'     => $item->uuid, 'location' => $item->binLocation?->bin_number, 'bin_uuid' => $item->bin_location_uuid, 'product' => $item->product ? StockControl::product($item->product) : null, 'variant' => $item->variant?->name, 'lot' => $item->lot_number, 'task' => $item->task, 'status' => $item->status,
-                'is_empty' => !$item->product_uuid, 'is_found' => $item->is_found, 'is_over' => $item->is_over, 'count' => $item->status === 'counted' && !($hidden && $item->recount_by_uuid === session('user') && !Warehouses::runsEverything()) ? (int) $item->counted_quantity : null, 'expected' => $hidden ? null : (int) $item->expected_quantity, 'counted_by' => $name($item->counted_by_uuid), 'counted_at' => StockControl::at($item->counted_at), 'assigned_to' => $name($item->assigned_to_uuid),
+                'is_empty' => !$item->product_uuid, 'is_found' => $item->is_found, 'is_over' => $item->is_over, 'count' => $item->status === 'counted' && !($hidden && $item->recount_by_uuid === session('user')) ? (int) $item->counted_quantity : null, 'expected' => $hidden ? null : (int) $item->expected_quantity, 'counted_by' => $name($item->counted_by_uuid), 'counted_at' => StockControl::at($item->counted_at), 'assigned_to' => $name($item->assigned_to_uuid),
                 'recount'  => $tries || $item->recounted_at ? $item->recount_quantity : null, 'recounts' => count($tries), 'recount_by' => $name($item->recount_by_uuid), 'recounted_at' => StockControl::at($item->recounted_at),
                 'final'    => $review ? Counts::final($item) : null, 'variance' => $review ? Counts::variance($item) : null, 'value' => $review ? $worth($item) : null, 'decision' => $item->decision, 'adjustment_uuid' => $item->stock_adjustment_uuid, 'state' => $state,
             ];
@@ -206,7 +207,7 @@ class CountController extends Controller
             'reveals'   => collect((array) data_get($meta, 'reveals', []))->map(fn ($reveal) => ['name' => $name($reveal['by'])['name'] ?? null] + $reveal)->values(), 'frozen' => BinLocation::whereIn('uuid', (array) data_get($meta, 'frozen', []))->orderBy('bin_number')->pluck('bin_number'),
             'tasks'     => $items->groupBy(fn ($item) => $item->task ?? '')->map(fn ($set, $task) => ['task' => $task, 'assigned_to' => $name($set->first()->assigned_to_uuid ?? $count->assigned_to_uuid), 'lines' => $set->count(), 'counted' => $set->where('status', 'counted')->count(), 'locations' => $set->pluck('bin_location_uuid')->filter()->unique()->count(), 'units' => $hidden ? null : (int) $set->sum('expected_quantity'), 'minutes' => CountPlans::minutes($set)])->values(),
             'locations' => $items->pluck('bin_location_uuid')->filter()->unique()->count(), 'minutes' => CountPlans::minutes($items), 'items' => $lines, 'currency' => $items->map(fn ($item) => $item->product?->currency)->filter()->first(),
-            'figures'   => $review ? ['lines' => $lines->count(), 'matched' => $lines->count() - $off->count(), 'net' => $off->contains(fn ($line) => $line['value'] === null) && $off->whereNotNull('value')->isEmpty() ? null : $off->sum('value'), 'absolute' => $off->sum(fn ($line) => abs((float) $line['value'])), 'units' => $off->sum('variance'), 'off' => Counts::off($count), 'limit' => Warehouses::limit($count->warehouse_uuid, 'count')] : null,
+            'figures'   => $review ? ['lines' => $lines->count(), 'matched' => $lines->count() - $off->count(), 'net' => $off->contains(fn ($line) => $line['value'] === null) && $off->whereNotNull('value')->isEmpty() ? null : $off->sum('value'), 'absolute' => $off->sum(fn ($line) => abs((float) $line['value'])), 'units' => $off->sum('variance'), 'off' => Counts::off($count)] : null,
             'writes'    => $writes->map(fn ($write) => ['item' => $write['item']->uuid, 'product' => $write['item']->product?->name, 'location' => $write['item']->binLocation?->bin_number, 'lot' => $write['item']->lot_number, 'change' => $write['change'], 'after' => $write['after'], 'new_row' => !$write['row'], 'moved' => $write['moved'], 'reserved' => (int) ($write['row']?->reserved_quantity ?? 0)])->values(),
             'refusal'   => $state === 'review' ? Counts::approvalRefusal($count) : null, 'mine' => $items->contains(fn ($item) => in_array(session('user'), [$item->assigned_to_uuid, $item->recount_by_uuid])), 'trail' => StockControl::trail($count->uuid, CycleCount::class),
         ];
@@ -268,11 +269,13 @@ class CountController extends Controller
     {
         $work  = $count->status === 'in_progress' && $count->stage !== 'recount_pending' ? Counts::work($count) : collect();
         $mine  = $work->filter(fn ($item) => ($count->stage === 'recount' ? $item->recount_by_uuid : $item->assigned_to_uuid) === session('user'));
-        $shown = $mine->isNotEmpty() ? $mine : $work;
+        // the rest stays in view once their own part is done
+        $isMine = $mine->contains(fn ($item) => !Counts::isDone($count, $item));
+        $shown  = $isMine ? $mine : $work;
 
         return [
             'uuid'       => $count->uuid, 'public_id' => $count->public_id, 'number' => $count->count_number, 'state' => Counts::state($count), 'stage' => $count->stage, 'is_blind' => Counts::isBlind($count), 'due_at' => StockControl::at($count->due_at), 'warehouse' => ['uuid' => $count->warehouse_uuid, 'name' => $count->warehouse?->name],
-            'is_recount' => $count->stage === 'recount', 'only_mine' => $mine->isNotEmpty(), 'lots' => (bool) CountPlans::rules((array) $count->rules)['lots'], 'tasks' => $shown->pluck('task')->filter()->unique()->values(),
+            'is_recount' => $count->stage === 'recount', 'only_mine' => $isMine, 'lots' => (bool) CountPlans::rules((array) $count->rules)['lots'], 'tasks' => $shown->pluck('task')->filter()->unique()->values(),
             'locations'  => $shown->groupBy(fn ($item) => $item->bin_location_uuid ?? '')->map(function ($set, $bin) use ($count) {
                 $sees = Counts::sees($count, $bin ?: null);
 

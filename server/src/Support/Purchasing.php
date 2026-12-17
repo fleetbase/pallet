@@ -163,6 +163,7 @@ class Purchasing
             if ($isNew) {
                 $order->source       = in_array(data_get($data, 'source'), ['low_stock', 'sales_order', 'duplicate'], true) ? $data['source'] : 'manual';
                 $order->order_number = self::nextNumber();
+                $order->currency ??= strtoupper((string) data_get(Supplier::where('uuid', $order->supplier_uuid)->first()?->meta, 'terms.currency')) ?: PalletSettings::currency();
             }
             if ($order->status === 'pending') {
                 $order->status = 'draft';

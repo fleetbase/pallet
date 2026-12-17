@@ -1,0 +1,19 @@
+{{#if this.loadError}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.loadError}}</span></div>{{/if}}
+<div class="pk-sup-even">
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.suppliers.on-time-receipts-by-month"}}</b><span class="pk-sp"></span><select class="pk-in pk-sup-span" aria-label={{t "pallet.ui.suppliers.how-far-back"}} {{on "change" this.choose}}>{{#each this.spans as |months|}}<option value={{months}} selected={{eq months this.span}}>{{this.spanName months}}</option>{{/each}}</select></div>
+        {{#if (and this.body (not this.hasReceipts))}}<div class="pk-empty"><b>{{t "pallet.ui.suppliers.nothing-received-in-this-time"}}</b></div>
+        {{else}}<ul class="pk-sup-months">{{#each this.months key="month" as |month|}}<li title={{month.title}}><span>{{month.text}}</span><i class={{month.tone}} style={{month.height}}></i><em>{{month.label}}</em></li>{{/each}}</ul>{{/if}}
+    </section>
+    <div class="pk-col pk-g14">
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.suppliers.lead-time"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.suppliers.days-from-sent-to-received"}}</span></div><dl class="pk-sup-facts pk-sup-4">{{#each this.lead key="label" as |row|}}<div><dt>{{row.label}}</dt><dd class={{row.tone}}>{{row.value}}</dd></div>{{/each}}</dl></section>
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.suppliers.quality"}}</b></div><dl class="pk-sup-facts">{{#each this.quality key="label" as |row|}}<div><dt>{{row.label}}</dt><dd class={{row.tone}}>{{row.value}}</dd></div>{{/each}}</dl></section>
+    </div>
+</div>
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.suppliers.receipts-against-promises"}}</b><i class="pk-cnt">{{this.body.count}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.suppliers.on-time-received-on-or-before"}}</span></div>
+    {{#if this.rows.length}}
+        <table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.suppliers.order"}}</th><th scope="col">{{t "pallet.ui.suppliers.receipt"}}</th><th scope="col">{{t "pallet.ui.suppliers.expected"}}</th><th scope="col">{{t "pallet.ui.suppliers.received"}}</th><th scope="col">{{t "pallet.ui.suppliers.days-late"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.suppliers.fill"}}</th><th scope="col">{{t "pallet.ui.suppliers.issues"}}</th></tr></thead>
+            <tbody>{{#each this.rows key="key" as |row|}}<tr><td><button type="button" class="pk-sup-link pk-mono" {{on "click" (fn this.open row)}}>{{row.order.number}}</button></td><td class="pk-mono">{{or row.receipt "—"}}</td><td>{{this.f.date row.due}}</td><td>{{this.f.date row.at}}</td><td class={{row.lateTone}}>{{row.late}}</td><td class="pk-r">{{row.fillText}}</td><td class="pk-fill"><span class="pk-ell" title={{row.notes}}>{{row.notes}}</span></td></tr>{{/each}}</tbody></table>
+    {{else if this.body}}<div class="pk-empty"><b>{{t "pallet.ui.suppliers.no-receipts-to-compare-yet"}}</b><span>{{t "pallet.ui.suppliers.each-delivery-is-set-against-the"}}</span></div>{{else if (not this.loadError)}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</section>

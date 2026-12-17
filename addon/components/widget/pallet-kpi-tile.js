@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
-import { homeCurrency } from '../../utils/pk-format';
+import { money } from '../../utils/pk-format';
 
 export default class WidgetPalletKpiTileComponent extends Component {
     @service palletDashboard;
@@ -65,11 +65,8 @@ export default class WidgetPalletKpiTileComponent extends Component {
         const locale = this.intl.primaryLocale ?? 'en-us';
 
         if (this.metric.format === 'currency') {
-            return new Intl.NumberFormat(locale, {
-                style: 'currency',
-                currency: this.metric.currency ?? homeCurrency(),
-                maximumFractionDigits: 0,
-            }).format(Number(value));
+            // kept in cents, like every amount in Pallet
+            return money(value, this.metric.currency);
         }
 
         return new Intl.NumberFormat(locale).format(Number(value));

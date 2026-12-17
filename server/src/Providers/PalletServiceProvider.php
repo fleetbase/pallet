@@ -34,6 +34,8 @@ class PalletServiceProvider extends CoreServiceProvider
         \Fleetbase\Pallet\Console\Commands\ReleaseExpiredReservations::class,
         \Fleetbase\Pallet\Console\Commands\PlanStockWork::class,
         \Fleetbase\Pallet\Console\Commands\SeedStarterReports::class,
+        \Fleetbase\Pallet\Console\Commands\CloseReceivedOrders::class,
+        \Fleetbase\Pallet\Console\Commands\StartPriceLists::class,
     ];
 
     /**
@@ -74,6 +76,8 @@ class PalletServiceProvider extends CoreServiceProvider
             // abandoned checkouts otherwise hold reserved stock forever
             $schedule->command('pallet:release-expired-reservations')->everyFiveMinutes()->storeOutputInDb();
             $schedule->command('pallet:plan-stock-work')->dailyAt('00:10')->storeOutputInDb();
+            $schedule->command('pallet:close-received-orders')->dailyAt('00:20')->storeOutputInDb();
+            $schedule->command('pallet:start-price-lists')->dailyAt('00:05')->storeOutputInDb();
         });
         $this->registerObservers();
         \Fleetbase\Support\NotificationRegistry::register([
@@ -85,6 +89,7 @@ class PalletServiceProvider extends CoreServiceProvider
             \Fleetbase\Pallet\Notifications\PurchaseApprovalRequested::class,
             \Fleetbase\Pallet\Notifications\PurchaseDecided::class,
             \Fleetbase\Pallet\Notifications\PurchaseMention::class,
+            \Fleetbase\Pallet\Notifications\ReceiptOverTolerance::class,
         ]);
         $this->loadRoutesFrom(__DIR__ . '/../routes.php');
         $this->loadMigrationsFrom(__DIR__ . '/../../migrations');

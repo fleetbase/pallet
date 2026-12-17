@@ -86,7 +86,7 @@ class Product extends FleetbaseResource
                     ->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')
                     ->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')
                     ->whereIn('o.status', \Fleetbase\Pallet\Support\Warehouses::INCOMING_PURCHASE)->where('o.is_incoming', true)
-                    ->sum(DB::raw('CASE WHEN i.quantity > i.quantity_received THEN i.quantity - i.quantity_received ELSE 0 END')),
+                    ->sum(DB::raw('CASE WHEN i.quantity > i.quantity_received + i.closed_short THEN i.quantity - i.quantity_received - i.closed_short ELSE 0 END')),
                 'lot_count'                => (int) DB::table('pallet_inventories as v')
                     ->leftJoin('pallet_batches as b', 'b.uuid', '=', 'v.batch_uuid')
                     ->where('v.product_uuid', $this->uuid)->whereNull('v.deleted_at')->where('v.quantity', '>', 0)

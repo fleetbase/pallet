@@ -1,0 +1,49 @@
+<PkHead @icon="arrow-up" @title={{t "pallet.ui.suppliers.import-price-list-name" name=this.supplier.name}} @sub={{t "pallet.ui.suppliers.csv-or-xlsx-matched-by-supplier"}} @onClose={{@cancel}}>
+    {{#if (and this.review (not this.missing))}}
+        {{#if this.counts.changed}}<span class="pk-b pk-info">{{t "pallet.ui.suppliers.count-changed" count=this.counts.changed}}</span>{{/if}}
+        {{#if this.counts.new}}<span class="pk-b pk-ok">{{t "pallet.ui.suppliers.count-new" count=this.counts.new}}</span>{{/if}}
+        {{#if this.counts.unmatched}}<span class="pk-b pk-crit">{{t "pallet.ui.suppliers.count-unmatched" count=this.counts.unmatched}}</span>{{/if}}
+    {{/if}}
+</PkHead>
+<PkSteps @steps={{this.steps}} @at={{this.step}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+    {{#if this.done}}
+        <div class="pk-empty"><span class="pk-tile pk-ok pk-toned"><PkIcon @name="check" @size={{20}} /></span>
+            <b>{{#if this.done.is_later}}{{t "pallet.ui.suppliers.name-starts-date" name=this.done.name date=(this.f.fullDate this.done.valid_from)}}{{else}}{{t "pallet.ui.suppliers.name-is-in-force" name=this.done.name}}{{/if}}</b>
+            <span>{{t "pallet.ui.suppliers.changed-prices-changed-fresh-new-same" changed=this.done.changed fresh=this.done.new same=this.done.same skipped=this.done.skipped}}</span></div>
+    {{else if (eq this.step 0)}}
+        {{! template-lint-disable no-invalid-interactive }}
+        <label class="pk-drop pk-sup-drop {{if this.isOver 'pk-over'}}" {{on "dragover" this.over}} {{on "dragleave" this.out}} {{on "drop" this.drop}}><span class="pk-col pk-g8"><PkIcon @name="arrow-up" @size={{20}} />{{#if this.busy}}<b>{{t "pallet.ui.suppliers.reading-the-file"}}</b>{{else}}<span>{{t "pallet.ui.suppliers.drop-the-price-list-here-or"}} <b class="pk-lk">{{t "pallet.ui.suppliers.browse"}}</b></span><span class="pk-meta">{{t "pallet.ui.suppliers.csv-or-excel-with-the-names"}}</span>{{/if}}</span><input type="file" accept=".csv,.txt,.tsv,.xls,.xlsx" disabled={{this.busy}} aria-label={{t "pallet.ui.suppliers.price-list"}} {{on "change" this.choose}} /></label>
+    {{else}}
+        <div class="pk-sup-listhead">
+            <span class="pk-in pk-sup-file"><PkIcon @name="clipboard" /><span class="pk-ell" title={{this.review.file}}>{{this.review.file}}</span><span class="pk-meta">{{t "pallet.ui.suppliers.count-rows" count=this.review.row_count}}</span></span>
+            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.list-name"}}</span><input type="text" class="pk-in" maxlength="60" value={{this.review.name}} {{on "input" (this.setHead "name")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.valid-from"}}</span><input type="date" class="pk-in" value={{this.review.valid_from}} {{on "change" (this.setHead "valid_from")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.valid-to"}}</span><input type="date" class="pk-in" min={{this.review.valid_from}} value={{this.review.valid_to}} {{on "change" (this.setHead "valid_to")}} /></label>
+            <div class="pk-fld"><span>{{t "pallet.ui.suppliers.currency"}}</span><PkPick @options={{this.currencies}} @value={{this.currency}} @onPick={{this.setCurrency}} @name={{t "pallet.ui.suppliers.currency"}} /></div>
+        </div>
+        <div class="pk-sup-import">
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.suppliers.column-mapping"}}</b><span class="pk-sp"></span><span class="pk-meta">{{if this.review.is_remembered (t "pallet.ui.suppliers.remembered-for-this-supplier") (t "pallet.ui.suppliers.kept-for-next-time")}}</span></div>
+                <table class="pk-t pk-c pk-tight pk-sup-map"><thead><tr><th scope="col">{{t "pallet.ui.suppliers.column-in-file"}}</th><th scope="col">{{t "pallet.ui.suppliers.sample"}}</th><th scope="col">{{t "pallet.ui.suppliers.maps-to"}}</th></tr></thead><tbody>{{#each this.review.columns key="@index" as |column index|}}<tr><td><span class="pk-ell" title={{column.header}}>{{column.header}}</span></td><td><span class="pk-ell pk-muted" title={{column.sample}}>{{or column.sample "—"}}</span></td><td><select class="pk-in" aria-label={{t "pallet.ui.suppliers.what-column-is" column=column.header}} disabled={{this.busy}} {{on "change" (fn this.map index)}}>{{#each this.fieldNames key="id" as |field|}}<option value={{field.id}} selected={{eq field.id (if (eq column.field "ignore") "" (or column.field ""))}}>{{field.name}}</option>{{/each}}</select></td></tr>{{/each}}</tbody></table></section>
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.suppliers.changes"}}</b><i class="pk-cnt">{{this.review.change_count}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.suppliers.count-rows-unchanged" count=(or this.counts.same 0)}}</span></div>
+                {{#if this.missing}}<div class="pk-empty"><b>{{this.missing}}</b></div>
+                {{else if this.rows.length}}
+                    <table class="pk-t pk-c pk-sup-changes"><thead><tr><th scope="col">{{t "pallet.ui.suppliers.supplier-sku"}}</th><th scope="col">{{t "pallet.ui.suppliers.product"}}</th><th scope="col">{{t "pallet.ui.suppliers.field"}}</th><th scope="col">{{t "pallet.ui.suppliers.now"}}</th><th scope="col">{{t "pallet.ui.suppliers.new"}}</th><th scope="col">{{t "pallet.ui.suppliers.result"}}</th></tr></thead>
+                        <tbody>{{#each this.rows key="key" as |row|}}<tr class={{if row.isUnmatched "pk-sup-nomatch"}}>
+                            <td class="pk-mono">{{or row.supplier_sku "—"}}</td>
+                            <td class="pk-fill">{{#if row.isUnmatched}}<span class="pk-row pk-g8"><PkPick @endpoint="purchase-orders/products" @onPick={{fn this.match row}} @meta={{this.metaOf}} @placeholder={{t "pallet.ui.suppliers.choose-or-skip"}} @name={{t "pallet.ui.suppliers.product"}} @class="pk-sup-choose" /><button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" (fn this.skip row)}}>{{t "pallet.ui.suppliers.skip"}}</button></span>{{else if row.isSkipped}}<button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" (fn this.unskip row)}}>{{t "pallet.ui.suppliers.choose-a-product-after-all"}}</button>{{else}}<span class="pk-ell" title={{row.product.name}}>{{or row.product.name "—"}}</span>{{/if}}</td>
+                            <td>{{row.fieldName}}</td><td>{{row.nowText}}</td><td class="pk-strong">{{row.newText}}</td><td><span class="pk-b {{row.tone}}">{{row.resultText}}</span></td></tr>{{/each}}</tbody></table>
+                {{else}}<div class="pk-empty"><b>{{t "pallet.ui.suppliers.every-price-is-already-the-same"}}</b><span>{{t "pallet.ui.suppliers.apply-it-to-keep-the-new"}}</span></div>{{/if}}</section>
+        </div>
+        <div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{this.keeps}} {{#if this.review.absent}}{{t "pallet.ui.suppliers.count-products-of-this-supplier-are" count=this.review.absent}}{{/if}}</span></div>
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if this.done}}<span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" this.finish}}>{{t "pallet.ui.suppliers.close"}}</button><button type="button" class="pk-btn pk-p" {{on "click" this.show}}>{{t "pallet.ui.suppliers.show-the-prices"}}</button>
+    {{else if (eq this.step 0)}}<span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.suppliers.cancel"}}</button>
+    {{else}}{{#if (and this.open (not this.missing))}}<PkIcon @name="warning" @size={{13}} /><span class="pk-meta">{{t "pallet.ui.suppliers.count-rows-need-a-product-or" count=this.open}}</span>{{/if}}<span class="pk-sp"></span>
+        <button type="button" class="pk-btn" {{on "click" this.back}}>{{t "pallet.ui.suppliers.back"}}</button>
+        {{#if (eq this.step 1)}}<button type="button" class="pk-btn pk-p" disabled={{or this.busy this.missing}} {{on "click" (fn this.go 2)}}>{{t "pallet.ui.suppliers.preview-changes"}}</button>
+        {{else}}<button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canApply)}} {{on "click" this.apply}}><PkIcon @name="check" />{{#if this.open}}{{t "pallet.ui.suppliers.skip-unmatched-and-apply-count" count=this.ready}}{{else}}{{t "pallet.ui.suppliers.apply-count-products" count=this.ready}}{{/if}}</button>{{/if}}{{/if}}
+</footer>

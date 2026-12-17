@@ -66,7 +66,7 @@ class AdjustmentRegisterController extends Controller
             'is_changed'       => $now && $record->status === 'pending' && (int) $now->quantity !== (int) $record->before_quantity,
             'after_now'        => $record->status === 'pending' ? StockAdjustments::after($record->type ?? 'add', (int) $now?->quantity, (int) data_get($record->meta, 'requested', abs((int) $record->quantity))) : null,
             'held'             => $hold ? ['id' => $hold->public_id, 'number' => $hold->number, 'quantity' => (int) $hold->quantity] : null,
-            'approvers'        => $record->status === 'pending' ? StockAdjustments::approvers($record->warehouse_uuid)->pluck('name')->values() : [],
+            'approvers'        => $record->status === 'pending' ? StockAdjustments::approvers()->pluck('name')->values() : [],
             'cannot_decide'    => $record->status === 'pending' ? StockAdjustments::cannotDecide($record) : null,
             'is_undo'          => StockAdjustments::isUndo($record),
             'cannot_reverse'   => $record->status === 'pending' ? null : StockAdjustments::irreversible($record),

@@ -86,6 +86,7 @@ export default class InventoryDocumentComponent extends withStock(PkDocBase) {
             { label: this.intl.t('pallet.ui.stock.transfer-to-a-warehouse'), icon: 'truck', note: 'T', disabled: !row.available, run: () => this.transferRow(row) },
             { label: this.intl.t('pallet.ui.stock.count-this-row'), icon: 'clipboard', note: 'C', run: () => this.countRow(row) },
             { label: this.intl.t('pallet.ui.stock.reserve-or-hold'), icon: 'lock', note: 'H', disabled: !row.available, run: () => this.holdRow(row) },
+            { label: this.intl.t('pallet.ui.lots.put-in-quality-control'), icon: 'shield', disabled: !row.available, run: () => this.quarantineRow(row) },
             { label: this.intl.t('pallet.ui.stock.set-reorder-point'), icon: 'bell', run: () => this.thresholds(row) },
             { rule: true },
             { label: this.intl.t('pallet.ui.stock.movements'), icon: 'history', run: () => this.openMovements({ row: row.public_id }) },

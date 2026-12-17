@@ -1,0 +1,25 @@
+<span class="pk-in {{@class}}" ...attributes>
+    {{#unless this.isSupplier}}<PkIcon @name="search" />{{/unless}}
+    <input type="text" autocomplete="off" value={{this.text}} placeholder={{@placeholder}} aria-label={{@label}} disabled={{@disabled}} {{did-insert this.setInput}} {{on "focus" this.open}} {{on "click" this.open}} {{on "input" this.type}} {{on "keydown" this.onKeydown}} />
+    {{#if this.isSupplier}}<span class="pk-u"><PkIcon @name="chevron-down" @size={{11}} /></span>{{/if}}
+</span>
+{{#if this.isOpen}}
+    <div class="pk pk-pop pk-po-find" popover="manual" {{did-insert this.place}} {{did-update this.settle this.rows}} {{will-destroy this.unplace}}>
+        {{#if this.loadError}}<div class="pk-pop-note">{{this.loadError}}</div>
+        {{else if this.isSupplier}}
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.purchasing.supplier"}}</th><th scope="col">{{t "pallet.ui.purchasing.currency"}}</th><th scope="col">{{t "pallet.ui.purchasing.terms"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.lead-time"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.on-time"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.open-pos"}}</th></tr></thead>
+                <tbody>{{#each this.hits key="uuid" as |hit|}}<tr class="pk-click {{if hit.isOn 'pk-sel'}}" {{on "click" (fn this.pick hit.row)}}><td class={{if hit.isOn "pk-strong"}}><span class="pk-row pk-g8"><span class="pk-ell pk-po-name" title={{hit.name}}>{{hit.name}}</span>{{#if hit.is_on_hold}}<span class="pk-b pk-crit">{{t "pallet.ui.purchasing.on-hold"}}</span>{{/if}}</span></td><td>{{or hit.currency "—"}}</td><td>{{or hit.payment_terms "—"}}</td><td class="pk-r">{{#if hit.lead_days}}{{t "pallet.ui.purchasing.days-d" days=hit.lead_days}}{{else}}—{{/if}}</td><td class="pk-r">{{this.f.pct hit.on_time}}</td><td class="pk-r">{{hit.open_orders}}</td></tr>{{/each}}</tbody>
+            </table>
+            {{#if this.isNone}}<div class="pk-pop-note">{{t "pallet.ui.purchasing.no-supplier-fits-that"}}</div>{{/if}}
+            <div class="pk-po-findfoot">{{#if this.query}}<span>{{t "pallet.ui.purchasing.matches-text-in-name-code-or" text=this.query}} ·</span>{{/if}}{{#if @onCreate}}<button type="button" class="pk-lk" {{on "click" this.create}}>+ {{t "pallet.ui.purchasing.new-supplier"}}</button>{{/if}}</div>
+        {{else}}
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.purchasing.product"}}</th><th scope="col">{{t "pallet.ui.purchasing.sku"}}</th><th scope="col">{{t "pallet.ui.purchasing.supplier-sku"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.moq"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.last-cost"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.available"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.on-order"}}</th></tr></thead>
+                <tbody>{{#each this.hits key="product_uuid" as |hit|}}<tr class="pk-click {{if hit.isOn 'pk-sel'}}" {{on "click" (fn this.pick hit.row)}}><td><span class="pk-row pk-g8"><span class="pk-thumb pk-rowthumb">{{#if hit.photo}}<img src={{hit.photo}} alt="" />{{else}}<PkIcon @name="box" @size={{11}} />{{/if}}</span><span class="pk-ell pk-po-name" title={{hit.name}}>{{hit.name}}</span></span></td><td class="pk-mono">{{or hit.sku "—"}}</td><td class={{if hit.supplier_sku "pk-mono" "pk-muted"}}>{{#if hit.supplier_sku}}{{hit.supplier_sku}}{{else if hit.is_listed}}—{{else}}{{t "pallet.ui.purchasing.not-on-price-list"}}{{/if}}</td><td class="pk-r">{{or hit.minimum "—"}}</td><td class="pk-r">{{this.f.money hit.last_cost (or hit.currency @currency)}}</td><td class="pk-r">{{this.f.num hit.available}}</td><td class="pk-r">{{this.f.num hit.on_order}}</td></tr>{{/each}}</tbody>
+            </table>
+            {{#if this.isNone}}<div class="pk-pop-note">{{t "pallet.ui.purchasing.no-product-fits-that-kits-are"}}</div>{{/if}}
+            <div class="pk-po-findfoot"><span><kbd class="pk-po-key">↵</kbd> {{t "pallet.ui.purchasing.add"}} · <kbd class="pk-po-key">↑↓</kbd> {{t "pallet.ui.purchasing.move"}}</span><span class="pk-sp"></span><span>{{t "pallet.ui.purchasing.products-off-this-suppliers-price-list"}}</span></div>
+        {{/if}}
+    </div>
+{{/if}}

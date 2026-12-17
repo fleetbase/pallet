@@ -21,7 +21,7 @@ class Kits
     {
         $lines    = ProductKitComponent::with('componentProduct')->where('kit_product_uuid', $kit->uuid)->orderBy('sort_order')->get()->filter(fn ($row) => $row->componentProduct);
         $incoming = DB::table('pallet_purchase_order_items as i')->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')->whereIn('i.product_uuid', $lines->pluck('component_product_uuid'))->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereIn('o.status', Warehouses::INCOMING_PURCHASE)->where('o.is_incoming', true)->whereColumn('i.quantity', '>', DB::raw('COALESCE(i.quantity_received, 0)'))
-            ->orderBy('o.expected_delivery_at')->get(['i.product_uuid', 'o.public_id', 'o.order_number', DB::raw('i.quantity - COALESCE(i.quantity_received, 0) as units')])->groupBy('product_uuid');
+            ->orderBy('o.expected_delivery_at')->get(['i.product_uuid', 'o.public_id', 'o.order_number', DB::raw('i.quantity - COALESCE(i.quantity_received, 0) - COALESCE(i.closed_short, 0) as units')])->groupBy('product_uuid');
         $rows = $lines
             ->map(function ($row) use ($warehouse, $incoming) {
                 $next = $incoming->get($row->component_product_uuid)?->first();

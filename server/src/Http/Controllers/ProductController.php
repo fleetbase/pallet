@@ -208,7 +208,7 @@ class ProductController extends PalletResourceController
         $incoming = DB::table('pallet_purchase_order_items as i')
             ->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')
             ->where('i.product_uuid', $product->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereIn('o.status', $open)
-            ->selectRaw('COALESCE(SUM(GREATEST(i.quantity - i.quantity_received, 0)), 0) as units, COUNT(DISTINCT CASE WHEN i.quantity > i.quantity_received THEN o.uuid END) as orders')
+            ->selectRaw('COALESCE(SUM(GREATEST(i.quantity - i.quantity_received - i.closed_short, 0)), 0) as units, COUNT(DISTINCT CASE WHEN i.quantity > i.quantity_received + i.closed_short THEN o.uuid END) as orders')
             ->first();
 
         $holds = DB::table('pallet_inventory_reservations as r')

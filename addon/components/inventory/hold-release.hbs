@@ -1,0 +1,34 @@
+<PkHead @icon="lock" @title={{or this.record.number (t "pallet.ui.reservations.reservation")}} @sub={{this.sub}} @onClose={{@cancel}}>{{#if this.record}}{{#each this.badges as |badge|}}<PkCell @cell={{badge}} />{{/each}}{{/if}}</PkHead>
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.record}}
+        {{#if (eq this.record.state "stale")}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.reservations.this-hold-outlived-its-order"}}</b> {{this.story}}</span></div>{{/if}}
+        {{#if this.record.owned}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{this.record.owned}}</span></div>{{/if}}
+        <div class="pk-strip">{{#each this.facts key="name" as |fact|}}<div><span>{{fact.name}}</span><b>{{fact.value}}</b><i>{{fact.note}}</i></div>{{/each}}</div>
+        <section class="pk-card"><div class="pk-kv pk-pad">
+            <div><span>{{t "pallet.ui.reservations.against"}}</span><span>{{#if this.record.against.id}}<button type="button" class="pk-lk" {{on "click" this.openAgainst}}>{{this.words.against this.record.against}}</button>{{else}}{{this.words.against this.record.against}}{{/if}}</span></div>
+            <div><span>{{t "pallet.ui.reservations.location"}}</span><span class="pk-mono">{{or this.record.location (t "pallet.ui.reservations.unbinned")}}</span></div>
+            <div><span>{{t "pallet.ui.reservations.lot"}}</span><span class="pk-mono">{{or this.record.lot.number "—"}}</span></div>
+            {{#if this.record.pick_list}}<div><span>{{t "pallet.ui.reservations.pick-list"}}</span><span class="pk-mono">{{this.record.pick_list.number}}</span></div>{{/if}}
+            {{#if this.record.note}}<div><span>{{t "pallet.ui.reservations.note"}}</span><span>{{this.record.note}}</span></div>{{/if}}
+            {{#if this.record.released_at}}<div><span>{{t "pallet.ui.reservations.ended"}}</span><span>{{this.f.when this.record.released_at}}{{#if this.record.release_reason}} · {{this.record.release_reason}}{{/if}}</span></div>{{/if}}
+        </div></section>
+        {{#if this.isLive}}
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.reservations.release"}}</b></div>
+                <label class="pk-ctl-answer {{unless this.isPart 'pk-on'}}"><input type="radio" name="pk-ctl-part" checked={{not this.isPart}} disabled={{this.record.owned}} {{on "change" this.setAll}} /><b>{{t "pallet.ui.reservations.all-n" n=(this.f.num this.record.quantity)}}</b></label>
+                {{#if (gt this.record.quantity 1)}}<div class="pk-ctl-answer {{if this.isPart 'pk-on'}}"><label class="pk-row pk-g8"><input type="radio" name="pk-ctl-part" checked={{this.isPart}} disabled={{this.record.owned}} {{on "change" this.setPart}} /><b>{{t "pallet.ui.reservations.part-of-it"}}</b></label><span class="pk-sp"></span>{{#if this.isPart}}<span class="pk-in pk-ctl-unit"><input type="number" min="1" max={{this.record.quantity}} aria-label={{t "pallet.ui.reservations.units-to-release"}} value={{this.part}} {{on "input" this.typePart}} /><span class="pk-u">{{t "pallet.ui.reservations.units"}}</span></span>{{/if}}</div>{{/if}}
+                <div class="pk-pad pk-col pk-g12">
+                    <label class="pk-fld"><span>{{t "pallet.ui.reservations.reason"}} <b class="pk-t-crit">*</b></span><select class="pk-in" disabled={{this.record.owned}} {{on "change" (this.set "reason")}}><option value="">{{t "pallet.ui.reservations.choose"}}</option>{{#each this.words.reasons key="id" as |reason|}}<option value={{reason.id}} selected={{eq reason.id this.reason}}>{{reason.name}}</option>{{/each}}</select></label>
+                    {{#if (eq this.reason "Other")}}<label class="pk-fld"><span>{{t "pallet.ui.reservations.say-why"}}</span><input class="pk-in" value={{this.other}} {{on "input" (this.set "other")}} /></label>{{/if}}
+                </div>
+            </section>
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.reservations.what-posting-writes"}}</b><span class="pk-sp"></span><span class="pk-meta">{{if this.freed (t "pallet.ui.reservations.a-ledger-row-and-the-status") (t "pallet.ui.reservations.status-only")}}</span></div>
+                <div class="pk-ctl-wide"><table class="pk-t pk-c"><thead><tr><th>{{t "pallet.ui.reservations.ledger"}}</th><th>{{t "pallet.ui.reservations.location"}}</th><th>{{t "pallet.ui.reservations.lot"}}</th><th class="pk-r">{{t "pallet.ui.reservations.change"}}</th><th class="pk-r">{{t "pallet.ui.reservations.available"}}</th></tr></thead><tbody><tr><td><span class="pk-b pk-neu">{{t "pallet.ui.reservations.released"}}</span></td><td class="pk-mono">{{or this.record.location (t "pallet.ui.reservations.unbinned")}}</td><td class="pk-mono">{{or this.record.lot.number "—"}}</td><td class="pk-r">{{this.change}}</td><td class="pk-r pk-strong">{{this.after}}</td></tr></tbody></table></div>
+            </section>
+        {{/if}}
+        {{#if this.isLive}}<section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.reservations.expiry-job"}}</b></div><div class="pk-pad pk-col pk-g12">{{#each this.job key="id" as |line|}}<div class="pk-row pk-g8"><PkIcon @name={{line.icon}} @size={{14}} /><span class="pk-col"><b>{{line.title}}</b><span class="pk-meta">{{line.note}}</span></span></div>{{/each}}</div></section>{{/if}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.reservations.trail"}}</b></div><div class="pk-pad"><PkTrail @lines={{this.words.trail this.record}} @empty={{t "pallet.ui.reservations.this-record-is-older-than-the"}} /></div></section>
+        <PkSlot @resource="reservation" @name="document" @subject={{this.record}} />
+    {{/if}}
+</div>
+<footer class="pk-foot"><button type="button" class="pk-btn" {{on "click" @cancel}}>{{if this.isLive (t "pallet.ui.reservations.cancel") (t "pallet.ui.reservations.close")}}</button><span class="pk-sp"></span>{{#if this.canAllocate}}<button type="button" class="pk-btn" {{on "click" this.allocate}}><PkIcon @name="list" />{{t "pallet.ui.reservations.put-on-a-pick-list"}}</button>{{/if}}{{#if this.isLive}}<button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.release}}><PkIcon @name="check" />{{t "pallet.ui.reservations.release-n" n=(this.f.num this.units)}}</button>{{/if}}</footer>

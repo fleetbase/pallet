@@ -15,9 +15,7 @@ export default buildRoutes(function () {
         this.route('suppliers', function () {
             this.route('index', { path: '/' }, function () {
                 this.route('new');
-                this.route('details', { path: '/:public_id' }, function () {
-                    this.route('index', { path: '/' });
-                });
+                this.route('details', { path: '/:public_id' });
                 this.route('edit', { path: '/edit/:public_id' });
             });
         });
@@ -58,6 +56,8 @@ export default buildRoutes(function () {
         this.route('low-stock');
         this.route('expired-stock');
         this.route('batches');
+        // lots held until somebody decides what becomes of them
+        this.route('quality', { path: '/batches/quality' });
         this.route('adjustments');
         this.route('adjustment-settings', { path: '/adjustments/rules' });
         this.route('movements');
@@ -79,33 +79,23 @@ export default buildRoutes(function () {
                 this.route('new');
                 this.route('edit', { path: '/edit/:public_id' });
             });
-            // A sales order is a document too, and moves out of `index` for the same
-            // reason the purchase order did — see the note below. The url is unchanged.
+            // A sales order is a full page, and the list's template ends with its table: as a child of
+            // `index` it would be drawn under the list.
             this.route('details', { path: '/:public_id' }, function () {
                 this.route('index', { path: '/' });
             });
         });
+        // The list stays drawn under an order, a new one and an edited one (see routes/orders/purchase-orders).
         this.route('purchase-orders', function () {
             this.route('index', { path: '/' }, function () {
                 this.route('new');
                 this.route('edit', { path: '/edit/:public_id' });
             });
-            /*
-             * A purchase order is a document, not a record preview, so its detail view is
-             * full-width rather than a side panel (DESIGN_DECISIONS §1.2, accepted).
-             *
-             * That forces it out of `index`: the index template renders the table and then
-             * {{outlet}}, so a child route renders BELOW the whole list. An overlay got away
-             * with it by floating; a full-width view would have sat under the table.
-             *
-             * As a sibling at the same path the URL is unchanged — `index` is path '/', so
-             * /purchase-orders/:public_id resolves here either way, and Ember matches the
-             * static `new` segment before this dynamic one.
-             */
             this.route('details', { path: '/:public_id' }, function () {
                 this.route('index', { path: '/' });
             });
         });
+        this.route('purchasing');
     });
     this.route('operations', function () {
         /*
@@ -121,6 +111,8 @@ export default buildRoutes(function () {
         });
         this.route('cycle-counts', function () {
             this.route('index', { path: '/' });
+            // before the count itself, whose path would take the word for an id
+            this.route('variance');
             this.route('details', { path: '/:public_id' }, function () {
                 this.route('index', { path: '/' });
             });

@@ -6,6 +6,7 @@ use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\Comment;
 use Fleetbase\Models\File;
 use Fleetbase\Models\User;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\Product;
 use Fleetbase\Pallet\Models\ProductSupplier;
@@ -44,7 +45,7 @@ class PurchasingController extends Controller
         PurchaseApprovals::expire();
         $query = $this->asked($request);
         // what is open and what is still to come, over everything the view shows rather than the page
-        $sum   = DB::query()->fromSub((clone $query)->toBase(), 'a')->groupBy('currency')->selectRaw('currency, sum(amount) as value, sum(outstanding) as units')->get();
+        $sum   = DB::query()->fromSub((clone $query)->whereNotIn('pallet_purchase_orders.status', Purchasing::DONE)->toBase(), 'a')->groupBy('currency')->selectRaw('currency, sum(amount) as value, sum(outstanding) as units')->get();
         StockControl::sort($query, $request->input('sort'), self::SORTS, '-created');
         $page   = $query->orderByDesc('pallet_purchase_orders.id')->paginate(min(200, max(1, (int) $request->input('limit', 50))));
         $uuids  = collect($page->items())->pluck('uuid');
@@ -93,6 +94,14 @@ class PurchasingController extends Controller
     /* ── Writing one ────────────────────────────────────────────────────── */
 
     /** GET purchase-orders/form?order=&supplier=&warehouse=: what the order form needs to start. */
+    /** GET purchase-orders/buyers { query? }: who an order can belong to. */
+    public function buyers(Request $request)
+    {
+        $text = mb_strtolower(trim((string) $request->input('query')));
+
+        return response()->json(StockControl::staff()->filter(fn ($person) => $text === '' || str_contains(mb_strtolower((string) $person->name), $text))->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name])->values());
+    }
+
     public function form(Request $request)
     {
         $order = $request->input('order') ? Purchasing::find($request->input('order')) : null;
@@ -101,8 +110,8 @@ class PurchasingController extends Controller
             'order'      => $order ? PurchaseDocument::show($order) : null,
             'warehouses' => Warehouses::query()->without(['place', 'sections', 'zones', 'docks'])->whereNotIn('status', ['closed', 'inactive'])->orderBy('name')->get()->map(fn ($house) => ['uuid' => $house->uuid, 'id' => $house->public_id, 'name' => $house->name, 'is_default' => (bool) $house->is_default])->values(),
             'buyers'     => StockControl::staff()->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name])->values(), 'me' => session('user'),
-            'taxes'      => (array) PalletSettings::get('purchasing.taxes', []), 'currency' => PalletSettings::get('general.currency', 'USD'),
-            'can_edit_settings' => Warehouses::runsEverything(), 'next_number' => null,
+            'taxes'      => (array) PalletSettings::get('purchasing.taxes', []), 'currency' => PalletSettings::currency(),
+            'can_edit_settings' => Access::can('update setting'), 'next_number' => null,
         ]);
     }
 
@@ -122,12 +131,12 @@ class PurchasingController extends Controller
         }
         $rows   = $query->limit(30)->get();
         $onTime = $this->onTime($rows->pluck('uuid'));
-        $sells  = ProductSupplier::whereIn('supplier_uuid', $rows->pluck('uuid'))->groupBy('supplier_uuid')->selectRaw('supplier_uuid, max(lead_time_days) as lead, max(currency) as currency')->get()->keyBy('supplier_uuid');
+        $sells  = ProductSupplier::whereIn('supplier_uuid', $rows->pluck('uuid'))->groupBy('supplier_uuid')->selectRaw('supplier_uuid, max(lead_time_days) as lead_days, max(currency) as currency')->get()->keyBy('supplier_uuid');
 
         return response()->json($rows->map(function ($row) use ($onTime, $sells) {
             $terms = (array) data_get($row->meta, 'terms', []);
 
-            return ['uuid' => $row->uuid, 'id' => $row->public_id, 'name' => $row->name, 'email' => $row->email, 'currency' => data_get($terms, 'currency') ?: ($sells[$row->uuid]->currency ?? null), 'terms' => $terms + PurchaseReorder::tax($terms), 'payment_terms' => data_get($terms, 'payment_terms'), 'lead_days' => data_get($terms, 'lead_time_days') ?? ($sells[$row->uuid]->lead ?? null), 'on_time' => $onTime[$row->uuid] ?? null, 'open_orders' => (int) $row->open_orders, 'is_on_hold' => Purchasing::isOnHold($row), 'contacts' => PurchaseDocument::contacts($row)];
+            return ['uuid' => $row->uuid, 'id' => $row->public_id, 'name' => $row->name, 'email' => $row->email, 'currency' => data_get($terms, 'currency') ?: ($sells[$row->uuid]->currency ?? null), 'terms' => $terms + PurchaseReorder::tax($terms), 'payment_terms' => data_get($terms, 'payment_terms'), 'lead_days' => data_get($terms, 'lead_time_days') ?? ($sells[$row->uuid]->lead_days ?? null), 'on_time' => $onTime[$row->uuid] ?? null, 'open_orders' => (int) $row->open_orders, 'is_on_hold' => Purchasing::isOnHold($row), 'contacts' => PurchaseDocument::contacts($row)];
         })->values());
     }
 
@@ -179,7 +188,7 @@ class PurchasingController extends Controller
         $from   = $request->input('supplier_uuid') ?: null;
         $match  = PurchaseApprovals::match(['total' => $totals['total'], 'currency' => $request->input('currency'), 'warehouse_uuid' => $house, 'supplier_uuid' => $from, 'categories' => Product::whereIn('uuid', array_filter(array_column($lines, 'product_uuid')))->whereNotNull('category_uuid')->pluck('category_uuid')->unique()->values()->all(), 'is_first' => PurchaseApprovals::isFirst($from, $request->input('uuid'))]);
 
-        return response()->json(['totals' => $totals, 'steps' => PurchaseApprovals::withPeople($match['steps'], $house, session('user')), 'has_rate' => $match['total'] !== null, 'home' => PalletSettings::get('general.currency', 'USD')]);
+        return response()->json(['totals' => $totals, 'steps' => PurchaseApprovals::withPeople($match['steps']), 'has_rate' => $match['total'] !== null, 'home' => PalletSettings::currency()]);
     }
 
     /** POST purchase-orders/draft */
@@ -351,7 +360,12 @@ class PurchasingController extends Controller
     {
         $order = Purchasing::find($id);
 
-        return response()->json(['problems' => PurchaseApprovals::problems($order), 'steps' => PurchaseApprovals::plan($order)]);
+        $known = PurchaseDocument::supply($order->items->pluck('product_uuid')->filter()->unique()->values(), $order->supplier_uuid, $order->warehouse_uuid, $order->uuid);
+        $low   = $order->items->map(fn ($item) => ['name' => $item->product?->name ?? $item->sku, 'quantity' => (int) $item->quantity, 'minimum' => (int) ($known[$item->product_uuid]['minimum'] ?? 0)])->filter(fn ($line) => $line['quantity'] < $line['minimum'])->values();
+        $days  = data_get($order->supplier?->meta, 'terms.lead_time_days') ?? $known->max('lead_days');
+        $soon  = $days && $order->expected_delivery_at && $order->expected_delivery_at->startOfDay()->lt(now()->startOfDay()->addDays((int) $days));
+
+        return response()->json(['problems' => PurchaseApprovals::problems($order), 'steps' => PurchaseApprovals::plan($order), 'low' => $low, 'soon' => $soon ? ['days' => (int) $days, 'expected_at' => $order->expected_delivery_at->format('Y-m-d')] : null]);
     }
 
     /** POST purchase-orders/{id}/submit { approver_uuid, message } */
@@ -491,16 +505,12 @@ class PurchasingController extends Controller
     public function settings()
     {
         $houses = Warehouse::without(['place', 'sections', 'zones', 'docks'])->where('company_uuid', session('company'))->orderBy('name')->get();
-        $roles  = DB::table('roles')->where(fn ($where) => $where->whereNull('company_uuid')->orWhere('company_uuid', session('company')))->orderBy('name')->pluck('name')->unique()->values();
-        $used   = collect(PurchaseApprovals::rules())->flatMap(fn ($rule) => $rule['steps'])->filter(fn ($who) => str_starts_with($who, 'role:'))->push('role:Finance')->unique()->values();
 
         return response()->json([
-            'settings'   => PalletSettings::get('purchasing'), 'rules' => PurchaseApprovals::rules(), 'number' => PalletSettings::get('numbers.purchase_order'), 'next_number' => DB::transaction(fn () => Purchasing::nextNumber()), 'currency' => PalletSettings::get('general.currency', 'USD'), 'notify' => PalletSettings::get('notifications.purchase_approval'),
-            'can_edit'   => Warehouses::runsEverything(), 'roles' => $roles->merge($used->map(fn ($who) => substr($who, 5)))->unique()->sort()->values(), 'people' => StockControl::staff()->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name])->values(),
+            'settings'   => PalletSettings::get('purchasing'), 'rules' => PurchaseApprovals::rules(), 'number' => PalletSettings::get('numbers.purchase_order'), 'next_number' => DB::transaction(fn () => Purchasing::nextNumber()), 'currency' => PalletSettings::currency(), 'notify' => PalletSettings::get('notifications.purchase_approval'),
+            'can_edit'   => Access::can('update setting'), 'approvers' => PurchaseApprovals::people()->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name])->values(),
             'warehouses' => $houses->map(fn ($house) => ['uuid' => $house->uuid, 'name' => $house->name])->values(), 'suppliers' => Supplier::where('company_uuid', session('company'))->orderBy('name')->get(['uuid', 'name'])->map(fn ($row) => ['uuid' => $row->uuid, 'name' => $row->name])->values(),
             'categories' => DB::table('categories')->whereIn('uuid', DB::table('pallet_products')->where('company_uuid', session('company'))->whereNotNull('category_uuid')->distinct()->select('category_uuid'))->orderBy('name')->get(['uuid', 'name']),
-            'managers'   => $houses->flatMap(fn ($house) => PurchaseApprovals::people('warehouse_manager', $house->uuid)->map(fn ($person) => ['name' => $person->name, 'warehouse' => $house->name]))->values(),
-            'holders'    => $used->mapWithKeys(fn ($who) => [substr($who, 5) => PurchaseApprovals::people($who, null)->pluck('name')->values()]), 'administrators' => PurchaseApprovals::administrators()->pluck('name')->values(),
         ]);
     }
 
@@ -509,6 +519,6 @@ class PurchasingController extends Controller
     {
         $match = PurchaseApprovals::match($request->only(['total', 'currency', 'warehouse_uuid', 'supplier_uuid']) + ['is_first' => $request->boolean('is_first'), 'total' => 0], is_array($request->input('rules')) ? PurchaseApprovals::clean($request->input('rules')) : null);
 
-        return response()->json(['steps' => PurchaseApprovals::withPeople($match['steps'], $request->input('warehouse_uuid') ?: null, null), 'has_rate' => $match['total'] !== null]);
+        return response()->json(['steps' => PurchaseApprovals::withPeople($match['steps']), 'has_rate' => $match['total'] !== null]);
     }
 }

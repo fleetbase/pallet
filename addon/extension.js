@@ -33,7 +33,8 @@ export const PALLET_PAGE_SECTIONS = [
         icon: 'barcode',
         items: [
             ['inventory-index', 'barcode', 'inventory.index', ['stock', 'inventory levels', 'available quantity']],
-            ['batches', 'layer-group', 'inventory.batches', ['lots', 'lot number', 'batch number']],
+            ['batches', 'layer-group', 'inventory.batches', ['batches', 'lot number', 'batch number', 'recall', 'expiry']],
+            ['quality', 'shield-halved', 'inventory.quality', ['qc', 'quarantine', 'inspection', 'held stock']],
             ['put-away', 'dolly', 'inventory.put-away', ['putaway', 'unbinned', 'scan', 'bin']],
             ['stock-adjustments', 'sliders-h', 'inventory.adjustments', ['adjustments', 'corrections', 'inventory changes']],
             ['movements', 'timeline', 'inventory.movements', ['ledger', 'stock transactions', 'history']],

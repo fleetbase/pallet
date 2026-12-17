@@ -125,6 +125,7 @@ class Product extends Model
         'is_lot_tracked',
         'pick_order',
         'min_ship_days',
+        'min_receive_days',
         'expiry_warn_days',
         'on_expiry',
         'is_kit',
@@ -304,7 +305,7 @@ class Product extends Model
     {
         return [
             'sales'     => DB::table('pallet_sales_order_items as i')->join('pallet_sales_orders as o', 'o.uuid', '=', 'i.sales_order_uuid')->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereNotIn('o.status', SalesOrder::ENDED)->distinct()->count('o.uuid'),
-            'purchases' => DB::table('pallet_purchase_order_items as i')->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereNotIn('o.status', ['received', 'closed', 'cancelled'])->distinct()->count('o.uuid'),
+            'purchases' => DB::table('pallet_purchase_order_items as i')->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereNotIn('o.status', ['received', 'closed', 'closed_short', 'cancelled'])->distinct()->count('o.uuid'),
             'transfers' => DB::table('pallet_stock_transfer_items as i')->join('pallet_stock_transfers as o', 'o.uuid', '=', 'i.stock_transfer_uuid')->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereNotIn('o.status', ['completed', 'cancelled'])->distinct()->count('o.uuid'),
         ];
     }

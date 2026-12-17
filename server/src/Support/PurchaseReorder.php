@@ -72,14 +72,21 @@ class PurchaseReorder
                     return ['product_uuid' => $product->uuid, 'name' => $product->name, 'sku' => $product->sku, 'supplier_sku' => $offer?->supplier_sku, 'quantity' => (int) $line['quantity'], 'unit_cost' => (float) ($offer?->unit_cost ?: $product->unit_cost) ?: null, 'discount' => 0, 'category_uuid' => $product->category_uuid] + $tax;
                 })->values()->all();
                 $lead     = $lead ?: (int) data_get($terms, 'lead_time_days', 0);
-                $currency = data_get($terms, 'currency') ?: $group->map(fn ($line) => $offers["{$line['product_uuid']}:{$supplier->uuid}"]->currency ?? $products[$line['product_uuid']]->currency)->filter()->first() ?: PalletSettings::get('general.currency');
+                $currency = data_get($terms, 'currency') ?: $group->map(fn ($line) => $offers["{$line['product_uuid']}:{$supplier->uuid}"]->currency ?? null)->filter()->first() ?: PalletSettings::currency();
+                // a product's own cost only counts when it is in the currency of the order
+                foreach ($lines as $at => $line) {
+                    $product = $products[$line['product_uuid']];
+                    if (!($offers["{$product->uuid}:{$supplier->uuid}"] ?? null)?->unit_cost && $product->currency && $product->currency !== $currency) {
+                        $lines[$at]['unit_cost'] = null;
+                    }
+                }
                 $totals   = Purchasing::totals($lines);
                 $match    = PurchaseApprovals::match(['total' => $totals['total'], 'currency' => $currency, 'warehouse_uuid' => $place ?: null, 'supplier_uuid' => $supplier->uuid, 'categories' => array_filter(array_column($lines, 'category_uuid')), 'is_first' => PurchaseApprovals::isFirst($supplier->uuid)]);
 
                 return [
                     'key'      => $key, 'supplier_uuid' => $supplier->uuid, 'supplier' => $supplier->name, 'warehouse_uuid' => $place ?: null, 'warehouse' => $place ? DB::table('pallet_warehouses')->where('uuid', $place)->value('name') : null, 'is_on_hold' => Purchasing::isOnHold($supplier),
                     'currency' => $currency, 'expected_at' => now()->addDays($lead)->format('Y-m-d'), 'lead_days' => $lead, 'payment_terms' => data_get($terms, 'payment_terms'), 'incoterms' => data_get($terms, 'incoterms'), 'ship_via' => data_get($terms, 'ship_via'), 'contact' => PurchaseDocument::contacts($supplier)[0] ?? null,
-                    'lines'    => $lines, 'totals' => $totals, 'steps' => PurchaseApprovals::withPeople($match['steps'], $place ?: null, session('user')),
+                    'lines'    => $lines, 'totals' => $totals, 'steps' => PurchaseApprovals::withPeople($match['steps']),
                 ];
             })->values()->all();
     }

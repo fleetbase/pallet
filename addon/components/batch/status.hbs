@@ -1,0 +1,17 @@
+<PkHead @icon={{if this.isRecall "warning" (if this.isStop "lock" "check")}} @title={{this.title}} @sub={{this.record.product.name}} @onClose={{@cancel}}><PkCell @cell={{this.from}} /><PkIcon @name="chevron-right" @size={{12}} /><PkCell @cell={{this.to}} /></PkHead>
+<form class="pk-flow-body" id="pk-ctl-lot-status" {{on "submit" this.save}}>
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.plan}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.what-changes"}}</b></div>
+            <div class="pk-pad pk-ctl-facts">
+                <div><span>{{if this.isStop (t "pallet.ui.lots.leaves-available") (t "pallet.ui.lots.goes-back-to-available")}}</span><b>{{t "pallet.ui.lots.n-units" n=this.plan.available}}</b></div>
+                <div><span>{{t "pallet.ui.lots.in-warehouses"}}</span><b>{{this.plan.warehouses}}</b></div>
+                {{#if this.plan.reserved}}<div><span>{{t "pallet.ui.lots.already-reserved"}}</span><b>{{this.f.num this.plan.reserved}}</b></div>{{/if}}
+            </div>
+        </section>
+        {{#if this.picks}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.lots.lists-still-picks-from-this-lot" lists=this.picks}}</span></div>{{/if}}
+        {{#if this.plan.stays}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.lots.n-units-stay-in-quality-control" n=this.plan.stays}}</span></div>{{/if}}
+    {{/if}}
+    <label class="pk-fld"><span>{{t "pallet.ui.lots.why"}}{{#if this.isStop}} <b class="pk-t-crit">*</b>{{/if}}</span><textarea class="pk-in" rows="3" data-autofocus value={{this.reason}} {{on "input" (this.set "reason")}}></textarea></label>
+</form>
+<footer class="pk-foot"><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.lots.cancel"}}</button><span class="pk-sp"></span><button type="submit" form="pk-ctl-lot-status" class="pk-btn {{if this.isRecall 'pk-danger' 'pk-p'}}" disabled={{or this.busy (not this.plan) (and this.isStop (not this.reason))}}>{{this.action}}</button></footer>

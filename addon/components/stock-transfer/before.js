@@ -26,9 +26,8 @@ export default class StockTransferBeforeComponent extends DocStage {
 
     get waiting() {
         const { record, approval, f } = this;
-        const name = approval.person
-            ? this.intl.t('pallet.ui.transfers.waiting-for-name-who-manages-warehouse', { name: approval.person.name, warehouse: approval.warehouse })
-            : this.intl.t('pallet.ui.transfers.waiting-for-someone-who-may-approve', { warehouse: approval.warehouse });
+        const names = (approval.people ?? []).map((person) => person.name);
+        const name = this.intl.t('pallet.ui.transfers.waiting-for-anyone-with-permission-to', { names: names.length && names.length < 4 ? `: ${names.join(', ')}` : '' });
         return { name, rest: this.intl.t('pallet.ui.transfers.submitted-by-name-ago', { name: record.requested_by?.name ?? '—', ago: f.ago(record.submitted_at) }) };
     }
 

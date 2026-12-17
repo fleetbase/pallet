@@ -219,6 +219,12 @@ class Holds
 
     /* ── States ───────────────────────────────────────────────────────── */
 
+    /** Holds that end at a time. One that is on an open pick list does not: its picker is already sent for those units. */
+    public static function ending($query)
+    {
+        return $query->where('pallet_inventory_reservations.status', 'active')->whereNotNull('expires_at')->whereDoesntHave('pickList', fn ($list) => $list->whereNotIn('status', self::CLOSED_LISTS))->orderBy('expires_at');
+    }
+
     /** Keep the holds that are in one state. Every hold is in exactly one, but `expiring` is part of `active`. */
     public static function only($query, ?string $state)
     {
@@ -231,7 +237,7 @@ class Holds
             'stale'                 => $query->where("{$table}.status", 'active')->whereExists($over),
             'allocated'             => $query->where("{$table}.status", 'active')->whereNotExists($over)->whereExists($lists),
             'active'                => $query->where("{$table}.status", 'active')->whereNotExists($over)->whereNotExists($lists),
-            'expiring'              => $query->where("{$table}.status", 'active')->whereNotExists($over)->whereNotNull("{$table}.expires_at")->where("{$table}.expires_at", '<=', now()->addDay()),
+            'expiring'              => $query->where("{$table}.status", 'active')->whereNotExists($over)->whereNotExists($lists)->whereNotNull("{$table}.expires_at")->where("{$table}.expires_at", '<=', now()->addDay()),
             default                 => $query,
         };
     }

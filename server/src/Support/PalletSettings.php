@@ -50,7 +50,6 @@ class PalletSettings
         'adjustments' => [
             'approval_above'       => 50,
             'approval_above_value' => 50000,
-            'approver'             => 'warehouse_manager',
             'reason_codes'         => ['Damaged', 'Lost', 'Found', 'Correction', 'Write-off', 'Expired'],
             // what a reason asks for: [{ code, direction, evidence, approval }]; a reason without one follows the limits
             'reason_rules'         => [],
@@ -70,15 +69,57 @@ class PalletSettings
         ],
         'purchasing' => [
             // `rules` null: the ones PurchaseApprovals starts with
-            'approval' => ['rules' => null, 'requester_excluded' => true, 'again_over' => 5, 'expires_days' => 14, 'by_email' => false, 'rates' => []],
+            'approval' => ['rules' => null, 'again_over' => 5, 'expires_days' => 14, 'by_email' => false, 'rates' => []],
             'taxes'    => [],
             'pdf'      => ['company_name' => null, 'address' => null, 'tax_number' => null, 'footer' => null, 'show_logo' => true],
             'email'    => ['reply_to' => null, 'subject' => null, 'message' => null, 'cc_buyer' => true, 'ask_confirm' => true],
+        ],
+        'sales' => [
+            // what happens to units nobody has when an order is allocated: ask, backorder or cancel
+            'short_rule'     => 'ask',
+            // days a lot must have left when it ships, unless the customer or the order asks for more
+            'min_shelf_days' => 30,
+            // units one person may reserve for an order without the warehouse manager
+            'reserve_limit'  => 100,
+            // hours a customer has to answer about a substitute
+            'reply_hours'    => 48,
+            // [{ name, discount }]: percent off what a product sells for
+            'price_lists'    => [],
         ],
         'receiving' => [
             'qc_quarantine'   => false,
             'short_receipts'  => 'keep_open',
             'default_putaway' => 'suggested',
+            // percent over the order a line may go without somebody accepting it; a supplier's own comes first
+            'over_tolerance'  => 5,
+            // days a product must still have on arrival, unless the product says its own
+            'min_shelf_days'  => null,
+            // hide how many are expected from receivers
+            'blind'           => false,
+            'damage_reasons'  => ['Crushed corner', 'Wet', 'Broken', 'Torn packaging', 'Wrong temperature', 'Other'],
+            'landed_by'       => 'value',
+            // close orders this many days after everything came, with nothing left to settle
+            'auto_close_days' => null,
+        ],
+        'fulfilment' => [
+            'stations'         => ['Pack station 1'],
+            // sizes in centimetres, what the empty box weighs in kilograms
+            'boxes'            => [
+                ['name' => 'Box S', 'length' => 30, 'width' => 20, 'height' => 15, 'weight' => 0.2],
+                ['name' => 'Box M', 'length' => 40, 'width' => 30, 'height' => 30, 'weight' => 0.4],
+                ['name' => 'Box L', 'length' => 60, 'width' => 40, 'height' => 30, 'weight' => 0.7],
+                ['name' => 'Pallet', 'length' => 120, 'width' => 100, 'height' => 120, 'weight' => 20],
+            ],
+            // percent a carton may weigh more or less than its contents before a supervisor is asked
+            'weight_tolerance' => 5,
+            // when an own-fleet shipment leaves stock: `collection` or `now`
+            'stock_leaves'     => 'collection',
+            'return_days'      => 30,
+            // percent kept back on goods that come back unopened because they were not needed
+            'restocking_fee'   => 10,
+            'settle_as'        => 'credit_note',
+            // printed at the foot of the packing slip
+            'slip_note'        => null,
         ],
         'labels' => [
             'product_label'  => '100x50',
@@ -122,8 +163,13 @@ class PalletSettings
         'notifications.adjustment_pending',
         'notifications.purchase_approval',
         'numbers.purchase_order',
+        'numbers.sales_order',
+        'sales.short_rule',
+        'sales.min_shelf_days',
+        'sales.reserve_limit',
+        'sales.reply_hours',
+        'sales.price_lists',
         'purchasing.approval.rules',
-        'purchasing.approval.requester_excluded',
         'purchasing.approval.again_over',
         'purchasing.approval.expires_days',
         'purchasing.approval.by_email',
@@ -131,6 +177,22 @@ class PalletSettings
         'purchasing.taxes',
         'purchasing.pdf',
         'purchasing.email',
+        'receiving.short_receipts',
+        'receiving.default_putaway',
+        'receiving.over_tolerance',
+        'receiving.min_shelf_days',
+        'receiving.blind',
+        'receiving.damage_reasons',
+        'receiving.landed_by',
+        'receiving.auto_close_days',
+        'fulfilment.stations',
+        'fulfilment.boxes',
+        'fulfilment.weight_tolerance',
+        'fulfilment.stock_leaves',
+        'fulfilment.return_days',
+        'fulfilment.restocking_fee',
+        'fulfilment.settle_as',
+        'fulfilment.slip_note',
         'labels.barcode_prefix',
         'catalog.new_status',
         'catalog.sku_pattern',
@@ -147,6 +209,10 @@ class PalletSettings
         $stored = $companyUuid ? Setting::lookupForCompany($companyUuid, self::KEY, []) : Setting::lookupFromCompany(self::KEY, []);
 
         $all = array_replace_recursive(self::defaults(), is_array($stored) ? $stored : []);
+        // lists are whole: merging by position would bring back a default somebody took off
+        foreach (['fulfilment.stations', 'fulfilment.boxes'] as $key) {
+            Arr::has((array) $stored, $key) && Arr::set($all, $key, array_values((array) Arr::get($stored, $key)));
+        }
 
         // Saving any setting used to store the old default, USD, next to it: that one was never a choice.
         $own = data_get($stored, 'general.own_currency') ?: (($old = data_get($stored, 'general.currency')) && $old !== 'USD' ? $old : null);
@@ -216,7 +282,19 @@ class PalletSettings
         if (Arr::has($values, 'purchasing.taxes')) {
             Arr::set($merged, 'purchasing.taxes', collect((array) Arr::get($values, 'purchasing.taxes'))->map(fn ($row) => ['name' => trim((string) data_get($row, 'name')), 'rate' => min(100, $number(data_get($row, 'rate')))])->filter(fn ($row) => $row['name'] !== '')->unique('name')->values()->all());
         }
+        if (Arr::has($values, 'sales.price_lists')) {
+            Arr::set($merged, 'sales.price_lists', collect((array) Arr::get($values, 'sales.price_lists'))->map(fn ($row) => ['name' => trim((string) data_get($row, 'name')), 'discount' => min(100, $number(data_get($row, 'discount')))])->filter(fn ($row) => $row['name'] !== '')->unique('name')->values()->all());
+        }
         Arr::set($merged, 'adjustments.reason_codes', Arr::get($clean, 'adjustments.reason_codes', Arr::get($merged, 'adjustments.reason_codes')));
+        if (Arr::has($values, 'receiving.damage_reasons')) {
+            Arr::set($merged, 'receiving.damage_reasons', array_values(array_unique(array_filter(array_map('trim', (array) Arr::get($values, 'receiving.damage_reasons')), 'strlen'))));
+        }
+        if (Arr::has($values, 'fulfilment.stations')) {
+            Arr::set($merged, 'fulfilment.stations', array_values(array_unique(array_filter(array_map('trim', (array) Arr::get($values, 'fulfilment.stations')), 'strlen'))));
+        }
+        if (Arr::has($values, 'fulfilment.boxes')) {
+            Arr::set($merged, 'fulfilment.boxes', collect((array) Arr::get($values, 'fulfilment.boxes'))->map(fn ($box) => ['name' => trim((string) data_get($box, 'name'))] + collect(['length', 'width', 'height', 'weight'])->mapWithKeys(fn ($key) => [$key => $number(data_get($box, $key))])->all())->filter(fn ($box) => $box['name'] !== '')->unique('name')->values()->all());
+        }
         Setting::configureCompany(self::KEY, $merged);
 
         return self::all();

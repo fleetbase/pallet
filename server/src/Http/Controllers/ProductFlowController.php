@@ -5,6 +5,7 @@ namespace Fleetbase\Pallet\Http\Controllers;
 use Fleetbase\Models\Category;
 use Fleetbase\Models\Comment;
 use Fleetbase\Models\User;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\Audit;
 use Fleetbase\Pallet\Models\Batch;
 use Fleetbase\Pallet\Models\Inventory;
@@ -254,6 +255,11 @@ class ProductFlowController extends PalletResourceController
     {
         $this->product($id);
         $like = '%' . addcslashes(trim((string) $request->input('query')), '%_\\') . '%';
+        if ($request->filled('may')) {
+            $term = mb_strtolower(trim((string) $request->input('query')));
+
+            return response()->json(['people' => Access::people((string) $request->input('may'))->filter(fn ($person) => $term === '' || str_contains(mb_strtolower($person->name), $term))->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name])->take(8)->values()]);
+        }
 
         return response()->json(['people' => DB::table('users as u')->join('company_users as c', 'c.user_uuid', '=', 'u.uuid')->where('c.company_uuid', session('company'))->whereNull('c.deleted_at')->whereNull('u.deleted_at')->where(fn ($query) => $query->whereNull('u.type')->orWhereNotIn('u.type', ['customer', 'contact', 'driver']))->where('u.name', 'like', $like)->orderBy('u.name')->distinct()->limit(8)->get(['u.uuid', 'u.name'])]);
     }
@@ -542,9 +548,9 @@ class ProductFlowController extends PalletResourceController
     protected function incoming(Product $product, ?string $warehouse = null): array
     {
         return DB::table('pallet_purchase_order_items as i')->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')->where('i.product_uuid', $product->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')
-            ->whereIn('o.status', Warehouses::INCOMING_PURCHASE)->where('o.is_incoming', true)->when($warehouse, fn ($query) => $query->where(fn ($where) => $where->where('o.warehouse_uuid', $warehouse)->orWhereNull('o.warehouse_uuid')))->whereColumn('i.quantity', '>', DB::raw('COALESCE(i.quantity_received, 0)'))
-            ->orderBy('o.expected_delivery_at')->get(['o.public_id as order_id', 'o.order_number', 'o.warehouse_uuid', 'o.status', 'o.expected_delivery_at as expected_at', 'i.quantity', 'i.quantity_received'])
-            ->map(fn ($row) => ['warehouse_uuid' => $row->warehouse_uuid, 'order_id' => $row->order_id, 'order' => $row->order_number ?: $row->order_id, 'status' => $row->status, 'expected_at' => $row->expected_at, 'quantity' => (int) $row->quantity - (int) $row->quantity_received])->all();
+            ->whereIn('o.status', Warehouses::INCOMING_PURCHASE)->where('o.is_incoming', true)->when($warehouse, fn ($query) => $query->where(fn ($where) => $where->where('o.warehouse_uuid', $warehouse)->orWhereNull('o.warehouse_uuid')))->whereColumn('i.quantity', '>', DB::raw('COALESCE(i.quantity_received, 0) + i.closed_short'))
+            ->orderBy('o.expected_delivery_at')->get(['o.public_id as order_id', 'o.order_number', 'o.warehouse_uuid', 'o.status', 'o.expected_delivery_at as expected_at', 'i.quantity', 'i.quantity_received', 'i.closed_short'])
+            ->map(fn ($row) => ['warehouse_uuid' => $row->warehouse_uuid, 'order_id' => $row->order_id, 'order' => $row->order_number ?: $row->order_id, 'status' => $row->status, 'expected_at' => $row->expected_at, 'quantity' => (int) $row->quantity - (int) $row->quantity_received - (int) $row->closed_short])->all();
     }
 
     protected function owner(Product|ProductVariant|null $owner): ?array

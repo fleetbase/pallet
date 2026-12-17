@@ -3,7 +3,7 @@
     <div class="pk-doc-body pk-stk-narrow">
         {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
         {{#if this.draft}}
-            {{#unless this.canEdit}}<div class="pk-callout pk-info"><PkIcon @name="lock" /><span>{{t "pallet.ui.adjustments.only-admins-change-these-rules"}}</span></div>{{/unless}}
+            {{#unless this.canEdit}}<div class="pk-callout pk-info"><PkIcon @name="lock" /><span>{{t "pallet.ui.adjustments.you-need-permission-to-update-pallet"}}</span></div>{{/unless}}
             <section class="pk-card">
                 <div class="pk-ch"><b>{{t "pallet.ui.adjustments.currency"}}</b></div>
                 <div class="pk-stk-sets">
@@ -15,7 +15,7 @@
                 <div class="pk-stk-sets">
                     <label><span><b>{{t "pallet.ui.adjustments.unit-limit"}}</b><i>{{t "pallet.ui.adjustments.an-adjustment-of-more-units-waits"}}</i></span><span class="pk-in"><input type="number" min="0" step="1" value={{this.draft.units}} disabled={{not this.canEdit}} {{on "input" (this.bind "draft" "units")}} /><span class="pk-u">{{t "pallet.ui.adjustments.units"}}</span></span></label>
                     <label><span><b>{{t "pallet.ui.adjustments.value-limit"}}</b><i>{{t "pallet.ui.adjustments.an-adjustment-worth-more-at-cost"}}</i></span><span class="pk-in"><span class="pk-u">{{this.symbol}}</span><input type="text" inputmode="decimal" value={{this.draft.value}} disabled={{not this.canEdit}} {{on "input" (this.bind "draft" "value")}} /></span></label>
-                    <div><span><b>{{t "pallet.ui.adjustments.who-approves"}}</b><i>{{t "pallet.ui.adjustments.the-manager-of-the-warehouse-and"}}</i></span><span class="pk-b pk-neu">{{t "pallet.ui.adjustments.warehouse-managers"}}</span></div>
+                    <div><span><b>{{t "pallet.ui.adjustments.who-approves"}}</b><i>{{t "pallet.ui.adjustments.permissions-are-given-in-iam-administrators"}}</i></span><span class="pk-b pk-neu">{{t "pallet.ui.adjustments.anyone-with-permission-to-approve-stock"}}</span></div>
                     <div><span><b>{{t "pallet.ui.adjustments.hold-while-waiting"}}</b><i>{{t "pallet.ui.adjustments.units-somebody-asked-to-take-away"}}</i></span><button type="button" class="pk-tg {{if this.draft.hold 'pk-on'}}" role="switch" aria-checked={{if this.draft.hold "true" "false"}} aria-label={{t "pallet.ui.adjustments.hold-while-waiting"}} disabled={{not this.canEdit}} {{on "click" (fn this.flip "hold")}}></button></div>
                     <div><span><b>{{t "pallet.ui.adjustments.tell-approvers"}}</b><i>{{t "pallet.ui.adjustments.sends-whoever-can-approve-a-notification"}}</i></span><button type="button" class="pk-tg {{if this.draft.tell 'pk-on'}}" role="switch" aria-checked={{if this.draft.tell "true" "false"}} aria-label={{t "pallet.ui.adjustments.tell-approvers"}} disabled={{not this.canEdit}} {{on "click" (fn this.flip "tell")}}></button></div>
                 </div>

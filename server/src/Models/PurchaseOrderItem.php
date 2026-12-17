@@ -136,6 +136,7 @@ class PurchaseOrderItem extends Model
         'confirmed_quantity',
         'confirmed_for_at',
         'approver_note',
+        'closed_short',
     ];
 
     /**
@@ -156,6 +157,7 @@ class PurchaseOrderItem extends Model
         'tax_rate'          => 'float',
         'position'          => 'integer',
         'confirmed_quantity' => 'integer',
+        'closed_short'      => 'integer',
         'confirmed_for_at'  => 'datetime',
     ];
 
@@ -220,11 +222,11 @@ class PurchaseOrderItem extends Model
     }
 
     /**
-     * Returns the outstanding (unreceived) quantity.
+     * What is still expected: ordered, less what came and what was closed short.
      */
     public function getOutstandingQuantityAttribute(): int
     {
-        return max(0, $this->quantity - $this->quantity_received);
+        return max(0, (int) $this->quantity - (int) $this->quantity_received - (int) $this->closed_short);
     }
 
     /**

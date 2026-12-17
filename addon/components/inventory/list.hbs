@@ -52,7 +52,7 @@
     </:bulk>
     <:above>
         {{#if this.asOf}}
-            <div class="pk-callout pk-info pk-stk-band"><PkIcon @name="history" /><span class="pk-grow"><b>{{t "pallet.ui.stock.stock-as-it-was-on-when" when=this.asOfLabel}}</b> {{this.gapNote}}</span><button type="button" class="pk-lk" {{on "click" (fn this.goTime null)}}>{{t "pallet.ui.stock.back-to-now"}}</button></div>
+            <div class="pk-callout pk-info pk-stk-band"><PkIcon @name="history" /><span class="pk-grow"><b>{{t "pallet.ui.stock.stock-as-it-was-on-when" when=this.asOfTime}}</b> {{this.gapNote}}</span><button type="button" class="pk-lk" {{on "click" (fn this.goTime null)}}>{{t "pallet.ui.stock.back-to-now"}}</button></div>
         {{else if this.counts.unmatched}}
             <div class="pk-callout pk-warn pk-stk-band"><PkIcon @name="warning" /><span class="pk-grow">{{t "pallet.ui.stock.count-stock-rows-do-not-agree" count=this.counts.unmatched}}</span><button type="button" class="pk-lk" {{on "click" this.reconcile}}>{{t "pallet.ui.stock.reconcile"}}</button></div>
         {{/if}}

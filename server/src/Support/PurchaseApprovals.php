@@ -2,13 +2,10 @@
 
 namespace Fleetbase\Pallet\Support;
 
-use Fleetbase\Models\CompanyUser;
 use Fleetbase\Models\User;
 use Fleetbase\Pallet\Models\PurchaseApproval;
 use Fleetbase\Pallet\Models\PurchaseOrder;
 use Fleetbase\Pallet\Models\PurchaseRevision;
-use Fleetbase\Pallet\Models\Warehouse;
-use Fleetbase\Pallet\Models\WarehouseMember;
 use Fleetbase\Pallet\Notifications\PurchaseApprovalRequested;
 use Fleetbase\Pallet\Notifications\PurchaseDecided;
 use Illuminate\Support\Collection;
@@ -16,20 +13,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Who has to agree to a purchase order, and what they said.
+ * Whether a purchase order has to be approved, who was asked, and what they said.
  *
  * A rule names a range of totals (minor units of the company's currency, above `from` up to and
- * including `to`), what else it is limited to, and the steps that approve it one after another.
- * A step is `warehouse_manager`, `role:<name>` or `user:<uuid>`. No matching rule, or a rule
- * without steps, means submitting approves.
+ * including `to`) and what else it is limited to.
+ * A rule says whether an order has to be approved (`approval`), never by whom: that is everybody with
+ * the permission to approve purchase orders, administrators included. No rule that asks means
+ * submitting approves.
  */
 class PurchaseApprovals
 {
     public const RULES = [
-        ['id' => 'small', 'kind' => 'total', 'from' => null, 'to' => 100000, 'steps' => []],
-        ['id' => 'middle', 'kind' => 'total', 'from' => 100000, 'to' => 1000000, 'steps' => ['warehouse_manager']],
-        ['id' => 'large', 'kind' => 'total', 'from' => 1000000, 'to' => null, 'steps' => ['role:Finance', 'warehouse_manager']],
-        ['id' => 'first', 'kind' => 'first', 'from' => null, 'to' => null, 'steps' => ['role:Finance']],
+        ['id' => 'small', 'kind' => 'total', 'from' => null, 'to' => 100000, 'approval' => false],
+        ['id' => 'large', 'kind' => 'total', 'from' => 100000, 'to' => null, 'approval' => true],
+        ['id' => 'first', 'kind' => 'first', 'from' => null, 'to' => null, 'approval' => true],
     ];
     public const REASONS = ['price', 'quantity', 'not_needed', 'budget', 'supplier', 'other'];
 
@@ -39,7 +36,8 @@ class PurchaseApprovals
     {
         $stored = PalletSettings::get('purchasing.approval.rules');
 
-        return is_array($stored) ? $stored : self::RULES;
+        // rules saved before approval was a permission name approvers instead
+        return is_array($stored) ? array_map(fn ($rule) => \Illuminate\Support\Arr::except($rule, 'steps') + ['approval' => !empty($rule['steps'])], $stored) : self::RULES;
     }
 
     /** Rules as they are stored: only what one can say, and nothing that ends before it starts. */
@@ -48,11 +46,10 @@ class PurchaseApprovals
         $amount = fn ($value) => $value === null || $value === '' ? null : max(0, (int) round((float) $value));
 
         return collect($rules)->map(function ($rule) use ($amount) {
-            $kind  = data_get($rule, 'kind') === 'first' ? 'first' : 'total';
-            $steps = array_values(array_filter((array) data_get($rule, 'steps', []), fn ($step) => is_string($step) && preg_match('/^(warehouse_manager|role:.+|user:.+)$/', $step)));
+            $kind = data_get($rule, 'kind') === 'first' ? 'first' : 'total';
 
-            return array_filter(['id' => (string) (data_get($rule, 'id') ?: Str::random(8)), 'kind' => $kind, 'warehouse_uuid' => data_get($rule, 'warehouse_uuid'), 'supplier_uuid' => data_get($rule, 'supplier_uuid'), 'category_uuid' => data_get($rule, 'category_uuid')]) + ['from' => $kind === 'first' ? null : ($amount(data_get($rule, 'from')) ?: null), 'to' => $kind === 'first' ? null : $amount(data_get($rule, 'to')), 'steps' => $steps];
-        })->filter(fn ($rule) => $rule['kind'] === 'first' ? (bool) $rule['steps'] : $rule['to'] === null || $rule['to'] > (int) $rule['from'])->values()->all();
+            return array_filter(['id' => (string) (data_get($rule, 'id') ?: Str::random(8)), 'kind' => $kind, 'warehouse_uuid' => data_get($rule, 'warehouse_uuid'), 'supplier_uuid' => data_get($rule, 'supplier_uuid'), 'category_uuid' => data_get($rule, 'category_uuid')]) + ['from' => $kind === 'first' ? null : ($amount(data_get($rule, 'from')) ?: null), 'to' => $kind === 'first' ? null : $amount(data_get($rule, 'to')), 'approval' => $kind === 'first' || data_get($rule, 'approval')];
+        })->filter(fn ($rule) => $rule['kind'] === 'first' || $rule['to'] === null || $rule['to'] > (int) $rule['from'])->values()->all();
     }
 
     /**
@@ -60,7 +57,7 @@ class PurchaseApprovals
      */
     public static function inCompanyCurrency(float $total, ?string $currency): ?float
     {
-        $home = strtoupper((string) PalletSettings::get('general.currency', 'USD'));
+        $home = strtoupper(PalletSettings::currency());
         if (!$currency || strtoupper($currency) === $home) {
             return $total;
         }
@@ -70,7 +67,7 @@ class PurchaseApprovals
     }
 
     /**
-     * The steps one total asks for.
+     * Whether one total has to be approved: `steps` has one when it has to, with the rule that says so.
      *
      * @param array{total: float, currency?: ?string, warehouse_uuid?: ?string, supplier_uuid?: ?string, categories?: string[], is_first?: bool} $what
      * @param array<int, array<string, mixed>>|null $rules other rules than the saved ones
@@ -86,24 +83,18 @@ class PurchaseApprovals
         $bands = $rules->where('kind', 'total')->filter($fits);
         // without a rate nobody can say how much it is, so the most careful rule answers
         $band = $total === null
-            ? $bands->sortByDesc(fn ($rule) => count($rule['steps']) * 1e15 + (int) $rule['from'])->first()
+            ? $bands->sortByDesc(fn ($rule) => (int) $rule['approval'] * 1e15 + (int) $rule['from'])->first()
             : $bands->filter(fn ($rule) => $total > (int) $rule['from'] && ($rule['to'] === null || $total <= $rule['to']))->sortByDesc($exact)->first();
-        $steps = [];
-        if (!empty($what['is_first'])) {
-            foreach ($rules->where('kind', 'first')->filter($fits) as $rule) {
-                foreach ($rule['steps'] as $who) {
-                    $steps[$who] ??= ['who' => $who, 'rule' => 'first'];
-                }
-            }
-        }
-        foreach ($band['steps'] ?? [] as $who) {
-            $steps[$who] ??= ['who' => $who, 'rule' => $total === null ? 'rate' : 'total:' . (int) $band['from'] . ':' . $band['to']];
-        }
+        $rule = match (true) {
+            (bool) ($band['approval'] ?? false)                                                  => $total === null ? 'rate' : 'total:' . (int) $band['from'] . ':' . $band['to'],
+            !empty($what['is_first']) && $rules->where('kind', 'first')->filter($fits)->isNotEmpty() => 'first',
+            default                                                                              => null,
+        };
 
-        return ['rule' => $band, 'total' => $total, 'steps' => array_values($steps)];
+        return ['rule' => $band, 'total' => $total, 'steps' => $rule ? [['rule' => $rule]] : []];
     }
 
-    /** The steps an order needs now, each with the people who can decide it. */
+    /** The approval an order needs now, with the people who can give it. */
     public static function plan(PurchaseOrder $order): array
     {
         $order->loadMissing('items.product');
@@ -111,7 +102,7 @@ class PurchaseApprovals
         return self::withPeople(self::match([
             'total'         => Purchasing::totalsOf($order)['total'], 'currency' => $order->currency, 'warehouse_uuid' => $order->warehouse_uuid, 'supplier_uuid' => $order->supplier_uuid,
             'categories'    => $order->items->map(fn ($item) => $item->product?->category_uuid)->filter()->unique()->values()->all(), 'is_first' => self::isFirst($order->supplier_uuid, $order->uuid),
-        ])['steps'], $order->warehouse_uuid, $order->submitted_by_uuid ?: session('user'));
+        ])['steps']);
     }
 
     /** Whether nothing was ever ordered from a supplier. */
@@ -120,66 +111,17 @@ class PurchaseApprovals
         return $supplier && !PurchaseOrder::where('company_uuid', session('company'))->where('supplier_uuid', $supplier)->when($except, fn ($query) => $query->where('uuid', '!=', $except))->whereNotIn('status', ['draft', 'awaiting_approval', 'approved', 'cancelled'])->exists();
     }
 
-    public static function withPeople(array $steps, ?string $warehouse, ?string $requester): array
+    public static function withPeople(array $steps): array
     {
-        return collect($steps)->values()->map(function ($step, $at) use ($warehouse, $requester) {
-            $people = self::people($step['who'], $warehouse);
-            $isNone = $people->isEmpty();
-            $people = $isNone ? self::administrators() : $people;
-            $others = self::excludesRequester() ? $people->reject(fn ($person) => $person->uuid === $requester && !self::isAdministrator($person->uuid)) : $people;
+        $people = $steps ? self::people()->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name, 'is_me' => $person->uuid === session('user')])->sortBy('is_me')->values()->all() : [];
 
-            return $step + ['step' => $at + 1, 'label' => self::label($step['who']), 'is_fallback' => $isNone, 'people' => $others->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name, 'is_me' => $person->uuid === session('user')])->sortBy('is_me')->values()->all()];
-        })->all();
+        return collect($steps)->values()->map(fn ($step, $at) => $step + ['step' => $at + 1, 'people' => $people])->all();
     }
 
-    public static function label(string $who): string
+    /** Everybody who may approve purchase orders. @return Collection<int, User> */
+    public static function people(): Collection
     {
-        return match (true) {
-            $who === 'warehouse_manager'   => 'Warehouse manager',
-            str_starts_with($who, 'role:') => substr($who, 5),
-            default                        => StockControl::person(substr($who, 5))['name'] ?? 'Somebody who left',
-        };
-    }
-
-    /** @return Collection<int, User> */
-    public static function people(string $who, ?string $warehouse): Collection
-    {
-        if ($who === 'warehouse_manager') {
-            $ids = $warehouse ? WarehouseMember::where('warehouse_uuid', $warehouse)->where('role', 'manager')->pluck('user_uuid')->push(Warehouse::where('uuid', $warehouse)->value('manager_uuid')) : collect();
-        } elseif (str_starts_with($who, 'role:')) {
-            $ids = self::withRole(substr($who, 5));
-        } else {
-            $ids = CompanyUser::where('company_uuid', session('company'))->where('user_uuid', substr($who, 5))->pluck('user_uuid');
-        }
-
-        return User::whereIn('uuid', $ids->filter()->unique())->orderBy('name')->get();
-    }
-
-    /** @return Collection<int, User> */
-    public static function administrators(): Collection
-    {
-        return User::whereIn('uuid', self::withRole('Administrator'))->orderBy('name')->get();
-    }
-
-    public static function withRole(string $role): Collection
-    {
-        return CompanyUser::where('company_uuid', session('company'))->get()->filter(function ($person) use ($role) {
-            try {
-                return $person->hasRole($role);
-            } catch (\Throwable $unknown) {
-                return false;
-            }
-        })->pluck('user_uuid');
-    }
-
-    public static function isAdministrator(?string $uuid): bool
-    {
-        return $uuid && self::withRole('Administrator')->contains($uuid);
-    }
-
-    public static function excludesRequester(): bool
-    {
-        return (bool) PalletSettings::get('purchasing.approval.requester_excluded', true);
+        return Access::people('approve purchase-order');
     }
 
     /* ── Asking ─────────────────────────────────────────────────────────── */
@@ -231,36 +173,24 @@ class PurchaseApprovals
         });
     }
 
-    /** Write the steps down and tell whoever is first. Steps that agreed before a rejection may stand. */
+    /** Write down that it waits, and tell whoever was asked. Anybody else with the permission can answer too. */
     public static function ask(PurchaseOrder $order, array $steps, ?string $approver, ?string $message): void
     {
         $revision = max(1, (int) $order->revision);
-        $round    = self::steps($order)->where('revision', $revision);
-        $stands   = $round->firstWhere('status', 'rejected')?->keeps_earlier ? $round->where('status', 'approved')->keyBy('who') : collect();
         PurchaseApproval::where('purchase_order_uuid', $order->uuid)->whereIn('status', ['waiting', 'queued'])->update(['status' => 'withdrawn']);
-        $days  = (int) PalletSettings::get('purchasing.approval.expires_days', 14);
-        $asked = null;
-        foreach ($steps as $step) {
-            $given  = $stands[$step['who']] ?? null;
-            $people = array_column($step['people'], 'uuid');
-            if (!$people) {
-                throw new \RuntimeException("Nobody can approve this: {$step['label']} has no one but you. Ask an administrator to add somebody.");
-            }
-            $isNext = !$given && !$asked;
-            $row    = PurchaseApproval::create([
-                'company_uuid'  => $order->company_uuid, 'purchase_order_uuid' => $order->uuid, 'revision' => $revision, 'step' => $step['step'], 'rule' => $step['rule'], 'who' => $step['who'], 'candidates' => $people,
-                'approver_uuid' => $given?->approver_uuid ?? ($isNext && in_array($approver, $people, true) ? $approver : $people[0]), 'requested_by_uuid' => session('user'), 'message' => trim((string) $message) ?: null,
-                'status'        => $given ? 'approved' : ($isNext ? 'waiting' : 'queued'), 'decided_by_uuid' => $given?->decided_by_uuid, 'decided_at' => $given?->decided_at, 'comment' => $given?->comment,
-                'token'         => Str::random(48), 'asked_at' => $isNext ? now() : $given?->asked_at, 'expires_at' => $days > 0 ? now()->addDays($days) : null,
-            ]);
-            $asked ??= $isNext ? $row : null;
+        $days   = (int) PalletSettings::get('purchasing.approval.expires_days', 14);
+        $step   = $steps[0];
+        $people = array_column($step['people'], 'uuid');
+        if (!$people) {
+            throw new \RuntimeException('Nobody here has permission to approve purchase orders. Give somebody that permission in IAM first.');
         }
-        if ($asked) {
-            Purchasing::log($order, 'Submitted', 'status', ['to' => StockControl::person($asked->approver_uuid)['name'] ?? null, 'message' => $asked->message, 'revision' => $revision]);
-            self::tell($asked, $order);
-        } else {
-            self::finish($order);
-        }
+        $asked = PurchaseApproval::create([
+            'company_uuid'  => $order->company_uuid, 'purchase_order_uuid' => $order->uuid, 'revision' => $revision, 'step' => 1, 'rule' => $step['rule'], 'who' => 'permission', 'candidates' => $people,
+            'approver_uuid' => in_array($approver, $people, true) ? $approver : $people[0], 'requested_by_uuid' => session('user'), 'message' => trim((string) $message) ?: null,
+            'status'        => 'waiting', 'token' => Str::random(48), 'asked_at' => now(), 'expires_at' => $days > 0 ? now()->addDays($days) : null,
+        ]);
+        Purchasing::log($order, 'Submitted', 'status', ['to' => StockControl::person($asked->approver_uuid)['name'] ?? null, 'message' => $asked->message, 'revision' => $revision]);
+        self::tell($asked, $order);
     }
 
     /** The step that is waiting for somebody. */
@@ -275,19 +205,10 @@ class PurchaseApprovals
         return PurchaseApproval::where('purchase_order_uuid', $order->uuid)->orderByDesc('id')->get()->unique('step')->sortBy('step')->values();
     }
 
-    /** Why this person may not decide the step that waits, or null. */
-    public static function cannotDecide(PurchaseApproval $step, ?string $user = null): ?string
+    /** Why this person may not decide it, or null: the permission says so, whoever was asked. */
+    public static function cannotDecide(?string $user = null): ?string
     {
-        $user ??= session('user');
-        if ($user === session('user') ? Warehouses::runsEverything() : self::isAdministrator($user)) {
-            return null;
-        }
-        $names = User::whereIn('uuid', (array) $step->candidates)->pluck('name', 'uuid');
-        if (self::excludesRequester() && $step->requested_by_uuid === $user) {
-            return 'You raised this order, so someone else must approve it. Approvers: ' . $names->except($user)->join(', ') . '.';
-        }
-
-        return in_array($user, (array) $step->candidates, true) ? null : 'This waits for ' . $names->join(', ', ' or ') . '.';
+        return Access::refusal('approve purchase-order', $user);
     }
 
     /* ── Deciding ───────────────────────────────────────────────────────── */
@@ -298,13 +219,8 @@ class PurchaseApprovals
             [$order, $step] = self::lock($order, $as);
             $step->fill(['status' => 'approved', 'decided_by_uuid' => $as ?? session('user'), 'decided_at' => now(), 'comment' => trim((string) $comment) ?: null])->save();
             Purchasing::log($order, 'Approved', 'status', ['rule' => $step->rule, 'step' => $step->step, 'comment' => $step->comment, 'revision' => $step->revision, 'by' => $as]);
-            $next = PurchaseApproval::where('purchase_order_uuid', $order->uuid)->where('status', 'queued')->orderBy('step')->first();
-            if ($next) {
-                $next->fill(['status' => 'waiting', 'asked_at' => now()])->save();
-                self::tell($next, $order);
-            } else {
-                self::finish($order);
-            }
+            PurchaseApproval::where('purchase_order_uuid', $order->uuid)->where('status', 'queued')->update(['status' => 'withdrawn']);
+            self::finish($order);
 
             return $order->fresh();
         });
@@ -363,21 +279,21 @@ class PurchaseApprovals
         if ($step->expires_at?->isPast()) {
             throw new \RuntimeException('This request has expired. It has to be submitted again.');
         }
-        if ($refusal = self::cannotDecide($step, $as)) {
+        if ($refusal = self::cannotDecide($as)) {
             throw new \RuntimeException($refusal);
         }
 
         return [$order, $step];
     }
 
-    /** The requester, the buyer or an administrator takes it back. */
+    /** Take it back. */
     public static function withdraw(PurchaseOrder $order, string $status = 'withdrawn'): PurchaseOrder
     {
         return DB::transaction(function () use ($order, $status) {
             $order = PurchaseOrder::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
-            $step  = self::current($order) ?? throw new \RuntimeException("{$order->order_number} is not waiting for approval.");
-            if ($status === 'withdrawn' && !Warehouses::runsEverything() && !in_array(session('user'), [$step->requested_by_uuid, $order->assigned_to_uuid], true)) {
-                throw new \RuntimeException('Only who submitted it, or its buyer, can withdraw it.');
+            self::current($order) ?? throw new \RuntimeException("{$order->order_number} is not waiting for approval.");
+            if ($status === 'withdrawn' && ($refusal = Access::refusal('update purchase-order'))) {
+                throw new \RuntimeException($refusal);
             }
             PurchaseApproval::where('purchase_order_uuid', $order->uuid)->whereIn('status', ['waiting', 'queued'])->update(['status' => $status]);
             if ($order->revision_state === 'awaiting') {

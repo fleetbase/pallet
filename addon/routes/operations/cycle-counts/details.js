@@ -1,14 +1,9 @@
-import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
+import PkDocRoute from '../../../utils/pk-doc-route';
 
-export default class OperationsCycleCountsDetailsRoute extends Route {
-    @service store;
+export default class OperationsCycleCountsDetailsRoute extends PkDocRoute {
+    path = 'counts';
 
-    queryParams = { view: { refreshModel: false } };
-
-    model({ public_id }) {
-        return this.store.findRecord('cycle-count', public_id, {
-            include: ['warehouse', 'zone', 'assignedTo', 'items.product', 'items.binLocation'].join(','),
-        });
+    nameOf(record) {
+        return record.number;
     }
 }

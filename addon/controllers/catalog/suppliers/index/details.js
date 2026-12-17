@@ -1,23 +1,9 @@
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
-import { inject as service } from '@ember/service';
 
+/** The document reads its own supplier. `tab` is the open section, `editing` the supplier to open ready to be changed. */
 export default class SuppliersIndexDetailsController extends Controller {
-    @service hostRouter;
-
-    @tracked tabs = [
-        {
-            route: 'catalog.suppliers.index.details.index',
-            label: 'Overview',
-        },
-    ];
-
-    get actionButtons() {
-        return [
-            {
-                icon: 'pencil',
-                fn: () => this.hostRouter.transitionTo('console.pallet.catalog.suppliers.index.edit', this.model),
-            },
-        ];
-    }
+    queryParams = ['tab'];
+    @tracked tab = '';
+    @tracked editing = null;
 }

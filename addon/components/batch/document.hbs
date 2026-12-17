@@ -1,0 +1,39 @@
+<PkDoc @doc={{this}} @width="1100px">
+    {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    {{#if this.loose}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.lots.n-units-left-this-lot-without" n=(this.f.num this.loose)}}</b> {{t "pallet.ui.lots.they-went-to-places-by-transfer" places=this.loosePlaces}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.retag}}>{{t "pallet.ui.lots.give-them-the-lot"}}</button></div>{{/if}}
+    <div class="pk-doc-grid">
+        <div class="pk-ctl-stack">
+            <div class="pk-ctl-pair pk-ctl-lead">
+                <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.where-it-is"}}</b></div>
+                    <div class="pk-ctl-wide"><table class="pk-t pk-c"><thead><tr><th>{{t "pallet.ui.lots.warehouse"}}</th><th>{{t "pallet.ui.lots.location"}}</th><th class="pk-r">{{t "pallet.ui.lots.on-hand"}}</th><th>{{t "pallet.ui.lots.status"}}</th></tr></thead>
+                        <tbody>{{#each this.places key="uuid" as |place|}}<tr><td>{{place.warehouse}}</td><td>{{#if place.location}}<span class="pk-mono">{{place.location}}</span>{{else}}<span class="pk-b pk-warn">{{t "pallet.ui.lots.unbinned"}}</span>{{/if}}</td><td class="pk-r">{{this.f.num place.on_hand}}</td><td><PkCell @cell={{place.state}} /></td></tr>{{else}}<tr><td colspan="4" class="pk-muted">{{t "pallet.ui.lots.none-left-anywhere"}}</td></tr>{{/each}}</tbody></table></div>
+                </section>
+                <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.details"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.edit}}>{{t "pallet.ui.lots.edit"}}</button></div>
+                    <div class="pk-kv pk-pad">
+                        {{#each this.attributes key="name" as |fact|}}<div><span>{{fact.name}}</span><span class="{{if fact.mono 'pk-mono'}} {{if fact.muted 'pk-muted'}}">{{#if fact.link}}<button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openLink fact.link)}}>{{fact.value}}</button>{{else}}{{fact.value}}{{/if}}</span></div>{{/each}}
+                        <div><span>{{t "pallet.ui.lots.certificate"}}</span><span class="pk-col">{{#each this.record.files key="uuid" as |file|}}<a class="pk-lk" href={{file.url}} target="_blank" rel="noopener noreferrer">{{file.name}}</a>{{/each}}<label class="pk-lk">{{t "pallet.ui.lots.add-file"}}<input type="file" class="sr-only" accept="application/pdf,image/jpeg,image/png" disabled={{this.busy}} {{on "change" this.addCertificate}} /></label></span></div>
+                    </div>
+                </section>
+            </div>
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.movements"}}</b>{{#if this.moves}}<span class="pk-meta">{{t "pallet.ui.lots.latest-n-of-all" n=this.moves.rows.length all=this.moves.total}}</span><span class="pk-sp"></span>{{#if (gt this.moves.total this.moves.rows.length)}}<button type="button" class="pk-lk" {{on "click" this.showAll}}>{{t "pallet.ui.lots.all-n" n=this.moves.total}}</button>{{/if}}{{/if}}</div>
+                <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                    <thead><tr><th>{{t "pallet.ui.lots.when"}}</th><th>{{t "pallet.ui.lots.type"}}</th><th>{{t "pallet.ui.lots.reference"}}</th><th>{{t "pallet.ui.lots.warehouse"}}</th><th>{{t "pallet.ui.lots.by"}}</th><th class="pk-r">{{t "pallet.ui.lots.change"}}</th><th class="pk-r">{{t "pallet.ui.lots.left-of-the-lot"}}</th></tr></thead>
+                    <tbody>{{#each this.lines key="id" as |row|}}<tr><td>{{this.f.when row.at}}</td><td><span class="pk-b {{row.tone}}">{{row.name}}</span></td><td class="pk-fill">{{#if row.link}}<button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openLink row.link)}}>{{row.about}}</button>{{else}}<span class="pk-muted">{{row.about}}</span>{{/if}}</td><td>{{row.warehouse}}</td><td>{{this.f.text row.by}}</td><td class="pk-r {{row.changeTone}}">{{row.change}}</td><td class="pk-r pk-strong">{{this.f.num row.lot_balance}}</td></tr>{{else}}<tr><td colspan="7" class="pk-muted">{{t "pallet.ui.lots.nothing-moved-yet"}}</td></tr>{{/each}}</tbody>
+                </table></div>
+                {{#if (eq this.moves.agrees false)}}<div class="pk-pad pk-hint">{{t "pallet.ui.lots.the-movements-add-up-to-n" n=(this.f.num this.moves.balance) stock=(this.f.num this.record.on_hand)}}</div>{{/if}}
+            </section>
+            {{#if this.record.inspections.length}}<section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.inspections"}}</b></div>
+                <div class="pk-ctl-wide"><table class="pk-t pk-c"><thead><tr><th>{{t "pallet.ui.lots.when"}}</th><th>{{t "pallet.ui.lots.by"}}</th><th class="pk-r">{{t "pallet.ui.lots.sample"}}</th><th class="pk-r">{{t "pallet.ui.lots.failed"}}</th><th class="pk-r">{{t "pallet.ui.lots.released"}}</th><th class="pk-r">{{t "pallet.ui.lots.rejected"}}</th></tr></thead><tbody>{{#each this.record.inspections key="id" as |look|}}<tr><td>{{this.f.when look.at}}</td><td>{{this.f.text look.by}}</td><td class="pk-r">{{this.f.num look.sample "—"}}</td><td class="pk-r">{{this.f.num look.failed "—"}}</td><td class="pk-r">{{this.f.num look.released "—"}}</td><td class="pk-r">{{this.f.num look.rejected "—"}}</td></tr>{{/each}}</tbody></table></div>
+            </section>{{/if}}
+            <PkSlot @resource="lot" @name="document" @subject={{this.record}} />
+        </div>
+        <div class="pk-ctl-stack">
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.status"}}</b></div>
+                <div role="radiogroup" aria-label={{t "pallet.ui.lots.status"}}>{{#each this.words.states key="id" as |state|}}<button type="button" class="pk-ctl-answer pk-ctl-state {{if (eq state.id this.record.status) 'pk-on'}}" role="radio" aria-checked={{if (eq state.id this.record.status) "true" "false"}} disabled={{eq state.id this.record.status}} {{on "click" (fn this.setStatus state.id)}}><i class="pk-ctl-dot"></i><span class="pk-col"><b>{{state.name}}</b><span class="pk-meta">{{state.note}}</span></span></button>{{/each}}</div>
+                <div class="pk-pad pk-hint">{{t "pallet.ui.lots.quarantine-hold-and-recall-take-the"}}</div>
+            </section>
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.actions"}}</b></div><div class="pk-pad pk-col pk-g8">{{#each this.menu key="label" as |action|}}<button type="button" class="pk-btn pk-ctl-act" disabled={{action.disabled}} {{on "click" action.run}}><PkIcon @name={{action.icon}} />{{action.label}}</button>{{/each}}</div></section>
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.trail"}}</b></div><div class="pk-pad"><PkTrail @lines={{this.words.trail this.record}} @empty={{t "pallet.ui.lots.nothing-yet"}} /></div></section>
+        </div>
+    </div>
+</PkDoc>

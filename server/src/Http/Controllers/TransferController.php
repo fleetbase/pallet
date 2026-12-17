@@ -142,7 +142,12 @@ class TransferController extends Controller
             if (!$parts) {
                 continue;
             }
-            $product                          = Product::where('company_uuid', session('company'))->where(fn ($query) => $query->where('sku', $parts[0])->orWhere('barcode', $parts[0])->orWhere('name', $parts[0]))->first();
+            $find = fn (string $code) => Product::where('company_uuid', session('company'))->where(fn ($query) => $query->where('sku', $code)->orWhere('barcode', $code)->orWhere('name', $code))->first();
+            // "SKU-1 4" typed with a space, unless that is a name as it stands
+            if (count($parts) === 1 && !$find($parts[0]) && preg_match('/^(.+?)\s+(\d+)$/', $parts[0], $typed)) {
+                $parts = [$typed[1], $typed[2]];
+            }
+            $product                          = $find($parts[0]);
             $units                            = (int) (count($parts) > 1 ? end($parts) : 1);
             $product && $units > 0 ? $lines[] = ['product_uuid' => $product->uuid, 'quantity' => $units, 'lot_number' => count($parts) > 2 ? $parts[1] : null] : $unknown[] = trim($row);
         }

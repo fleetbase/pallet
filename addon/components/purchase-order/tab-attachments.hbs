@@ -1,0 +1,27 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+<label class="pk-drop pk-po-drop {{if this.isOver 'pk-over'}}" {{on "dragover" this.over}} {{on "dragleave" this.out}} {{on "drop" this.drop}}><span class="pk-row pk-g8"><PkIcon @name="arrow-up" />{{#if (eq this.busy "add")}}{{t "pallet.ui.purchasing.adding"}}{{else}}<span>{{t "pallet.ui.purchasing.drop-files-or"}} <b class="pk-lk">{{t "pallet.ui.purchasing.browse"}}</b> · {{t "pallet.ui.purchasing.pdf-images-spreadsheets-up-to-20"}}</span>{{/if}}</span><input type="file" multiple accept={{this.accepts}} disabled={{this.busy}} aria-label={{t "pallet.ui.purchasing.add-files"}} {{on "change" this.choose}} /></label>
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.purchasing.files"}}</b><i class="pk-cnt">{{this.count}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.purchasing.receipt-photos-land-here-automatically"}}</span></div>
+    {{#if this.count}}
+        <table class="pk-t pk-c">
+            <thead><tr><th scope="col">{{t "pallet.ui.purchasing.file"}}</th><th scope="col">{{t "pallet.ui.purchasing.kind"}}</th><th scope="col">{{t "pallet.ui.purchasing.from"}}</th><th scope="col">{{t "pallet.ui.purchasing.added"}}</th><th scope="col">{{t "pallet.ui.purchasing.size"}}</th><th scope="col">{{t "pallet.ui.purchasing.goes-with-the-pdf"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.purchasing.actions"}}</span></th></tr></thead>
+            <tbody>
+                {{#if this.body.document}}<tr><td class="pk-fill"><span class="pk-row pk-g8"><PkIcon @name="download" @size={{13}} /><button type="button" class="pk-po-plain pk-ell" title={{this.body.document.name}} {{on "click" @doc.pdf}}>{{this.body.document.name}}</button></span></td><td><span class="pk-b pk-info">{{t "pallet.ui.purchasing.order-pdf"}}</span></td><td>{{t "pallet.ui.purchasing.generated"}}</td><td>{{this.f.date this.body.document.at}}</td><td>—</td><td>—</td><td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.purchasing.download"}} title={{t "pallet.ui.purchasing.download"}} {{on "click" @doc.pdf}}><PkIcon @name="download" @size={{13}} /></button></td></tr>{{/if}}
+                {{#each this.files key="uuid" as |file|}}
+                    <tr>
+                        <td class="pk-fill"><span class="pk-row pk-g8"><PkIcon @name={{file.icon}} @size={{13}} /><button type="button" class="pk-po-plain pk-ell" title={{file.name}} {{on "click" (fn this.view file)}}>{{file.name}}</button></span></td>
+                        <td><span class="pk-b {{file.tone}}">{{file.kindName}}</span></td><td>{{file.fromName}}</td><td title={{this.f.when file.added_at}}>{{this.f.date file.added_at}}</td><td>{{file.sizeText}}</td>
+                        <td><button type="button" class="pk-tg {{if file.goes_out 'pk-on'}}" role="switch" aria-checked={{if file.goes_out "true" "false"}} aria-label={{t "pallet.ui.purchasing.goes-with-the-pdf"}} disabled={{this.busy}} {{on "click" (fn this.flip file)}}></button></td>
+                        <td class="pk-r"><PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.purchasing.actions"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default>
+                            <button type="button" class="pk-mi" {{on "click" (fn this.view file)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.purchasing.open"}}</button>
+                            <hr />
+                            {{#each this.kinds key="id" as |kind|}}<button type="button" class="pk-mi" {{on "click" (fn this.call file kind.id)}}><PkIcon @name={{if (eq kind.id file.kind) "check" "tag"}} @size={{13}} />{{kind.label}}</button>{{/each}}
+                            <hr />
+                            <button type="button" class="pk-mi pk-crit" disabled={{file.is_receipt}} {{on "click" (fn this.remove file)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.purchasing.delete"}}{{#if file.is_receipt}}<span class="pk-end pk-meta">{{t "pallet.ui.purchasing.part-of-a-receipt"}}</span>{{/if}}</button>
+                        </:default></PkMenu></td>
+                    </tr>
+                {{/each}}
+            </tbody>
+        </table>
+    {{else if this.body}}<div class="pk-empty"><b>{{t "pallet.ui.purchasing.no-files-yet"}}</b><span>{{t "pallet.ui.purchasing.quotes-confirmations-invoices-and-photos-of"}}</span></div>{{else}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</section>

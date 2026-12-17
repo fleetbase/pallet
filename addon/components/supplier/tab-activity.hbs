@@ -1,0 +1,9 @@
+<div class="pk-row pk-wrap pk-g8">{{#each this.kinds key="id" as |kind|}}<button type="button" class="pk-chip {{if (eq kind.id this.kind) 'pk-chip-on'}}" aria-pressed={{if (eq kind.id this.kind) "true" "false"}} {{on "click" (fn this.show kind.id)}}>{{kind.label}} {{kind.count}}</button>{{/each}}</div>
+{{#if this.loadError}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.loadError}}</span></div>{{/if}}
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.suppliers.activity"}}</b><i class="pk-cnt">{{this.events.length}}</i></div>
+    {{#if this.events.length}}
+        <table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.suppliers.when"}}</th><th scope="col">{{t "pallet.ui.suppliers.who"}}</th><th scope="col">{{t "pallet.ui.suppliers.event"}}</th><th scope="col">{{t "pallet.ui.suppliers.order"}}</th><th scope="col">{{t "pallet.ui.suppliers.detail"}}</th></tr></thead>
+            <tbody>{{#each this.events key="id" as |event|}}<tr><td>{{this.f.when event.at}}</td><td class={{unless event.by "pk-muted"}}>{{event.who}}</td><td><span class="pk-b {{event.tone}}">{{event.name}}</span></td><td>{{#if event.order}}<button type="button" class="pk-sup-link pk-mono" {{on "click" (fn this.openOrder event)}}>{{event.order.number}}</button>{{else}}—{{/if}}</td><td class="pk-fill"><span class="pk-ell" title={{event.detail}}>{{event.detail}}</span></td></tr>{{/each}}</tbody></table>
+    {{else if this.body}}<div class="pk-empty"><b>{{t "pallet.ui.suppliers.nothing-here-yet"}}</b></div>{{else if (not this.loadError)}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</section>

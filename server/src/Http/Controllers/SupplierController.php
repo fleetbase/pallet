@@ -46,7 +46,7 @@ class SupplierController extends PalletResourceController
         $query->selectRaw('(select count(*) from pallet_products p where p.supplier_uuid = vendors.uuid and p.deleted_at is null) as products_count')
             ->selectRaw("(select count(*) {$orders} and po.status in ('pending','approved','ordered','sent','confirmed','partial','partially_received')) as open_orders_count")
             ->selectRaw("(select max(po.created_at) {$orders}) as last_order_at")
-            ->selectRaw("(select count(*) {$orders} and po.status in ('received','closed')) as received_orders_count")
-            ->selectRaw("(select count(*) {$orders} and po.status in ('received','closed') and po.expected_delivery_at is not null and po.updated_at <= po.expected_delivery_at + interval 1 day) as on_time_count");
+            ->selectRaw("(select count(*) {$orders} and po.status in ('received','closed','closed_short')) as received_orders_count")
+            ->selectRaw("(select count(*) {$orders} and po.status in ('received','closed','closed_short') and po.expected_delivery_at is not null and po.updated_at <= po.expected_delivery_at + interval 1 day) as on_time_count");
     }
 }

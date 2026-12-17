@@ -17,16 +17,6 @@ export default class ContextPanelService extends Service {
      * @type {Object}
      */
     registry = {
-        supplier: {
-            viewing: {
-                component: 'supplier-panel',
-                componentArguments: [{ isResizable: true }, { width: '600px' }],
-            },
-            editing: {
-                component: 'supplier-form-panel',
-                componentArguments: [{ isResizable: true }, { width: '600px' }],
-            },
-        },
         salesOrder: {
             viewing: {
                 component: 'sales-order-panel',
@@ -39,30 +29,6 @@ export default class ContextPanelService extends Service {
             fulfilling: {
                 component: 'fulfill-sales-order-form-panel',
                 componentArguments: [{ isResizable: true }, { width: '720px' }],
-            },
-        },
-        purchaseOrder: {
-            viewing: {
-                component: 'purchase-order-panel',
-                componentArguments: [{ isResizable: true }, { width: '600px' }],
-            },
-            editing: {
-                component: 'purchase-order-form-panel',
-                componentArguments: [{ isResizable: true }, { width: '600px' }],
-            },
-            receiving: {
-                component: 'receive-purchase-order-form-panel',
-                componentArguments: [{ isResizable: true }, { width: '720px' }],
-            },
-        },
-        batch: {
-            viewing: {
-                component: 'batch-panel',
-                componentArguments: [{ isResizable: true }, { width: '600px' }],
-            },
-            editing: {
-                component: 'batch-form-panel',
-                componentArguments: [{ isResizable: true }, { width: '600px' }],
             },
         },
     };

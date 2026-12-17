@@ -1,11 +1,1 @@
-{{! A cycle count is a document of its counted lines: its own window, the way back and the Count Sheet in the bar. }}
-<DocumentWindow
-    @title={{@model.count_number}}
-    @kicker={{t "operations.cycle-counts.kicker"}}
-    @status={{@model.status}}
-    @actions={{this.actionButtons}}
-    @backLabel={{t "operations.cycle-counts.back-to-list"}}
-    @onBack={{this.transitionBack}}
->
-    {{outlet}}
-</DocumentWindow>
+{{#each (array @model) key="public_id" as |model|}}<CycleCount::Document @id={{model.public_id}} @model={{model}} />{{/each}}

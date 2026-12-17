@@ -7,6 +7,7 @@
         <button type="button" class="pk-mi" disabled={{not row.available}} {{on "click" (fn screen.transferRow row)}}><PkIcon @name="truck" />{{t "pallet.ui.stock.transfer-to-a-warehouse"}}</button>
         <button type="button" class="pk-mi" {{on "click" (fn screen.countRow row)}}><PkIcon @name="clipboard" />{{t "pallet.ui.stock.count-this-row"}}</button>
         <button type="button" class="pk-mi" disabled={{not row.available}} {{on "click" (fn screen.holdRow row)}}><PkIcon @name="lock" />{{t "pallet.ui.stock.reserve-or-hold"}}</button>
+        <button type="button" class="pk-mi" disabled={{not row.available}} {{on "click" (fn screen.quarantineRow row)}}><PkIcon @name="shield" />{{t "pallet.ui.lots.put-in-quality-control"}}</button>
         <button type="button" class="pk-mi" {{on "click" (fn screen.thresholds row)}}><PkIcon @name="bell" />{{t "pallet.ui.stock.set-reorder-point"}}</button>
         <hr />
         <button type="button" class="pk-mi" {{on "click" (fn screen.openMovements (hash row=row.public_id))}}><PkIcon @name="history" />{{t "pallet.ui.stock.movements"}}</button>

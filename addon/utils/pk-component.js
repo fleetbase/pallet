@@ -72,10 +72,16 @@ export default class PkComponent extends Component {
             const value = await fn();
             if (!this.isDestroying && this.#reads[field] === token) {
                 this[field] = value;
+                // an answer settles that field's own failure, never another's
+                if (this.#failed === field) {
+                    this.#failed = null;
+                    this.loadError = null;
+                }
             }
             return value;
         } catch (error) {
             if (!this.isDestroying && this.#reads[field] === token) {
+                this.#failed = field;
                 this.loadError = this.api.message(error);
             }
             return undefined;
@@ -83,6 +89,7 @@ export default class PkComponent extends Component {
     }
 
     #reads = {};
+    #failed = null;
 
     /** Set when a `read` failed, so the screen can offer to try again. */
     @tracked loadError = null;

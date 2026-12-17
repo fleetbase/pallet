@@ -1,5 +1,6 @@
 <?php
 
+use Fleetbase\Pallet\Http\Middleware\RequirePermission;
 use Fleetbase\Pallet\Http\Controllers\WarehouseDocumentController;
 use Fleetbase\Pallet\Http\Controllers\WarehouseSetupController;
 use Fleetbase\Pallet\Models\BinLocation;
@@ -176,31 +177,33 @@ test('a print job is kept, and can be marked as not printed', function () {
     expect(warehouseSaid($this->setup->labels($this->warehouse->uuid))['jobs'][0]['status'])->toBe('failed');
 });
 
-test('a role at a warehouse takes away, and somebody without one is not limited by roles', function () {
-    if (!Schema::hasTable('company_users')) {
-        Schema::create('company_users', function ($table) {
-            $table->increments('id');
-            foreach (['uuid', 'company_uuid', 'user_uuid', 'status'] as $column) {
-                $table->string($column)->nullable();
-            }
-            $table->timestamps();
-            $table->softDeletes();
-        });
-    }
-    $person = (object) ['uuid' => (string) Str::uuid()];
-    DB::table('users')->insert(['uuid' => $person->uuid, 'company_uuid' => $this->company, 'name' => 'Pat']);
-    WarehouseMember::create(['company_uuid' => $this->company, 'warehouse_uuid' => $this->warehouse->uuid, 'user_uuid' => $person->uuid, 'role' => 'picker']);
-    $other = Warehouse::create(['company_uuid' => $this->company, 'name' => 'KL', 'code' => 'K' . Str::random(6), 'status' => 'active']);
-    session(['user' => $person->uuid]);
+test('what somebody may do at a warehouse is in their permissions, not in their role there', function () {
+    $person = (string) Str::uuid();
+    DB::table('users')->insert(['uuid' => $person, 'company_uuid' => $this->company, 'name' => 'Pat']);
+    DB::table('company_users')->insert(['uuid' => (string) Str::uuid(), 'company_uuid' => $this->company, 'user_uuid' => $person, 'status' => 'active']);
+    WarehouseMember::create(['company_uuid' => $this->company, 'warehouse_uuid' => $this->warehouse->uuid, 'user_uuid' => $person, 'role' => 'picker']);
+    session(['user' => $person]);
+    // nothing is guarded before Pallet's permissions are installed
+    expect(Warehouses::refusal($this->warehouse, 'adjust'))->toBeNull();
 
-    expect(Warehouses::refusal($this->warehouse, 'pick'))->toBeNull()
-        ->and(Warehouses::refusal($this->warehouse, 'adjust'))->toContain('picker')
-        ->and(Warehouses::refusal($other, 'adjust'))->toBeNull();
-
-    Warehouses::saveSettings($other, 'access', ['visibility' => 'members']);
-    expect(Warehouses::refusal($other->fresh(), 'see'))->not->toBeNull()
-        ->and(Warehouses::query()->pluck('uuid')->all())->toBe([$this->warehouse->uuid]);
+    allow('create stock-adjustment', $person);
+    expect(Warehouses::refusal($this->warehouse, 'adjust'))->toBeNull()
+        ->and(Warehouses::refusal($this->warehouse, 'pick'))->toContain('do not have permission to pick sales orders');
 });
+
+test('each console route asks for the permission it is about', function (string $method, string $path, ?string $permission) {
+    expect(RequirePermission::needed($method, $path))->toBe($permission);
+})->with([
+    ['GET', 'purchase-orders/table', 'view purchase-order'],
+    ['POST', 'purchase-orders/PO-1/approve', 'approve purchase-order'],
+    ['POST', 'purchase-orders/PO-1/receiving/post', 'receive purchase-order'],
+    ['POST', 'stock-adjustments', 'create stock-adjustment'],
+    ['POST', 'stock-adjustments/A-1/reject', 'approve stock-adjustment'],
+    ['PUT', 'products/P-1/kit-rules', 'update product'],
+    ['DELETE', 'products/P-1', 'delete product'],
+    ['POST', 'sales-orders/SO-1/cancel', 'cancel sales-order'],
+    ['GET', 'settings', null],
+]);
 
 test('another organisation cannot open a warehouse', function () {
     session(['company' => (string) Str::uuid()]);

@@ -96,7 +96,9 @@ class StockController extends Controller
         if (!$line) {
             return response()->json(['stock' => ['uuid' => $row->uuid, 'public_id' => $row->public_id, 'name' => $product?->name ?? $row->public_id, 'is_gone' => true, 'gone_at' => ($row->deleted_at ?? $product?->deleted_at)?->toIso8601String(), 'product_id' => $product?->public_id, 'ledger' => $this->ledger($row)]]);
         }
-        $coming = fn (string $items, string $orders, string $key, array $statuses, string $to) => (int) DB::table("{$items} as i")->join("{$orders} as o", 'o.uuid', '=', "i.{$key}")->where('i.product_uuid', $row->product_uuid)->where("o.{$to}", $row->warehouse_uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereIn('o.status', $statuses)->selectRaw('coalesce(sum(case when i.quantity > coalesce(i.quantity_received, 0) then i.quantity - coalesce(i.quantity_received, 0) else 0 end), 0) as units')->value('units');
+        // a purchase line closed short no longer expects its last units
+        $came   = fn (string $items) => 'coalesce(i.quantity_received, 0)' . ($items === 'pallet_purchase_order_items' ? ' + coalesce(i.closed_short, 0)' : '');
+        $coming = fn (string $items, string $orders, string $key, array $statuses, string $to) => (int) DB::table("{$items} as i")->join("{$orders} as o", 'o.uuid', '=', "i.{$key}")->where('i.product_uuid', $row->product_uuid)->where("o.{$to}", $row->warehouse_uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereIn('o.status', $statuses)->selectRaw("coalesce(sum(case when i.quantity > {$came($items)} then i.quantity - ({$came($items)}) else 0 end), 0) as units")->value('units');
         $stale  = ProductChanges::staleHolds($row->product_uuid)->pluck('uuid');
         $holds  = InventoryReservation::with('salesOrder')->where('inventory_uuid', $row->uuid)->where('status', 'active')->orderBy('reserved_at')->get();
         $set    = ProductWarehouseSetting::where('product_uuid', $row->product_uuid)->where('warehouse_uuid', $row->warehouse_uuid)->first();

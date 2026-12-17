@@ -1,6 +1,0 @@
-<PanelHead @title={{@resource.order_number}} @header={{this.args}} ...attributes>
-    <:meta>{{t "purchase-order.fields.supplier"}}: {{n-a @resource.supplier.name}}</:meta>
-    <:badges>
-        <Badge @status={{@resource.status}}>{{smart-humanize @resource.status}}</Badge>
-    </:badges>
-</PanelHead>

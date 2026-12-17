@@ -55,7 +55,8 @@ class PurchasePublicController extends Controller
     {
         $order = strlen($token) >= 40 ? PurchaseOrder::where('confirm_token', $token)->first() : null;
 
-        return $order ? $this->within($order->company_uuid, fn () => $answer($order)) : $this->gone();
+        // the supplier sees nothing of a revision before it is sent to them
+        return $order ? $this->within($order->company_uuid, fn () => $order->revision_state ? $this->changing($order) : $answer($order)) : $this->gone();
     }
 
     /** GET purchase-approvals/{token} */
@@ -73,8 +74,8 @@ class PurchasePublicController extends Controller
                     throw new \RuntimeException('This was decided already.');
                 }
                 $order = $request->input('answer') === 'approve'
-                    ? PurchaseApprovals::approve($order, $request->input('comment'), $step->approver_uuid)
-                    : PurchaseApprovals::reject($order, ['reason' => $request->input('reason', 'other'), 'comment' => (string) $request->input('comment')], $step->approver_uuid);
+                    ? PurchaseApprovals::approve($order, $request->input('comment'), (string) $step->approver_uuid)
+                    : PurchaseApprovals::reject($order, ['reason' => $request->input('reason', 'other'), 'comment' => (string) $request->input('comment')], (string) $step->approver_uuid);
             } catch (\RuntimeException $refused) {
                 return $this->page('approve', $order, ['step' => $step, 'error' => $refused->getMessage()], 422);
             }
@@ -111,6 +112,11 @@ class PurchasePublicController extends Controller
 
         return response(view()->file(__DIR__ . '/../../../resources/views/purchase-public.blade.php', $with + ['kind' => $kind, 'order' => $order, 'paper' => PurchaseDocument::paper($order), 'asker' => isset($with['step']) ? StockControl::person($with['step']->requested_by_uuid)['name'] ?? null : null, 'reasons' => PurchaseApprovals::REASONS, 'error' => null])->render(), $status)
             ->header('X-Robots-Tag', 'noindex')->header('Referrer-Policy', 'no-referrer')->header('Cache-Control', 'no-store');
+    }
+
+    private function changing(PurchaseOrder $order)
+    {
+        return response(view()->file(__DIR__ . '/../../../resources/views/purchase-public.blade.php', ['kind' => 'changing', 'paper' => ['number' => $order->order_number], 'error' => null])->render())->header('X-Robots-Tag', 'noindex')->header('Cache-Control', 'no-store');
     }
 
     private function gone()

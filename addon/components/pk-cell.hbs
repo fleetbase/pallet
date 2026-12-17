@@ -10,5 +10,5 @@
 {{else if (not-eq @cell.bar undefined)}}
     <span class="pk-row pk-g8"><PkBar @value={{@cell.bar}} @tone={{@cell.barTone}} class="pk-cellbar" />{{@cell.text}}</span>
 {{else}}
-    <span class="{{if @cell.mono 'pk-mono'}} {{if @cell.strong 'pk-strong'}} {{if @cell.muted 'pk-muted'}} {{@cell.class}}">{{@cell.text}}</span>
+    <span class="{{if @cell.mono 'pk-mono'}} {{if @cell.strong 'pk-strong'}} {{if @cell.muted 'pk-muted'}} {{@cell.class}}" title={{@cell.title}}>{{@cell.text}}</span>
 {{/if}}

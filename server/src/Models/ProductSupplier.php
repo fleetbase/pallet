@@ -57,6 +57,11 @@ class ProductSupplier extends Model
         'is_preferred',
         'notes',
         'meta',
+        'price_breaks',
+        'valid_from',
+        'valid_to',
+        'price_list',
+        'previous_cost',
     ];
 
     /** @var array<string, string> */
@@ -67,7 +72,39 @@ class ProductSupplier extends Model
         'unit_cost'          => 'decimal:4',
         'is_preferred'       => 'boolean',
         'meta'               => Json::class,
+        'price_breaks'       => Json::class,
+        'valid_from'         => 'date',
+        'valid_to'           => 'date',
+        'previous_cost'      => 'decimal:4',
     ];
+
+    protected static function booted(): void
+    {
+        static::updating(function ($row) {
+            $was = (float) $row->getOriginal('unit_cost');
+            if ($was > 0 && $row->isDirty('unit_cost') && round($was, 4) !== round((float) $row->unit_cost, 4)) {
+                $row->previous_cost = $was;
+            }
+        });
+    }
+
+    /** @return array<int, array{from: int, price: float}> what a unit costs from some quantity on */
+    public function breaks(): array
+    {
+        return array_map(fn ($one) => ['from' => (int) data_get($one, 'from'), 'price' => (float) data_get($one, 'price')], array_values((array) $this->price_breaks));
+    }
+
+    /** What a unit costs when this many are ordered. */
+    public function priceFor(int $quantity): ?float
+    {
+        $price = $this->unit_cost !== null ? (float) $this->unit_cost : null;
+        foreach ($this->breaks() as $one) {
+            $price = $quantity >= $one['from'] ? $one['price'] : $price;
+        }
+
+        return $price;
+    }
+
 
     public function product(): BelongsTo
     {
@@ -88,12 +125,18 @@ class ProductSupplier extends Model
         return array_merge(self::RULES, array_intersect_key((array) data_get($product->meta, 'supplier_rules', []), self::RULES));
     }
 
-    /** A receipt says what this supplier charges now. */
+    /** A receipt says what was paid last. Without a price list in force that is also what this supplier charges now. */
     public static function costReceived(?Product $product, ?string $supplierUuid, mixed $cost, ?string $currency = null): void
     {
-        if ($product && $supplierUuid && (float) $cost > 0 && self::rules($product)['update_cost']) {
-            static::where('product_uuid', $product->uuid)->where('supplier_uuid', $supplierUuid)->first()?->fill(['unit_cost' => $cost] + array_filter(['currency' => $currency]))->save();
+        $row = $product && $supplierUuid && (float) $cost > 0 ? static::where('product_uuid', $product->uuid)->where('supplier_uuid', $supplierUuid)->first() : null;
+        if (!$row) {
+            return;
         }
+        $row->meta = array_merge((array) $row->meta, ['last_cost' => (float) $cost]);
+        if (!$row->price_list && self::rules($product)['update_cost']) {
+            $row->fill(['unit_cost' => $cost] + array_filter(['currency' => $currency]));
+        }
+        $row->save();
     }
 
     /** Make this the one preferred supplier, and the product's supplier. */

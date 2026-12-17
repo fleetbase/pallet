@@ -13,28 +13,20 @@
         {{else}}<div class="pk-empty"><b>{{t "pallet.ui.warehousedoc.nobody-is-on-the-team-yet"}}</b><span>{{t "pallet.ui.warehousedoc.everyone-with-pallet-permissions-works-here"}}</span><button type="button" class="pk-btn pk-p" {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.warehousedoc.add-member"}}</button></div>{{/if}}
     </div>
     <div class="pk-doc-grid">
-        <div class="pk-card">
-            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.what-each-role-can-do-here"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.warehousedoc.narrows-permissions-never-widens-them"}}</span></div>
-            <table class="pk-t pk-c pk-tight">
-                <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.can"}}</th>{{#each this.body.roles as |role|}}<th scope="col">{{this.roleName role}}</th>{{/each}}</tr></thead>
-                <tbody>{{#each this.abilities key="id" as |ability|}}<tr><td>{{ability.label}}</td>{{#each ability.roles key="role" as |cell|}}<td>{{#if cell.may}}<span class="pk-t-ok"><PkIcon @name="check" @size={{13}} /></span><span class="sr-only">{{t "pallet.ui.warehousedoc.yes-2"}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td>{{/each}}</tr>{{/each}}</tbody>
-            </table>
-            <p class="pk-cardnote pk-hint">{{t "pallet.ui.warehousedoc.administrators-of-the-organisation-are-not"}}</p>
-        </div>
         <div class="pk-col pk-g14">
             <div class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.manager"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.changeManager}}>{{if this.body.manager (t "pallet.ui.warehousedoc.change") (t "pallet.ui.warehousedoc.assign")}}</button></div>
-                <div class="pk-pad pk-col"><b>{{if this.body.manager this.body.manager.name (t "pallet.ui.warehousedoc.nobody")}}</b><span class="pk-meta">{{if this.body.manager (t "pallet.ui.warehousedoc.has-every-ability-here") (t "pallet.ui.warehousedoc.a-manager-has-every-ability-here")}}</span></div></div>
-            <div class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.who-sees-this-warehouse"}}</b></div><div class="pk-pad pk-col pk-g12">
-                {{#each this.sights key="id" as |sight|}}<label class="pk-wh-choice"><input type="radio" class="pk-rd" name="sight" checked={{eq sight.id this.body.access.visibility}} disabled={{this.busy}} {{on "change" (fn this.setSight sight.id)}} /><span><b>{{sight.label}}</b><span class="pk-hint">{{sight.note}}</span></span></label>{{/each}}
-            </div></div>
+                <div class="pk-pad pk-col"><b>{{if this.body.manager this.body.manager.name (t "pallet.ui.warehousedoc.nobody")}}</b><span class="pk-meta">{{t "pallet.ui.warehousedoc.runs-the-warehouse-notifications-about-it"}}</span></div></div>
+        </div>
+        <div class="pk-col pk-g14">
+            <div class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.what-people-can-do-here"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.openIam}}><PkIcon @name="external" />{{t "pallet.ui.warehousedoc.open-iam"}}</button></div>
+                <div class="pk-pad"><span class="pk-meta">{{t "pallet.ui.warehousedoc.their-permissions-decide-the-same-in"}}</span></div></div>
             <div class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.approvals"}}</b></div><div class="pk-pad pk-col pk-g12">
                 {{#each this.approvals key="id" as |row|}}
                     <div class="pk-wh-approval"><span>{{row.label}}</span>
-                        {{#if row.isPlain}}<span></span>{{else}}<span class="pk-in"><input type="number" min="0" step="any" value={{row.over}} aria-label={{row.label}} placeholder={{t "pallet.ui.warehousedoc.off"}} {{on "change" (fn this.setOver row)}} /><span class="pk-u">{{row.unit}}</span></span>{{/if}}
-                        <select class="pk-in" aria-label={{t "pallet.ui.warehousedoc.who-approves"}} {{on "change" (fn this.setRole row)}}>{{#if row.isPlain}}<option value="" selected={{not row.role}}>{{t "pallet.ui.warehousedoc.anyone-who-may"}}</option>{{/if}}{{#each this.body.roles as |role|}}<option value={{role}} selected={{eq role row.role}}>{{this.roleName role}}</option>{{/each}}</select>
+                        <span class="pk-in"><input type="number" min="0" step="any" value={{row.over}} aria-label={{row.label}} placeholder={{t "pallet.ui.warehousedoc.off"}} {{on "change" (fn this.setOver row)}} /><span class="pk-u">{{row.unit}}</span></span>
                     </div>
                 {{/each}}
-                <span class="pk-hint">{{t "pallet.ui.warehousedoc.an-empty-limit-means-no-approval"}}</span>
+                <span class="pk-hint">{{t "pallet.ui.warehousedoc.over-the-limit-somebody-with-permission"}}</span>
             </div></div>
         </div>
     </div>

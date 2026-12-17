@@ -218,7 +218,7 @@ class HoldController extends Controller
         $row   = $hold->inventory;
         $order = $hold->salesOrder;
         $done  = $order ? DB::table('pallet_stock_transactions')->where('meta->sales_order_uuid', $order->uuid)->whereIn('transaction_type', ProductTimeline::GROUPS['fulfilment'])->where('product_uuid', $hold->product_uuid)->orderByDesc('id')->first(['quantity', 'created_at']) : null;
-        $next  = InventoryReservation::with('product')->where('company_uuid', session('company'))->where('status', 'active')->whereNotNull('expires_at')->where('expires_at', '>', now())->orderBy('expires_at')->first();
+        $next  = Holds::ending(InventoryReservation::with('product')->where('company_uuid', session('company')))->where('expires_at', '>', now())->first();
 
         return $this->row($hold) + [
             'backing' => $hold->status === 'active' ? Holds::backing($hold) : 0, 'stock' => $row ? ['uuid' => $row->uuid, 'on_hand' => (int) $row->quantity, 'reserved' => (int) $row->reserved_quantity, 'available' => (int) $row->available_quantity] : null, 'created_by' => StockControl::person($hold->created_by_uuid), 'released_by' => StockControl::person($hold->released_by_uuid), 'allocated_at' => StockControl::at($hold->allocated_at),

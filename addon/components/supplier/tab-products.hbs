@@ -1,0 +1,41 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+{{#if this.notice}}
+    <div class="pk-callout {{this.notice.tone}}"><PkIcon @name="clock" /><span class="pk-grow">{{t "pallet.ui.suppliers.price-list"}} <b>{{this.notice.name}}</b> {{this.notice.text}}</span><button type="button" class="pk-btn pk-sm" {{on "click" (fn @doc.sourcing.importPrices this.record)}}><PkIcon @name="arrow-up" />{{t "pallet.ui.suppliers.import-new-list"}}</button></div>
+{{/if}}
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.suppliers.products-and-prices"}}</b><i class="pk-cnt">{{this.body.count}}</i><span class="pk-sp"></span>
+        {{#if this.lists.history.length}}<button type="button" class="pk-lk" aria-expanded={{if this.showsLists "true" "false"}} {{on "click" this.flipLists}}>{{t "pallet.ui.suppliers.count-past-imports" count=this.lists.history.length}}</button>{{/if}}
+        {{#if this.body.rows.length}}<span class="pk-in pk-sup-search"><PkIcon @name="search" /><input type="search" value={{this.query}} placeholder={{t "pallet.ui.suppliers.product-or-sku"}} aria-label={{t "pallet.ui.suppliers.search-products"}} {{on "input" (this.set "query")}} /></span>{{/if}}
+        {{#unless this.notice}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn @doc.sourcing.importPrices this.record)}}><PkIcon @name="arrow-up" />{{t "pallet.ui.suppliers.import-price-list"}}</button>{{/unless}}
+        <button type="button" class="pk-btn pk-sm" disabled={{or this.busy (not this.body.rows.length)}} {{on "click" this.export}}><PkIcon @name="download" />{{t "pallet.ui.suppliers.export"}}</button>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.suppliers.add-product"}}</button></div>
+    {{#if this.showsLists}}<ul class="pk-rcv-list pk-sup-lists">{{#each this.lists.history key="id" as |row|}}<li><PkIcon @name="clipboard" @size={{13}} /><span class="pk-ell" title={{row.file}}><b>{{row.name}}</b> {{this.historyOf row}}</span><span class="pk-sp"></span><span class="pk-meta">{{#if row.by}}{{row.by}} · {{/if}}{{this.f.when row.at}}</span></li>{{/each}}</ul>{{/if}}
+    {{#if this.rows.length}}
+        <table class="pk-t pk-c pk-sup-products">
+            <thead><tr><th scope="col">{{t "pallet.ui.suppliers.product"}}</th><th scope="col">{{t "pallet.ui.suppliers.our-sku"}}</th><th scope="col">{{t "pallet.ui.suppliers.supplier-sku"}}</th><th scope="col" class="pk-sup-more">{{t "pallet.ui.suppliers.pack"}}</th><th scope="col" class="pk-r pk-sup-more">{{t "pallet.ui.suppliers.moq"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.suppliers.price"}}</th><th scope="col">{{t "pallet.ui.suppliers.breaks"}}</th><th scope="col" class="pk-r pk-sup-more">{{t "pallet.ui.suppliers.lead-time"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.suppliers.last-cost"}}</th><th scope="col">{{t "pallet.ui.suppliers.preferred"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.suppliers.actions"}}</span></th></tr></thead>
+            <tbody>{{#each this.rows key="product_uuid" as |row|}}
+                <tr>
+                    <td class="pk-fill"><button type="button" class="pk-sup-link" title={{row.name}} {{on "click" (fn this.openProduct row)}}><span class="pk-thumb pk-rowthumb">{{#if row.photo}}<img src={{row.photo}} alt="" loading="lazy" />{{else}}<PkIcon @name="box" @size={{11}} />{{/if}}</span><span class="pk-ell">{{row.name}}</span></button></td>
+                    <td class="pk-mono">{{or row.sku "—"}}</td>
+                    <td>{{#if row.supplier_sku}}<span class="pk-mono">{{row.supplier_sku}}</span>{{else}}<button type="button" class="pk-sup-unset" {{on "click" (fn this.edit row)}}>{{t "pallet.ui.suppliers.not-set-2"}}</button>{{/if}}</td>
+                    <td class="pk-sup-more">{{row.pack}}</td><td class="pk-r pk-sup-more">{{if row.moq (this.f.num row.moq) "—"}}</td>
+                    <td class="pk-r"><span title={{if row.next (t "pallet.ui.suppliers.price-from-date" price=(this.f.money row.next.price row.next.currency) date=(this.f.fullDate row.next.valid_from))}}>{{this.f.money row.price row.currency}}</span></td>
+                    <td>{{#if row.breaks.length}}<PkMenu @class="pk-b pk-info pk-sup-breaks" @align="end" @label={{t "pallet.ui.suppliers.price-breaks-of-product" product=row.name}}><:button>{{t "pallet.ui.suppliers.count-breaks" count=row.breaks.length}}</:button><:default>
+                        <div class="pk-sup-pop"><b class="pk-pad">{{t "pallet.ui.suppliers.product-price-breaks" product=row.name}}</b>
+                            <table class="pk-t pk-c pk-tight"><thead><tr><th scope="col" class="pk-r">{{t "pallet.ui.suppliers.from-qty"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.suppliers.price"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.suppliers.saving"}}</th></tr></thead><tbody>{{#each row.steps key="from" as |step|}}<tr><td class="pk-r">{{this.f.num step.from}}</td><td class="pk-r">{{this.f.money step.price row.currency}}</td><td class="pk-r pk-t-ok">{{or step.saving "—"}}</td></tr>{{/each}}</tbody></table></div>
+                    </:default></PkMenu>{{else}}—{{/if}}</td>
+                    <td class="pk-r pk-sup-more">{{#if (is-empty row.lead_days)}}—{{else}}{{t "pallet.ui.suppliers.days-d" days=row.lead_days}}{{/if}}</td><td class="pk-r">{{this.f.money row.last_cost row.currency}}</td>
+                    <td><button type="button" class="pk-ib pk-sup-prefer {{if row.is_preferred 'is-on'}}" aria-pressed={{if row.is_preferred "true" "false"}} disabled={{this.busy}} aria-label={{if row.is_preferred (t "pallet.ui.suppliers.preferred-supplier") (t "pallet.ui.suppliers.make-it-the-preferred-supplier")}} title={{if row.is_preferred (t "pallet.ui.suppliers.preferred-supplier") (t "pallet.ui.suppliers.make-it-the-preferred-supplier")}} {{on "click" (fn this.prefer row)}}><PkIcon @name="star" @size={{13}} /></button></td>
+                    <td class="pk-r"><PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.suppliers.actions"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default>
+                        <button type="button" class="pk-mi" {{on "click" (fn this.edit row)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.suppliers.edit-price-and-terms"}}</button>
+                        <button type="button" class="pk-mi" disabled={{not-eq this.record.status "active"}} {{on "click" (fn this.order row)}}><PkIcon @name="plus" @size={{13}} />{{t "pallet.ui.suppliers.order-it"}}</button>
+                        <button type="button" class="pk-mi" {{on "click" (fn this.openProduct row)}}><PkIcon @name="external" @size={{13}} />{{t "pallet.ui.suppliers.open-product"}}</button>
+                        <hr /><button type="button" class="pk-mi pk-crit" {{on "click" (fn this.remove row)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.suppliers.take-off-this-supplier"}}</button>
+                    </:default></PkMenu></td>
+                </tr>
+            {{/each}}</tbody>
+        </table>
+    {{else if this.query}}<div class="pk-empty"><b>{{t "pallet.ui.suppliers.nothing-matches"}}</b></div>
+    {{else if this.body}}<div class="pk-empty"><b>{{t "pallet.ui.suppliers.no-products-yet"}}</b><span>{{t "pallet.ui.suppliers.import-the-price-list-of-this"}}</span></div>
+    {{else if (not this.loadError)}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</section>

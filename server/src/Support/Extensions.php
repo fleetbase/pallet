@@ -32,6 +32,48 @@ class Extensions
     /** key → string[]: keys a category may carry for an extension. */
     public const CATEGORY_SETTINGS = 'category.settings';
 
+    /** key → fn (Supplier $supplier): [['owed' => int, 'overdue' => int, 'currency' => string, 'url' => ?string]], in minor units, from whoever keeps the books. */
+    public const SUPPLIER_PAYABLES = 'supplier.payables';
+
+    /**
+     * key → a carrier that sells labels: ['label' => string, 'rates' => fn (SalesOrder $order, Collection $packages): array of
+     * ['id', 'service', 'arrives_at', 'price', 'currency', 'tracked'], 'buy' => fn (Shipment $shipment, string $rate): ['tracking_number', 'tracking_url', 'label_url']].
+     */
+    public const CARRIERS = 'sales.carriers';
+
+    /** key → fn (SalesOrder $order, ?Shipment $shipment): [['name' => string, 'text' => string]], what shipping an order writes elsewhere; with a shipment, what it wrote. */
+    public const SHIPPING_WRITES = 'sales.shipping_writes';
+
+    /** key → fn (Shipment $shipment, string $event): void, told after stock was written: `shipped`, `delivered` or `undone`. */
+    public const SHIPMENT_EVENTS = 'sales.shipment_events';
+
+    /** key → fn (SalesReturn $return, bool $isPreview): [['name' => string, 'text' => string, 'url' => ?string]], what crediting a return writes in the books, or wrote. */
+    public const RETURN_CREDITS = 'sales.return_credits';
+
+    /** channel → ['label' => string, 'icon' => string]: where an order came from, when that is not Pallet itself. An extension writes its orders with Selling::save() and `channel`. */
+    public const SALES_CHANNELS = 'sales.channels';
+
+    /** key → fn (Builder $orders): a view of the sales order list, counted with the others. */
+    public const SALES_VIEWS = 'sales.views';
+
+    /** parameter → fn (Builder $orders, string $value): a filter of the sales order list. */
+    public const SALES_FILTERS = 'sales.filters';
+
+    /** key → fn (SalesOrder $order): array a row of the list carries as `ext.{key}`, for a column of the extension. */
+    public const SALES_ROWS = 'sales.rows';
+
+    /** key → fn (SalesOrder $order): array the document carries as `ext.{key}`, for its badges, facts, cards and tabs. */
+    public const SALES_DOCUMENT = 'sales.document';
+
+    /** key → fn (SalesOrder $order): array of events for the Activity tab: kind (the key it is grouped by), label, action, id, at, by, why, meta. */
+    public const SALES_TIMELINE = 'sales.timeline';
+
+    /** key → fn (SalesOrder $order): [['field' => string, 'why' => string]]: fields of an order the extension keeps, so Pallet does not let anybody change them. */
+    public const SALES_LOCKS = 'sales.locks';
+
+    /** column → ['label' => string, 'value' => fn (SalesOrder $order)]: a column the sales order export adds. */
+    public const SALES_EXPORT = 'sales.export';
+
     /** section → array of defaults: settings an extension keeps with Pallet's. */
     public const SETTINGS = 'settings';
 
@@ -66,6 +108,21 @@ class Extensions
                 return [];
             }
         })->values();
+    }
+
+    /** Asks everything added at a place and keeps each answer under its own key. One that fails is reported and left out. */
+    public static function keyed(string $place, mixed ...$args): array
+    {
+        $answers = [];
+        foreach (static::all($place) as $key => $what) {
+            try {
+                $answers[$key] = $what(...$args);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $answers;
     }
 
     /** Takes away what was added, for tests. */

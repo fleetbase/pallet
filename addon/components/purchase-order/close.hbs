@@ -1,0 +1,43 @@
+<PkHead @icon={{if (eq this.mode "cancel") "ban" "check"}} @tone={{if (eq this.mode "cancel") "pk-crit pk-toned" "pk-warn pk-toned"}} @title={{this.title}} @sub={{this.sub}} @onClose={{@cancel}} />
+<form class="pk-rcv-end" {{on "submit" this.finish}}>
+    <div class="pk-flow-body pk-col pk-g14">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+        {{#if this.body}}
+            {{#if this.isBlocked}}
+                <p class="pk-para">{{t "pallet.ui.receiving.cancelling-would-leave-received-stock-without"}}</p>
+                <ul class="pk-rcv-list pk-card">
+                    {{#if this.body.units.outstanding}}<li><PkIcon @name="check" @size={{13}} /><span><b>{{t "pallet.ui.receiving.close-short"}}</b> {{t "pallet.ui.receiving.to-stop-expecting-the-last-units" units=(this.f.num this.body.units.outstanding)}}</span></li>{{/if}}
+                    <li><PkIcon @name="return" @size={{13}} /><span><button type="button" class="pk-lk" {{on "click" this.sendBack}}>{{t "pallet.ui.receiving.return-to-supplier"}}</button> {{t "pallet.ui.receiving.for-stock-you-do-not-want"}}</span></li>
+                    <li><PkIcon @name="undo" @size={{13}} /><span><b>{{t "pallet.ui.receiving.reverse-a-receipt"}}</b> {{if this.body.may_reverse (t "pallet.ui.receiving.if-it-was-posted-by-mistake") (t "pallet.ui.receiving.if-it-was-posted-by-mistake-3")}}</span></li>
+                </ul>
+            {{else if this.refusal}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span>{{this.refusal}}</span></div>
+            {{else if (eq this.mode "close")}}
+                {{#if this.body.open}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.receiving.count-discrepancies-are-still-open-they" count=this.body.open}}</span></div>{{else}}<div class="pk-callout pk-ok"><PkIcon @name="check" /><span>{{t "pallet.ui.receiving.nothing-is-left-to-settle"}}</span></div>{{/if}}
+            {{else}}
+                {{#if (eq this.mode "close_short")}}
+                    <section class="pk-card"><table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.receiving.product"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.ordered"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.received"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.not-coming"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.value"}}</th></tr></thead><tbody>{{#each this.body.lines key="item" as |line|}}<tr><td class="pk-fill"><span class="pk-ell" title={{line.name}}>{{line.name}}</span></td><td class="pk-r">{{this.f.num line.ordered}}</td><td class="pk-r">{{this.f.num line.received}}</td><td class="pk-r"><b>{{this.f.num line.left}}</b></td><td class="pk-r">{{this.f.money line.value this.body.currency}}</td></tr>{{/each}}</tbody></table></section>
+                {{/if}}
+                <label class="pk-fld"><span>{{t "pallet.ui.receiving.reason"}} <em>*</em></span><select class="pk-in" data-autofocus {{on "change" (this.bind "draft" "reason")}}><option value="" selected={{not this.draft.reason}}>{{t "pallet.ui.receiving.choose-a-reason"}}</option>{{#each this.reasons key="id" as |reason|}}<option value={{reason.id}} selected={{eq reason.id this.draft.reason}}>{{reason.name}}</option>{{/each}}</select></label>
+                {{#if (eq this.draft.reason "Other")}}<label class="pk-fld"><span>{{t "pallet.ui.receiving.what-is-the-reason"}} <em>*</em></span><input class="pk-in" maxlength="300" value={{this.draft.other}} {{on "input" (this.bind "draft" "other")}} /></label>{{/if}}
+                {{#if this.body.sent_at}}
+                    <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.draft.tell}} disabled={{not this.body.email}} {{on "change" this.flipTell}} /><span>{{#if this.body.email}}{{#if (eq this.mode "cancel")}}{{t "pallet.ui.receiving.tell-name-by-email-with-a" name=(this.f.text this.body.supplier)}}{{else}}{{t "pallet.ui.receiving.tell-name-by-email-with-the" name=(this.f.text this.body.supplier)}}{{/if}} <span class="pk-meta">{{this.body.email}}</span>{{else}}{{t "pallet.ui.receiving.name-has-no-email-address-so" name=(this.f.text this.body.supplier)}}{{/if}}</span></label>
+                    {{#if (and this.draft.tell (eq this.mode "cancel"))}}<label class="pk-fld"><span>{{t "pallet.ui.receiving.message-to-the-supplier"}}</span><textarea class="pk-in" rows="3" maxlength="1000" value={{this.draft.message}} {{on "input" (this.bind "draft" "message")}}></textarea></label>{{/if}}
+                {{/if}}
+                <ul class="pk-rcv-list pk-card">
+                    {{#if (eq this.mode "cancel")}}
+                        <li><PkIcon @name="box" @size={{13}} /><span>{{t "pallet.ui.receiving.units-units-leave-incoming-at-warehouse" units=this.body.units.outstanding warehouse=(this.f.text this.body.warehouse)}}</span></li>
+                        <li><PkIcon @name="clipboard" @size={{13}} /><span>{{t "pallet.ui.receiving.the-order-stays-readable-it-cannot"}}</span></li>
+                    {{else}}
+                        {{#if this.reorders}}<li><PkIcon @name="refresh" @size={{13}} /><span>{{t "pallet.ui.receiving.units-count-as-missing-again-so" units=this.reorders}}</span></li>{{/if}}
+                        {{#if this.body.open}}<li><PkIcon @name="warning" @size={{13}} /><span>{{t "pallet.ui.receiving.count-discrepancies-are-still-open-and" count=this.body.open}}</span></li>{{/if}}
+                        <li><PkIcon @name="lock" @size={{13}} /><span>{{t "pallet.ui.receiving.its-costs-are-locked-until-somebody"}}</span></li>
+                    {{/if}}
+                </ul>
+            {{/if}}
+        {{else if (not this.loadError)}}<span class="pk-sk"></span>{{/if}}
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span>
+        {{#if this.isBlocked}}<button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.receiving.close"}}</button>{{#if this.body.units.outstanding}}<button type="button" class="pk-btn pk-p" {{on "click" this.toShort}}>{{t "pallet.ui.receiving.close-short-instead"}}</button>{{/if}}
+        {{else}}<button type="button" class="pk-btn" {{on "click" @cancel}}>{{if (eq this.mode "cancel") (t "pallet.ui.receiving.keep-the-order") (t "pallet.ui.receiving.keep-open")}}</button><button type="submit" class="pk-btn {{if (eq this.mode 'cancel') 'pk-danger' 'pk-p'}}" disabled={{or this.busy (not this.isReady)}}>{{#if (eq this.mode "cancel")}}{{t "pallet.ui.receiving.cancel-order"}}{{else if (eq this.mode "close")}}{{t "pallet.ui.receiving.close-order"}}{{else}}{{t "pallet.ui.receiving.close-short"}}{{/if}}</button>{{/if}}
+    </footer>
+</form>

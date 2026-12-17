@@ -1,0 +1,50 @@
+<PkList @list={{this}} @title={{t "pallet.ui.purchasing.purchase-orders"}} @searchPlaceholder={{t "pallet.ui.purchasing.search-orders-suppliers-skus"}} class="pk-po-list {{if this.isRoomy 'pk-po-roomy'}}" {{on "keydown" this.onKey}} ...attributes>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.fromLowStock}}><PkIcon @name="refresh" />{{t "pallet.ui.purchasing.from-low-stock"}}</button>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.purchasing.export"}}</button>
+        <button type="button" class="pk-ib" title={{t "pallet.ui.purchasing.purchasing-settings"}} aria-label={{t "pallet.ui.purchasing.purchasing-settings"}} {{on "click" this.settings}}><PkIcon @name="gear" @size={{14}} /></button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.purchasing.new-purchase-order"}}</button>
+    </:actions>
+    <:bulk>
+        <button type="button" class="pk-btn pk-sm" disabled={{not this.remindable.length}} {{on "click" (fn this.buying.remind this.remindable)}}><PkIcon @name="mail" />{{t "pallet.ui.purchasing.remind-suppliers"}}</button>
+        <button type="button" class="pk-btn pk-sm" disabled={{not this.movable.length}} {{on "click" (fn this.buying.moveExpected this.movable)}}><PkIcon @name="calendar" />{{t "pallet.ui.purchasing.move-expected-date"}}</button>
+        <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.buying.pdf this.pickedRows)}}><PkIcon @name="download" />{{t "pallet.ui.purchasing.download-pdfs"}}</button>
+        {{#if this.submittable.length}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.submitPicked}}><PkIcon @name="send" />{{t "pallet.ui.purchasing.submit-for-approval"}}</button>{{/if}}
+    </:bulk>
+    <:menu as |row|>
+        {{#if (this.canReceive row)}}<button type="button" class="pk-mi" {{on "click" (fn this.buying.receive row)}}><PkIcon @name="inbox" @size={{13}} />{{t "pallet.ui.purchasing.receive"}}<kbd class="pk-end pk-po-key">R</kbd></button>
+        {{else if (this.hasNext row)}}<button type="button" class="pk-mi" {{on "click" (fn this.doNext row)}}><PkIcon @name="chevron-right" @size={{13}} />{{get (this.buying.nextStep row) "text"}}</button>{{/if}}
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="external" @size={{13}} />{{t "pallet.ui.purchasing.open"}}</button>
+        {{#if (this.isWithSupplier row)}}<button type="button" class="pk-mi" {{on "click" (fn this.buying.remind (array row))}}><PkIcon @name="mail" @size={{13}} />{{t "pallet.ui.purchasing.remind-supplier"}}</button>{{/if}}
+        {{#if (this.canEdit row)}}<button type="button" class="pk-mi" {{on "click" (fn this.buying.change row)}}><PkIcon @name="pencil" @size={{13}} />{{#if (this.isWithSupplier row)}}{{t "pallet.ui.purchasing.edit-makes-revision-number" number=(add row.revision 1)}}{{else}}{{t "pallet.ui.purchasing.edit"}}{{/if}}</button>{{/if}}
+        <button type="button" class="pk-mi" {{on "click" (fn this.buying.duplicate row)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.purchasing.duplicate"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.buying.pdf (array row))}}><PkIcon @name="download" @size={{13}} />{{t "pallet.ui.purchasing.download-pdf"}}</button>
+        <hr />
+        {{#if (and (this.isWithSupplier row) row.outstanding)}}<button type="button" class="pk-mi" {{on "click" (fn this.buying.closeShort row)}}><PkIcon @name="check" @size={{13}} />{{t "pallet.ui.purchasing.close-short-units-not-coming" units=(this.f.num row.outstanding)}}</button>{{/if}}
+        {{#if (this.isDraft row)}}<button type="button" class="pk-mi pk-crit" {{on "click" (fn this.buying.discard row)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.purchasing.delete-draft"}}</button>
+        {{else}}<button type="button" class="pk-mi pk-crit" disabled={{not (this.canCancel row)}} title={{if row.received (t "pallet.ui.purchasing.goods-were-received-so-it-can")}} {{on "click" (fn this.buying.cancel row)}}><PkIcon @name="ban" @size={{13}} />{{t "pallet.ui.purchasing.cancel-order"}}</button>{{/if}}
+    </:menu>
+    <:below>
+        {{#if (and (or (eq this.view "awaiting_receipt") (eq this.view "overdue")) this.rows.length)}}
+            <div class="pk-po-note"><div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.purchasing.overdue-is-anything-sent-or-partially"}}</span></div></div>
+        {{/if}}
+    </:below>
+    <:foot>
+        {{#if this.meta}}
+            <span>{{t "pallet.ui.purchasing.count-orders" count=this.meta.total}}</span>
+            {{#if this.openValue}}<span>{{t "pallet.ui.purchasing.open-value"}} <b class="pk-strong">{{this.openValue}}</b></span>{{/if}}
+            <span>{{t "pallet.ui.purchasing.outstanding-units"}} <b class="pk-strong">{{this.f.num this.meta.outstanding}}</b></span>
+            <span class="pk-vr"></span>
+            <span>{{t "pallet.ui.purchasing.density"}}</span>
+            <span class="pk-seg pk-po-density" role="group" aria-label={{t "pallet.ui.purchasing.density"}}><button type="button" class={{unless this.isRoomy "pk-on"}} aria-pressed={{if this.isRoomy "false" "true"}} {{on "click" (fn this.setRoom false)}}>{{t "pallet.ui.purchasing.compact"}}</button><button type="button" class={{if this.isRoomy "pk-on"}} aria-pressed={{if this.isRoomy "true" "false"}} {{on "click" (fn this.setRoom true)}}>{{t "pallet.ui.purchasing.comfortable"}}</button></span>
+        {{/if}}
+    </:foot>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="inbox" @size={{20}} /></span>
+            <b>{{t "pallet.ui.purchasing.no-purchase-orders-yet"}}</b>
+            <span>{{t "pallet.ui.purchasing.write-one-for-a-supplier-or"}}</span>
+            <span class="pk-row pk-g8"><button type="button" class="pk-btn" {{on "click" this.fromLowStock}}><PkIcon @name="refresh" />{{t "pallet.ui.purchasing.from-low-stock"}}</button><button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.purchasing.new-purchase-order"}}</button></span>
+        </div>
+    </:empty>
+</PkList>

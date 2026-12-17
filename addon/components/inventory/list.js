@@ -154,7 +154,11 @@ export default class InventoryListComponent extends withStock(PkListBase) {
     /* ── As of ──────────────────────────────────────────────────────────── */
 
     get asOfLabel() {
-        return this.asOf ? this.intl.t('pallet.ui.stock.as-of-when', { when: `${this.f.fullDate(this.asOf)}, ${this.f.time(this.asOf)}` }) : this.intl.t('pallet.ui.stock.as-of-now');
+        return this.asOf ? this.intl.t('pallet.ui.stock.as-of-when', { when: this.asOfTime }) : this.intl.t('pallet.ui.stock.as-of-now');
+    }
+
+    get asOfTime() {
+        return `${this.f.fullDate(this.asOf)}, ${this.f.time(this.asOf)}`;
     }
 
     get quickTimes() {

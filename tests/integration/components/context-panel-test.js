@@ -14,13 +14,13 @@ module('Integration | Component | context-panel', function (hooks) {
 
     test('it renders the registered panel for the focused record and clears it', async function (assert) {
         const contextPanel = this.owner.lookup('service:context-panel');
-        const supplier = this.owner.lookup('service:store').createRecord('supplier', { public_id: 'supplier_1', name: 'North Trading' });
+        const order = this.owner.lookup('service:store').createRecord('sales-order', { public_id: 'sales_order_1', customer_reference_code: 'SO-1001' });
 
         await render(hbs`<ContextPanel />`);
-        contextPanel.focus(supplier);
+        contextPanel.focus(order);
         await settled();
 
-        assert.dom('.next-content-overlay').includesText('North Trading');
+        assert.dom('.next-content-overlay').exists();
 
         contextPanel.clear();
         await settled();

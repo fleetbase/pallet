@@ -1,8 +1,0 @@
-<PanelHead @title={{@resource.batch_number}} @header={{this.args}} ...attributes>
-    <:meta>{{n-a @resource.product.name}}</:meta>
-    <:badges>
-        {{#if @resource.expiry_date_at}}
-            <Badge @status="warning" @hideStatusDot={{true}}>Expires: {{format-date @resource.expiry_date_at}}</Badge>
-        {{/if}}
-    </:badges>
-</PanelHead>

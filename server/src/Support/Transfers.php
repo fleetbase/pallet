@@ -125,7 +125,6 @@ class Transfers
     public static function approval(Warehouse $from, ?float $value): array
     {
         $over = Warehouses::limit($from->uuid, 'transfer');
-        $role = data_get(Warehouses::settings($from, 'access'), 'approvals.transfer.role') ?: 'manager';
         $why  = match (true) {
             $over === null  => 'no_limit',
             $value === null => 'unknown',
@@ -133,7 +132,7 @@ class Transfers
             default         => null,
         };
 
-        return ['required' => $why !== null, 'why' => $why, 'over' => $over, 'role' => $role, 'person' => StockControl::person($from->manager_uuid), 'warehouse' => $from->name];
+        return ['required' => $why !== null, 'why' => $why, 'over' => $over, 'people' => Access::people('approve stock-transfer')->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name])->all(), 'warehouse' => $from->name];
     }
 
     /** What the units on a transfer cost, or null when the cost of some is not known. */
@@ -157,9 +156,7 @@ class Transfers
     /** Why the person asking may not approve it, or null. */
     public static function approvalRefusal(StockTransfer $transfer): ?string
     {
-        $from = $transfer->fromWarehouse;
-
-        return Warehouses::refusal($from, 'transfer') ?? Warehouses::approvalRefusal($from, 'transfer', self::worth($transfer) ?? INF);
+        return Access::refusal('approve stock-transfer');
     }
 
     /**
@@ -536,7 +533,7 @@ class Transfers
             }
             $lines = collect($receipt['lines'] ?? [])->keyBy('uuid');
             $to    = $transfer->toWarehouse;
-            if ($why = Warehouses::refusal($to, 'receive')) {
+            if ($why = Access::isInstalled() ? Access::refusal('receive stock-transfer') : null) {
                 throw new \RuntimeException($why);
             }
             $total = 0;
@@ -736,8 +733,8 @@ class Transfers
                 continue;
             }
             $needs = StockAdjustments::approval($write['change'], (float) $write['value'], $transfer->to_warehouse_uuid);
-            if ($needs['required'] && !Warehouses::runsEverything() && !in_array(Warehouses::roleOf($transfer->toWarehouse), ['manager', 'supervisor'])) {
-                return $needs['reason'] . " A supervisor at {$transfer->toWarehouse->name} has to settle it.";
+            if ($needs['required'] && ($why = Access::refusal('approve stock-adjustment'))) {
+                return $needs['reason'] . ' ' . $why;
             }
         }
 

@@ -1,4 +1,4 @@
-import { adjust, hold, move, openDocument, planCount, putAway, transfer } from './pk-open';
+import { adjust, hold, move, openDocument, planCount, putAway, quarantine, transfer } from './pk-open';
 
 const TONES = { in_stock: 'pk-ok', low: 'pk-warn', unbinned: 'pk-neu', expiring: 'pk-warn', expired: 'pk-crit', quarantined: 'pk-vio', empty: 'pk-neu', no_zone: 'pk-warn' };
 const TYPE_TONES = {
@@ -78,6 +78,7 @@ export const withStock = (Base) =>
         transferRow = (row) => transfer(this.flow, { product: row.item, quantity: row.available, from: this.asRow(row).warehouse });
         countRow = (row) => planCount(this.flow, { product: row.item, warehouse: this.asRow(row).warehouse, row: this.asRow(row) });
         holdRow = (row) => hold(this.flow, { product: row.item, quantity: row.available, warehouse: this.asRow(row).warehouse });
+        quarantineRow = (row) => quarantine(this.flow, { row }, { label: this.intl.t('pallet.ui.lots.put-in-quality-control') });
         thresholds = (rows) =>
             this.flow.dialog(
                 'inventory/reorder',

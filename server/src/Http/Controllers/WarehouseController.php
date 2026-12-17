@@ -116,7 +116,7 @@ class WarehouseController extends PalletResourceController
         $held = (int) InventoryReservation::where('warehouse_uuid', $uuid)->whereIn('status', ['active', 'reserved', 'pending'])->sum('quantity');
 
         $incoming = (int) PurchaseOrderItem::whereIn('purchase_order_uuid', PurchaseOrder::where('warehouse_uuid', $uuid)->whereIn('status', Warehouses::INCOMING_PURCHASE)->where('is_incoming', true)->select('uuid'))
-            ->selectRaw('coalesce(sum(greatest(quantity - coalesce(quantity_received, 0), 0)), 0) as outstanding')->value('outstanding');
+            ->selectRaw('coalesce(sum(greatest(quantity - coalesce(quantity_received, 0) - closed_short, 0)), 0) as outstanding')->value('outstanding');
 
         $zoneCapacity = (float) $zones->sum('capacity');
         $usedTotal    = (int) $zoneRows->sum('used');

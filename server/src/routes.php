@@ -169,7 +169,7 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
         $router->prefix(config('pallet.api.routing.internal_prefix', 'int'))->group(
             function ($router) {
                 $router->group(
-                    ['prefix' => 'v1', 'middleware' => ['fleetbase.protected', Fleetbase\Pallet\Http\Middleware\LimitToWarehouseRole::class]],
+                    ['prefix' => 'v1', 'middleware' => ['fleetbase.protected', Fleetbase\Pallet\Http\Middleware\RequirePermission::class]],
                     function ($router) {
                         $router->get('search', 'SearchController@search');
 
@@ -338,6 +338,7 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                             $router->get('suppliers', 'PurchasingController@suppliers');
                             $router->get('products', 'PurchasingController@products');
                             $router->get('receive-into', 'PurchasingController@receiveInto');
+                            $router->get('buyers', 'PurchasingController@buyers');
                             $router->get('reorder', 'PurchasingController@reorder');
                             $router->get('settings', 'PurchasingController@settings');
                             $router->post('settings/test', 'PurchasingController@test');
@@ -379,6 +380,37 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         $router->post('purchase-orders/{id}/receive', 'PurchaseOrderController@receive');
                         $router->post('purchase-orders/{id}/cancel', 'PurchaseOrderController@cancel');
                         $router->post('purchase-orders/{id}/close-short', 'PurchaseOrderController@closeShort');
+                        $router->group(['prefix' => 'purchase-orders/{id}'], function ($router) {
+                            $router->get('receiving', 'ReceivingController@sheet');
+                            $router->put('receiving', 'ReceivingController@draft');
+                            $router->delete('receiving', 'ReceivingController@discard');
+                            $router->get('receiving/scan', 'ReceivingController@scan');
+                            $router->post('receiving/serials', 'ReceivingController@serials');
+                            $router->get('receiving/places', 'ReceivingController@places');
+                            $router->post('receiving/review', 'ReceivingController@review');
+                            $router->post('receiving/post', 'ReceivingController@post');
+                            $router->post('receiving/ask', 'ReceivingController@ask');
+                            $router->get('receiving/blind-list', 'ReceivingController@blindList');
+                            $router->get('receipts', 'ReceivingController@receipts');
+                            $router->get('discrepancies', 'ReceivingController@discrepancies');
+                            $router->post('discrepancies', 'ReceivingController@report');
+                            $router->get('returnable', 'ReceivingController@returnable');
+                            $router->post('returns', 'ReceivingController@saveReturn');
+                            $router->get('costs', 'ReceivingController@costs');
+                            $router->post('costs/preview', 'ReceivingController@previewCosts');
+                            $router->post('costs', 'ReceivingController@postCosts');
+                            $router->get('closing', 'ReceivingController@closing');
+                            $router->post('close', 'ReceivingController@close');
+                            $router->post('reopen', 'ReceivingController@reopen');
+                        });
+                        $router->get('receipts/{receipt}', 'ReceivingController@receipt');
+                        $router->get('receipts/{receipt}/labels', 'ReceivingController@labels');
+                        $router->post('receipts/{receipt}/reverse', 'ReceivingController@reverse');
+                        $router->post('discrepancies/{discrepancy}/resolve', 'ReceivingController@resolve');
+                        $router->get('supplier-returns/{return}', 'ReceivingController@showReturn');
+                        $router->get('supplier-returns/{return}/note', 'ReceivingController@returnNote');
+                        $router->post('supplier-returns/{return}/{step}', 'ReceivingController@stepReturn')->whereIn('step', ['ship', 'credit', 'cancel']);
+                        $router->post('landed-costs/{cost}/reverse', 'ReceivingController@reverseCost');
                         // Nested line-item routes for Purchase Orders
                         $router->get('purchase-orders/{purchaseOrder}/items', 'PurchaseOrderItemController@index');
                         $router->post('purchase-orders/{purchaseOrder}/items', 'PurchaseOrderItemController@store');
@@ -433,6 +465,32 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         */
                         $router->fleetbaseRoutes('suppliers', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('table', 'SupplierDocumentController@table');
+                            $router->get('table/counts', 'SupplierDocumentController@counts');
+                            $router->get('table/export', 'SupplierDocumentController@export');
+                            $router->get('form', 'SupplierDocumentController@form');
+                            $router->post('form', 'SupplierDocumentController@store');
+                            $router->get('alike', 'SupplierDocumentController@alike');
+                            $router->post('import', 'SupplierDocumentController@import');
+                        });
+                        $router->group(['prefix' => 'suppliers/{id}'], function ($router) {
+                            $router->get('document', 'SupplierDocumentController@show');
+                            $router->put('document', 'SupplierDocumentController@update');
+                            $router->post('status', 'SupplierDocumentController@status');
+                            $router->get('activity', 'SupplierDocumentController@activity');
+                            $router->get('performance', 'SupplierDocumentController@performance');
+                            $router->get('products', 'SupplierDocumentController@products');
+                            $router->get('products/export', 'SupplierDocumentController@exportProducts');
+                            $router->put('products/{product}', 'SupplierDocumentController@saveProduct');
+                            $router->delete('products/{product}', 'SupplierDocumentController@removeProduct');
+                            $router->post('price-lists', 'SupplierDocumentController@startPrices');
+                            $router->put('price-lists/{session}', 'SupplierDocumentController@adjustPrices');
+                            $router->post('price-lists/{session}/apply', 'SupplierDocumentController@applyPrices');
+                            $router->get('orders', 'SupplierDocumentController@orders');
+                            $router->post('orders/assign', 'SupplierDocumentController@assign');
+                            $router->get('documents', 'SupplierDocumentController@documents');
+                            $router->put('documents/{file}', 'SupplierDocumentController@changeDocument');
+                            $router->delete('documents/{file}', 'SupplierDocumentController@removeDocument');
                         });
 
                         /*
@@ -551,6 +609,7 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         $router->get('lots/quality/export', 'LotController@exportQuality');
                         $router->get('lots/quality/{row}', 'LotController@inspection');
                         $router->post('lots/quality/{row}', 'LotController@inspect');
+                        $router->post('lots/quality/{row}/hold', 'LotController@quarantine');
                         $router->get('lots/{id}', 'LotController@show');
                         $router->put('lots/{id}', 'LotController@update');
                         $router->get('lots/{id}/movements', 'LotController@movements');
@@ -579,6 +638,16 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         });
                         $router->post('inventory-reservations/{id}/release', 'InventoryReservationController@release');
                         $router->post('inventory-reservations/{id}/fulfill', 'InventoryReservationController@fulfill');
+
+                        // waves and pick lists as the screens use them; the resources below are the API
+                        $router->group(['prefix' => 'picking'], function ($router) {
+                        });
+                        $router->group(['prefix' => 'packing'], function ($router) {
+                        });
+                        $router->group(['prefix' => 'shipments'], function ($router) {
+                        });
+                        $router->group(['prefix' => 'sales-returns'], function ($router) {
+                        });
 
                         $router->fleetbaseRoutes('waves', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));

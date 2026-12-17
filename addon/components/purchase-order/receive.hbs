@@ -1,0 +1,180 @@
+<header class="pk-head">
+    <span class="pk-tile pk-sm pk-warn"><PkIcon @name="inbox" @size={{16}} /></span>
+    <div class="pk-col pk-grow">
+        <h2 class="pk-ttl">{{t "pallet.ui.receiving.receive-number" number=(or this.order.number "")}}</h2>
+        {{#if this.sheet}}
+            <div class="pk-row pk-wrap pk-g8">{{#unless this.settings.blind}}<span class="pk-b pk-warn">{{t "pallet.ui.receiving.units-outstanding" units=(this.f.num this.outstanding)}}</span>{{/unless}}{{#if this.order.warehouse}}<span class="pk-b pk-neu">{{this.order.warehouse.name}}</span>{{/if}}<span class="pk-b pk-neu">{{this.sheet.receipt.number}} · {{if this.sheet.receipt.is_saved (t "pallet.ui.receiving.draft-2") (t "pallet.ui.receiving.new")}}</span></div>
+            <span class="pk-meta">{{or this.order.supplier (t "pallet.ui.receiving.no-supplier")}}{{#if this.order.expected_at}} · {{t "pallet.ui.receiving.due-date" date=(this.f.date this.order.expected_at)}}{{/if}} · {{t "pallet.ui.receiving.revision-number" number=this.order.revision}}{{#if this.sheet.receipt.is_saved}} · {{t "pallet.ui.receiving.started-by-name-at-time" name=(or this.sheet.receipt.started_by "—") time=(this.f.time this.sheet.receipt.started_at)}}{{/if}}</span>
+        {{/if}}
+    </div>
+    <button type="button" class="pk-btn pk-sm pk-ghost" disabled={{or this.busy (not this.sheet)}} {{on "click" this.blind}}>{{t "pallet.ui.receiving.print-blind-list"}}</button>
+    <button type="button" class="pk-ib" aria-label={{t "common.close"}} {{on "click" @cancel}}><PkIcon @name="x" @size={{14}} /></button>
+</header>
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.review}}
+        <div class="pk-strip">
+            <div><span>{{t "pallet.ui.receiving.units-in"}}</span><b>{{this.f.num this.review.units}}</b><i>{{t "pallet.ui.receiving.count-lines" count=this.review.lines}}</i></div>
+            <div><span>{{t "pallet.ui.receiving.available"}}</span><b>{{this.f.num this.review.available}}</b></div>
+            <div><span>{{t "pallet.ui.receiving.quarantine-2"}}</span><b>{{this.f.num this.review.quarantine}}</b><i class="pk-ell">{{#each this.review.places.quarantine as |name|}}{{name}} {{/each}}</i></div>
+            <div><span>{{t "pallet.ui.receiving.damaged"}}</span><b>{{this.f.num this.review.damaged}}</b><i class="pk-ell">{{#each this.review.places.damaged as |name|}}{{name}} {{/each}}</i></div>
+            <div><span>{{t "pallet.ui.receiving.value-posted"}}</span><b>{{this.f.money this.review.value this.review.currency}}</b></div>
+            <div><span>{{t "pallet.ui.receiving.still-open"}}</span><b>{{this.f.num this.stillOpen}}</b><i class="pk-ell" title={{this.openNames}}>{{this.openNames}}</i></div>
+        </div>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.receiving.stock-movements"}}</b><i class="pk-cnt">{{this.moves.length}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.receiving.each-row-is-one-receipt-movement"}}</span></div>
+            <table class="pk-t pk-c pk-rcv-slim">
+                <thead><tr><th scope="col">{{t "pallet.ui.receiving.product"}}</th><th scope="col">{{t "pallet.ui.receiving.lot-or-serials"}}</th><th scope="col">{{t "pallet.ui.receiving.to"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.qty"}}</th><th scope="col">{{t "pallet.ui.receiving.stock-status"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.unit-cost"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.value"}}</th></tr></thead>
+                <tbody>{{#each this.moves as |row|}}<tr><td class="pk-fill"><span class="pk-ell" title={{row.name}}>{{row.name}}</span></td><td class="pk-mono"><span class="pk-ell pk-rcv-cut" title={{row.lot}}>{{row.lot}}</span></td><td class="pk-mono">{{row.location}}</td><td class="pk-r pk-t-ok">{{this.f.signed row.quantity}}</td><td><span class="pk-b {{row.tone}}">{{row.stateName}}</span></td><td class="pk-rcv-more pk-r">{{if (eq row.unit_cost null) "—" (this.f.money row.unit_cost this.review.currency)}}</td><td class="pk-rcv-more pk-r">{{if (eq row.value null) "—" (this.f.money row.value this.review.currency)}}</td></tr>{{/each}}</tbody>
+            </table>
+        </section>
+        <div class="pk-rcv-two">
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.receiving.moving-average-cost"}}</b></div>
+                <table class="pk-t pk-c pk-rcv-slim">
+                    <thead><tr><th scope="col">{{t "pallet.ui.receiving.product"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.on-hand-before"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.avg-before"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.in"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.at"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.avg-after"}}</th></tr></thead>
+                    <tbody>{{#each this.review.averages as |row|}}<tr><td class="pk-fill"><span class="pk-ell" title={{row.name}}>{{row.name}}</span></td><td class="pk-rcv-more pk-r">{{this.f.num row.on_hand}}</td><td class="pk-rcv-more pk-r">{{if (eq row.before null) "—" (this.f.money row.before this.review.currency)}}</td><td class="pk-r">{{this.f.num row.in}}</td><td class="pk-r">{{if (eq row.at null) "—" (this.f.money row.at this.review.currency)}}</td><td class="pk-r"><b>{{if (eq row.after null) "—" (this.f.money row.after this.review.currency)}}</b></td></tr>{{/each}}</tbody>
+                </table>
+            </section>
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.receiving.on-the-order"}}</b></div>
+                <ul class="pk-rcv-list">{{#each this.effects key="text" as |one|}}<li><PkIcon @name={{one.icon}} @size={{13}} /><span>{{one.text}}</span></li>{{/each}}</ul>
+            </section>
+        </div>
+    {{else if this.sheet}}
+        {{#if this.sheet.refusal}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span>{{this.sheet.refusal}}</span></div>{{/if}}
+        {{#if this.sheet.no_rate}}<div class="pk-callout pk-warn"><PkIcon @name="info" /><span>{{t "pallet.ui.receiving.this-order-is-in-currency-and" currency=this.sheet.no_rate}}</span></div>{{/if}}
+        {{#if this.asked}}<div class="pk-callout pk-info"><PkIcon @name="shield" /><span>{{t "pallet.ui.receiving.name-over-more-than-ordered-came" name=this.asked.name over=(this.f.num this.asked.over)}}</span></div>{{/if}}
+        <div class="pk-rcv-top">
+            <form class="pk-fld" {{on "submit" this.submit}}>
+                <span>{{t "pallet.ui.receiving.scan"}}</span>
+                <div class="pk-scanbox {{if this.refused 'pk-bad'}}">
+                    <PkIcon @name="scan" @size={{18}} />
+                    <input type="text" autocomplete="off" value={{this.code}} placeholder={{if (eq this.mode "type") (t "pallet.ui.receiving.type-a-product-name-a-sku") (t "pallet.ui.receiving.scan-the-delivery-note-a-product")}} aria-label={{t "pallet.ui.receiving.scan-or-type-a-code"}} {{did-insert this.setScan}} {{on "input" (this.set "code")}} />
+                    <div class="pk-seg" role="group" aria-label={{t "pallet.ui.receiving.how-codes-come-in"}}><button type="button" class={{if (eq this.mode "scan") "pk-on"}} aria-pressed={{if (eq this.mode "scan") "true" "false"}} {{on "click" (fn this.setMode "scan")}}>{{t "pallet.ui.receiving.scan"}}</button><button type="button" class={{if (eq this.mode "type") "pk-on"}} aria-pressed={{if (eq this.mode "type") "true" "false"}} {{on "click" (fn this.setMode "type")}}>{{t "pallet.ui.receiving.type"}}</button></div>
+                </div>
+                {{#if this.matches.length}}<div class="pk-card pk-rcv-found">{{#each this.matches key="item" as |line|}}<button type="button" class="pk-mi" {{on "click" (fn this.pickMatch line)}}><span class="pk-ell pk-grow">{{line.name}}</span><span class="pk-meta pk-mono">{{line.sku}}</span></button>{{/each}}</div>{{/if}}
+            </form>
+            <label class="pk-fld"><span>{{t "pallet.ui.receiving.delivery-note"}}</span><input class="pk-in" maxlength="100" value={{this.head.delivery_note}} placeholder={{t "pallet.ui.receiving.scan-or-type"}} {{on "input" (fn this.setHead "delivery_note")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.receiving.dock"}}</span><select class="pk-in" disabled={{not this.sheet.docks.length}} {{on "change" (fn this.setHead "dock_uuid")}}><option value="" selected={{not this.head.dock_uuid}}>{{if this.sheet.docks.length "—" (t "pallet.ui.receiving.no-docks")}}</option>{{#each this.sheet.docks key="uuid" as |dock|}}<option value={{dock.uuid}} selected={{eq dock.uuid this.head.dock_uuid}}>{{dock.name}}</option>{{/each}}</select></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.receiving.arrived"}}</span><input type="datetime-local" class="pk-in" value={{this.head.arrived_at}} {{on "change" (fn this.setHead "arrived_at")}} /></label>
+        </div>
+        {{#if (includes "first_deliveries" this.sheet.notes)}}<div class="pk-callout pk-info"><PkIcon @name="scan" /><span>{{t "pallet.ui.receiving.this-is-one-of-the-first"}}</span></div>{{/if}}
+        {{#if (includes "not_confirmed" this.sheet.notes)}}<div class="pk-callout pk-warn"><PkIcon @name="mail" /><span>{{t "pallet.ui.receiving.the-supplier-has-to-confirm-every"}}</span></div>{{/if}}
+        {{#if this.refused}}{{#unless this.refused.held}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="ban" /><span><b class="pk-mono">{{this.refused.code}}</b> · {{this.refused.message}}</span></div>{{/unless}}{{/if}}
+        {{#each this.problems key="message" as |problem|}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{problem.message}}</span></div>{{/each}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.receiving.lines"}}</b><i class="pk-cnt">{{this.lines.length}}</i><span class="pk-sp"></span>{{#if this.done}}<span class="pk-meta pk-ell">{{this.done}}</span>{{/if}}</div>
+            <table class="pk-t pk-c pk-rcv-lines">
+                <thead><tr><th scope="col">{{t "pallet.ui.receiving.product"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.outstanding"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.now"}}</th><th scope="col">{{t "pallet.ui.receiving.lot-or-serials"}}</th><th scope="col">{{t "pallet.ui.receiving.expiry"}}</th><th scope="col">{{t "pallet.ui.receiving.put-to"}}</th><th scope="col">{{t "pallet.ui.receiving.state"}}</th></tr></thead>
+                <tbody>
+                    {{#each this.lines key="item" as |line|}}
+                        {{! template-lint-disable no-invalid-interactive }}
+                        <tr class="{{if line.isCurrent 'pk-sel'}} {{if line.is_done 'pk-rcv-done'}} {{if (and line.isOver (not (eq line.typed.over 'accept'))) 'pk-badrow'}}" {{on "click" (fn this.choose line)}} {{on "focusin" (fn this.choose line)}}>
+                            <td class="pk-fill"><span class="pk-row pk-g8"><span class="pk-thumb pk-rowthumb"><PkIcon @name={{line.icon}} @size={{11}} /></span><span class="pk-ell" title="{{line.name}} · {{line.sku}}">{{line.name}}</span></span></td>
+                            <td class="pk-r">{{if (eq line.outstanding null) "—" (this.f.num line.outstanding)}}</td>
+                            {{#if line.is_done}}
+                                <td class="pk-r">—</td><td>—</td><td>—</td><td class="pk-mono">{{or line.placeName "—"}}</td>
+                            {{else}}
+                                <td class="pk-r"><input id="pk-rcv-{{line.item}}" type="text" inputmode="numeric" data-count class="pk-in pk-rcv-n {{if (and line.isOver (not (eq line.typed.over 'accept'))) 'pk-bad'}}" value={{line.now}} disabled={{line.serialized}} title={{if line.serialized (t "pallet.ui.receiving.counted-by-its-serials")}} aria-label={{t "pallet.ui.receiving.how-many-of-name-came" name=line.name}} {{on "change" (fn this.setNow line)}} {{on "keydown" (fn this.nextCount line)}} /></td>
+                                <td>
+                                    {{#if line.serialized}}<button type="button" class="pk-in pk-rcv-lot" {{on "click" (fn this.choose line)}}><PkIcon @name="scan" @size={{12}} /><span class={{unless line.now "pk-muted"}}>{{#if line.now}}{{t "pallet.ui.receiving.count-serials" count=line.now}}{{else if line.outstanding}}{{t "pallet.ui.receiving.count-serials-required" count=line.outstanding}}{{else}}{{t "pallet.ui.receiving.serials-required"}}{{/if}}</span></button>
+                                    {{else if line.lot_tracked}}{{#if line.typed.lots.length}}<span class="pk-in pk-rcv-lot">{{t "pallet.ui.receiving.count-lots" count=line.typed.lots.length}}</span>{{else}}<input class="pk-in pk-rcv-lot {{if line.needsLot 'pk-bad'}}" maxlength="100" value={{line.typed.lot}} placeholder={{t "pallet.ui.receiving.lot-required"}} aria-label={{t "pallet.ui.receiving.lot-of-name" name=line.name}} {{on "change" (fn this.setField line "lot")}} />{{/if}}
+                                    {{else}}<span class="pk-muted">{{t "pallet.ui.receiving.not-tracked"}}</span>{{/if}}
+                                </td>
+                                <td>{{#if (or line.perishable line.lot_tracked)}}{{#if line.typed.lots.length}}{{this.f.date line.expires "—"}}{{else}}<input type="date" class="pk-in pk-rcv-exp {{if line.needsExpiry 'pk-bad'}}" value={{line.typed.expires}} aria-label={{t "pallet.ui.receiving.expiry-of-name" name=line.name}} title={{if line.perishable (t "pallet.ui.receiving.expiry-required") (t "pallet.ui.receiving.optional")}} {{on "change" (fn this.setField line "expires")}} />{{/if}}{{else}}—{{/if}}</td>
+                                <td>
+                                    {{#if this.isLater}}<span class="pk-muted">{{t "pallet.ui.receiving.later"}}</span>{{else}}
+                                        <PkMenu @class="pk-in pk-pick pk-rcv-to" @align="end" @plain={{true}} @width={{480}} @label={{t "pallet.ui.receiving.where-name-goes" name=line.name}} @onOpen={{fn this.openPlaces line}}>
+                                            <:button><span class="pk-ell {{unless line.placeName 'pk-muted'}}">{{or line.placeName (t "pallet.ui.receiving.choose")}}</span><span class="pk-u"><PkIcon @name="chevron-down" @size={{11}} /></span></:button>
+                                            <:default as |close|>
+                                                <div class="pk-col pk-g8 pk-rcv-places">
+                                                    <b>{{t "pallet.ui.receiving.put-units-name-to" units=(this.f.num line.now) name=line.name}}</b>
+                                                    {{#if this.places}}
+                                                        <div class="pk-rcv-scroll"><table class="pk-t pk-c pk-tight">
+                                                            <thead><tr><th scope="col">{{t "pallet.ui.receiving.location"}}</th><th scope="col">{{t "pallet.ui.receiving.zone"}}</th><th scope="col">{{t "pallet.ui.receiving.why"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.room"}}</th>{{#if line.typed.isSplitting}}<th scope="col" class="pk-r">{{t "pallet.ui.receiving.units"}}</th>{{/if}}</tr></thead>
+                                                            <tbody>{{#each (this.placesOf line) key="uuid" as |place|}}<tr class={{if place.isOn "pk-sel"}}><td class="pk-mono">{{#if (and place.usable (not line.typed.isSplitting))}}<button type="button" class="pk-strong pk-mi pk-rcv-pick" {{on "click" (fn this.place line place)}} {{on "click" close}}>{{place.name}}</button>{{else}}{{place.name}}{{/if}}</td><td>{{or place.zone "—"}}</td><td class="pk-fill"><span class="pk-ell" title={{or place.why place.but}}>{{or place.why place.but "—"}}</span></td><td class="pk-r">{{this.f.num place.free "—"}}</td>{{#if line.typed.isSplitting}}<td class="pk-r"><input type="text" inputmode="numeric" class="pk-in pk-rcv-n" value={{place.part}} disabled={{not place.usable}} aria-label={{t "pallet.ui.receiving.units-to-name" name=place.name}} {{on "change" (fn this.setSplit line place)}} /></td>{{/if}}</tr>{{else}}<tr><td colspan="5" class="pk-muted">{{t "pallet.ui.receiving.no-location-has-room-for-it"}}</td></tr>{{/each}}</tbody>
+                                                        </table></div>
+                                                    {{else}}<span class="pk-sk"></span>{{/if}}
+                                                    <div class="pk-row pk-g8"><button type="button" class="pk-tg {{if line.typed.isSplitting 'pk-on'}}" role="switch" aria-checked={{if line.typed.isSplitting "true" "false"}} aria-label={{t "pallet.ui.receiving.split-across-locations"}} disabled={{not line.now}} {{on "click" (fn this.flipSplit line)}}></button><span class="pk-meta">{{t "pallet.ui.receiving.split-units-across-locations" units=(this.f.num line.now)}}{{#if line.typed.isSplitting}} · {{t "pallet.ui.receiving.left-left" left=(this.f.num (this.splitLeft line))}}{{/if}}</span></div>
+                                                </div>
+                                            </:default>
+                                        </PkMenu>
+                                    {{/if}}
+                                </td>
+                            {{/if}}
+                            <td>{{#if line.is_done}}<span class="pk-b {{line.state.tone}}">{{line.state.text}}</span>{{else if line.now}}<button type="button" class="pk-rcv-state" title={{t "pallet.ui.receiving.say-what-condition-they-came-in"}} {{on "click" (fn this.condition line)}}><span class="pk-b {{or line.state.tone 'pk-neu'}}">{{or line.state.text (t "pallet.ui.receiving.good")}}</span><PkIcon @name="pencil" @size={{11}} /></button>{{else if line.state}}<span class="pk-b {{line.state.tone}}">{{line.state.text}}</span>{{else}}—{{/if}}</td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </section>
+        {{#each this.overs key="item" as |line|}}
+            <div class="pk-callout {{if line.isOver 'pk-crit' 'pk-warn'}}"><PkIcon @name="warning" /><span class="pk-grow"><b>{{t "pallet.ui.receiving.name-now-of-left" name=line.name now=(this.f.num line.now) left=(this.f.num line.outstanding)}}</b> {{#if line.isOver}}{{t "pallet.ui.receiving.over-over-is-percent-above-the" over=(this.f.num line.over) percent=line.percent tolerance=this.settings.tolerance}}{{#unless this.settings.can_accept_over}} {{t "pallet.ui.receiving.anyone-with-permission-to-accept-over"}}{{/unless}}{{else}}{{t "pallet.ui.receiving.over-over-is-within-the-tolerance" over=(this.f.num line.over) tolerance=this.settings.tolerance}}{{/if}}</span>
+                {{#if line.isOver}}
+                    {{#if line.allowance}}<button type="button" class="pk-btn pk-sm pk-p" {{on "click" (fn this.take line line.most)}}>{{t "pallet.ui.receiving.take-most-refuse-rest" most=(this.f.num line.most) rest=(this.f.num line.refuses)}}</button>{{/if}}
+                    <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.take line line.outstanding)}}>{{t "pallet.ui.receiving.take-most-refuse-rest" most=(this.f.num line.outstanding) rest=(this.f.num line.over)}}</button>
+                    {{#if this.settings.can_accept_over}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.acceptOver line)}}><PkIcon @name="shield" />{{t "pallet.ui.receiving.take-all-now" now=(this.f.num line.now)}}</button>{{else}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.ask line)}}><PkIcon @name="shield" />{{t "pallet.ui.receiving.ask-for-permission"}}</button>{{/if}}
+                {{else}}<button type="button" class="pk-btn pk-sm pk-p" {{on "click" (fn this.acceptOver line)}}>{{t "pallet.ui.receiving.accept-over-over" over=(this.f.num line.over)}}</button><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.take line line.outstanding)}}>{{t "pallet.ui.receiving.take-most-refuse-rest" most=(this.f.num line.outstanding) rest=(this.f.num line.over)}}</button>{{/if}}
+            </div>
+        {{/each}}
+        {{#each this.shelves key="item" as |line|}}<div class="pk-callout pk-warn"><PkIcon @name="clock" /><span class="pk-grow"><b>{{line.name}}</b> {{t "pallet.ui.receiving.expires-date-days-days-left-the" date=(this.f.date line.expires) days=line.daysLeft minimum=line.min_days}}</span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.shelf line "accept")}}>{{t "pallet.ui.receiving.accept-use-first"}}</button><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.shelf line "quarantine")}}>{{t "pallet.ui.receiving.quarantine-2"}}</button><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.refuse line)}}>{{t "pallet.ui.receiving.refuse"}}</button></div>{{/each}}
+        {{#each this.shorts key="item" as |line|}}<div class="pk-callout pk-warn"><PkIcon @name="clock" /><span class="pk-grow"><b>{{t "pallet.ui.receiving.name-now-of-left" name=line.name now=(this.f.num line.now) left=(this.f.num line.outstanding)}}</b> {{t "pallet.ui.receiving.what-about-the-other-short" short=(this.f.num line.short)}}</span><div class="pk-seg" role="group" aria-label={{t "pallet.ui.receiving.what-is-short"}}><button type="button" class={{unless line.closes "pk-on"}} aria-pressed={{if line.closes "false" "true"}} {{on "click" (fn this.leaveOpen line)}}>{{t "pallet.ui.receiving.leave-short-open" short=(this.f.num line.short)}}</button><button type="button" class={{if line.closes "pk-on"}} aria-pressed={{if line.closes "true" "false"}} {{on "click" (fn this.closeLine line)}}>{{t "pallet.ui.receiving.close-line-short"}}</button></div></div>{{/each}}
+        {{#each this.lates key="item" as |line|}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span><b>{{t "pallet.ui.receiving.name-now-of-left" name=line.name now=(this.f.num line.now) left=(this.f.num line.outstanding)}}</b> {{t "pallet.ui.receiving.the-supplier-confirmed-units-for-date" units=(this.f.num line.later.units) date=(this.f.date line.later.at)}}</span></div>{{/each}}
+        {{#if (or this.log.length (and this.line (or this.line.serialized this.line.lot_tracked)))}}
+            <div class="pk-rcv-two">
+                {{#if (and this.line this.line.serialized)}}
+                    <section class="pk-card">
+                        <div class="pk-ch"><b class="pk-ell">{{t "pallet.ui.receiving.name-serials-count-of-left" name=this.line.name count=this.line.now left=(this.f.num this.line.outstanding "—")}}</b><span class="pk-sp"></span><span class="pk-b pk-sky">{{t "pallet.ui.receiving.serial-tracked"}}</span></div>
+                        <div class="pk-pad pk-col pk-g8">
+                            <div class="pk-rcv-scroll"><table class="pk-t pk-c pk-tight">
+                                <thead><tr><th scope="col">#</th><th scope="col">{{t "pallet.ui.receiving.serial"}}</th><th scope="col">{{t "pallet.ui.receiving.scanned"}}</th><th scope="col">{{t "pallet.ui.receiving.check"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.receiving.take-off"}}</span></th></tr></thead>
+                                <tbody>{{#each this.serialRows key="serial" as |one|}}<tr><td>{{one.at_number}}</td><td class="pk-mono">{{one.serial}}</td><td>{{this.f.time one.at}}</td><td class="pk-fill"><span class="pk-b pk-ok">{{t "pallet.ui.receiving.new-2"}}</span></td><td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.receiving.take-off"}} title={{t "pallet.ui.receiving.take-off"}} {{on "click" (fn this.dropSerial one.serial)}}><PkIcon @name="x" @size={{11}} /></button></td></tr>{{else}}<tr><td colspan="5" class="pk-muted">{{t "pallet.ui.receiving.nothing-scanned-yet"}}</td></tr>{{/each}}
+                                    {{#if (and this.refused.held (eq this.refused.item this.line.item))}}<tr class="pk-badrow"><td></td><td class="pk-mono" colspan="2"><span class="pk-ell pk-rcv-cut">{{this.refused.code}}</span></td><td colspan="2"><span class="pk-b pk-crit">{{#if this.refused.heldAt}}{{t "pallet.ui.receiving.in-stock-at-place" place=this.refused.heldAt}}{{else}}{{t "pallet.ui.receiving.twice"}}{{/if}}</span></td></tr>{{/if}}</tbody>
+                            </table></div>
+                            {{#if (and this.refused.held (eq this.refused.item this.line.item))}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.refused.message}}</span></div>{{/if}}
+                            <form class="pk-row pk-g8" {{on "submit" this.pasteSerials}}><input class="pk-in pk-grow" value={{this.pasted}} placeholder={{t "pallet.ui.receiving.scan-the-next-serial-or-paste"}} aria-label={{t "pallet.ui.receiving.scan-the-next-serial-or-paste"}} {{on "input" (this.set "pasted")}} /><button type="submit" class="pk-btn pk-sm" disabled={{or this.busy (not this.pasted)}}>{{t "pallet.ui.receiving.add"}}</button>{{#if (or this.serialsLeft this.line.missing)}}<button type="button" class="pk-btn pk-sm {{if this.line.missing 'pk-on'}}" aria-pressed={{if this.line.missing "true" "false"}} title={{t "pallet.ui.receiving.records-them-as-missing-from-this"}} {{on "click" this.markMissing}}>{{#if this.line.missing}}<PkIcon @name="check" />{{/if}}{{t "pallet.ui.receiving.count-not-delivered" count=(or this.line.missing this.serialsLeft)}}</button>{{/if}}</form>
+                        </div>
+                    </section>
+                {{else if (and this.line this.line.lot_tracked)}}
+                    <section class="pk-card">
+                        <div class="pk-ch"><b class="pk-ell">{{t "pallet.ui.receiving.name-lot" name=this.line.name}}</b><span class="pk-sp"></span><span class="pk-b pk-sky">{{t "pallet.ui.receiving.lot-tracked"}}</span></div>
+                        <div class="pk-pad pk-col pk-g8">
+                            {{#each this.lots key="@index" as |lot index|}}
+                                <div class="pk-rcv-lots">
+                                    <label class="pk-fld"><span>{{t "pallet.ui.receiving.lot-number"}} <em>*</em></span><input class="pk-in pk-mono" maxlength="100" value={{lot.lot}} {{on "change" (fn this.setLot index "lot")}} /></label>
+                                    <label class="pk-fld"><span>{{t "pallet.ui.receiving.manufactured"}}</span><input type="date" class="pk-in" value={{lot.made}} {{on "change" (fn this.setLot index "made")}} /></label>
+                                    <label class="pk-fld"><span>{{t "pallet.ui.receiving.expiry"}}{{#if this.line.perishable}} <em>*</em>{{/if}}</span><input type="date" class="pk-in" value={{lot.expires}} {{on "change" (fn this.setLot index "expires")}} /></label>
+                                    {{#if this.line.typed.lots.length}}<label class="pk-fld"><span>{{t "pallet.ui.receiving.units"}}</span><input type="text" inputmode="numeric" class="pk-in" value={{lot.quantity}} {{on "change" (fn this.setLot index "quantity")}} /></label>{{/if}}
+                                </div>
+                            {{/each}}
+                            <div class="pk-row pk-g8">{{#if this.line.typed.lots.length}}<button type="button" class="pk-btn pk-sm" {{on "click" this.joinLots}}>{{t "pallet.ui.receiving.one-lot-after-all"}}</button>{{#if this.lotsLeft}}<span class="pk-meta pk-t-crit">{{t "pallet.ui.receiving.left-units-are-in-no-lot" left=(this.f.num this.lotsLeft)}}</span>{{/if}}{{else}}<button type="button" class="pk-btn pk-sm" disabled={{not (gt this.line.now 1)}} {{on "click" this.splitLot}}>{{t "pallet.ui.receiving.split-across-two-lots"}}</button>{{/if}}</div>
+                        </div>
+                    </section>
+                {{else}}<span></span>{{/if}}
+                {{#if this.log.length}}
+                    <section class="pk-card">
+                        <div class="pk-ch"><b>{{t "pallet.ui.receiving.scan-log"}}</b><i class="pk-cnt">{{this.log.length}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.receiving.undo-the-last-scan-with"}} <span class="pk-kbdh">⌫</span></span></div>
+                        <div class="pk-rcv-scroll"><table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.receiving.time"}}</th><th scope="col">{{t "pallet.ui.receiving.scanned"}}</th><th scope="col">{{t "pallet.ui.receiving.matched"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.qty"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.receiving.undo"}}</span></th></tr></thead><tbody>{{#each this.log key="id" as |entry|}}<tr><td>{{this.f.time entry.at}}</td><td class="pk-mono"><span class="pk-ell pk-rcv-cut" title={{entry.code}}>{{entry.code}}</span></td><td class="pk-fill"><span class="pk-ell" title={{entry.name}}>{{entry.name}}</span></td><td class="pk-r">{{#if entry.units}}{{this.f.signed entry.units}}{{/if}}</td><td class="pk-r">{{#if (or entry.units entry.note)}}<button type="button" class="pk-ib" aria-label={{t "pallet.ui.receiving.undo"}} title={{t "pallet.ui.receiving.undo"}} {{on "click" (fn this.undo entry)}}><PkIcon @name="undo" @size={{12}} /></button>{{/if}}</td></tr>{{/each}}</tbody></table></div>
+                    </section>
+                {{/if}}
+            </div>
+        {{/if}}
+        <div class="pk-card pk-pad pk-row pk-g8"><button type="button" class="pk-tg {{if this.isLater 'pk-on'}}" role="switch" aria-checked={{if this.isLater "true" "false"}} aria-label={{t "pallet.ui.receiving.receive-to-the-dock-now-put"}} {{on "click" this.flipLater}}></button><span><b>{{t "pallet.ui.receiving.receive-to-dock-now-put-away" dock=this.dockName}}</b> · {{t "pallet.ui.receiving.count-lines-wait-in-put-away" count=this.tasks}}</span></div>
+        {{#unless this.counted.length}}
+            <div class="pk-callout pk-info"><PkIcon @name="scan" /><span>{{t "pallet.ui.receiving.scanning-a-product-adds-one-a"}}</span></div>
+        {{/unless}}
+        <span class="pk-row pk-wrap pk-g8 pk-meta"><span class="pk-kbdh">Enter</span>{{t "pallet.ui.receiving.next-line"}}<span class="pk-kbdh">⌘ A</span>{{t "pallet.ui.receiving.receive-all-outstanding"}}<span class="pk-kbdh">⌫</span>{{t "pallet.ui.receiving.undo-scan"}}</span>
+    {{else if (not this.loadError)}}<span class="pk-sk"></span><span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if this.review}}
+        <span>{{this.sheet.receipt.number}} · {{t "pallet.ui.receiving.count-units" count=this.review.units}} · <b>{{this.f.money this.review.value this.review.currency}}</b></span><span class="pk-sp"></span>
+        <button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.back}}>{{t "pallet.ui.receiving.back"}}</button>
+        <button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" this.post}}><PkIcon @name="check" />{{t "pallet.ui.receiving.post-receipt"}}</button>
+    {{else}}
+        <span>{{t "pallet.ui.receiving.units-units-count-of-all-lines" units=this.units count=this.counted.length all=this.open.length}}</span>{{#if this.issue}}<span class="pk-row {{this.issue.tone}}"><PkIcon @name="warning" @size={{13}} />{{this.issue.text}}</span>{{/if}}<span class="pk-sp"></span>
+        <button type="button" class="pk-btn" disabled={{or this.busy this.sheet.refusal (not this.counted.length)}} {{on "click" this.keep}}>{{t "pallet.ui.receiving.save-and-finish-later"}}</button>
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy this.sheet.refusal (not this.isReady)}} {{on "click" this.check}}><PkIcon @name="chevron-right" />{{t "pallet.ui.receiving.review-receipt"}}</button>
+    {{/if}}
+</footer>

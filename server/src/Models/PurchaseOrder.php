@@ -8,6 +8,7 @@ use Fleetbase\Models\Company;
 use Fleetbase\Models\Model;
 use Fleetbase\Models\Transaction;
 use Fleetbase\Models\User;
+use Fleetbase\Pallet\Support\Suppliers;
 use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasPublicId;
@@ -291,8 +292,9 @@ class PurchaseOrder extends Model
      * This method is called by PurchaseOrderController::receive().
      *
      * @param array $receivedItems Array of received line items with quantities
+     * @param array $about         The receipt it came on: number, delivery note, units
      */
-    public function markAsReceived(array $receivedItems = []): bool
+    public function markAsReceived(array $receivedItems = [], array $about = []): bool
     {
         $this->status = 'received';
         $result       = $this->save();
@@ -307,7 +309,7 @@ class PurchaseOrder extends Model
                 'order_number'   => $this->order_number,
                 'supplier_uuid'  => $this->supplier_uuid,
                 'received_items' => $receivedItems,
-            ]
+            ] + $about
         );
 
         return $result;
@@ -320,8 +322,9 @@ class PurchaseOrder extends Model
      * so filtering by PO_RECEIVED surfaces the whole receiving history.
      *
      * @param array $receivedItems Array of received line items with quantities
+     * @param array $about         The receipt it came on: number, delivery note, units
      */
-    public function markAsPartiallyReceived(array $receivedItems = []): bool
+    public function markAsPartiallyReceived(array $receivedItems = [], array $about = []): bool
     {
         $this->status = 'partial';
         $result       = $this->save();
@@ -335,7 +338,7 @@ class PurchaseOrder extends Model
                 'order_number'   => $this->order_number,
                 'supplier_uuid'  => $this->supplier_uuid,
                 'received_items' => $receivedItems,
-            ]
+            ] + $about
         );
 
         return $result;
@@ -355,6 +358,13 @@ class PurchaseOrder extends Model
             // detail panel printed the same string in two adjacent fields.
             if (!$model->order_number) {
                 $model->order_number = 'PO-' . strtoupper(uniqid());
+            }
+        });
+
+        // a draft may name a prospective or archived supplier; going on with it may not
+        static::updating(function ($model) {
+            if ($model->isDirty('status') && in_array($model->getOriginal('status'), [null, '', 'draft', 'pending'], true) && in_array($model->status, ['awaiting_approval', 'approved', 'sent'], true) && ($refusal = Suppliers::orderRefusal($model->supplier))) {
+                throw new \RuntimeException($refusal);
             }
         });
     }

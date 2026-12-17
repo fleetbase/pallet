@@ -319,6 +319,44 @@ class Lots
         }];
     }
 
+    /**
+     * Put some of a row in quality control: the units leave available and wait in the queue.
+     * The ledger gets a pair, off the row and onto the one that holds them.
+     */
+    public static function quarantine(Inventory $row, int $units, ?string $reason, ?string $to = null): Inventory
+    {
+        return DB::transaction(function () use ($row, $units, $reason, $to) {
+            $row = Inventory::where('uuid', $row->uuid)->lockForUpdate()->firstOrFail();
+            if (!in_array($row->status, StockControl::USABLE)) {
+                throw new \RuntimeException('These units are in quality control already.');
+            }
+            if ($units < 1 || $units > (int) $row->available_quantity) {
+                throw new \RuntimeException($row->available_quantity > 0 ? "Enter between 1 and {$row->available_quantity}. Reserved units have to be released first." : 'None of these are free. Release what is reserved first.');
+            }
+            if (!trim((string) $reason)) {
+                throw new \RuntimeException('Say why, so whoever finds the units held can tell.');
+            }
+            $bin = $to ? Locations::find($to, $row->warehouse_uuid) : $row->binLocation;
+            if ($to && !$bin) {
+                throw new \RuntimeException('That location is not in this warehouse.');
+            }
+            if ($bin && $bin->uuid !== $row->bin_location_uuid && ($why = Locations::stop($bin, 'putaway'))) {
+                throw new \RuntimeException($why);
+            }
+            $ref  = ['pair_uuid' => (string) Str::uuid(), 'reason' => $reason];
+            $kept = StockControl::place(['product_uuid' => $row->product_uuid, 'variant_uuid' => $row->variant_uuid, 'warehouse_uuid' => $row->warehouse_uuid, 'bin_location_uuid' => $bin?->uuid, 'batch_uuid' => $row->batch_uuid, 'lot_number' => $row->lot_number, 'serial_number' => $row->serial_number, 'status' => StockControl::HELD], ['expiry_date_at' => $row->expiry_date_at, 'unit_cost' => $row->unit_cost, 'received_at' => $row->received_at]);
+            StockControl::change($row, -$units, 'moved', $ref);
+            StockControl::change($kept, $units, 'moved', $ref);
+            $kept->meta = array_merge((array) $kept->meta, ['held_for' => $reason]);
+            $kept->save();
+            if ($row->batch_uuid && ($batch = Batch::where('uuid', $row->batch_uuid)->first())) {
+                self::log($batch, 'Units Quarantined', 'held_units', $reason, ['units' => $units]);
+            }
+
+            return $kept;
+        });
+    }
+
     /** Keep an inspection that is not finished, or post it. */
     public static function inspect(Inventory $row, array $with, bool $post): LotInspection
     {
@@ -357,6 +395,11 @@ class Lots
             $look->fill(['status' => 'posted', 'released' => $plan['release'], 'rejected' => $plan['reject'], 'posted_by_uuid' => session('user'), 'posted_at' => now()])->save();
             if ($row->batch_uuid && ($batch = Batch::where('uuid', $row->batch_uuid)->first())) {
                 self::log($batch, 'Inspection Posted', 'inspected', $with['note'] ?? null, ['released' => $plan['release'], 'rejected' => $plan['reject'], 'sample' => $look->sample, 'failed' => $look->failed]);
+                if ($plan['release'] > 0 && $batch->status === 'quarantine') {
+                    // the lot passed: it may be picked again, and its other units wait for their own inspection
+                    self::rows($batch)->where('status', StockControl::HELD)->get()->each(fn ($other) => $other->fill(['meta' => array_diff_key((array) $other->meta, ['held_by_lot' => 1])])->save());
+                    $batch->fill(['status' => 'released', 'status_reason' => null])->save();
+                }
             }
 
             return $look;
@@ -420,6 +463,8 @@ class Lots
             'unknown'    => ['units' => abs((int) $out->reject(fn ($move) => $link($move, 'sales-order'))->sum('quantity')), 'movements' => $out->reject(fn ($move) => $link($move, 'sales-order'))->count()],
             'untagged'   => self::untagged($batch)->map(fn ($row) => ['uuid' => $row->uuid, 'warehouse' => $row->warehouse?->name, 'warehouse_uuid' => $row->warehouse_uuid, 'location' => $row->binLocation?->bin_number, 'units' => (int) $row->quantity])->values(),
             'warehouses' => Warehouse::whereIn('uuid', $moves->pluck('warehouse')->isEmpty() ? [] : StockTransaction::where('batch_uuid', $batch->uuid)->distinct()->pluck('destination_uuid')->concat(self::untagged($batch)->pluck('warehouse_uuid'))->unique())->get()->map(fn ($warehouse) => ['uuid' => $warehouse->uuid, 'name' => $warehouse->name, 'point' => Warehouses::point($warehouse)])->values(),
+            'relatives'  => Batch::where('company_uuid', session('company'))->where(fn ($query) => $query->where('meta->split_from', $batch->uuid)->orWhere('uuid', data_get($batch->meta, 'split_from') ?? ''))->get()
+                ->map(fn ($lot) => ['id' => $lot->public_id, 'number' => $lot->batch_number, 'is_parent' => $lot->uuid === data_get($batch->meta, 'split_from'), 'status' => self::statusOf($lot), 'units' => (int) self::rows($lot)->sum('quantity')])->values(),
             'figures'    => self::figures($batch),
         ];
     }

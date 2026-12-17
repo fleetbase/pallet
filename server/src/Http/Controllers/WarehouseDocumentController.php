@@ -464,7 +464,7 @@ class WarehouseDocumentController extends Controller
             'expected' => $order->expected_delivery_at, 'status' => $order->status, 'is_open' => in_array($order->status, Warehouses::OPEN_PURCHASE), 'appointment' => $slot($order),
         ]);
         $closed  = PurchaseOrder::with('supplier')->where('warehouse_uuid', $uuid)->whereNotIn('status', Warehouses::OPEN_PURCHASE)->where('updated_at', '>=', now()->subDays(90))->latest('updated_at')->get();
-        $done    = $closed->whereIn('status', ['received', 'completed', 'closed'])->first();
+        $done    = $closed->whereIn('status', ['received', 'completed', 'closed', 'closed_short'])->first();
         $holds   = DB::table('pallet_inventory_reservations')->where('warehouse_uuid', $uuid)->where('status', 'active')->whereNull('deleted_at')->whereNotNull('sales_order_uuid')->groupBy('sales_order_uuid')->selectRaw('sales_order_uuid, sum(quantity) as units')->pluck('units', 'sales_order_uuid');
         $orders  = $within(SalesOrder::without(['items.product', 'items.variant', 'items.warehouse', 'items.inventory'])->with(['customer', 'items'])->where('warehouse_uuid', $uuid), 'expected_delivery_at', Warehouses::OPEN_SALES);
         $lists   = PickList::whereIn('sales_order_uuid', $orders->pluck('uuid'))->latest('created_at')->get()->groupBy('sales_order_uuid');

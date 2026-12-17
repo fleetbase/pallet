@@ -1,0 +1,32 @@
+<PkDoc @doc={{this}} @width="1100px">
+    <:above>
+        <div class="pk-row pk-wrap pk-g8">
+            <select class="pk-in pk-ctl-place" aria-label={{t "pallet.ui.lots.warehouse"}} {{on "change" this.setWarehouse}}><option value="">{{t "pallet.ui.lots.all-warehouses"}}</option>{{#each this.record.warehouses key="uuid" as |one|}}<option value={{one.uuid}} selected={{eq one.uuid this.warehouse}}>{{one.name}}</option>{{/each}}</select>
+            <span class="pk-seg" role="group" aria-label={{t "pallet.ui.lots.order-by"}}><button type="button" class={{if (eq this.by "expiry") "pk-on"}} aria-pressed={{if (eq this.by "expiry") "true" "false"}} {{on "click" (fn this.setBy "expiry")}}>{{t "pallet.ui.lots.expiry"}}</button><button type="button" class={{if (eq this.by "received") "pk-on"}} aria-pressed={{if (eq this.by "received") "true" "false"}} {{on "click" (fn this.setBy "received")}}>{{t "pallet.ui.lots.received"}}</button></span>
+        </div>
+    </:above>
+    <:default>
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+        <section class="pk-card"><div class="pk-ch"><b>{{if (eq this.by "expiry") (t "pallet.ui.lots.lots-by-expiry") (t "pallet.ui.lots.lots-by-arrival")}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.lots.from-the-day-it-arrived-to"}}</span></div>
+            {{#if this.lots.length}}
+                <div class="pk-pad pk-ctl-lines">
+                    <div><span></span><span class="pk-ctl-axis">{{#each this.axis key="key" as |tick|}}<i style={{tick.style}}>{{tick.text}}</i>{{/each}}</span><span></span><span></span><span></span></div>
+                    {{#each this.lots key="key" as |lot|}}<div><button type="button" class="pk-chip pk-mono" title={{lot.name}} disabled={{not lot.id}} {{on "click" (fn this.openLot lot)}}><span class="pk-ell">{{lot.name}}</span></button><span class="pk-ctl-line"><i class={{lot.tone}} style={{lot.style}}></i><em style={{this.today}}></em></span><span>{{if lot.expires (this.f.fullDate lot.expires) "—"}}</span><b class="pk-r">{{this.f.num lot.units}}</b><span><PkCell @cell={{lot.state}} /></span></div>{{/each}}
+                </div>
+            {{else}}<div class="pk-empty"><b>{{t "pallet.ui.lots.none-in-stock-2"}}</b><span>{{t "pallet.ui.lots.lots-show-here-once-some-of"}}</span></div>{{/if}}
+        </section>
+        <div class="pk-ctl-pair">
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.next-allocation"}}</b></div>
+                <div class="pk-pad pk-row pk-g8"><span>{{t "pallet.ui.lots.an-order-for"}}</span><input type="number" min="1" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.lots.units"}} value={{this.quantity}} {{on "input" this.setQuantity}} /><span>{{t "pallet.ui.lots.would-take"}}</span></div>
+                <div class="pk-ctl-wide"><table class="pk-t pk-c"><thead><tr><th>{{t "pallet.ui.lots.lot"}}</th><th>{{t "pallet.ui.lots.location"}}</th><th class="pk-r">{{t "pallet.ui.lots.take"}}</th><th>{{t "pallet.ui.lots.why"}}</th></tr></thead><tbody>{{#each this.takes key="inventory_uuid" as |line|}}<tr><td class="pk-mono">{{line.name}}</td><td class="pk-mono">{{or line.location (t "pallet.ui.lots.unbinned")}}</td><td class="pk-r pk-strong">{{this.f.num line.take}}</td><td class="pk-fill {{if line.isStopped 'pk-t-crit' 'pk-muted'}}">{{line.because}}</td></tr>{{else}}<tr><td colspan="4" class="pk-muted">{{t "pallet.ui.lots.nothing-to-take"}}</td></tr>{{/each}}</tbody></table></div>
+                {{#if this.record.allocation.short}}<div class="pk-pad"><div class="pk-callout pk-warn"><PkIcon @name="warning" />{{t "pallet.ui.lots.n-short-that-many-are-not" n=(this.f.num this.record.allocation.short)}}</div></div>{{/if}}
+            </section>
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.rules-for-this-product"}}</b></div>
+                <label class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.lots.pick-order"}}</b><span class="pk-meta">{{t "pallet.ui.lots.which-lot-goes-first"}}</span></span><select class="pk-in pk-ctl-choice" {{on "change" (this.bind "rules" "pick_order")}}>{{#each this.orders key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.rules.pick_order}}>{{one.name}}</option>{{/each}}</select></label>
+                <label class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.lots.shelf-life-needed-to-ship"}}</b><span class="pk-meta">{{t "pallet.ui.lots.lots-with-less-are-not-allocated"}}</span></span><span class="pk-in pk-ctl-unit"><input type="number" min="0" max="3650" value={{this.rules.min_ship_days}} {{on "input" (this.bind "rules" "min_ship_days" "int")}} /><span class="pk-u">{{t "pallet.ui.lots.days"}}</span></span></label>
+                <label class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.lots.warn-before-expiry"}}</b><span class="pk-meta">{{t "pallet.ui.lots.how-early-it-shows-as-expiring"}}</span></span><span class="pk-in pk-ctl-unit"><input type="number" min="0" max="3650" value={{this.rules.expiry_warn_days}} {{on "input" (this.bind "rules" "expiry_warn_days" "int")}} /><span class="pk-u">{{t "pallet.ui.lots.days"}}</span></span></label>
+                <label class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.lots.on-expiry"}}</b><span class="pk-meta">{{t "pallet.ui.lots.what-happens-at-midnight"}}</span></span><select class="pk-in pk-ctl-choice" {{on "change" (this.bind "rules" "on_expiry")}}>{{#each this.endings key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.rules.on_expiry}}>{{one.name}}</option>{{/each}}</select></label>
+            </section>
+        </div>
+    </:default>
+</PkDoc>

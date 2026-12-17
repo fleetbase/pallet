@@ -1,0 +1,51 @@
+<PkDoc @doc={{this}} @width="1100px">
+    {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    {{#if this.isWaiting}}
+        <div class="pk-empty"><span class="pk-tile"><PkIcon @name="scan" @size={{20}} /></span><b>{{t "pallet.ui.counts.ready-when-you-are"}}</b><span>{{t "pallet.ui.counts.starting-reads-what-the-system-holds"}}</span><button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" this.begin}}><PkIcon @name="play" />{{t "pallet.ui.counts.start-counting"}}</button></div>
+    {{else if this.isOver}}
+        <div class="pk-empty"><span class="pk-tile"><PkIcon @name="check" @size={{20}} /></span><b>{{t "pallet.ui.counts.nothing-left-to-count-here"}}</b><span>{{t "pallet.ui.counts.the-count-itself-shows-what-comes"}}</span><button type="button" class="pk-btn" {{on "click" this.close}}>{{t "pallet.ui.counts.back-to-the-count"}}</button></div>
+    {{else}}
+        <div class="pk-ctl-count">
+            <div class="pk-ctl-stack">
+                <div class="pk-ctl-facts"><div><b>{{t "pallet.ui.counts.done-of-all-locations" done=this.done all=this.places.length}}</b></div><PkBar @value={{this.share}} /></div>
+                <div class="pk-card pk-ctl-places pk-scroll">
+                    {{#each this.places key="key" as |place|}}<button type="button" class={{if place.isOn "pk-on"}} aria-pressed={{if place.isOn "true" "false"}} {{on "click" (fn this.go place.key)}}><span class="pk-mono">{{place.label}}</span><span class="pk-sp"></span>{{#if place.done}}<span class="pk-b pk-ok pk-dot">{{t "pallet.ui.counts.counted-2"}}</span>{{else if place.isOn}}<span class="pk-b pk-info pk-dot">{{t "pallet.ui.counts.counting-2"}}</span>{{/if}}</button>{{/each}}
+                </div>
+                <span class="pk-hint">{{t "pallet.ui.counts.the-order-follows-the-walking-path"}}</span>
+            </div>
+            <div class="pk-ctl-stack">
+                <PkScan @warehouse={{this.record.warehouse.uuid}} @onFound={{this.found}} @label={{t "pallet.ui.counts.scan-each-item-or-scan-once"}} @autofocus={{true}} />
+                {{#if this.line}}
+                    <div class="pk-card pk-ctl-total"><span class="pk-meta">{{t "pallet.ui.counts.counted-at-place" place=this.place.label}}</span><b aria-live="polite">{{this.total}}</b><span>{{t "pallet.ui.counts.units-2"}} · {{this.line.product.name}}</span>
+                        {{#if this.place.sees}}<span class="pk-meta">{{t "pallet.ui.counts.expected-n" n=(this.f.num this.line.expected "—")}}</span>{{else}}<span class="pk-meta">{{t "pallet.ui.counts.expected-is-hidden"}} <button type="button" class="pk-lk" {{on "click" this.reveal}}>{{t "pallet.ui.counts.reveal"}}</button></span>{{/if}}
+                    </div>
+                {{/if}}
+                <section class="pk-card">
+                    <div class="pk-ch"><PkIcon @name="pin" @size={{13}} /><b class="pk-mono">{{this.place.label}}</b><span class="pk-sp"></span>{{#if this.unanswered}}<span class="pk-meta">{{t "pallet.ui.counts.n-lines-without-a-figure" n=this.unanswered}}</span>{{/if}}</div>
+                    {{#if this.items.length}}
+                        <div class="pk-ctl-wide"><table class="pk-t">
+                            <thead><tr><th>{{t "pallet.ui.counts.item"}}</th><th>{{t "pallet.ui.counts.lot"}}</th><th class="pk-r">{{t "pallet.ui.counts.counted"}}</th>{{#if this.place.sees}}<th class="pk-r">{{t "pallet.ui.counts.expected"}}</th>{{/if}}<th></th></tr></thead>
+                            <tbody>{{#each this.items key="key" as |item|}}<tr class={{if item.isOn "pk-sel"}}>
+                                <td class="pk-fill"><button type="button" class="pk-ctl-item" {{on "click" (fn this.choose item)}}><PkCell @cell={{hash text=item.product.name icon="box" photo=item.product.photo strong=item.isOn}} />{{#if item.variant}}<span class="pk-meta">{{item.variant}}</span>{{/if}}</button></td>
+                                <td>{{#if item.isFound}}<input class="pk-in pk-mono pk-ctl-lot" aria-label={{t "pallet.ui.counts.lot"}} placeholder={{t "pallet.ui.counts.lot-if-any"}} value={{item.lot}} {{on "input" (fn this.setLot item)}} />{{else}}<span class="pk-mono">{{this.f.text item.lot}}</span>{{/if}}</td>
+                                <td class="pk-r"><input type="number" min="0" step="1" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.counts.counted"}} value={{item.figure}} {{on "input" (fn this.setFigure item)}} /></td>
+                                {{#if this.place.sees}}<td class="pk-r">{{this.f.num item.expected "—"}}</td>{{/if}}
+                                <td>{{#if item.isFound}}<button type="button" class="pk-ib" aria-label={{t "pallet.ui.counts.take-off"}} title={{t "pallet.ui.counts.take-off"}} {{on "click" (fn this.dropFound item)}}><PkIcon @name="x" @size={{12}} /></button>{{/if}}</td>
+                            </tr>{{/each}}</tbody>
+                        </table></div>
+                    {{else}}
+                        <div class="pk-empty"><b>{{t "pallet.ui.counts.nothing-is-recorded-here"}}</b><span>{{t "pallet.ui.counts.scan-anything-you-find-if-the"}}</span><button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.isEmpty}}><PkIcon @name="check" />{{t "pallet.ui.counts.location-is-empty"}}</button></div>
+                    {{/if}}
+                    <div class="pk-pad pk-ctl-finder"><PkPick @endpoint="products" @icon="plus" @onPick={{this.pickFound}} @placeholder={{t "pallet.ui.counts.found-something-not-listed"}} @name={{t "pallet.ui.counts.found-something-not-listed"}} /></div>
+                </section>
+            </div>
+            <div class="pk-ctl-stack">
+                <div class="pk-ctl-pad" role="group" aria-label={{t "pallet.ui.counts.number-pad"}}>
+                    {{#each this.digits as |digit|}}<button type="button" disabled={{not this.line}} {{on "click" (fn this.press digit)}}>{{digit}}</button>{{/each}}
+                    <button type="button" disabled={{not this.line}} aria-label={{t "pallet.ui.counts.delete-the-last-digit"}} {{on "click" (fn this.press "back")}}>⌫</button><button type="button" disabled={{not this.line}} {{on "click" (fn this.press "0")}}>0</button><button type="button" class="pk-on" disabled={{or this.busy (not this.line)}} aria-label={{t "pallet.ui.counts.next"}} {{on "click" this.tick}}><PkIcon @name="check" @size={{18}} /></button>
+                </div>
+                <span class="pk-hint">{{t "pallet.ui.counts.a-scan-adds-1-the-pad"}}</span>
+            </div>
+        </div>
+    {{/if}}
+</PkDoc>

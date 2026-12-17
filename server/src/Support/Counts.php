@@ -211,9 +211,6 @@ class Counts
             if ($here->isEmpty()) {
                 throw new \RuntimeException('That location is not in this count.');
             }
-            if ($again && $here->contains(fn ($item) => $item->recount_by_uuid && $item->recount_by_uuid !== session('user') && !Warehouses::runsEverything())) {
-                throw new \RuntimeException('Somebody else was asked to recount this location.');
-            }
             $given = collect($lines)->filter(fn ($line) => ($line['quantity'] ?? null) !== null && $line['quantity'] !== '');
             if ($given->contains(fn ($line) => !is_numeric($line['quantity']) || (int) $line['quantity'] < 0)) {
                 throw new \RuntimeException('Enter whole units, 0 or more.');
@@ -356,9 +353,6 @@ class Counts
             }
             foreach ($items as $item) {
                 $who = $people[$item->uuid] ?? null;
-                if ($who && $who === $item->counted_by_uuid && StockControl::staff()->count() > 1) {
-                    throw new \RuntimeException('A recount goes to someone other than the person who counted first.');
-                }
                 $item->update(['is_over' => true, 'recount_by_uuid' => $who, 'recounted_at' => null, 'final_quantity' => null, 'decision' => null]);
             }
             $count->fill(['status' => 'in_progress', 'stage' => 'recount', 'completed_at' => null])->save();
@@ -413,15 +407,7 @@ class Counts
     /** Why this person may not post it, or null. */
     public static function approvalRefusal(CycleCount $count): ?string
     {
-        if ($why = Warehouses::refusal($count->warehouse, 'approve_counts')) {
-            return $why;
-        }
-        if ($why = Warehouses::approvalRefusal($count->warehouse, 'count', self::off($count))) {
-            return $why;
-        }
-        $counted = $count->items->contains(fn ($item) => in_array(session('user'), array_filter([$item->counted_by_uuid, $item->recounted_at ? $item->recount_by_uuid : null])));
-
-        return $counted && session('user') && !Warehouses::runsEverything() ? 'You counted some of it, so someone else has to approve it.' : null;
+        return Access::refusal('approve cycle-count');
     }
 
     /** Lines that change stock when the count is posted, with the balance each leaves. */

@@ -79,7 +79,7 @@ test('approving a transfer sets the units aside and moves nothing', function () 
 });
 
 test('a transfer under the limit of its warehouse needs no approval, one over it does', function () {
-    Warehouses::saveSettings($this->from, 'access', ['approvals' => ['transfer' => ['over' => 1000, 'role' => 'manager']]]);
+    Warehouses::saveSettings($this->from, 'access', ['approvals' => ['transfer' => ['over' => 1000]]]);
     $product = ($this->item)();
     ($this->stock)($product, 50);
 
@@ -349,7 +349,7 @@ test('a product’s own rules decide which lot goes first and what is too old to
 
 test('an inspection releases part, keeps the rest for its supplier, and pairs the movements', function () {
     $product = ($this->item)();
-    $batch   = Batch::create(['company_uuid' => $this->company, 'product_uuid' => $product->uuid, 'batch_number' => 'Q-1', 'quantity' => 50]);
+    $batch   = Batch::create(['company_uuid' => $this->company, 'product_uuid' => $product->uuid, 'batch_number' => 'Q-1', 'quantity' => 50, 'status' => 'quarantine']);
     $bin     = ($this->bin)('B-01-01');
     $row     = ($this->stock)($product, 50, ['batch_uuid' => $batch->uuid, 'lot_number' => 'Q-1', 'status' => 'quarantined']);
     $asked   = new LotController();
@@ -360,10 +360,23 @@ test('an inspection releases part, keeps the rest for its supplier, and pairs th
     controlSaid($asked->inspect(controlAsk($with), $row->uuid));
     expect($row->refresh()->quantity)->toBe(50);
     controlSaid($asked->inspect(controlAsk($with + ['post' => true]), $row->uuid));
+    expect($batch->refresh()->status)->toBe('released');
     expect($row->refresh()->quantity)->toBe(2)->and($row->status)->toBe('quarantined')->and(Inventory::where('bin_location_uuid', $bin->uuid)->first()->quantity)->toBe(48);
     $moves = StockTransaction::where('product_uuid', $product->uuid)->where('transaction_type', 'moved')->get();
     expect($moves->sum('quantity'))->toBe(0)->and($moves->pluck('pair_uuid')->unique())->toHaveCount(1);
     expect(controlSaid($asked->inspection($row->uuid))['template']['checks'][0]['name'])->toBe('No rust');
+});
+
+test('units of a stock row can be put in quality control, but not the reserved ones', function () {
+    $product = ($this->item)();
+    $row     = ($this->stock)($product, 10);
+    Holds::hold(['product_uuid' => $product->uuid, 'warehouse_uuid' => $this->from->uuid, 'quantity' => 4, 'type' => 'hard']);
+    $asked   = new LotController();
+    expect($asked->quarantine(controlAsk(['quantity' => 7, 'reason' => 'Wet box']), $row->uuid)->getStatusCode())->not->toBe(200);
+    expect($asked->quarantine(controlAsk(['quantity' => 6]), $row->uuid)->getStatusCode())->not->toBe(200);
+    $held = controlSaid($asked->quarantine(controlAsk(['quantity' => 6, 'reason' => 'Wet box']), $row->uuid));
+    expect($held['quantity'])->toBe(6)->and($row->refresh()->quantity)->toBe(4)->and($row->available_quantity)->toBe(0)->and(($this->onHand)($product, $this->from))->toBe(10);
+    expect(StockTransaction::where('product_uuid', $product->uuid)->where('transaction_type', 'moved')->sum('quantity') + 0)->toBe(0);
 });
 
 test('a trace follows a lot through transfers to the units that lost it, which can be tagged again', function () {
@@ -381,6 +394,7 @@ test('a trace follows a lot through transfers to the units that lost it, which c
     $after = controlSaid($asked->retag(controlAsk(['rows' => [$loose->uuid]]), $batch->public_id));
     expect($after['untagged'])->toBe([])->and($after['on_hand'])->toBe(20);
     $made = controlSaid($asked->split(controlAsk(['row' => $row->uuid, 'quantity' => 4, 'batch_number' => 'T-1B']), $batch->public_id));
+    expect(controlSaid($asked->trace($batch->public_id))['trace']['relatives'][0]['number'])->toBe('T-1B')->and(controlSaid($asked->trace($made['public_id']))['trace']['relatives'][0]['is_parent'])->toBeTrue();
     expect($made['on_hand'])->toBe(4)->and($made['number'])->toBe('T-1B')->and(($this->onHand)($product, $this->from))->toBe(14);
     expect(controlSaid($asked->movements(controlAsk(), $batch->public_id))['total'])->toBeGreaterThan(2);
 });
@@ -438,4 +452,13 @@ test('allocating pins a hold to locations and a pick list without freeing it', f
     $said = controlSaid($asked->allocate(controlAsk(['from' => [['inventory' => $home->uuid, 'quantity' => 3], ['inventory' => $other->uuid, 'quantity' => 2]]]), $hold->public_id));
     expect($said['state'])->toBe('allocated')->and($home->refresh()->reserved_quantity)->toBe(3)->and($other->refresh()->reserved_quantity)->toBe(2)->and(PickListItem::where('product_uuid', $product->uuid)->sum('quantity_requested') + 0)->toBe(5);
     expect(InventoryReservation::where('product_uuid', $product->uuid)->where('status', 'active')->sum('quantity') + 0)->toBe(5);
+    InventoryReservation::where('product_uuid', $product->uuid)->update(['expires_at' => now()->subMinute()]);
+    $this->artisan('pallet:release-expired-reservations');
+    expect($home->refresh()->reserved_quantity)->toBe(3)->and($hold->refresh()->status)->toBe('active');
+});
+
+test('pasted transfer lines may be typed with a space', function () {
+    $product = ($this->item)();
+    $said    = controlSaid((new TransferController())->readLines(controlAsk(['text' => "{$product->sku} 4\nNOPE-1 3\n{$product->sku}, 2"])));
+    expect(array_column($said['lines'], 'quantity'))->toBe([4, 2])->and($said['unknown'])->toBe(['NOPE-1 3']);
 });

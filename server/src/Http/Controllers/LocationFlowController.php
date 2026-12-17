@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\WarehouseZone;
 use Fleetbase\Pallet\Support\LocationChanges;
@@ -158,7 +159,7 @@ class LocationFlowController extends Controller
             $ids = $this->all($request->input('ids', []));
             if (!$request->boolean('dry_run')) {
                 foreach ($this->warehouses as $warehouse) {
-                    if ($refusal = Warehouses::approvalRefusal($warehouse, 'retire', 1)) {
+                    if ($refusal = Access::isInstalled() ? Access::refusal('retire bin-location') : null) {
                         throw new \RuntimeException($refusal);
                     }
                 }

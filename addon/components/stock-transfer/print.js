@@ -44,7 +44,7 @@ export default class StockTransferPrintComponent extends PkComponent {
             name: this.cut(item.product?.name ?? '—', 44),
             sku: this.cut(item.product?.sku ?? '', 18),
             lot: this.cut(item.lot || '—', 18),
-            from: this.cut(item.location ?? '—', 14),
+            from: this.cut(this.placesOf(item), 14),
             quantity: f.num(item.shipped ?? item.quantity),
             y: 92 + (index % ROWS) * 7.5,
         }));
@@ -54,6 +54,13 @@ export default class StockTransferPrintComponent extends PkComponent {
             page: this.intl.t('pallet.ui.transfers.page-n-of-all', { n: at + 1, all: total }),
             rows: rows.slice(at * ROWS, (at + 1) * ROWS),
         }));
+    }
+
+    /** The first place to pick from, and how many more there are: the column is narrow. */
+    placesOf(item) {
+        const held = (this.record.holds ?? []).filter((hold) => hold.item === item.uuid && hold.location);
+        const [first, ...more] = [...new Set(held.map((hold) => hold.location))];
+        return first ? [first, more.length && `+${more.length}`].filter(Boolean).join(' ') : (item.location ?? '—');
     }
 
     cut = (text, most) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);

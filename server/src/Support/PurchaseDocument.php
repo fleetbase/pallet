@@ -30,7 +30,7 @@ class PurchaseDocument
         if ($minor === null) {
             return '—';
         }
-        $currency = strtoupper($currency ?: (string) PalletSettings::get('general.currency', 'USD'));
+        $currency = strtoupper($currency ?: PalletSettings::currency());
         $places   = in_array($currency, self::WHOLE, true) ? 0 : 2;
         $amount   = $minor / (10 ** $places);
         $extra    = $extra && round($amount, $places) != $amount ? $extra : 0;
@@ -215,7 +215,7 @@ class PurchaseDocument
             'counts'    => ['receipts' => $receipt, 'discrepancies' => $issues, 'attachments' => $files + ($order->sent_at ? 1 : 0), 'activity' => count(PurchaseTimeline::events($order)), 'revisions' => ($order->sent_at || $order->revision > 1) ? max(1, (int) $order->revision, (int) PurchaseRevision::where('purchase_order_uuid', $order->uuid)->count()) : 0],
             'changed'   => self::changed($order), 'can_delete' => $stage === 'draft' && !$order->sent_at,
             'closed'    => data_get($order->meta, 'closed_reason') || data_get($order->meta, 'closed_at') ? ['reason' => data_get($order->meta, 'closed_reason'), 'at' => data_get($order->meta, 'closed_at')] : null,
-            'has_rules' => (bool) collect(PurchaseApprovals::rules())->contains(fn ($rule) => (bool) $rule['steps']),
+            'again_over' => (float) PalletSettings::get('purchasing.approval.again_over', 5), 'has_rules' => (bool) collect(PurchaseApprovals::rules())->contains(fn ($rule) => (bool) $rule['approval']),
         ];
     }
 
@@ -292,13 +292,12 @@ class PurchaseDocument
             return null;
         }
         $current = $steps->firstWhere('status', 'waiting');
-        $isMine  = $current && ($current->requested_by_uuid === session('user') || $order->assigned_to_uuid === session('user') || Warehouses::runsEverything());
 
         return [
-            'steps'        => $steps->map(fn ($step) => ['uuid' => $step->uuid, 'step' => $step->step, 'rule' => $step->rule, 'label' => PurchaseApprovals::label((string) $step->who), 'approver' => StockControl::person($step->decided_by_uuid ?: $step->approver_uuid), 'status' => $step->status, 'asked_at' => $step->asked_at?->toIso8601String(), 'decided_at' => $step->decided_at?->toIso8601String(), 'reason' => $step->reason, 'comment' => $step->comment])->values()->all(),
+            'steps'        => $steps->map(fn ($step) => ['uuid' => $step->uuid, 'step' => $step->step, 'rule' => $step->rule, 'approver' => StockControl::person($step->decided_by_uuid ?: $step->approver_uuid), 'status' => $step->status, 'asked_at' => $step->asked_at?->toIso8601String(), 'decided_at' => $step->decided_at?->toIso8601String(), 'reason' => $step->reason, 'comment' => $step->comment])->values()->all(),
             'done'         => $steps->where('status', 'approved')->count(), 'of' => $steps->count(), 'is_waiting' => (bool) $current, 'waits_for' => $current ? StockControl::person($current->approver_uuid) : null, 'current' => $current?->step, 'message' => $current?->message,
             'requested_by' => StockControl::person($steps->last()->requested_by_uuid), 'is_requester' => $steps->last()->requested_by_uuid === session('user'), 'expires_at' => $current?->expires_at?->toIso8601String(),
-            'is_asked'     => $current && $current->approver_uuid === session('user'), 'cannot_decide' => $current ? PurchaseApprovals::cannotDecide($current) : null, 'can_withdraw' => $isMine, 'has_earlier' => $steps->where('status', 'approved')->isNotEmpty(),
+            'is_asked'     => $current && $current->approver_uuid === session('user'), 'cannot_decide' => $current ? PurchaseApprovals::cannotDecide() : null, 'can_withdraw' => $current && Access::can('update purchase-order'), 'has_earlier' => $steps->where('status', 'approved')->isNotEmpty(),
         ];
     }
 

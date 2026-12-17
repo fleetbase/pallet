@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\DockAppointment;
 use Fleetbase\Pallet\Models\PrintJob;
@@ -299,12 +300,9 @@ class WarehouseSetupController extends Controller
         }
         if ($group === 'access') {
             foreach ((array) data_get($values, 'approvals', []) as $rule) {
-                if ((isset($rule['over']) && (!is_numeric($rule['over']) || $rule['over'] < 0)) || (isset($rule['role']) && !in_array($rule['role'], Warehouses::ROLES))) {
-                    return response()->error('An approval needs a limit of 0 or more and a role.', 422);
+                if (isset($rule['over']) && (!is_numeric($rule['over']) || $rule['over'] < 0)) {
+                    return response()->error('An approval needs a limit of 0 or more.', 422);
                 }
-            }
-            if (isset($values['visibility']) && !in_array($values['visibility'], ['everyone', 'members', 'members_read'])) {
-                return response()->error('Choose who sees this warehouse.', 422);
             }
         }
 
@@ -335,7 +333,7 @@ class WarehouseSetupController extends Controller
         }
 
         return response()->json([
-            'members' => $rows, 'zones' => $zones, 'roles' => Warehouses::ROLES, 'abilities' => Warehouses::ABILITIES, 'can' => Warehouses::CAN, 'access' => Warehouses::settings($warehouse, 'access'),
+            'members' => $rows, 'zones' => $zones, 'roles' => Warehouses::ROLES, 'access' => Warehouses::settings($warehouse, 'access'),
             'manager' => $warehouse->manager ? ['uuid' => $warehouse->manager->uuid, 'name' => $warehouse->manager->name, 'role' => $warehouse->manager->role_name ?? null] : null,
         ]);
     }
@@ -358,7 +356,7 @@ class WarehouseSetupController extends Controller
             if (!$user || !DB::table('company_users')->where('company_uuid', session('company'))->where('user_uuid', $user)->whereNull('deleted_at')->exists()) {
                 return response()->error('Choose someone in this organisation.', 422);
             }
-            if (Warehouses::member($warehouse, $user)) {
+            if (WarehouseMember::where('warehouse_uuid', $warehouse->uuid)->where('user_uuid', $user)->exists()) {
                 return response()->error('This person is on the team already.', 422);
             }
             $record->user_uuid = $user;
@@ -579,7 +577,7 @@ class WarehouseSetupController extends Controller
         if (!$ids) {
             return response()->error('Choose at least one location.', 422);
         }
-        if ($change === 'retire' && ($refusal = Warehouses::approvalRefusal($warehouse, 'retire', 1))) {
+        if ($change === 'retire' && ($refusal = Access::isInstalled() ? Access::refusal('retire bin-location') : null)) {
             return response()->error($refusal, 403);
         }
         $dryRun = $request->boolean('dry_run');

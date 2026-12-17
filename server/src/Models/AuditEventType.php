@@ -53,6 +53,11 @@ class AuditEventType
     public const SO_FULFILLED = 'so_fulfilled';
 
     /**
+     * Anything else that happened to a sales order: saved, allocated, decided, cancelled.
+     */
+    public const SALES_ORDER = 'sales_order';
+
+    /**
      * A stock transfer between warehouse locations was completed.
      * Triggered by StockTransfer completion.
      */
@@ -128,6 +133,7 @@ class AuditEventType
             'po_received'       => self::PO_RECEIVED,
             'purchase_order'    => self::PURCHASE_ORDER,
             'so_fulfilled'      => self::SO_FULFILLED,
+            'sales_order'       => self::SALES_ORDER,
             'stock_transfer'    => self::STOCK_TRANSFER,
             'stock_moved'       => self::STOCK_MOVED,
             'reservation'       => self::RESERVATION,

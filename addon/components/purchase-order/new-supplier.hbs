@@ -1,0 +1,14 @@
+<PkHead @icon="users" @title={{t "pallet.ui.purchasing.new-supplier"}} @sub={{t "pallet.ui.purchasing.enough-to-order-from-the-rest"}} @onClose={{@cancel}} />
+<form class="pk-po-flow" {{on "submit" this.save}}>
+    <div class="pk-flow-body">
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <div class="pk-fields">
+            <label class="pk-fld pk-wide"><span>{{t "pallet.ui.purchasing.name"}} <em>*</em></span><input type="text" class="pk-in" maxlength="255" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
+            <label class="pk-fld pk-wide"><span>{{t "pallet.ui.purchasing.email-for-orders"}}</span><input type="email" class="pk-in" value={{this.draft.email}} {{on "input" (this.bind "draft" "email")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.currency"}}</span><input type="text" class="pk-in" maxlength="3" placeholder="SGD" value={{this.draft.currency}} {{on "input" (this.bind "draft" "currency")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.payment-terms"}}</span><input type="text" class="pk-in" maxlength="60" placeholder="Net 30" value={{this.draft.payment_terms}} {{on "input" (this.bind "draft" "payment_terms")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.lead-time"}}</span><span class="pk-in"><input type="number" min="0" step="1" value={{this.draft.lead}} {{on "input" (this.bind "draft" "lead")}} /><span class="pk-u">{{t "pallet.ui.purchasing.days"}}</span></span></label>
+        </div>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.purchasing.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.draft.name)}}>{{t "pallet.ui.purchasing.add-supplier"}}</button></footer>
+</form>

@@ -33,10 +33,8 @@ class ReleaseExpiredReservations extends Command
         $released = 0;
         $failed   = 0;
 
-        InventoryReservation::where('status', 'active')
-            ->whereNotNull('expires_at')
+        Holds::ending(InventoryReservation::query())
             ->where('expires_at', '<=', now())
-            ->orderBy('expires_at')
             ->limit($limit)
             ->get()
             ->each(function (InventoryReservation $reservation) use (&$released, &$failed) {

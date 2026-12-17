@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\InventoryReservation;
 use Fleetbase\Pallet\Support\PalletSettings;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class SettingsController extends Controller
     public function update(Request $request)
     {
         if (!$this->canEdit($request)) {
-            return response()->error('Only admins change Pallet settings.', 403);
+            return response()->error(Access::refusal('update setting'), 403);
         }
 
         $hours = data_get($request->input('settings'), 'reservations.hold_expiry_hours');
@@ -42,7 +43,7 @@ class SettingsController extends Controller
     public function applyHoldExpiry(Request $request)
     {
         if (!$this->canEdit($request)) {
-            return response()->error('Only admins change Pallet settings.', 403);
+            return response()->error(Access::refusal('update setting'), 403);
         }
         $hours = (int) PalletSettings::get('reservations.hold_expiry_hours');
         if ($hours < 1) {
@@ -71,17 +72,6 @@ class SettingsController extends Controller
 
     protected function canEdit(Request $request): bool
     {
-        $user = $request->user();
-        if (!$user) {
-            return false;
-        }
-        if (method_exists($user, 'isAdmin') && $user->isAdmin()) {
-            return true;
-        }
-        try {
-            return (bool) $user->loadCompanyUser()->companyUser?->hasRole('Administrator') || $user->can('pallet update settings');
-        } catch (\Throwable $e) {
-            return false;
-        }
+        return Access::can('update setting');
     }
 }

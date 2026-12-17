@@ -24,6 +24,9 @@
 @if ($kind === 'gone')
     <h1>This link does not work</h1>
     <p class="muted">It may be old, or the order may have been withdrawn. Reply to the email it came in to get a new one.</p>
+@elseif ($kind === 'changing')
+    <h1>Purchase order {{ $paper['number'] }}</h1>
+    <p class="muted">This order is being changed. You will get the new version by email; until then the one you have stands.</p>
 @else
     <h1>{{ $kind === 'confirm' ? "Purchase order {$paper['number']}" : "Approve {$paper['number']}?" }}</h1>
     <p class="muted">{{ $paper['company'] }}@if ($paper['revision'] > 1) · Revision {{ $paper['revision'] }}@endif @if ($asker) · asked by {{ $asker }}@endif</p>

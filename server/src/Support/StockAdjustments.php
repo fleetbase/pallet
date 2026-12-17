@@ -2,7 +2,6 @@
 
 namespace Fleetbase\Pallet\Support;
 
-use Fleetbase\Models\CompanyUser;
 use Fleetbase\Models\File;
 use Fleetbase\Models\User;
 use Fleetbase\Pallet\Models\AuditEventType;
@@ -12,8 +11,6 @@ use Fleetbase\Pallet\Models\Inventory;
 use Fleetbase\Pallet\Models\InventoryReservation;
 use Fleetbase\Pallet\Models\Product;
 use Fleetbase\Pallet\Models\StockAdjustment;
-use Fleetbase\Pallet\Models\Warehouse;
-use Fleetbase\Pallet\Models\WarehouseMember;
 use Fleetbase\Pallet\Notifications\AdjustmentPending;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -302,33 +299,22 @@ class StockAdjustments
         $hold && Holds::release($hold, null, $why);
     }
 
-    /** Who can decide: the warehouse's managers, or the administrators where it has none. @return Collection<int, User> */
-    public static function approvers(?string $warehouseUuid): Collection
+    /** Everybody who may decide. @return Collection<int, User> */
+    public static function approvers(): Collection
     {
-        $ids = $warehouseUuid ? WarehouseMember::where('warehouse_uuid', $warehouseUuid)->where('role', 'manager')->pluck('user_uuid')->push(Warehouse::where('uuid', $warehouseUuid)->value('manager_uuid'))->filter()->unique() : collect();
-        $ids = $ids->isNotEmpty() ? $ids : CompanyUser::where('company_uuid', session('company'))->get()->filter(fn ($person) => $person->hasRole('Administrator'))->pluck('user_uuid');
-
-        return User::whereIn('uuid', $ids)->get();
+        return Access::people('approve stock-adjustment');
     }
 
     /** Why this person may not decide it, or null. */
     public static function cannotDecide(StockAdjustment $adjustment): ?string
     {
-        if (Warehouses::runsEverything()) {
-            return null;
-        }
-        if ($adjustment->created_by_uuid === session('user')) {
-            return 'Someone other than the person who asked has to decide this.';
-        }
-        $people = self::approvers($adjustment->warehouse_uuid);
-
-        return $people->isEmpty() || $people->contains('uuid', session('user')) ? null : 'This waits for ' . $people->pluck('name')->join(', ', ' or ') . '.';
+        return $adjustment->status === 'pending' ? Access::refusal('approve stock-adjustment') : null;
     }
 
     protected static function tell(StockAdjustment $adjustment): void
     {
         try {
-            $people = $adjustment->assignee_uuid ? User::where('uuid', $adjustment->assignee_uuid)->get() : self::approvers($adjustment->warehouse_uuid);
+            $people = $adjustment->assignee_uuid ? User::where('uuid', $adjustment->assignee_uuid)->get() : self::approvers();
             $people->where('uuid', '!=', session('user'))->each(fn ($person) => $person->notify(new AdjustmentPending($adjustment)));
         } catch (\Throwable $failed) {
             // nobody's stock waits on a message getting through

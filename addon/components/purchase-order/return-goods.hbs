@@ -1,0 +1,39 @@
+<PkHead @icon="return" @title={{t "pallet.ui.receiving.return-to-supplier"}} @sub={{this.order.supplier.name}} @onClose={{@cancel}}><span class="pk-b pk-neu">{{t "pallet.ui.receiving.from-number" number=this.order.number}}</span>{{#if this.about}}<span class="pk-b pk-warn">{{t "pallet.ui.receiving.discrepancy-number" number=this.about.number}}</span>{{/if}}</PkHead>
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.body}}
+        <div class="pk-rcv-four">
+            <div class="pk-fld"><span>{{t "pallet.ui.receiving.supplier"}}</span><span class="pk-in pk-ell">{{this.f.text this.order.supplier.name}}</span></div>
+            <label class="pk-fld"><span>{{t "pallet.ui.receiving.rma-number"}} <em>*</em></span><input class="pk-in" maxlength="100" data-autofocus value={{this.draft.rma_number}} {{on "input" (this.bind "draft" "rma_number")}} /><span class="pk-hint">{{t "pallet.ui.receiving.their-return-authorisation"}}</span></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.receiving.ship-back-by"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "ship_by")}}>{{#each this.ships key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.draft.ship_by}}>{{one.name}}</option>{{/each}}</select></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.receiving.pickup"}}</span><input type="date" class="pk-in" value={{this.draft.pickup_at}} {{on "change" (this.bind "draft" "pickup_at")}} /></label>
+        </div>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.receiving.lines-to-return"}}</b><i class="pk-cnt">{{this.lines.length}}</i></div>
+            {{#if this.lines.length}}<table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.receiving.product"}}</th><th scope="col">{{t "pallet.ui.receiving.from"}}</th><th scope="col">{{t "pallet.ui.receiving.lot"}}</th><th scope="col">{{t "pallet.ui.receiving.reason"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.received"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.return-2"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.unit-cost"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.credit"}}</th></tr></thead>
+                <tbody>{{#each this.lines key="receipt_line" as |line|}}<tr><td class="pk-fill"><span class="pk-ell" title="{{line.product}} · {{line.receipt}}">{{line.product}}</span></td><td class="pk-mono">{{this.f.text line.location}}</td><td class="pk-mono"><span class="pk-ell pk-rcv-cut">{{this.f.text (or line.lot line.serial)}}</span></td><td><select class="pk-in pk-rcv-why" aria-label={{t "pallet.ui.receiving.why-name-goes-back" name=line.product}} {{on "change" (fn this.setLine line "reason")}}><option value="" selected={{not line.reason}}>{{t "pallet.ui.receiving.choose-a-reason"}}</option>{{#each (this.reasonsOf line) as |reason|}}<option value={{reason}} selected={{eq reason line.reason}}>{{reason}}</option>{{/each}}</select></td><td class="pk-r">{{this.f.num line.received}}</td><td class="pk-r"><input type="text" inputmode="numeric" class="pk-in pk-rcv-n" value={{line.quantity}} title={{t "pallet.ui.receiving.most-can-go-back" most=(this.f.num line.most)}} aria-label={{t "pallet.ui.receiving.how-many-go-back"}} {{on "change" (fn this.setLine line "quantity")}} /></td><td class="pk-r">{{if (eq line.unit_cost null) "—" (this.f.money line.unit_cost this.body.currency)}}</td><td class="pk-r">{{this.f.money line.credit this.body.currency}}</td></tr>{{/each}}</tbody>
+            </table>{{/if}}
+            <div class="pk-pad">{{#if this.others.length}}<PkPick @options={{this.others}} @meta={{this.metaOf}} @onPick={{this.show}} @placeholder={{t "pallet.ui.receiving.add-a-received-line"}} @name={{t "pallet.ui.receiving.add-a-received-line-2"}} @class="pk-rcv-adder" />{{else if (not this.lines.length)}}<span class="pk-muted">{{t "pallet.ui.receiving.nothing-received-on-this-order-is"}}</span>{{else}}<span class="pk-meta">{{t "pallet.ui.receiving.every-received-line-is-here"}}</span>{{/if}}</div>
+        </section>
+        <div class="pk-rcv-even">
+            <section class="pk-card pk-pad pk-col pk-g8">
+                <b>{{t "pallet.ui.receiving.credit"}}</b>
+                <div class="pk-row pk-g8"><span class="pk-meta">{{t "pallet.ui.receiving.expected-credit"}}</span><b>{{this.f.money this.credit this.body.currency}}</b>{{#if this.tax}}<span class="pk-meta">{{t "pallet.ui.receiving.name-amount" name=this.body.tax.name amount=(this.f.money this.tax this.body.currency)}}</span>{{/if}}</div>
+                <span class="pk-meta">{{t "pallet.ui.receiving.settle-as"}}</span>
+                <div class="pk-seg" role="group" aria-label={{t "pallet.ui.receiving.settle-as"}}>{{#each this.settles key="id" as |one|}}<button type="button" class={{if (eq one.id this.draft.settle_as) "pk-on"}} aria-pressed={{if (eq one.id this.draft.settle_as) "true" "false"}} {{on "click" (fn (this.setter "draft" "settle_as") one.id)}}>{{one.name}}</button>{{/each}}</div>
+                <span class="pk-hint">{{t "pallet.ui.receiving.replacement-re-opens-count-units-on" count=this.units}}</span>
+            </section>
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.receiving.what-posting-writes"}}</b></div>
+                <ul class="pk-rcv-list">
+                    {{#each this.moves key="receipt_line" as |line|}}<li><PkIcon @name="move" @size={{13}} /><span>{{#if this.staging}}{{t "pallet.ui.receiving.count-name-at-from-to-until" count=(this.f.num line.quantity) name=line.product from=(this.f.text line.location) to=this.staging}}{{else}}{{t "pallet.ui.receiving.count-name-held-at-from-until" count=(this.f.num line.quantity) name=line.product from=(this.f.text line.location)}}{{/if}}</span></li>{{/each}}
+                    <li><PkIcon @name="truck" @size={{13}} /><span>{{t "pallet.ui.receiving.return-number-awaiting-pickup" number=(or @args.draft.number this.body.number)}}</span></li>
+                    {{#if this.about}}<li><PkIcon @name="warning" @size={{13}} /><span>{{t "pallet.ui.receiving.discrepancy-number-stays-open-until-it" number=this.about.number}}</span></li>{{/if}}
+                    {{#unless this.isReplacement}}<li><PkIcon @name="calculator" @size={{13}} /><span>{{t "pallet.ui.receiving.supplier-credit-of-amount-expected" amount=(this.f.money this.total this.body.currency)}}</span></li>{{/unless}}
+                </ul>
+            </section>
+        </div>
+    {{else if (not this.loadError)}}<span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}
+</div>
+<footer class="pk-foot"><span>{{t "pallet.ui.receiving.count-units" count=this.units}}{{#unless this.isReplacement}} · {{t "pallet.ui.receiving.credit-amount" amount=(this.f.money this.total this.body.currency)}}{{/unless}}</span><span class="pk-sp"></span><button type="button" class="pk-btn" disabled={{or this.busy (not this.units)}} {{on "click" (fn this.save true)}}>{{t "pallet.ui.receiving.save-draft"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" (fn this.save false)}}><PkIcon @name="check" />{{t "pallet.ui.receiving.create-return"}}</button></footer>

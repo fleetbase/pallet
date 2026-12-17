@@ -10,10 +10,8 @@ use Fleetbase\Pallet\Models\PurchaseOrder;
 use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\StockTransfer;
 use Fleetbase\Pallet\Models\Warehouse;
-use Fleetbase\Pallet\Models\WarehouseMember;
 use Fleetbase\Pallet\Models\WarehouseRule;
 use Fleetbase\Pallet\Models\WarehouseZone;
-use Fleetbase\Support\Auth;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -59,52 +57,39 @@ class Warehouses
 
     /** `meta.access` */
     public const ACCESS = [
-        'visibility' => 'everyone',
-        'approvals'  => [
-            'adjustment' => ['over' => null, 'role' => 'supervisor'],
-            'count'      => ['over' => null, 'role' => 'manager'],
-            'transfer'   => ['over' => null, 'role' => 'manager'],
-            'retire'     => ['role' => null],
-        ],
+        'approvals' => ['adjustment' => ['over' => null], 'transfer' => ['over' => null]],
     ];
 
     /** `meta.labels` */
     public const LABELS = ['template' => '100x50', 'barcode' => 'code128', 'arrow_up_to' => 2, 'show' => ['code', 'zone', 'shelf', 'type']];
 
-    public const ROLES     = ['manager', 'supervisor', 'receiver', 'picker', 'counter'];
-    public const ABILITIES = ['see', 'receive', 'move', 'pick', 'count', 'approve_counts', 'adjust', 'transfer', 'structure', 'rules'];
-    public const CAN       = [
-        'manager'    => self::ABILITIES,
-        'supervisor' => ['see', 'receive', 'move', 'pick', 'count', 'approve_counts', 'adjust', 'transfer', 'structure'],
-        'receiver'   => ['see', 'receive', 'move', 'count'],
-        'picker'     => ['see', 'move', 'pick', 'count'],
-        'counter'    => ['see', 'count'],
+    /** What somebody is here for. It says who to give work to, not what they may do: that is in their permissions. */
+    public const ROLES = ['manager', 'supervisor', 'receiver', 'picker', 'counter'];
+
+    /** Kinds of work at a warehouse, with the permission each needs. */
+    public const ABILITIES = [
+        'see'            => 'view warehouse',
+        'receive'        => 'receive purchase-order',
+        'move'           => 'move inventory',
+        'pick'           => 'pick sales-order',
+        'count'          => 'count cycle-count',
+        'approve_counts' => 'approve cycle-count',
+        'adjust'         => 'create stock-adjustment',
+        'transfer'       => 'create stock-transfer',
+        'structure'      => 'update warehouse',
+        'rules'          => 'update warehouse',
     ];
 
     /* ── Finding one ──────────────────────────────────────────────────── */
 
     public static function query()
     {
-        return self::visible(Warehouse::query()->where('pallet_warehouses.company_uuid', session('company')));
+        return Warehouse::query()->where('pallet_warehouses.company_uuid', session('company'));
     }
 
     public static function find(?string $id): Warehouse
     {
         return self::query()->where(fn ($where) => $where->where('pallet_warehouses.uuid', $id)->orWhere('pallet_warehouses.public_id', $id))->firstOrFail();
-    }
-
-    /** Leaves out warehouses that only their members may see, unless the person is one or runs the organisation. */
-    public static function visible($query)
-    {
-        if (self::runsEverything()) {
-            return $query;
-        }
-
-        return $query->where(fn ($where) => $where
-            ->whereNull('pallet_warehouses.meta->access->visibility')
-            ->orWhere('pallet_warehouses.meta->access->visibility', '!=', 'members')
-            ->orWhere('pallet_warehouses.manager_uuid', session('user'))
-            ->orWhereIn('pallet_warehouses.uuid', WarehouseMember::where('user_uuid', session('user'))->select('warehouse_uuid')));
     }
 
     /* ── The default ──────────────────────────────────────────────────── */
@@ -392,45 +377,10 @@ class Warehouses
 
     /* ── Who may do what ──────────────────────────────────────────────── */
 
-    public static function runsEverything(): bool
-    {
-        $user = Auth::getUserFromSession();
-
-        // no person behind the request: a command, a job or an API key, which have their own limits
-        // roles belong to the person's place in the organisation, not to the person
-        return !$user || $user->isAdmin() || (bool) $user->loadCompanyUser()->companyUser?->hasRole('Administrator');
-    }
-
-    public static function member(Warehouse $warehouse, ?string $user = null): ?WarehouseMember
-    {
-        return WarehouseMember::where('warehouse_uuid', $warehouse->uuid)->where('user_uuid', $user ?? session('user'))->first();
-    }
-
-    public static function roleOf(Warehouse $warehouse): ?string
-    {
-        return $warehouse->manager_uuid && $warehouse->manager_uuid === session('user') ? 'manager' : self::member($warehouse)?->role;
-    }
-
-    /**
-     * Why this person may not do something at a warehouse, or null. A role there only takes
-     * away from what their permissions give: somebody with no role is limited by who may see
-     * the warehouse, not by the roles.
-     */
+    /** Why this person may not do something at a warehouse, or null. Their permissions say so and nothing at the warehouse does. */
     public static function refusal(Warehouse $warehouse, string $ability): ?string
     {
-        if (self::runsEverything()) {
-            return null;
-        }
-        $role = self::roleOf($warehouse);
-        if ($role) {
-            return in_array($ability, self::CAN[$role] ?? []) ? null : "Your role at {$warehouse->name} ({$role}) cannot do this.";
-        }
-
-        return match (data_get(self::settings($warehouse, 'access'), 'visibility')) {
-            'members'       => "Only people who work at {$warehouse->name} can do this.",
-            'members_read'  => $ability === 'see' ? null : "{$warehouse->name} is read-only for people who do not work there.",
-            default         => null,
-        };
+        return Access::isInstalled() ? Access::refusal(self::ABILITIES[$ability]) : null;
     }
 
     /** The warehouse's own limit for something, when it set one. */
@@ -440,21 +390,6 @@ class Warehouses
         $over = data_get($meta, "access.approvals.{$what}.over");
 
         return is_numeric($over) ? (float) $over : null;
-    }
-
-    /** Why this person may not let something through, when it is over the warehouse's limit. */
-    public static function approvalRefusal(Warehouse $warehouse, string $what, float $amount): ?string
-    {
-        $rule = data_get(self::settings($warehouse, 'access'), "approvals.{$what}", []);
-        $role = $rule['role'] ?? null;
-        $over = $rule['over'] ?? null;
-        if (!$role || self::runsEverything() || ($what !== 'retire' && (!is_numeric($over) || $amount <= (float) $over))) {
-            return null;
-        }
-        $rank = array_flip(self::ROLES);
-        $mine = self::roleOf($warehouse);
-
-        return $mine && $rank[$mine] <= $rank[$role] ? null : "A {$role} at {$warehouse->name} has to approve this.";
     }
 
     /* ── Shared words ─────────────────────────────────────────────────── */

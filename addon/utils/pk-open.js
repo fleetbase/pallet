@@ -25,6 +25,12 @@ export const createPurchaseOrder = (flow, args, options) => flow.sheet('purchase
 /** @param {{ product, quantity, warehouse }} args */
 export const hold = (flow, args, options) => flow.sheet('inventory/hold', args, { width: 640, label: label(flow, 'reserve-stock'), ...options });
 
+/** @param {{ id }} args a hold to look at, or to let go if it is still on */
+export const releaseHold = (flow, args, options) => flow.sheet('inventory/hold-release', args, { width: 640, ...options });
+
+/** @param {{ id }} args a hold to put on a pick list */
+export const allocateHold = (flow, args, options) => flow.sheet('inventory/hold-allocate', args, { width: 720, ...options });
+
 const DOCUMENTS = {
     'purchase-order': 'orders.purchase-orders.details',
     'sales-order': 'orders.sales-orders.details',
@@ -40,6 +46,8 @@ const DOCUMENTS = {
 const OVER = {
     adjustment: 'inventory.adjustments',
     'kit-build': 'inventory.kits',
+    reservation: 'operations.reservations',
+    lot: 'inventory.batches',
 };
 
 export const canOpen = (link) => Boolean(DOCUMENTS[link?.kind] ?? OVER[link?.kind]);
@@ -47,6 +55,15 @@ export const canOpen = (link) => Boolean(DOCUMENTS[link?.kind] ?? OVER[link?.kin
 /** Opens the order, transfer or count a ledger row came from. `link` is `{ kind, id }`. */
 export const openDocument = (component, link) =>
     OVER[link?.kind] ? component.openRoute(OVER[link.kind], { queryParams: { open: link.id } }) : DOCUMENTS[link?.kind] && component.openRoute(DOCUMENTS[link.kind], link.id);
+
+/** @param {string} id a lot's public id; shows where it came from and where it went */
+export const traceLot = (component, id) => component.openRoute('inventory.batches', { queryParams: { open: id, show: 'trace' } });
+
+/** @param {string} id a product's public id; shows its lots by expiry and the order they are picked in */
+export const openExpiry = (component, id) => component.openRoute('inventory.batches', { queryParams: { open: id, show: 'expiry' } });
+
+/** @param {{ row }} args a stock row whose units go into quality control */
+export const quarantine = (flow, args, options) => flow.sheet('batch/quarantine', args, { width: 560, ...options });
 
 /* ── Warehouses ─────────────────────────────────────────────────────────── */
 

@@ -1,0 +1,23 @@
+<PkHead @icon="users" @title={{t "pallet.ui.suppliers.new-supplier"}} @sub={{t "pallet.ui.suppliers.products-and-price-lists-are-added"}} @onClose={{@cancel}}><span class="pk-b pk-dot {{this.statusTone}}">{{this.statusName}}</span></PkHead>
+{{! template-lint-disable no-invalid-interactive }}
+<form class="pk-rcv-end" novalidate {{on "submit" this.submit}} {{on "keydown" this.onKey}}>
+    <div class="pk-flow-body pk-col pk-sup-form">
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <section><div class="pk-sec">{{t "pallet.ui.suppliers.identity"}}</div><Supplier::FormIdentity @form={{this.form}} /></section>
+        <section><div class="pk-sec">{{t "pallet.ui.suppliers.ordering-contact"}}</div>
+            <div class="pk-fields pk-3">
+                <label class="pk-fld"><span>{{t "pallet.ui.suppliers.name"}}</span><input type="text" class="pk-in" maxlength="120" autocomplete="off" value={{this.form.draft.contact_name}} {{on "input" (this.form.type "contact_name")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.suppliers.email"}} {{#if (not-eq this.form.draft.status "prospective")}}<b class="pk-t-crit">*</b>{{/if}}</span><input type="email" class="pk-in {{if this.form.shown.email 'pk-bad'}}" autocomplete="off" value={{this.form.draft.email}} {{on "input" (this.form.type "email")}} />{{#if this.form.shown.email}}<span class="pk-err">{{this.form.shown.email}}</span>{{else}}<span class="pk-hint">{{t "pallet.ui.suppliers.pos-are-emailed-here"}}</span>{{/if}}</label>
+                <label class="pk-fld"><span>{{t "pallet.ui.suppliers.phone"}}</span><input type="tel" class="pk-in" maxlength="60" autocomplete="off" value={{this.form.draft.phone}} placeholder="+65 6100 2200" {{on "input" (this.form.type "phone")}} /></label>
+            </div></section>
+        <section><div class="pk-sec">{{t "pallet.ui.suppliers.address"}}</div><Supplier::FormAddress @form={{this.form}} /></section>
+        <section><div class="pk-sec">{{t "pallet.ui.suppliers.terms"}}<span class="pk-meta">{{t "pallet.ui.suppliers.new-pos-start-from-these"}}</span></div><Supplier::FormTerms @form={{this.form}} /></section>
+        <section><div class="pk-sec">{{t "pallet.ui.suppliers.receiving"}}</div><Supplier::FormReceiving @form={{this.form}} /></section>
+    </div>
+    <footer class="pk-foot">
+        {{#if this.form.twin}}<span class="pk-b pk-warn">{{t "pallet.ui.suppliers.possible-duplicate"}}</span>{{/if}}
+        <span class="pk-sp"></span>
+        <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.suppliers.cancel"}}</button>
+        <button type="submit" class="pk-btn pk-p" disabled={{this.busy}}><PkIcon @name="check" />{{if (eq this.busy "save") (t "pallet.ui.suppliers.creating") (t "pallet.ui.suppliers.create-supplier")}}</button>
+    </footer>
+</form>

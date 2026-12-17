@@ -14,6 +14,7 @@ use Fleetbase\Pallet\Support\Lots;
 use Fleetbase\Pallet\Support\ProductTimeline;
 use Fleetbase\Pallet\Support\PutAway;
 use Fleetbase\Pallet\Support\StockControl;
+use Fleetbase\Pallet\Support\Warehouses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -272,6 +273,14 @@ class LotController extends Controller
         return Inventory::with(['product', 'batch', 'binLocation', 'warehouse'])->where('company_uuid', session('company'))->where(fn ($query) => $query->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
     }
 
+    /** POST lots/quality/{row}/hold {quantity, reason, to}: units of a stock row into quality control. */
+    public function quarantine(Request $request, string $id)
+    {
+        $row = $this->unit($id);
+
+        return StockControl::attempt(fn () => $this->held(Lots::quarantine($row, (int) $request->input('quantity'), $request->input('reason'), $request->input('to'))->refresh(), null));
+    }
+
     /** GET lots/quality/{row} */
     public function inspection(string $id)
     {
@@ -279,7 +288,7 @@ class LotController extends Controller
         $look = LotInspection::where('inventory_uuid', $row->uuid)->orderByRaw("case when status = 'inspecting' then 0 else 1 end")->orderByDesc('id')->first();
         $free = $row->status === StockControl::HELD ? PutAway::suggest($row->warehouse, $row->product, (int) $row->quantity, $row->expiry_date_at ? Carbon::parse($row->expiry_date_at) : null) : null;
 
-        return response()->json($this->held($row, $look) + ['template' => Lots::template($row->product), 'suggested' => $free['location'] ?? null, 'is_open' => $row->status === StockControl::HELD && (int) $row->quantity > 0]);
+        return response()->json($this->held($row, $look) + ['template' => Lots::template($row->product), 'suggested' => $free['location'] ?? null, 'is_open' => $row->status === StockControl::HELD && (int) $row->quantity > 0, 'apart' => $row->warehouse ? StockControl::bin(Warehouses::defaultLocation($row->warehouse, 'quarantine')) : null]);
     }
 
     /** POST lots/quality/{row} {checks, sample, failed, decision, released, release_to, reject_to, note, post, dry_run} */

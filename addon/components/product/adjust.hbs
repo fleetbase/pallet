@@ -18,7 +18,7 @@
         {{else if this.needsApproval}}
             <div class="pk-callout pk-warn"><PkIcon @name="shield" /><span><b>{{t "pallet.ui.productflows.needs-approval-2"}}</b> {{this.preview.approval.reason}} {{t "pallet.ui.productflows.someone-else-approves-it-before-the"}}</span></div>
             <div class="pk-fields">
-                <div class="pk-fld"><span>{{t "pallet.ui.productflows.approver"}}</span><PkPick @endpoint="products/{{this.product.uuid}}/people" @value={{this.approval.person}} @onPick={{this.setPerson}} @allowClear={{true}} @clearLabel={{t "pallet.ui.productflows.anyone-who-can-approve"}} @placeholder={{t "pallet.ui.productflows.anyone-who-can-approve"}} @name={{t "pallet.ui.productflows.approver"}} /></div>
+                <div class="pk-fld"><span>{{t "pallet.ui.productflows.approver"}}</span><PkPick @endpoint="products/{{this.product.uuid}}/people" @params={{hash may="approve stock-adjustment"}} @value={{this.approval.person}} @onPick={{this.setPerson}} @allowClear={{true}} @clearLabel={{t "pallet.ui.productflows.anyone-who-can-approve"}} @placeholder={{t "pallet.ui.productflows.anyone-who-can-approve"}} @name={{t "pallet.ui.productflows.approver"}} /></div>
                 <label class="pk-fld"><span>{{t "pallet.ui.productflows.note-to-approver"}}</span><input class="pk-in" value={{this.approval.note}} {{on "input" (this.bind "approval" "note")}} /></label>
             </div>
             <span class="pk-hint">{{t "pallet.ui.productflows.until-approved-the-adjustment-shows-pending"}}</span>

@@ -4,15 +4,14 @@ namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Exceptions\FleetbaseRequestValidationException;
 use Fleetbase\Pallet\Http\Resources\Internal\v1\PurchaseOrder as PurchaseOrderResource;
-use Fleetbase\Pallet\Models\BinLocation;
-use Fleetbase\Pallet\Models\Inventory;
 use Fleetbase\Pallet\Models\PurchaseOrder;
-use Fleetbase\Pallet\Models\PurchaseOrderItem;
-use Fleetbase\Pallet\Models\Warehouse;
-use Fleetbase\Pallet\Models\WarehouseZone;
+use Fleetbase\Pallet\Support\PurchaseClosing;
 use Fleetbase\Pallet\Support\Purchasing;
+use Fleetbase\Pallet\Support\Receiving;
+use Fleetbase\Pallet\Support\StockControl;
 use Fleetbase\Pallet\Support\Warehouses;
 use Fleetbase\Support\Http;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -79,51 +78,24 @@ class PurchaseOrderController extends PalletResourceController
     }
 
     /**
-     * Cancel an order nothing has been received against. Once units arrived the order
-     * cannot be cancelled: they are stock now, and leave by a return to the supplier.
+     * Cancel an order nothing has been received against. Once units arrived they are stock,
+     * and leave by a return to the supplier.
      *
-     * POST purchase-orders/{id}/cancel { reason?: string }
+     * POST purchase-orders/{id}/cancel { reason?: string, tell?: bool, message?: string }
      */
     public function cancel(Request $request, string $id)
     {
-        $order    = $this->findOrder($id);
-        $received = (int) PurchaseOrderItem::where('purchase_order_uuid', $order->uuid)->sum('quantity_received');
-        if ($received > 0) {
-            return response()->error("{$received} units of {$order->order_number} have been received, so it cannot be cancelled. Close it short to stop waiting for the rest, or return the units to the supplier.", 422);
-        }
-        if (in_array($order->status, ['cancelled', 'received', 'closed'])) {
-            return response()->error("{$order->order_number} is already {$order->status}.", 422);
-        }
-        $order->status = 'cancelled';
-        $order->meta   = array_merge((array) $order->meta, ['closed_reason' => $request->input('reason'), 'closed_at' => now()->toIso8601String()]);
-        $order->save();
-
-        return response()->json(['status' => 'cancelled', 'order_number' => $order->order_number]);
+        return StockControl::attempt(fn () => ['status' => ($order = PurchaseClosing::cancel($this->findOrder($id), $request->all()))->status, 'order_number' => $order->order_number]);
     }
 
     /**
-     * Stop waiting for what has not arrived: the outstanding quantity on each line is
-     * closed short and the order is closed. What was received stays.
+     * Stop waiting for what has not arrived. What was received stays.
      *
-     * POST purchase-orders/{id}/close-short { reason?: string }
+     * POST purchase-orders/{id}/close-short { reason?: string, tell?: bool }
      */
     public function closeShort(Request $request, string $id)
     {
-        $order = $this->findOrder($id);
-        DB::transaction(function () use ($order, $request) {
-            foreach (PurchaseOrderItem::where('purchase_order_uuid', $order->uuid)->get() as $item) {
-                $left = max(0, (int) $item->quantity - (int) $item->quantity_received);
-                if ($left > 0) {
-                    $item->meta = array_merge((array) $item->meta, ['closed_short' => $left]);
-                    $item->save();
-                }
-            }
-            $order->status = 'closed';
-            $order->meta   = array_merge((array) $order->meta, ['closed_reason' => $request->input('reason', 'Closed short'), 'closed_at' => now()->toIso8601String()]);
-            $order->save();
-        });
-
-        return response()->json(['status' => 'closed', 'order_number' => $order->order_number]);
+        return StockControl::attempt(fn () => ['status' => ($order = PurchaseClosing::closeShort($this->findOrder($id), array_filter($request->all())))->status, 'order_number' => $order->order_number]);
     }
 
     private function findOrder(string $id): PurchaseOrder
@@ -132,313 +104,46 @@ class PurchaseOrderController extends PalletResourceController
     }
 
     /**
-     * Receive a Purchase Order.
+     * Receive a purchase order in one request. The receiving sheet has its own endpoints, with a
+     * draft and a review; both post through Support/Receiving. A line may come more than once, for
+     * several lots. A unit beyond the order needs `accept_over`, on the line or on the whole.
      *
-     * Processes the receipt of goods against a PO. For each line item it either
-     * creates a new Inventory record or increments an existing one in the target
-     * warehouse. Supports full and partial receipts.
-     *
-     * Request body:
-     * {
-     *   "items": [
-     *     {
-     *       "uuid": "<purchase_order_item_uuid>",
-     *       "quantity_received": 10,
-     *       "lot_number": "LOT-001",
-     *       "serial_number": "SN-001",
-     *       "expiry_date": "2026-12-31",
-     *       "bin_location_uuid": "<uuid>",
-     *       "zone_uuid": "<uuid>",
-     *       "notes": "Received in good condition"
-     *     }
-     *   ]
-     * }
-     *
-     * @param string $id The PO public_id or UUID
-     *
-     * @return \Illuminate\Http\Response
+     * POST purchase-orders/{id}/receive
+     * { items: [{ uuid, quantity_received, lot_number, serial_number, serials, expiry_date, bin_location_uuid, zone_uuid, notes, accept_over }], accept_over, close_short, close_reason }
      */
     public function receive(Request $request, string $id)
     {
         try {
-            // Resolve the PO
-            $purchaseOrder = PurchaseOrder::where(function ($q) use ($id) {
-                $q->where('uuid', $id)->orWhere('public_id', $id);
-            })->where('company_uuid', session('company'))->firstOrFail();
-
-            // Guard: cannot receive an already-received or cancelled PO
-            if (in_array($purchaseOrder->status, ['received', 'cancelled', 'closed'])) {
-                return response()->error(
-                    "Purchase order [{$purchaseOrder->public_id}] cannot be received because its status is '{$purchaseOrder->status}'.",
-                    400
-                );
-            }
-
-            $itemsInput = $request->input('items', []);
-
-            if (empty($itemsInput)) {
-                return response()->error('No items provided for receipt.', 422);
-            }
-
-            // Checked before anything is written, every line at once, so one response names
-            // every problem: more than is outstanding, a lot-tracked product without a lot,
-            // a perishable product without an expiry. Nothing is capped silently.
-            $problems = $this->receiptProblems($purchaseOrder, $itemsInput, $request->boolean('accept_over'));
-            if ($problems) {
-                return response()->error(implode(' ', $problems), 422);
-            }
-
-            $receivedSummary = [];
-
-            DB::transaction(function () use ($purchaseOrder, $itemsInput, &$receivedSummary) {
-                foreach ($itemsInput as $itemData) {
-                    $itemUuid        = data_get($itemData, 'uuid');
-                    $qtyReceived     = (int) data_get($itemData, 'quantity_received', 0);
-                    $lotNumber       = data_get($itemData, 'lot_number');
-                    $serialNumber    = data_get($itemData, 'serial_number');
-                    $expiryDate      = data_get($itemData, 'expiry_date');
-                    $binLocationUuid = data_get($itemData, 'bin_location_uuid');
-                    $zoneUuid        = data_get($itemData, 'zone_uuid');
-                    $notes           = data_get($itemData, 'notes');
-
-                    if ($qtyReceived <= 0) {
-                        continue;
-                    }
-
-                    // Resolve the line item — must belong to this PO
-                    $item = PurchaseOrderItem::where(function ($query) use ($itemUuid) {
-                        $query->where('uuid', $itemUuid)->orWhere('public_id', $itemUuid);
-                    })
-                        ->where('purchase_order_uuid', $purchaseOrder->uuid)
-                        ->lockForUpdate()
-                        ->first();
-
-                    if (!$item) {
-                        continue;
-                    }
-
-                    // Never capped: receiptProblems() already refused units beyond the
-                    // order unless the receiver chose to accept them, and then every unit
-                    // that arrived is stock and the line records how many were over.
-                    $qtyToReceive = $qtyReceived;
-                    $over         = max(0, $qtyReceived - (int) $item->outstanding_quantity);
-                    if ($over > 0) {
-                        $item->meta = array_merge((array) $item->meta, ['over_received' => (int) data_get($item->meta, 'over_received', 0) + $over]);
-                    }
-
-                    // ----------------------------------------------------------
-                    // Create or increment the Inventory record
-                    // ----------------------------------------------------------
-                    $warehouseUuid = $item->warehouse_uuid ?? $purchaseOrder->warehouse_uuid ?? null;
-
-                    if (!$warehouseUuid) {
-                        throw new \RuntimeException('A warehouse is required before purchase order items can be received.');
-                    }
-                    if ($item->product && !$item->product->mayBeStockedIn($warehouseUuid)) {
-                        throw new \RuntimeException("{$item->product->name} may not be stocked in that warehouse. Its edit sheet says where it may.");
-                    }
-
-                    if ($zoneUuid) {
-                        $zone = WarehouseZone::where('company_uuid', $purchaseOrder->company_uuid)
-                            ->where('warehouse_uuid', $warehouseUuid)
-                            ->where(fn ($query) => $query->where('uuid', $zoneUuid)->orWhere('public_id', $zoneUuid))
-                            ->first();
-
-                        if (!$zone) {
-                            throw new \RuntimeException('Selected receiving zone could not be found for this warehouse.');
-                        }
-
-                        $zoneUuid = $zone->uuid;
-                    }
-
-                    // nobody named a place: the warehouse's own default for it, if it has one
-                    if (!$binLocationUuid && !$zoneUuid && ($landsIn = Warehouse::where('uuid', $warehouseUuid)->first())) {
-                        $binLocationUuid = ($item->product?->requires_quality_check ? Warehouses::defaultLocation($landsIn, 'quarantine') : null)?->uuid ?? Warehouses::defaultLocation($landsIn, 'receiving')?->uuid;
-                    }
-
-                    if ($binLocationUuid) {
-                        $binLocation = BinLocation::where('company_uuid', $purchaseOrder->company_uuid)
-                            ->where('warehouse_uuid', $warehouseUuid)
-                            ->where(fn ($query) => $query->where('uuid', $binLocationUuid)->orWhere('public_id', $binLocationUuid))
-                            ->first();
-
-                        if (!$binLocation) {
-                            throw new \RuntimeException('Selected receiving bin could not be found for this warehouse.');
-                        }
-
-                        $binLocationUuid = $binLocation->uuid;
-                        $zoneUuid        = $binLocation->zone_uuid ?? $zoneUuid;
-                    }
-
-                    $inventoryQuery = Inventory::where('company_uuid', $purchaseOrder->company_uuid)
-                        ->where('product_uuid', $item->product_uuid)
-                        ->where('variant_uuid', $item->variant_uuid)
-                        ->where('warehouse_uuid', $warehouseUuid);
-
-                    // Added to a row only when it is the same stock in the same place. A
-                    // blank lot, serial or bin means "none", not "any": matching any put
-                    // untracked units into whichever lot or bin came first.
-                    $inventoryQuery
-                        ->when(
-                            $lotNumber,
-                            fn ($query) => $query->where(fn ($where) => $where->where('lot_number', $lotNumber)->orWhereHas('batch', fn ($batch) => $batch->where('batch_number', $lotNumber))),
-                            fn ($query) => $query->whereNull('lot_number')->whereNull('batch_uuid')
-                        )
-                        ->where('serial_number', $serialNumber ?: null)
-                        ->where('bin_location_uuid', $binLocationUuid ?: null)
-                        ->whereIn('status', ['active', 'available']);
-
-                    $inventory = $inventoryQuery->lockForUpdate()->first();
-
-                    // Every movement this receipt writes names the order and line it came
-                    // from, so the ledger can answer "where did these units come from".
-                    $reference = array_filter([
-                        'source'                   => 'purchase_order_receipt',
-                        'reference_type'           => 'purchase_order',
-                        'reference'                => $purchaseOrder->public_id,
-                        'reference_number'         => $purchaseOrder->order_number ?? null,
-                        'purchase_order_uuid'      => $purchaseOrder->uuid,
-                        'purchase_order_item_uuid' => $item->uuid,
-                        'lot_number'               => $lotNumber,
-                        'expiry_date'              => $expiryDate,
-                        'note'                     => $notes,
-                    ], fn ($value) => $value !== null && $value !== '');
-
-                    if ($inventory) {
-                        // Increment existing inventory
-                        $inventory->unit_cost ??= $item->line_cost;
-                        $inventory->add($qtyToReceive, 'received', $reference);
-                        if ($notes) {
-                            $inventory->comments = $notes;
-                            $inventory->save();
-                        }
-                    } else {
-                        // Created empty and then received into, so the one movement it writes
-                        // carries the order reference rather than the generic create entry.
-                        $inventory = Inventory::create([
-                            'company_uuid'       => $purchaseOrder->company_uuid,
-                            'created_by_uuid'    => session('user'),
-                            'supplier_uuid'      => $purchaseOrder->supplier_uuid,
-                            'product_uuid'       => $item->product_uuid,
-                            'variant_uuid'       => $item->variant_uuid,
-                            'warehouse_uuid'     => $warehouseUuid,
-                            'bin_location_uuid'  => $binLocationUuid,
-                            'zone_uuid'          => $zoneUuid,
-                            'quantity'           => 0,
-                            'available_quantity' => 0,
-                            'reserved_quantity'  => 0,
-                            'unit_cost'          => $item->line_cost,
-                            'lot_number'         => $lotNumber,
-                            'serial_number'      => $serialNumber,
-                            'expiry_date_at'     => $expiryDate,
-                            'received_at'        => now(),
-                            'comments'           => $notes,
-                            'status'             => 'active',
-                        ]);
-                        $inventory->add($qtyToReceive, 'received', $reference);
-                    }
-
-                    \Fleetbase\Pallet\Models\ProductSupplier::costReceived($item->product, $purchaseOrder->supplier_uuid, $item->line_cost, $item->currency ?? $purchaseOrder->currency);
-
-                    // ----------------------------------------------------------
-                    // Update the PO line item
-                    // ----------------------------------------------------------
-                    $newQtyReceived          = $item->quantity_received + $qtyToReceive;
-                    $item->quantity_received = $newQtyReceived;
-                    $item->received_at       = now();
-                    $item->status            = ($newQtyReceived >= $item->quantity) ? 'received' : 'partial';
-                    $item->save();
-
-                    $receivedSummary[] = [
-                        'item_uuid'         => $item->uuid,
-                        'product_uuid'      => $item->product_uuid,
-                        'variant_uuid'      => $item->variant_uuid,
-                        'quantity_received' => $qtyToReceive,
-                        'inventory_uuid'    => $inventory->uuid,
-                        'status'            => $item->status,
-                    ];
-                }
-
-                // ----------------------------------------------------------
-                // Update the PO status based on all items
-                // ----------------------------------------------------------
-                $purchaseOrder->load('items');
-                $allItems      = $purchaseOrder->items;
-                $totalItems    = $allItems->count();
-                $receivedItems = $allItems->where('status', 'received')->count();
-                $partialItems  = $allItems->where('status', 'partial')->count();
-
-                if ($totalItems > 0 && $receivedItems === $totalItems) {
-                    // All items fully received
-                    $purchaseOrder->markAsReceived($receivedSummary);
-                } elseif ($receivedItems > 0 || $partialItems > 0) {
-                    // Partial receipt
-                    $purchaseOrder->markAsPartiallyReceived($receivedSummary);
-                }
-            });
-
-            // The receive panel's short-receipt choice: stop waiting for the rest.
-            $purchaseOrder->refresh();
-            if ($request->boolean('close_short') && $purchaseOrder->status !== 'received') {
-                $this->closeShort(new Request(['reason' => $request->input('close_reason', 'Closed short at receipt')]), $purchaseOrder->uuid);
-                $purchaseOrder->refresh();
-            }
-
-            // Return the refreshed PO with items
-            $purchaseOrder->load('items');
-
-            return new PurchaseOrderResource($purchaseOrder);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            $order = $this->findOrder($id);
+        } catch (ModelNotFoundException $missing) {
             return response()->error('Purchase order not found.', 404);
-        } catch (\RuntimeException $e) {
-            return response()->error($e->getMessage(), 422);
-        } catch (QueryException $e) {
-            return response()->error($e->getMessage());
-        } catch (\Exception $e) {
-            return response()->error($e->getMessage());
         }
-    }
-
-    /**
-     * What stops a receipt, in words a receiver can act on, one sentence per problem.
-     *
-     * @return string[]
-     */
-    protected function receiptProblems(PurchaseOrder $purchaseOrder, array $itemsInput, bool $acceptOver = false): array
-    {
-        $problems = [];
-
-        foreach ($itemsInput as $itemData) {
-            $quantity = (int) data_get($itemData, 'quantity_received', 0);
-            if ($quantity <= 0) {
-                continue;
-            }
-
-            $itemUuid = data_get($itemData, 'uuid');
-            $item     = PurchaseOrderItem::with('product')
-                ->where(fn ($query) => $query->where('uuid', $itemUuid)->orWhere('public_id', $itemUuid))
-                ->where('purchase_order_uuid', $purchaseOrder->uuid)
-                ->first();
-
-            if (!$item) {
-                $problems[] = 'A line on this receipt is not on the order.';
-                continue;
-            }
-
-            $name        = data_get($item, 'product.name') ?? $item->sku ?? 'A line';
-            $outstanding = (int) $item->outstanding_quantity;
-
-            if ($quantity > $outstanding && !$acceptOver && !data_get($itemData, 'accept_over')) {
-                $problems[] = "{$name}: {$quantity} is more than the {$outstanding} outstanding. Accept the extra units or enter {$outstanding}.";
-            }
-            if (data_get($item, 'product.is_lot_tracked') && !data_get($itemData, 'lot_number')) {
-                $problems[] = "{$name} is lot-tracked; enter a lot number.";
-            }
-            if (data_get($item, 'product.is_perishable') && !data_get($itemData, 'expiry_date')) {
-                $problems[] = "{$name} is perishable; enter an expiry date.";
-            }
+        if (in_array($order->status, Receiving::ENDED, true)) {
+            return response()->error("Purchase order [{$order->public_id}] cannot be received because its status is '{$order->status}'.", 400);
         }
+        $items = collect((array) $request->input('items', []))->filter(fn ($line) => (int) data_get($line, 'quantity_received') > 0);
+        if ($items->isEmpty()) {
+            return response()->error('No items provided for receipt.', 422);
+        }
+        $lines = $items->groupBy(fn ($line) => data_get($line, 'uuid'))->map(fn ($same, $uuid) => [
+            'item'     => $uuid, 'quantity' => (int) $same->sum('quantity_received'), 'over' => $same->contains(fn ($line) => (bool) data_get($line, 'accept_over')) ? 'accept' : null,
+            'lots'     => $same->map(fn ($line) => ['lot' => data_get($line, 'lot_number'), 'quantity' => (int) data_get($line, 'quantity_received'), 'expires' => data_get($line, 'expiry_date')])->values()->all(),
+            'serials'  => $same->flatMap(fn ($line) => (array) (data_get($line, 'serials') ?: data_get($line, 'serial_number')))->filter()->values()->all(), 'serial' => data_get($same->first(), 'serial_number'),
+            'splits'   => $same->count() > 1 && $same->every(fn ($line) => data_get($line, 'bin_location_uuid')) ? $same->map(fn ($line) => ['location' => data_get($line, 'bin_location_uuid'), 'quantity' => (int) data_get($line, 'quantity_received')])->values()->all() : [],
+            'location' => data_get($same->first(), 'bin_location_uuid'), 'zone' => data_get($same->first(), 'zone_uuid'), 'note' => data_get($same->first(), 'notes'),
+        ])->values()->all();
 
-        return $problems;
+        $posted = StockControl::attempt(function () use ($request, $order, $lines) {
+            Receiving::post($order, ['lines' => $lines, 'accept_over' => $request->boolean('accept_over'), 'is_checked' => false, 'delivery_note' => $request->input('delivery_note')]);
+            $order->refresh();
+            // the short-receipt choice: stop waiting for the rest
+            if ($request->boolean('close_short') && $order->status !== 'received') {
+                $order = PurchaseClosing::closeShort($order, ['reason' => $request->input('close_reason', 'Closed short at receipt')]);
+            }
+
+            return ['id' => $order->uuid];
+        });
+
+        return $posted->getStatusCode() < 300 ? new PurchaseOrderResource($order->fresh('items')) : $posted;
     }
 }

@@ -1,6 +1,6 @@
 import PkComponent, { tracked } from '../../utils/pk-component';
 
-/** Who works at a warehouse and as what, who may see it at all, and what needs somebody’s approval. */
+/** Who works at a warehouse and as what, and what has to be approved there. What they may do is in their permissions. */
 export default class WarehouseTabStaffComponent extends PkComponent {
     @tracked body = null;
 
@@ -51,38 +51,12 @@ export default class WarehouseTabStaffComponent extends PkComponent {
         });
     }
 
-    get abilities() {
-        const names = {
-            see: this.intl.t('pallet.ui.warehousedoc.see-stock-and-queues'),
-            receive: this.intl.t('pallet.ui.warehousedoc.receive'),
-            move: this.intl.t('pallet.ui.warehousedoc.put-away-and-move'),
-            pick: this.intl.t('pallet.ui.warehousedoc.pick-and-pack'),
-            count: this.intl.t('pallet.ui.warehousedoc.count-blind'),
-            approve_counts: this.intl.t('pallet.ui.warehousedoc.approve-counts'),
-            adjust: this.intl.t('pallet.ui.warehousedoc.adjust-stock'),
-            transfer: this.intl.t('pallet.ui.warehousedoc.transfer-out'),
-            structure: this.intl.t('pallet.ui.warehousedoc.edit-structure'),
-            rules: this.intl.t('pallet.ui.warehousedoc.edit-rules-and-labels'),
-        };
-        return this.body.abilities.map((id) => ({ id, label: names[id], roles: this.body.roles.map((role) => ({ role, may: this.body.can[role].includes(id) })) }));
-    }
-
-    get sights() {
-        return [
-            { id: 'everyone', label: this.intl.t('pallet.ui.warehousedoc.everyone-with-pallet-access'), note: this.intl.t('pallet.ui.warehousedoc.what-each-person-may-do-comes') },
-            { id: 'members', label: this.intl.t('pallet.ui.warehousedoc.only-members-listed-here'), note: this.intl.t('pallet.ui.warehousedoc.lists-pickers-and-search-hide-it') },
-            { id: 'members_read', label: this.intl.t('pallet.ui.warehousedoc.members-and-read-only-for-all'), note: this.intl.t('pallet.ui.warehousedoc.others-see-it-and-its-stock') },
-        ];
-    }
-
     get approvals() {
         const { approvals } = this.body.access;
         return [
             { id: 'adjustment', label: this.intl.t('pallet.ui.warehousedoc.adjustments-over'), unit: this.doc.info.figures.unit },
-            { id: 'count', label: this.intl.t('pallet.ui.warehousedoc.count-variance-over'), unit: '%' },
             { id: 'transfer', label: this.intl.t('pallet.ui.warehousedoc.transfers-out-worth-over'), unit: this.f.symbol(this.currency), isMoney: true },
-            { id: 'retire', label: this.intl.t('pallet.ui.warehousedoc.retiring-a-location'), isPlain: true },
-        ].map((row) => ({ ...row, role: approvals[row.id]?.role, over: row.isMoney ? this.f.toMajor(approvals[row.id]?.over) : approvals[row.id]?.over }));
+        ].map((row) => ({ ...row, over: row.isMoney ? this.f.toMajor(approvals[row.id]?.over) : approvals[row.id]?.over }));
     }
 
     get currency() {
@@ -100,8 +74,7 @@ export default class WarehouseTabStaffComponent extends PkComponent {
         }
     };
 
-    setSight = (visibility) => this.save({ visibility });
-    setRole = (row, event) => this.save({ approvals: { [row.id]: { role: event.target.value || null } } });
+    openIam = () => this.hostRouter.transitionTo('console.iam.roles');
     setOver = (row, event) => {
         const { value } = event.target;
         this.save({ approvals: { [row.id]: { over: value === '' ? null : row.isMoney ? this.f.toMinor(value) : Number(value) } } });

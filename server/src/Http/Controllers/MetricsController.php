@@ -271,7 +271,7 @@ class MetricsController extends Controller
         $openOrders   = $this->scopeWarehouse(PurchaseOrder::where('company_uuid', $company)->whereIn('status', $openStatuses)->where('is_incoming', true), $request, 'warehouse_uuid');
         $orderCount   = (clone $openOrders)->count();
         $lines        = DB::table('pallet_purchase_order_items')->whereNull('deleted_at')->whereIn('purchase_order_uuid', (clone $openOrders)->select('uuid'))
-            ->selectRaw('COUNT(*) as line_count, COALESCE(SUM(CASE WHEN quantity > quantity_received THEN quantity - quantity_received ELSE 0 END), 0) as outstanding')->first();
+            ->selectRaw('COUNT(*) as line_count, COALESCE(SUM(CASE WHEN quantity > quantity_received + closed_short THEN quantity - quantity_received - closed_short ELSE 0 END), 0) as outstanding')->first();
         $earliest     = (clone $openOrders)->whereNotNull('expected_delivery_at')->min('expected_delivery_at');
         $incomingNote = !$orderCount ? 'nothing on order' : (!(int) $lines->line_count ? 'no lines yet' : ($earliest ? 'next due ' . Carbon::parse($earliest)->format('M j') : ((int) $lines->line_count) . ' open lines'));
 
@@ -710,7 +710,8 @@ class MetricsController extends Controller
             });
 
         return response()->json([
-            'pending'            => (int) ($counts['pending'] ?? 0),
+            // everything nothing has arrived for yet, from a draft to one the supplier confirmed
+            'pending'            => (int) collect($counts)->only(['pending', 'draft', 'awaiting_approval', 'approved', 'ordered', 'sent', 'confirmed'])->sum(),
             'partially_received' => (int) (($counts['partially_received'] ?? 0) + ($counts['partial'] ?? 0)),
             'received'           => (int) ($counts['received'] ?? 0),
             'cancelled'          => (int) ($counts['cancelled'] ?? 0),
@@ -1040,7 +1041,7 @@ class MetricsController extends Controller
                 return ['label' => 'Add lines', 'type' => 'primary', 'route' => 'orders.purchase-orders.index.edit', 'id' => $subject->public_id];
             }
 
-            return ['label' => in_array($status, ['received', 'closed']) ? 'View receipt' : 'Receive', 'type' => in_array($status, ['received', 'closed']) ? null : 'primary', 'route' => $route, 'id' => $id];
+            return ['label' => in_array($status, ['received', 'closed', 'closed_short']) ? 'View receipt' : 'Receive', 'type' => in_array($status, ['received', 'closed', 'closed_short']) ? null : 'primary', 'route' => $route, 'id' => $id];
         }
         if ($kind === 'wave' && $status === 'released') {
             $unassigned = DB::table('pallet_pick_lists')->where('wave_uuid', $subject->uuid)->whereNull('deleted_at')->whereNull('assigned_to_uuid')->count();
