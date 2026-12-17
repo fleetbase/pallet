@@ -1,0 +1,2 @@
+<SalesOrder::ReturnList @controller={{this}} />
+{{#each (if this.open (array this.open) (array)) key="@identity" as |id|}}<SalesOrder::ReturnDocument @id={{id}} @controller={{this}} />{{/each}}

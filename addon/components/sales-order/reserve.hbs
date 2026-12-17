@@ -1,0 +1,43 @@
+<PkHead @icon="lock" @tone="pk-so-tile" @title={{t "pallet.ui.selling.reserve-stock"}} @sub={{or this.found.order.customer (t "pallet.ui.selling.no-customer")}} @onClose={{@cancel}}>
+    <span class="pk-b pk-info">{{t "pallet.ui.selling.soft-hold"}}</span>{{#if this.isOverLimit}}<span class="pk-b pk-warn">{{t "pallet.ui.selling.needs-approval"}}</span>{{/if}}
+</PkHead>
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.found}}
+        {{#if this.isBlocked}}<div class="pk-callout pk-warn"><PkIcon @name="lock" /><span>{{this.found.refusal}}{{#if this.found.allocators.length}} {{t "pallet.ui.selling.these-people-can-names" names=(join ", " this.found.allocators)}}{{/if}}</span></div>
+        {{else}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.selling.reserve-keeps-stock-for-a-draft"}}</span></div>{{/if}}
+        {{#if this.found.waiting}}<div class="pk-callout pk-warn"><PkIcon @name="clock" /><span>{{t "pallet.ui.selling.name-asked-to-reserve-units-units" name=(or this.found.waiting.by "—") units=(this.f.num this.found.waiting.units) when=(this.f.ago this.found.waiting.at)}}</span></div>{{/if}}
+        <div class="pk-fields pk-3">
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.for"}}</span><input type="text" class="pk-in" disabled value={{this.found.order.number}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.warehouse"}}</span><input type="text" class="pk-in" disabled value={{or this.found.order.warehouse "—"}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.expires"}}</span><select class="pk-in" disabled={{this.isBlocked}} {{on "change" this.setHours}}>{{#each this.hourPicks key="hours" as |one|}}<option value={{one.hours}} selected={{one.isOn}}>{{one.name}}</option>{{/each}}</select><span class="pk-hint">{{this.f.when this.until}}</span></label>
+        </div>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.selling.lines"}}</b><i class="pk-cnt">{{this.lines.length}}</i></div>
+            {{#if this.lines.length}}
+                <table class="pk-t pk-c pk-so-edit">
+                    <thead><tr><th scope="col">{{t "pallet.ui.selling.product"}}</th><th scope="col">{{t "pallet.ui.selling.sku"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.want"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.free"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.reserve"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.selling.result"}}</span></th></tr></thead>
+                    <tbody>{{#each this.lines key="uuid" as |line|}}<tr><td class="pk-fill"><span class="pk-ell" title={{line.name}}>{{line.name}}</span></td><td class="pk-mono">{{or line.sku "—"}}</td><td class="pk-r">{{this.f.num line.want}}</td><td class="pk-r">{{this.f.num line.free}}</td><td class="pk-r"><input type="number" min="0" class="pk-in pk-num-in pk-so-take {{if line.isOver 'pk-bad'}}" value={{line.units}} disabled={{this.isBlocked}} aria-label={{t "pallet.ui.selling.units-of-name-to-reserve" name=line.name}} {{on "input" (fn this.setUnits line)}} /></td><td><PkCell @cell={{line.says}} /></td></tr>{{/each}}</tbody>
+                </table>
+            {{else}}<div class="pk-empty"><b>{{t "pallet.ui.selling.every-unit-is-held-already"}}</b></div>{{/if}}
+        </section>
+        {{#if this.isOverLimit}}
+            <section class="pk-card pk-pad pk-so-limit">
+                <div class="pk-row pk-g8"><PkIcon @name="shield" /><b>{{t "pallet.ui.selling.units-units-is-over-the-limit" units=(this.f.num this.total) limit=(this.f.num this.found.limit)}}</b><span class="pk-sp"></span><span class="pk-b pk-warn">{{t "pallet.ui.selling.needs-approval"}}</span></div>
+                <span>{{t "pallet.ui.selling.an-order-can-have-limit-units" limit=(this.f.num this.found.limit) used=this.found.used}}</span>
+                <div class="pk-fields"><div class="pk-fld"><span>{{t "pallet.ui.selling.who-can-approve"}}</span><span class="pk-ell" title={{this.who}}>{{this.who}}</span></div><label class="pk-fld"><span>{{t "pallet.ui.selling.why"}}</span><input type="text" class="pk-in" value={{this.note}} placeholder={{t "pallet.ui.selling.they-confirm-by-friday"}} {{on "input" (this.set "note")}} /></label></div>
+            </section>
+        {{/if}}
+        {{#if (and this.total (not this.isBlocked))}}
+            <section class="pk-card"><div class="pk-ch"><b>{{if this.isOverLimit (t "pallet.ui.selling.after-approval") (t "pallet.ui.selling.what-reserving-writes")}}</b></div><div class="pk-pad pk-so-writes"><div><span class="pk-b pk-info">{{t "pallet.ui.selling.soft-hold"}}</span><span>{{this.after}} · {{this.found.order.warehouse}} · {{t "pallet.ui.selling.until-time" time=(this.f.when this.until)}}</span></div><div class="pk-muted">{{t "pallet.ui.selling.available-units-on-hand-does-not" units=(this.f.num this.total)}}</div></div></section>
+        {{/if}}
+    {{else if (not this.loadError)}}{{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.cancel"}}</button>
+    {{#if (and this.found (not this.isBlocked))}}
+        {{#if this.isOverLimit}}
+            {{#if this.left}}<button type="button" class="pk-btn" disabled={{not this.canGo}} {{on "click" this.reserve}}>{{t "pallet.ui.selling.reserve-units-now" units=(this.f.num this.left)}}</button>{{/if}}
+            <button type="button" class="pk-btn pk-p" disabled={{or (not this.canGo) this.found.waiting}} {{on "click" this.ask}}><PkIcon @name="shield" />{{t "pallet.ui.selling.request-approval-for-units" units=(this.f.num this.total)}}</button>
+        {{else}}<button type="button" class="pk-btn pk-p" disabled={{not this.canGo}} {{on "click" this.reserve}}><PkIcon @name="lock" />{{t "pallet.ui.selling.reserve-units" units=(this.f.num this.total)}}</button>{{/if}}
+    {{/if}}
+</footer>

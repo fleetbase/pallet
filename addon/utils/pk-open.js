@@ -48,6 +48,7 @@ const OVER = {
     'kit-build': 'inventory.kits',
     reservation: 'operations.reservations',
     lot: 'inventory.batches',
+    return: 'orders.returns',
 };
 
 export const canOpen = (link) => Boolean(DOCUMENTS[link?.kind] ?? OVER[link?.kind]);
@@ -64,6 +65,37 @@ export const openExpiry = (component, id) => component.openRoute('inventory.batc
 
 /** @param {{ row }} args a stock row whose units go into quality control */
 export const quarantine = (flow, args, options) => flow.sheet('batch/quarantine', args, { width: 560, ...options });
+
+/* ── Picking, packing, shipping and returns ─────────────────────────────── */
+
+export const createWave = (flow, args = {}, options) => flow.sheet('wave/create', args, { width: 1000, ...options });
+
+/** @param {{ wave }} args */
+export const releaseWave = (flow, args, options) => flow.dialog('wave/release', args, { width: 680, ...options });
+
+/** @param {{ order }} args the uuid of an order to start with, or none to choose */
+export const createPickList = (flow, args = {}, options) => flow.sheet('pick-list/create', args, { width: 820, ...options });
+
+/** @param {{ lists, wave }} args */
+export const assignPicks = (flow, args, options) => flow.dialog('pick-list/assign', args, { width: 560, ...options });
+
+/** @param {{ list }} args a list whose picker passes the rest on */
+export const handOverPicks = (flow, args, options) => flow.dialog('pick-list/assign', args, { width: 560, ...options });
+
+/** @param {{ list, stop, found }} args */
+export const shortPick = (flow, args, options) => flow.dialog('pick-list/short', args, { width: 600, ...options });
+
+/** Pack stations, boxes, weights and what a pick short does. */
+export const fulfilSettings = (flow, args = {}, options) => flow.sheet('pick-list/settings', args, { width: 640, ...options });
+
+/** @param {{ order }} args `{ id, number }` */
+export const shipOrder = (flow, args, options) => flow.sheet('sales-order/ship', args, { width: 1000, ...options });
+
+/** @param {{ shipment }} args one that is held, with what it needs */
+export const settleShipment = (flow, args, options) => flow.dialog('sales-order/settle', args, { width: 720, ...options });
+
+/** @param {{ order }} args `{ id, number }`, or none to look one up */
+export const createReturn = (flow, args = {}, options) => flow.sheet('sales-order/return', args, { width: 1000, ...options });
 
 /* ── Warehouses ─────────────────────────────────────────────────────────── */
 

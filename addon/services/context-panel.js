@@ -16,22 +16,7 @@ export default class ContextPanelService extends Service {
      * Registry mapping model names to their corresponding component details.
      * @type {Object}
      */
-    registry = {
-        salesOrder: {
-            viewing: {
-                component: 'sales-order-panel',
-                componentArguments: [{ isResizable: true }, { width: '600px' }],
-            },
-            editing: {
-                component: 'sales-order-form-panel',
-                componentArguments: [{ isResizable: true }, { width: '600px' }],
-            },
-            fulfilling: {
-                component: 'fulfill-sales-order-form-panel',
-                componentArguments: [{ isResizable: true }, { width: '720px' }],
-            },
-        },
-    };
+    registry = {};
 
     /**
      * The current context or model object.

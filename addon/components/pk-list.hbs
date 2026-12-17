@@ -27,7 +27,7 @@
             {{else}}
                 <div class="pk-tbar">
                     <span class="pk-in pk-list-search"><PkIcon @name="search" /><input type="search" value={{list.state.q}} placeholder={{@searchPlaceholder}} aria-label={{@searchPlaceholder}} {{on "input" list.search}} /></span>
-                    {{#if list.fields.length}}
+                    {{#if (and list.fields.length (not list.hasOwnFilters))}}
                         <PkMenu @class="pk-btn pk-sm" @plain={{true}} @width={{500}}>
                             <:button><PkIcon @name="filter" />{{t "pallet.ui.kit.filter"}}</:button>
                             <:default as |close place|><PkFilters @list={{list}} @close={{close}} @place={{place}} /></:default>
@@ -54,7 +54,7 @@
                     </PkMenu>{{/unless}}
                     {{yield to="actions"}}
                 </div>
-                {{#if (gt list.chips.length 1)}}
+                {{#if (and (gt list.chips.length 1) (not list.hasOwnFilters))}}
                     <div class="pk-row pk-wrap pk-chiprow">
                         {{#each list.chips as |chip|}}
                             <span class="pk-chip pk-chip-on"><i>{{chip.label}}</i>{{chip.text}}<button type="button" aria-label={{t "pallet.ui.kit.remove-this-filter"}} {{on "click" (fn list.dropFilter chip.index)}}><PkIcon @name="x" @size={{10}} /></button></span>
@@ -72,7 +72,7 @@
                     <table class="pk-t pk-c">
                         <thead>
                             <tr>
-                                {{#if (has-block "bulk")}}
+                                {{#if (and (has-block "bulk") (not list.hasNoPicks))}}
                                     <th scope="col" class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{list.isPagePicked}} indeterminate={{list.isPartPicked}} aria-label={{t "pallet.ui.kit.select-the-page"}} {{on "change" list.togglePage}} /></th>
                                 {{/if}}
                                 {{#each list.shownColumns key="id" as |column|}}
@@ -82,33 +82,36 @@
                                         {{else}}
                                             {{column.label}}
                                         {{/if}}
+                                        {{#if column.help}}{{component column.help}}{{/if}}
                                     </th>
                                 {{/each}}
+                                {{#if (has-block "next")}}<th scope="col">{{t "pallet.ui.kit.next"}}</th>{{/if}}
                                 {{#if (has-block "menu")}}<th scope="col"><span class="sr-only">{{t "common.actions"}}</span></th>{{/if}}
                             </tr>
                         </thead>
                         <tbody>
                             {{#if list.isFirstLoad}}
                                 {{#each (array 1 2 3 4 5 6 7 8)}}
-                                    <tr>{{#if (has-block "bulk")}}<td></td>{{/if}}{{#each list.shownColumns key="id"}}<td><span class="pk-sk"></span></td>{{/each}}{{#if (has-block "menu")}}<td></td>{{/if}}</tr>
+                                    <tr>{{#if (and (has-block "bulk") (not list.hasNoPicks))}}<td></td>{{/if}}{{#each list.shownColumns key="id"}}<td><span class="pk-sk"></span></td>{{/each}}{{#if (has-block "next")}}<td></td>{{/if}}{{#if (has-block "menu")}}<td></td>{{/if}}</tr>
                                 {{/each}}
                             {{else}}
                                 {{#each list.rows key="@identity" as |row|}}
                                     {{! template-lint-disable no-invalid-interactive }}
                                     <tr
-                                        class="pk-click {{if (or (list.isPicked row) (eq @openId row.public_id)) 'pk-sel'}}"
+                                        class="pk-click {{if (or (list.isPicked row) (eq @openId row.public_id)) 'pk-sel'}} {{list.rowClass row}}"
                                         tabindex="0"
                                         {{on "click" (fn list.openRow row)}}
                                         {{on "keydown" (fn list.openKey row)}}
                                         {{on "mouseenter" (fn list.hover row)}}
                                         {{on "mouseleave" list.unhover}}
                                     >
-                                        {{#if (has-block "bulk")}}
+                                        {{#if (and (has-block "bulk") (not list.hasNoPicks))}}
                                             <td class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{list.isPicked row}} aria-label={{t "pallet.ui.kit.select-this-row"}} {{on "change" (fn list.togglePick row)}} /></td>
                                         {{/if}}
                                         {{#each list.shownColumns key="id" as |column|}}
                                             <td class={{if (eq column.align "r") "pk-r"}}><PkCell @cell={{column.cell row}} /></td>
                                         {{/each}}
+                                        {{#if (has-block "next")}}<td class="pk-nextcell" {{on "click" list.stop}}>{{yield row to="next"}}</td>{{/if}}
                                         {{#if (has-block "menu")}}
                                             <td class="pk-r" {{on "click" list.stop}}>
                                                 <PkMenu @class="pk-ib" @align="end" @label={{t "common.actions"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default>{{yield row to="menu"}}</:default></PkMenu>

@@ -52,6 +52,7 @@ class PickList extends Model
     use HasApiModelBehavior;
     use TracksApiCredential;
     use HasMetaAttributes;
+    use \Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 
     /**
      * The database table used by the model.
@@ -93,6 +94,7 @@ class PickList extends Model
         'completed_at',
         'notes',
         'meta',
+        'zone', 'tote', 'station', 'paused_at',
     ];
 
     /**
@@ -104,6 +106,7 @@ class PickList extends Model
         'meta'         => Json::class,
         'started_at'   => 'datetime',
         'completed_at' => 'datetime',
+        'paused_at'    => 'datetime',
         'priority'     => 'integer',
     ];
 

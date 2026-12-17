@@ -1,0 +1,14 @@
+<PkHead @icon={{if this.isClean "check" "warning"}} @tone={{if this.isClean "pk-ok" "pk-warn"}} @title={{t "pallet.ui.selling.units-units-are-held" units=this.answer.held}} @sub={{t "pallet.ui.selling.count-orders-oldest-first" count=this.answer.done.length}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    <div class="pk-card">
+        <table class="pk-t pk-c">
+            <thead><tr><th scope="col">{{t "pallet.ui.selling.order"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.held"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.short"}}</th><th scope="col">{{t "pallet.ui.selling.result"}}</th></tr></thead>
+            <tbody>
+                {{#each this.answer.done key="uuid" as |one|}}<tr><td class="pk-mono pk-strong">{{one.number}}</td><td class="pk-r">{{this.f.num one.held}}</td><td class="pk-r {{if one.short 'pk-t-crit'}}">{{this.f.num one.short}}</td><td><span class="pk-b {{if one.short 'pk-warn' 'pk-ok'}}">{{if one.short (t "pallet.ui.selling.part-allocated") (t "pallet.ui.selling.allocated")}}</span></td></tr>{{/each}}
+                {{#each this.answer.failed key="number" as |one|}}<tr><td class="pk-mono pk-strong">{{one.number}}</td><td class="pk-r">0</td><td class="pk-r">—</td><td class="pk-fill"><span class="pk-ell pk-t-crit" title={{one.why}}>{{one.why}}</span></td></tr>{{/each}}
+            </tbody>
+        </table>
+    </div>
+    {{#if this.answer.short}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.selling.short-lines-are-in-backordered-where"}}</span></div>{{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span>{{#if @args.onWave}}<button type="button" class="pk-btn" {{on "click" @close}}>{{t "pallet.ui.selling.done"}}</button><button type="button" class="pk-btn pk-p" {{on "click" this.toWave}}><PkIcon @name="waves" />{{t "pallet.ui.selling.build-the-wave"}}</button>{{else}}<button type="button" class="pk-btn pk-p" data-autofocus {{on "click" @close}}>{{t "pallet.ui.selling.done"}}</button>{{/if}}</footer>

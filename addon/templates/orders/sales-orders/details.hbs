@@ -1,16 +1,1 @@
-{{!
-    A sales order is a document, same as the purchase order (DESIGN_DECISIONS §1.2), so it is its own window
-    beside the list rather than a sheet: the line-item grid needs the width. The route is a sibling of `index`
-    for the reason recorded in routes.js.
-}}
-<DocumentWindow
-    @title={{@model.order_number}}
-    @kicker={{t "operations.pick-lists.sales-order"}}
-    @status={{@model.status}}
-    @actions={{this.actionButtons}}
-    @backLabel={{t "sales-order.actions.back-to-list"}}
-    @onBack={{this.transitionBack}}
->
-    <:subtitle>{{n-a @model.customer.name}} · {{n-a @model.warehouse.name}}</:subtitle>
-    <:default>{{outlet}}</:default>
-</DocumentWindow>
+{{#each (array @model) key="public_id" as |model|}}<SalesOrder::Document @id={{model.public_id}} @model={{model}} @controller={{this}} @edit={{eq this.editing model.public_id}} />{{/each}}

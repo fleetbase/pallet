@@ -49,6 +49,7 @@ export const PALLET_PAGE_SECTIONS = [
         items: [
             ['purchase-orders', 'file-invoice-dollar', 'orders.purchase-orders', ['po', 'receiving', 'procurement', 'inbound']],
             ['sales-orders', 'cash-register', 'orders.sales-orders', ['so', 'fulfillment', 'outbound', 'customer orders']],
+            ['returns', 'rotate-left', 'orders.returns', ['rma', 'sales returns', 'credit note', 'refund']],
         ],
     },
     {
@@ -59,6 +60,7 @@ export const PALLET_PAGE_SECTIONS = [
             ['cycle-counts', 'clipboard-list', 'operations.cycle-counts', ['counts', 'stock count', 'inventory audit']],
             ['pick-lists', 'list', 'operations.pick-lists', ['picking', 'pick tickets', 'fulfillment']],
             ['waves', 'water', 'operations.waves', ['wave picking', 'batch picking']],
+            ['packing', 'box', 'operations.packing', ['pack station', 'cartons', 'packing slip', 'ship']],
             ['reservations', 'lock', 'operations.reservations', ['allocated stock', 'reserved stock', 'holds']],
         ],
     },

@@ -101,6 +101,7 @@ class InventoryReservation extends Model
         'warehouse_uuid',
         'order_uuid',
         'sales_order_uuid',
+        'sales_order_item_uuid',
         'pick_list_uuid',
         'quantity',
         'reserved_at',

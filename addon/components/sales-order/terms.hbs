@@ -1,0 +1,14 @@
+<form class="pk-so-flow" {{on "submit" this.save}}>
+    <PkHead @icon="users" @title={{t "pallet.ui.selling.terms-of-name" name=this.customer.name}} @sub={{t "pallet.ui.selling.new-orders-for-this-customer-start"}} @onClose={{@cancel}} />
+    <div class="pk-flow-body">
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <div class="pk-fields pk-2">
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.price-list-2"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "price_list")}}><option value="">{{t "pallet.ui.selling.selling-prices"}}</option>{{#each @args.lists key="name" as |list|}}<option value={{list.name}} selected={{eq list.name this.draft.price_list}}>{{list.name}}</option>{{/each}}</select></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.credit-limit"}}</span><span class="pk-in"><span class="pk-muted">{{this.symbol}}</span><input type="text" inputmode="decimal" value={{this.draft.credit_limit}} placeholder={{t "pallet.ui.selling.no-limit"}} {{on "input" (this.bind "draft" "credit_limit")}} /></span><span class="pk-hint">{{t "pallet.ui.selling.every-open-order-counts-over-it"}}</span></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.days-left-on-delivery"}}</span><span class="pk-in"><input type="number" min="0" value={{this.draft.min_shelf_days}} placeholder={{t "pallet.ui.selling.company-default"}} {{on "input" (this.bind "draft" "min_shelf_days")}} /><span class="pk-u">{{t "pallet.ui.selling.days"}}</span></span><span class="pk-hint">{{t "pallet.ui.selling.lots-that-expire-sooner-are-not"}}</span></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.delivery-2"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "delivery_method")}}><option value="">{{t "pallet.ui.selling.decide-when-it-ships"}}</option>{{#each this.methods key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.draft.delivery_method}}>{{one.name}}</option>{{/each}}</select></label>
+        </div>
+        <div class="pk-row pk-g8 pk-so-flag"><button type="button" class="pk-tg {{if this.draft.allow_partial 'pk-on'}}" role="switch" aria-checked={{if this.draft.allow_partial "true" "false"}} aria-label={{t "pallet.ui.selling.accepts-partial-shipments"}} {{on "click" this.flip}}></button>{{t "pallet.ui.selling.accepts-partial-shipments"}}</div>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{this.busy}}>{{t "pallet.ui.selling.save-terms"}}</button></footer>
+</form>

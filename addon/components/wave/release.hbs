@@ -1,0 +1,33 @@
+<PkHead @icon="play" @title={{t "pallet.ui.fulfil.release-number" number=this.number}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError this.plan.refusal)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError this.plan.refusal}}</div>{{/if}}
+    {{#if this.plan}}
+        {{#if this.changes.length}}
+            <div class="pk-callout pk-warn" role="status"><PkIcon @name="warning" /><div><b>{{t "pallet.ui.fulfil.changed-since-the-preview"}}</b> {{#each this.changes key="uuid" as |change|}}<span>{{change.told}} </span>{{/each}}</div></div>
+        {{/if}}
+        {{#if this.lists.length}}
+            <table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.fulfil.pick-list"}}</th><th>{{t "pallet.ui.fulfil.zone"}}</th><th>{{t "pallet.ui.fulfil.picker"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.orders"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.stops"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.units"}}</th><th>{{t "pallet.ui.fulfil.route"}}</th></tr></thead>
+                <tbody>{{#each this.lists key="number" as |list|}}<tr><td class="pk-mono">{{list.number}}</td><td>{{list.zoneName}}</td><td class={{unless list.picker "pk-muted"}}>{{or list.picker.name (t "pallet.ui.fulfil.unassigned")}}</td><td class="pk-r">{{list.orders}}</td><td class="pk-r">{{list.stops}}</td><td class="pk-r">{{this.f.num list.units}}</td><td class="pk-fill" title={{list.route}}>{{list.route}}</td></tr>{{/each}}</tbody>
+            </table>
+        {{else}}
+            <div class="pk-empty"><b>{{t "pallet.ui.fulfil.nothing-is-left-to-pick"}}</b><span>{{t "pallet.ui.fulfil.re-run-the-rules-to-look"}}</span></div>
+        {{/if}}
+        {{#if this.changes.length}}
+            <fieldset class="pk-ful-asks"><legend class="pk-strong">{{this.question}}</legend>
+                {{#each this.answers key="id" as |one|}}<label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="pk-ful-release" checked={{one.isOn}} {{on "change" (fn (this.set "answer") one.id)}} /><span>{{one.label}}</span><span class="pk-meta">{{one.note}}</span></label>{{/each}}
+            </fieldset>
+        {{/if}}
+        {{#if this.lists.length}}
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.fulfil.what-releasing-writes"}}</b></div><div class="pk-pad pk-ful-writes">
+                <div><span class="pk-b pk-neu">{{t "pallet.ui.fulfil.wave"}}</span><span>{{t "pallet.ui.fulfil.number-released" number=this.number}}</span></div>
+                <div><span class="pk-b pk-neu">{{t "pallet.ui.fulfil.lists"}}</span><span>{{if this.isAssigned (t "pallet.ui.fulfil.n-pick-lists-in-location-order" n=this.lists.length) (t "pallet.ui.fulfil.n-pick-lists-in-location-order-2" n=this.lists.length)}}</span></div>
+                <div><span class="pk-b pk-info">{{t "pallet.ui.fulfil.hold"}}</span><span>{{if this.plan.to_hold (t "pallet.ui.fulfil.order-holds-move-to-the-pick" n=this.plan.to_hold) (t "pallet.ui.fulfil.existing-order-holds-move-to-the")}}</span></div>
+                <span class="pk-meta">{{t "pallet.ui.fulfil.n-orders-picking" n=this.plan.orders.length}}{{#if this.gone.length}}; {{t "pallet.ui.fulfil.names-n-stay-as-they-are" names=this.goneNames n=this.gone.length}}{{/if}}</span>
+            </div></section>
+        {{/if}}
+    {{else if (not this.loadError)}}
+        <span class="pk-sk"></span><span class="pk-sk"></span>
+    {{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.fulfil.back"}}</button><button type="button" class="pk-btn pk-p" data-autofocus disabled={{this.isBlocked}} {{on "click" this.go}}><PkIcon @name="play" />{{#if (and this.changes.length (eq this.answer "wait"))}}{{t "pallet.ui.fulfil.keep-it-pending"}}{{else if (and this.changes.length (eq this.answer "rerun"))}}{{t "pallet.ui.fulfil.re-run-and-release"}}{{else}}{{t "pallet.ui.fulfil.release-n-lists" n=this.lists.length}}{{/if}}</button></footer>

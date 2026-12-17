@@ -157,6 +157,8 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
             $router->post('purchase-confirmations/{token}', 'PurchasePublicController@confirm');
             $router->get('purchase-approvals/{token}', 'PurchasePublicController@approval');
             $router->post('purchase-approvals/{token}', 'PurchasePublicController@decide');
+            $router->get('sales-substitutes/{token}', 'SalesPublicController@show');
+            $router->post('sales-substitutes/{token}', 'SalesPublicController@answer');
         });
 
         /*
@@ -311,7 +313,49 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                             $router->get('status-counts', $controller('statusCounts'));
                             $router->get('allocation', $controller('allocationSummary'));
                             $router->get('backorders', $controller('backorders'));
+                            $router->get('table', 'SellingController@index');
+                            $router->get('table/counts', 'SellingController@counts');
+                            $router->get('table/export', 'SellingController@export');
+                            $router->get('table/manifest', 'SellingController@manifest');
+                            $router->get('short-lines', 'SellingController@shortLines');
+                            $router->get('form', 'SellingController@form');
+                            $router->get('customers', 'SellingController@customers');
+                            $router->put('customers/{customer}/terms', 'SellingController@terms');
+                            $router->put('price-lists', 'SellingController@priceLists');
+                            $router->get('products', 'SellingController@products');
+                            $router->get('short', 'SellingController@short');
+                            $router->post('check', 'SellingController@check');
+                            $router->post('preview', 'SellingController@preview');
+                            $router->post('templates', 'SellingController@saveTemplate');
+                            $router->delete('templates/{template}', 'SellingController@removeTemplate');
+                            $router->post('allocate', 'SellingController@allocateMany');
+                            $router->post('pdf', 'SellingController@pdf');
+                            $router->post('draft', 'SellingController@store');
                         });
+                        $router->get('sales-orders/{id}/document', 'SellingController@show');
+                        $router->put('sales-orders/{id}/draft', 'SellingController@update');
+                        $router->delete('sales-orders/{id}/draft', 'SellingController@destroy');
+                        $router->post('sales-orders/{id}/review', 'SellingController@review');
+                        $router->post('sales-orders/{id}/place', 'SellingController@place');
+                        $router->post('sales-orders/{id}/duplicate', 'SellingController@duplicate');
+                        $router->post('sales-orders/{id}/hold', 'SellingController@hold');
+                        $router->post('sales-orders/{id}/resume', 'SellingController@resume');
+                        $router->post('sales-orders/{id}/plan', 'SellingController@plan');
+                        $router->post('sales-orders/{id}/allocate', 'SellingController@allocate');
+                        $router->post('sales-orders/{id}/release', 'SellingController@release');
+                        $router->get('sales-orders/{id}/decision', 'SellingController@decision');
+                        $router->post('sales-orders/{id}/decide', 'SellingController@decide');
+                        $router->post('sales-orders/{id}/substitute', 'SellingController@substitute');
+                        $router->post('sales-orders/{id}/transfer', 'SellingController@transfer');
+                        $router->get('sales-orders/{id}/reservable', 'SellingController@reservable');
+                        $router->post('sales-orders/{id}/reserve', 'SellingController@reserve');
+                        $router->post('sales-orders/{id}/credit', 'SellingController@credit');
+                        $router->post('sales-orders/{id}/approval', 'SellingController@approval');
+                        $router->get('sales-orders/{id}/cancellable', 'SellingController@cancellable');
+                        $router->post('sales-orders/{id}/cancel-units', 'SellingController@cancelUnits');
+                        $router->post('sales-orders/{id}/put-back', 'SellingController@putBack');
+                        $router->get('sales-orders/{id}/activity', 'SellingController@activity');
+                        $router->post('sales-orders/{id}/comments', 'SellingController@comment');
                         // Fulfill workflow
                         $router->post('sales-orders/{id}/fulfill', 'SalesOrderController@fulfill');
                         $router->get('sales-orders/{id}/allocation', 'SalesOrderController@allocation');
@@ -641,12 +685,75 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
 
                         // waves and pick lists as the screens use them; the resources below are the API
                         $router->group(['prefix' => 'picking'], function ($router) {
+                            $router->get('waves', 'PickingController@waves');
+                            $router->post('waves', 'PickingController@createWave');
+                            $router->get('waves/stats', 'PickingController@waveStats');
+                            $router->get('waves/form', 'PickingController@waveForm');
+                            $router->post('waves/preview', 'PickingController@preview');
+                            $router->post('waves/templates', 'PickingController@saveTemplate');
+                            $router->delete('waves/templates/{id}', 'PickingController@deleteTemplate');
+                            $router->get('waves/{id}', 'PickingController@wave');
+                            $router->get('waves/{id}/releasing', 'PickingController@releasing');
+                            $router->post('waves/{id}/release', 'PickingController@release');
+                            $router->post('waves/{id}/complete', 'PickingController@completeWave');
+                            $router->post('waves/{id}/cancel', 'PickingController@cancelWave');
+                            $router->get('staff', 'PickingController@staff');
+                            $router->get('lists', 'PickingController@lists');
+                            $router->post('lists', 'PickingController@makeLists');
+                            $router->get('lists/stats', 'PickingController@listStats');
+                            $router->get('lists/{id}', 'PickingController@show');
+                            $router->put('lists/{id}', 'PickingController@edit');
+                            $router->get('lists/{id}/summary', 'PickingController@summary');
+                            $router->get('lists/{id}/short', 'PickingController@shortPlan');
+                            $router->post('lists/{id}/start', 'PickingController@start');
+                            $router->post('lists/{id}/pause', 'PickingController@pause');
+                            $router->post('lists/{id}/hand-over', 'PickingController@handOver');
+                            $router->post('lists/{id}/scan', 'PickingController@scan');
+                            $router->post('lists/{id}/pick', 'PickingController@pick');
+                            $router->post('lists/{id}/skip', 'PickingController@skip');
+                            $router->post('lists/{id}/short', 'PickingController@short');
+                            $router->post('lists/{id}/complete', 'PickingController@complete');
+                            $router->post('lists/{id}/cancel', 'PickingController@dropList');
                         });
                         $router->group(['prefix' => 'packing'], function ($router) {
+                            $router->get('/', 'PackingController@index');
+                            $router->post('scan', 'PackingController@scan');
+                            $router->get('{id}', 'PackingController@show');
+                            $router->put('{id}', 'PackingController@note');
+                            $router->post('{id}/start', 'PackingController@start');
+                            $router->post('{id}/cartons', 'PackingController@addCarton');
+                            $router->put('{id}/cartons/{carton}', 'PackingController@carton');
+                            $router->put('{id}/items', 'PackingController@items');
+                            $router->post('{id}/set-aside', 'PackingController@setAside');
+                            $router->post('{id}/short', 'PackingController@short');
+                            $router->post('{id}/finish', 'PackingController@finish');
                         });
                         $router->group(['prefix' => 'shipments'], function ($router) {
+                            $router->get('order/{order}', 'ShipmentController@tab');
+                            $router->post('order/{order}', 'ShipmentController@ship');
+                            $router->get('order/{order}/sheet', 'ShipmentController@sheet');
+                            $router->get('{id}', 'ShipmentController@show');
+                            $router->post('{id}/settle', 'ShipmentController@settle');
+                            $router->post('{id}/collected', 'ShipmentController@collected');
+                            $router->post('{id}/delivered', 'ShipmentController@delivered');
+                            $router->post('{id}/undo', 'ShipmentController@undo');
+                            $router->post('{id}/cancel', 'ShipmentController@cancel');
                         });
                         $router->group(['prefix' => 'sales-returns'], function ($router) {
+                            $router->get('/', 'SalesReturnController@index');
+                            $router->get('stats', 'SalesReturnController@stats');
+                            $router->get('orders', 'SalesReturnController@orders');
+                            $router->get('order/{order}', 'SalesReturnController@tab');
+                            $router->post('order/{order}', 'SalesReturnController@store');
+                            $router->get('order/{order}/form', 'SalesReturnController@form');
+                            $router->get('{id}', 'SalesReturnController@show');
+                            $router->get('{id}/pdf', 'SalesReturnController@pdf');
+                            $router->post('{id}/scan', 'SalesReturnController@scan');
+                            $router->post('{id}/receive', 'SalesReturnController@receive');
+                            $router->post('{id}/inspect', 'SalesReturnController@inspect');
+                            $router->post('{id}/figures', 'SalesReturnController@figures');
+                            $router->post('{id}/credit', 'SalesReturnController@credit');
+                            $router->post('{id}/cancel', 'SalesReturnController@cancel');
                         });
 
                         $router->fleetbaseRoutes('waves', function ($router, $controller) {

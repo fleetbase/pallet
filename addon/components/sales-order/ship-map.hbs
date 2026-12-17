@@ -1,0 +1,10 @@
+{{#if this.placed.length}}
+    <div class="pk-ctl-map pk-ful-map">
+        <LeafletMap class="pk-ctl-leaflet" @lat={{get this.centre "0"}} @lng={{get this.centre "1"}} @zoom={{12}} @zoomControl={{false}} @scrollWheelZoom={{false}} @onLoad={{this.ready}} as |tiles|>
+            <tiles.themed-tile />
+            {{#if this.line}}<tiles.polyline @locations={{this.line}} @color="#2563eb" @weight={{3}} @dashArray="6 8" />{{/if}}
+            {{#each this.placed key="id" as |end|}}<tiles.marker @location={{end.at}} @icon={{end.icon}} />{{/each}}
+        </LeafletMap>
+    </div>
+{{/if}}
+{{#each this.missing key="id" as |end|}}<span class="pk-hint pk-row pk-g4"><PkIcon @name="pin" @size={{12}} />{{t "pallet.ui.fulfil.name-has-no-point-on-the" name=end.name}}</span>{{/each}}

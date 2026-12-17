@@ -1,0 +1,11 @@
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.fulfil.picking"}}</b>{{#if this.rows.length}}<i class="pk-cnt">{{this.rows.length}}</i>{{/if}}<span class="pk-sp"></span>{{#if this.isRead}}{{#unless this.rows.length}}<button type="button" class="pk-btn pk-sm" {{on "click" this.create}}>{{t "pallet.ui.fulfil.new-pick-list"}}</button>{{/unless}}{{/if}}</div>
+    {{#if this.loadError}}<div class="pk-pad pk-t-crit">{{this.loadError}}</div>{{/if}}
+    {{#if this.rows.length}}
+        <table class="pk-t pk-c">
+            <thead><tr><th>{{t "pallet.ui.fulfil.pick-list"}}</th><th>{{t "pallet.ui.fulfil.wave"}}</th><th>{{t "pallet.ui.fulfil.zone"}}</th><th>{{t "pallet.ui.fulfil.picker"}}</th><th>{{t "pallet.ui.fulfil.progress"}}</th><th>{{t "pallet.ui.fulfil.picked"}}</th><th>{{t "pallet.ui.fulfil.status"}}</th></tr></thead>
+            <tbody>{{#each this.rows key="uuid" as |list|}}<tr><td><button type="button" class="pk-lk pk-mono" {{on "click" (fn this.open list)}}>{{list.number}}</button></td><td>{{#if list.wave}}<button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openWave list)}}>{{list.wave.number}}</button>{{else}}<span class="pk-muted">{{t "pallet.ui.fulfil.none"}}</span>{{/if}}</td><td class="pk-fill">{{list.zoneName}}</td><td class={{unless list.picker "pk-muted"}}>{{or list.picker.name (t "pallet.ui.fulfil.unassigned")}}</td><td><PkBar @value={{list.share}} class="pk-cellbar pk-ful-bar {{list.barTone}}" /></td><td>{{this.f.num list.picked}} / {{this.f.num list.units}}</td><td><PkCell @cell={{list.status}} /></td></tr>{{/each}}</tbody>
+        </table>
+    {{else if this.isRead}}<div class="pk-empty"><b>{{t "pallet.ui.fulfil.not-picked-yet"}}</b><span>{{t "pallet.ui.fulfil.put-the-order-on-a-wave"}}</span></div>
+    {{else}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</section>

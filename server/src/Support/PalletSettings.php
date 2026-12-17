@@ -79,7 +79,7 @@ class PalletSettings
             'short_rule'     => 'ask',
             // days a lot must have left when it ships, unless the customer or the order asks for more
             'min_shelf_days' => 30,
-            // units one person may reserve for an order without the warehouse manager
+            // units one person may reserve for an order before somebody with approve sales-order has to agree
             'reserve_limit'  => 100,
             // hours a customer has to answer about a substitute
             'reply_hours'    => 48,
@@ -110,7 +110,7 @@ class PalletSettings
                 ['name' => 'Box L', 'length' => 60, 'width' => 40, 'height' => 30, 'weight' => 0.7],
                 ['name' => 'Pallet', 'length' => 120, 'width' => 100, 'height' => 120, 'weight' => 20],
             ],
-            // percent a carton may weigh more or less than its contents before a supervisor is asked
+            // percent a carton may weigh more or less than its contents before somebody with approve sales-order is asked
             'weight_tolerance' => 5,
             // when an own-fleet shipment leaves stock: `collection` or `now`
             'stock_leaves'     => 'collection',

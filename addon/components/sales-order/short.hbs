@@ -1,0 +1,17 @@
+<div class="pk-so-short">
+    <div class="pk-ch"><PkIcon @name="warning" @size={{14}} /><b class="pk-ell">{{this.title}}</b><span class="pk-sp"></span><button type="button" class="pk-ib" aria-label={{t "pallet.ui.selling.close"}} {{on "click" @onClose}}><PkIcon @name="x" @size={{12}} /></button></div>
+    {{#if this.loadError}}<div class="pk-pop-note">{{this.loadError}}</div>
+    {{else if this.found}}
+        <table class="pk-t pk-c">
+            <thead><tr><th scope="col">{{t "pallet.ui.selling.where"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.on-hand"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.held"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.free"}}</th><th scope="col">{{t "pallet.ui.selling.note"}}</th></tr></thead>
+            <tbody>
+                {{#each this.places key="uuid" as |one|}}<tr><td><span class="pk-ell pk-so-where" title={{one.name}}>{{one.name}}</span></td><td class="pk-r">{{this.f.num one.on_hand}}</td><td class="pk-r">{{this.f.num one.held}}</td><td class="pk-r">{{this.f.num one.free}}</td><td class="pk-fill"><span class="pk-ell" title={{one.note}}>{{one.note}}</span></td></tr>{{/each}}
+                <tr><td>{{t "pallet.ui.selling.incoming"}}</td><td class="pk-r">{{this.f.num this.incoming.units}}</td><td class="pk-r pk-muted">—</td><td class="pk-r">0</td><td class="pk-fill"><span class="pk-ell" title={{this.incoming.note}}>{{this.incoming.note}}</span></td></tr>
+            </tbody>
+        </table>
+        <div class="pk-so-choices">
+            {{#each this.options key="id" as |one|}}<label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="short" checked={{one.isOn}} {{on "change" (fn this.pick one)}} /><span class={{if one.isOn "pk-strong"}}>{{one.text}}</span>{{#if one.note}}<span class="pk-meta">{{one.note}}</span>{{/if}}</label>{{/each}}
+        </div>
+        <div class="pk-so-shortfoot"><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" @onClose}}>{{t "pallet.ui.selling.cancel"}}</button><button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.apply}}>{{t "pallet.ui.selling.apply-to-line"}}</button></div>
+    {{else}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</div>

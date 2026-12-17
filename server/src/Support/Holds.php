@@ -93,7 +93,7 @@ class Holds
                 $row->reserved_quantity -= $freed;
                 $row->syncAvailableQuantity();
                 $row->save();
-                $row->recordStockTransaction('released', $freed, self::reference($hold) + ['reason' => $reason]);
+                $row->recordStockTransaction('released', $freed, self::reference($hold) + ['reason' => $reason, 'available_after' => (int) $row->available_quantity]);
             }
             $left = (int) $hold->quantity - $units;
             if ($hold->pick_list_uuid) {

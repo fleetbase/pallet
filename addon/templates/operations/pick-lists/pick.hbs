@@ -1,14 +1,1 @@
-{{!
-    The pick screen is a focused working window: one line at a time, large, with the scan field holding focus.
-    The heading rides in the window's bar so the current pick keeps the height.
-}}
-<DocumentWindow
-    @compact={{true}}
-    @title={{@model.pick_list_number}}
-    @kicker={{t "operations.pick-lists.pick.title"}}
-    @status={{@model.status}}
-    @backLabel={{t "operations.pick-lists.pick.back-to-list"}}
-    @onBack={{this.transitionBack}}
->
-    <PickList::PickScreen @resource={{@model}} />
-</DocumentWindow>
+{{#each (array @model) key="public_id" as |model|}}<PickList::Pick @id={{model.public_id}} @model={{model}} />{{/each}}

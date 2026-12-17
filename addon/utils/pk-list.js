@@ -23,7 +23,10 @@ export class PkListController extends Controller {
  * and says what its columns, tabs, fields and actions are; `<PkList @list={{this}}>` draws it.
  *
  * A column is `{ id, label, align, sort, hidden, cell(row) }`. `cell` gives what one line shows: `{ text, mono, strong,
- * muted, icon, photo, tone, dot }`, or a list of those.
+ * muted, icon, photo, tone, dot }`, or a list of those. `help` names a component drawn after the label in the head.
+ *
+ * `hasOwnFilters` leaves out the filter button and its chips, for a page that draws them itself under `tools`;
+ * `hasNoPicks` leaves out the checkboxes. The block `next` is a last column of buttons, one for each row.
  *
  * A filter field is `{ key, label, type: 'select' | 'number' | 'money' | 'text' | 'date' | 'pick', options, endpoint,
  * ops: [{ id, label, short }], params(op, value) }`.
@@ -104,6 +107,9 @@ export default class PkListBase extends PkComponent {
     get fields() {
         return [];
     }
+
+    /** A class for a row, for one that needs attention. */
+    rowClass = () => '';
 
     /** What every request for this list carries. */
     get baseParams() {

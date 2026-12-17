@@ -1,0 +1,9 @@
+<section class="pk-card">
+    <div class="pk-ch"><b>{{if @isHolds (t "pallet.ui.selling.ledger") (t "pallet.ui.selling.stock-movements-for-this-order")}}</b><span class="pk-sp"></span>{{#if (and this.isUnchanged this.rows.length)}}<span class="pk-meta">{{t "pallet.ui.selling.on-hand-unchanged"}}</span>{{/if}}<button type="button" class="pk-lk" {{on "click" this.open}}>{{t "pallet.ui.selling.open-ledger"}}</button></div>
+    {{#if this.rows.length}}
+        <table class="pk-t pk-c">
+            <thead><tr><th scope="col">{{t "pallet.ui.selling.when"}}</th><th scope="col">{{t "pallet.ui.selling.type"}}</th><th scope="col">{{t "pallet.ui.selling.product"}}</th><th scope="col">{{t "pallet.ui.selling.lot"}}</th><th scope="col">{{t "pallet.ui.selling.warehouse"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.qty"}}</th><th scope="col" class="pk-r">{{if @isHolds (t "pallet.ui.selling.available-after") (t "pallet.ui.selling.after")}}</th></tr></thead>
+            <tbody>{{#each this.rows key="id" as |row|}}<tr><td>{{this.f.when row.at}}</td><td><span class="pk-b {{row.tone}}">{{row.name}}</span></td><td class="pk-fill"><span class="pk-ell" title={{row.product}}>{{row.product}}</span></td><td class="pk-mono"><span class="pk-ell pk-so-lot" title={{row.lot}}>{{or row.lot "—"}}</span></td><td>{{or row.warehouse "—"}}</td><td class="pk-r {{row.changeTone}}">{{row.change}}</td><td class="pk-r">{{row.after}}</td></tr>{{/each}}</tbody>
+        </table>
+    {{else}}<div class="pk-empty"><b>{{t "pallet.ui.selling.no-stock-has-moved-for-this"}}</b></div>{{/if}}
+</section>

@@ -10,8 +10,10 @@ use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\SalesOrderItem;
 use Fleetbase\Pallet\Models\Supplier;
 use Fleetbase\Pallet\Models\Warehouse;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Support\OrderAllocation;
 use Fleetbase\Pallet\Support\OrderFulfilment;
+use Fleetbase\Pallet\Support\SalesCancelling;
 use Fleetbase\Support\Http;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -213,23 +215,21 @@ class SalesOrderController extends PalletResourceController
         if ($order->status === 'fulfilled') {
             return response()->error("{$order->order_number} is fulfilled; there is nothing left to cancel.", 422);
         }
+        if (in_array($order->status, ['cancelled', 'closed'], true)) {
+            return response()->json(['status' => $order->status, 'order_number' => $order->order_number]);
+        }
         if ($shipped > 0 && !$request->boolean('rest')) {
             return response()->error("{$shipped} units of {$order->order_number} have shipped. Cancel the rest instead; the shipped units stay shipped.", 422);
         }
 
-        DB::transaction(function () use ($order, $request, $shipped) {
-            foreach ($order->items as $item) {
-                $left = max(0, (int) $item->quantity - (int) $item->quantity_fulfilled - (int) data_get($item->meta, 'closed_short', 0));
-                if ($left > 0) {
-                    $item->meta   = array_merge((array) $item->meta, ['closed_short' => (int) data_get($item->meta, 'closed_short', 0) + $left, 'closed_reason' => $request->input('reason')]);
-                    $item->status = $item->quantity_fulfilled > 0 ? 'fulfilled' : 'cancelled';
-                    $item->save();
-                }
-            }
-            $order->status = $shipped > 0 ? 'closed' : 'cancelled';
-            $order->meta   = array_merge((array) $order->meta, ['closed_reason' => $request->input('reason'), 'closed_at' => now()->toIso8601String()]);
-            $order->save();
-        });
+        try {
+            SalesCancelling::cancel($order, ['reason' => $request->input('reason')]);
+        } catch (QueryException $broken) {
+            throw $broken;
+        } catch (\RuntimeException $refused) {
+            return response()->error($refused->getMessage(), 422);
+        }
+        $order->refresh();
 
         return response()->json(['status' => $order->status, 'order_number' => $order->order_number]);
     }
@@ -290,6 +290,13 @@ class SalesOrderController extends PalletResourceController
                 );
             }
 
+            if ($salesOrder->status === 'draft' || $salesOrder->on_hold_at) {
+                return response()->error($salesOrder->on_hold_at ? "{$salesOrder->order_number} is on hold. Take it off hold first." : "{$salesOrder->order_number} is a draft. Place it first.", 422);
+            }
+            if ($request->boolean('close_short') && ($why = Access::refusal('cancel sales-order'))) {
+                return response()->error($why, 403);
+            }
+
             $itemsInput = $request->input('items', []);
 
             if (empty($itemsInput)) {
@@ -321,7 +328,7 @@ class SalesOrderController extends PalletResourceController
                     }
 
                     // Cap at outstanding quantity
-                    $outstanding  = max(0, $item->quantity - ($item->quantity_fulfilled ?? 0));
+                    $outstanding  = OrderAllocation::outstanding($item);
                     $qtyToFulfill = min($qtyFulfill, $outstanding);
 
                     if ($qtyToFulfill <= 0) {
@@ -349,7 +356,7 @@ class SalesOrderController extends PalletResourceController
                     $item->quantity_fulfilled = $newQtyFulfilled;
                     $item->fulfilled_at       = now();
                     $item->inventory_uuid     = $taken[0]['inventory_uuid'];
-                    $item->status             = ($newQtyFulfilled >= $item->quantity) ? 'fulfilled' : 'partial';
+                    $item->status             = OrderAllocation::outstanding($item) === 0 ? 'fulfilled' : 'partial';
 
                     if ($notes = data_get($itemData, 'notes')) {
                         $item->notes = $notes;

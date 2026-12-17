@@ -18,7 +18,7 @@
                     {{#let (this.metaOf row) as |meta|}}{{#if meta}}<span class="pk-end pk-meta">{{meta}}</span>{{/if}}{{/let}}
                 </button>
             {{else}}
-                <div class="pk-pop-note">{{if (or this.visible @options) (t "common.no-results") (t "common.loading")}}</div>
+                <div class="pk-pop-note">{{if (eq this.visible null) (t "common.loading") (t "common.no-results")}}</div>
             {{/each}}
             {{#if @onCreate}}
                 <button type="button" class="pk-mi pk-lk" {{on "click" (fn this.create close)}}><PkIcon @name="plus" @size={{11}} /> {{or @createLabel (t "common.create")}} {{this.query}}</button>

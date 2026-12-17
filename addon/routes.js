@@ -74,13 +74,13 @@ export default buildRoutes(function () {
         });
     });
     this.route('orders', function () {
+        this.route('returns');
+        // The list stays drawn under an order, a new one and an edited one (see routes/orders/sales-orders).
         this.route('sales-orders', function () {
             this.route('index', { path: '/' }, function () {
                 this.route('new');
                 this.route('edit', { path: '/edit/:public_id' });
             });
-            // A sales order is a full page, and the list's template ends with its table: as a child of
-            // `index` it would be drawn under the list.
             this.route('details', { path: '/:public_id' }, function () {
                 this.route('index', { path: '/' });
             });
@@ -128,8 +128,7 @@ export default buildRoutes(function () {
             this.route('details', { path: '/:public_id' }, function () {
                 this.route('index', { path: '/' });
             });
-            // The pick screen is a sibling, like the count sheet: its own working
-            // screen, not something rendered inside the document's panels.
+            // beside the document, like the count: a screen of its own
             this.route('pick', { path: '/:public_id/pick' });
         });
         this.route('waves', function () {
@@ -138,6 +137,8 @@ export default buildRoutes(function () {
                 this.route('index', { path: '/' });
             });
         });
+        this.route('packing');
+        this.route('pack', { path: '/packing/:public_id' });
         this.route('reservations');
     });
     this.route('analytics', function () {

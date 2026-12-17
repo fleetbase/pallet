@@ -88,6 +88,7 @@ class Wave extends Model
         'completed_at',
         'notes',
         'meta',
+        'name', 'grouping', 'cut_off_at', 'rules', 'options', 'released_at', 'released_by_uuid', 'created_by_uuid',
     ];
 
     /**
@@ -101,6 +102,10 @@ class Wave extends Model
         'scheduled_at' => 'datetime',
         'started_at'   => 'datetime',
         'completed_at' => 'datetime',
+        'cut_off_at'   => 'datetime',
+        'released_at'  => 'datetime',
+        'rules'        => Json::class,
+        'options'      => Json::class,
     ];
 
     /**

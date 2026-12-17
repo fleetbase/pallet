@@ -1,0 +1,23 @@
+<div class="pk-col pk-g14">
+    {{#if this.loadError}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.loadError}}</div>{{/if}}
+    {{#if this.tab}}
+        {{#if this.tab.returns.length}}
+            <div class="pk-strip">{{#each this.figures key="label" as |figure|}}<div><span>{{figure.label}}</span><b class={{figure.tone}}>{{figure.value}}</b><i>{{figure.note}}</i></div>{{/each}}</div>
+            {{#if this.tab.can}}<div class="pk-row"><span class="pk-meta">{{t "pallet.ui.fulfil.n-more-units-can-come-back" n=this.tab.can}}</span></div>{{/if}}
+            {{#each this.tab.returns key="uuid" as |record|}}<SalesOrder::ReturnCard @record={{record}} @onOpen={{this.open}} />{{/each}}
+            {{#if this.ledger.length}}
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.fulfil.ledger"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.openLedger}}>{{t "pallet.ui.fulfil.open-ledger"}}</button></div>
+                    <table class="pk-t pk-c">
+                        <thead><tr><th>{{t "pallet.ui.fulfil.when"}}</th><th>{{t "pallet.ui.fulfil.type"}}</th><th>{{t "pallet.ui.fulfil.product"}}</th><th>{{t "pallet.ui.fulfil.sku"}}</th><th>{{t "pallet.ui.fulfil.location"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.qty"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.on-hand-after"}}</th></tr></thead>
+                        <tbody>{{#each this.ledger key="id" as |row|}}<tr><td>{{this.f.when row.at}}</td><td><PkCell @cell={{row.type}} /></td><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-mono">{{or row.sku "—"}}</td><td class="pk-mono">{{or row.location "—"}}</td><td class="pk-r {{row.tone}}"><b>{{row.sign}}</b></td><td class="pk-r">{{this.f.num row.after}}</td></tr>{{/each}}</tbody>
+                    </table>
+                </section>
+            {{/if}}
+        {{else}}
+            <div class="pk-empty"><span class="pk-tile"><PkIcon @name="undo" @size={{20}} /></span><b>{{t "pallet.ui.fulfil.nothing-has-come-back"}}</b>
+                {{#if this.tab.can}}<span>{{t "pallet.ui.fulfil.n-units-shipped-the-return-window" n=this.tab.can days=this.tab.window.days}}</span><button type="button" class="pk-btn" disabled={{this.tab.refusal}} title={{this.tab.refusal}} {{on "click" this.create}}><PkIcon @name="undo" />{{t "pallet.ui.fulfil.new-return"}}</button>{{else}}<span>{{t "pallet.ui.fulfil.a-return-can-start-once-something"}}</span>{{/if}}
+            </div>
+        {{/if}}
+    {{else if (not this.loadError)}}<span class="pk-sk"></span>{{/if}}
+</div>

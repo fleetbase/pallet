@@ -130,7 +130,7 @@ class MetricsController extends Controller
      * Ledger transaction types that change what is physically on hand. Reservations and
      * releases move availability only, so a series built from them would double count.
      */
-    protected const ON_HAND_TYPES = ['received', 'adjusted', 'fulfilled', 'fulfilled_reserved', 'transferred', 'counted', 'written_off', 'returned'];
+    protected const ON_HAND_TYPES = ['received', 'adjusted', 'fulfilled', 'fulfilled_reserved', 'transferred', 'counted', 'written_off', 'returned', 'returned_to_supplier'];
 
     protected function scopeWarehouse($query, Request $request, string $column)
     {

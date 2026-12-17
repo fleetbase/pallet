@@ -24,6 +24,7 @@ class RequirePermission
         'inventory-reservations' => 'inventory-reservation', 'holds' => 'inventory-reservation',
         'purchase-orders'        => 'purchase-order', 'receipts' => 'purchase-order', 'discrepancies' => 'purchase-order', 'supplier-returns' => 'purchase-order', 'landed-costs' => 'purchase-order',
         'sales-orders'           => 'sales-order', 'waves' => 'wave', 'pick-lists' => 'pick-list', 'pick-list-items' => 'pick-list',
+        'picking'                => 'pick-list', 'packing' => 'sales-order', 'shipments' => 'sales-order', 'sales-returns' => 'sales-order',
         'audits'                 => 'audit',
     ];
 
@@ -55,6 +56,25 @@ class RequirePermission
         '#^sales-orders/[^/]+/(approve|reject)$#'                         => 'approve sales-order',
         '#^sales-orders/[^/]+/(allocate|pick|pack|ship|return|cancel)$#'  => '$1 sales-order',
         '#^sales-orders/[^/]+/fulfill$#'                                  => 'ship sales-order',
+        '#^sales-orders/allocate$#'                                       => 'allocate sales-order',
+        '#^sales-orders/[^/]+/(release|reserve|decide|substitute|transfer)$#' => 'allocate sales-order',
+        '#^sales-orders/[^/]+/(cancel-units|put-back|close-short)$#'      => 'cancel sales-order',
+        '#^sales-orders/(check|preview|pdf)$#'                            => 'view sales-order',
+        '#^sales-orders/[^/]+/(plan|review)$#'                            => 'view sales-order',
+        // deciding and withdrawing differ, so the controller asks
+        '#^sales-orders/[^/]+/approval$#'                                 => null,
+        '#^sales-orders/price-lists$#'                                    => 'update setting',
+        '#^sales-orders/draft$#'                                          => 'create sales-order',
+        '#^picking/waves/preview$#'                                       => 'view wave',
+        '#^picking/waves$#'                                               => 'create wave',
+        '#^picking/waves/.+$#'                                            => 'update wave',
+        '#^picking/lists$#'                                               => 'create pick-list',
+        '#^picking/lists/[^/]+$#'                                         => 'update pick-list',
+        '#^picking/lists/[^/]+/(hand-over|cancel)$#'                      => 'update pick-list',
+        '#^picking/lists/.+$#'                                            => 'pick sales-order',
+        '#^packing/.+$#'                                                  => 'pack sales-order',
+        '#^shipments/.+$#'                                                => 'ship sales-order',
+        '#^sales-returns/.+$#'                                            => 'return sales-order',
         '#^pick-lists/[^/]+/(start|complete)$#'                           => 'pick sales-order',
     ];
 

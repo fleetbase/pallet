@@ -118,6 +118,11 @@ class SalesOrderItem extends Model
         'notes',
         'meta',
         'fulfilled_at',
+        'discount',
+        'tax_name',
+        'tax_rate',
+        'position',
+        'decision',
     ];
 
     /**
@@ -127,6 +132,10 @@ class SalesOrderItem extends Model
      */
     protected $casts = [
         'meta'               => Json::class,
+        'decision'           => Json::class,
+        'discount'           => 'float',
+        'tax_rate'           => 'float',
+        'position'           => 'integer',
         'fulfilled_at'       => 'datetime',
         'quantity'           => 'integer',
         'quantity_fulfilled' => 'integer',

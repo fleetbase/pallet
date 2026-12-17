@@ -90,7 +90,17 @@ class PalletServiceProvider extends CoreServiceProvider
             \Fleetbase\Pallet\Notifications\PurchaseDecided::class,
             \Fleetbase\Pallet\Notifications\PurchaseMention::class,
             \Fleetbase\Pallet\Notifications\ReceiptOverTolerance::class,
+            \Fleetbase\Pallet\Notifications\SalesMention::class,
+            \Fleetbase\Pallet\Notifications\SalesApprovalRequested::class,
+            \Fleetbase\Pallet\Notifications\FulfilmentAsked::class,
         ]);
+        // stock coming in goes to the sales order lines that wait for it, once it is really in
+        $serve = fn (callable $give) => \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue($give));
+        \Fleetbase\Pallet\Models\Receipt::saved(fn ($receipt) => $receipt->status === 'posted' && ($receipt->wasChanged('status') || $receipt->wasRecentlyCreated) && $serve(fn () => \Fleetbase\Pallet\Support\Backorders::received($receipt)));
+        \Fleetbase\Pallet\Models\StockTransfer::saved(fn ($transfer) => $transfer->wasChanged('status') && $serve(fn () => \Fleetbase\Pallet\Support\Backorders::arrived($transfer)));
+        \Fleetbase\Pallet\Models\CycleCount::saved(fn ($count) => $count->wasChanged('status') && $serve(fn () => \Fleetbase\Pallet\Support\Picking::counted($count)));
+        // a driver who collects or delivers a Pallet shipment in Fleet-Ops posts it here
+        \Fleetbase\FleetOps\Models\Order::updated(fn ($order) => ($order->wasChanged('started') || $order->wasChanged('status')) && $serve(fn () => \Fleetbase\Pallet\Support\Delivery::changed($order)));
         $this->loadRoutesFrom(__DIR__ . '/../routes.php');
         $this->loadMigrationsFrom(__DIR__ . '/../../migrations');
     }

@@ -23,6 +23,16 @@ import Service, { inject as service } from '@ember/service';
  *     slots: { overview, edit, variants, category: ExtensionComponent },
  * });
  * ```
+ * A sales order (`pallet:sales-order`, tabs at `pallet:component:sales-order:details`) asks for the same keys, with these differences:
+ * - `badges`, `facts` and `menu` get the order as its document has it; `facts` are the line under its title: [{ text }]
+ * - `views`, `columns`, `filters` and `bulk` are its list's, which has the server's counts; `bulk` runs with the orders ticked
+ * - `slots`: `conflict` (under the banner, for what two systems disagree on), `overview` and `source` (end of the left, top of the right column
+ *   of Overview, `source` for where the order came from), `invoice` (right column of Fulfilment) and `fulfilment` (below it)
+ *
+ * The server's half is registered in `Support/Extensions.php`: SALES_CHANNELS names a channel, SALES_ROWS and SALES_DOCUMENT put `ext.{key}` on
+ * the list's rows and the document, SALES_VIEWS and SALES_FILTERS answer the list, SALES_TIMELINE adds events and their group to Activity,
+ * SALES_LOCKS keeps fields from being edited, SALES_EXPORT adds columns to the export.
+ *
  * Priorities order tabs; an extension's component gets `@kit` (Pallet's components), `@host` (its services) and what the place is about.
  */
 export default class PalletExtensionsService extends Service {
