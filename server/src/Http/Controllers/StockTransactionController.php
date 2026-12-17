@@ -19,4 +19,17 @@ class StockTransactionController extends PalletResourceController
      * @var string
      */
     public $resource = 'stock-transaction';
+
+    /**
+     * The ledger names where each movement happened. Embedding the whole stock row for
+     * that (with=inventory) pulls its warehouse graph in for every movement and, with
+     * the other relations, did not return; the location's name is all the list needs.
+     */
+    public function onQueryRecord($query)
+    {
+        if (empty($query->getQuery()->columns)) {
+            $query->select('pallet_stock_transactions.*');
+        }
+        $query->selectRaw('(select b.bin_number from pallet_inventories i join pallet_bin_locations b on b.uuid = i.bin_location_uuid where i.uuid = pallet_stock_transactions.inventory_uuid) as location_name');
+    }
 }

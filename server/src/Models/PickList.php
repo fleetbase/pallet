@@ -238,8 +238,9 @@ class PickList extends Model
             throw new \RuntimeException('Pick list cannot be completed without pick items.');
         }
 
-        if ($this->items()->where('status', '!=', 'picked')->exists()) {
-            throw new \RuntimeException('All pick list items must be picked before completing the pick list.');
+        // A short pick is a decision about the line, so it counts as done.
+        if ($this->items()->whereNotIn('status', ['picked', 'short'])->exists()) {
+            throw new \RuntimeException('Every line must be picked or marked short before completing the pick list.');
         }
 
         $this->status       = 'completed';

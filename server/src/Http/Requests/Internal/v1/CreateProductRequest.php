@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Http\Requests\Internal\v1;
 
 use Fleetbase\Http\Requests\FleetbaseRequest;
+use Fleetbase\Pallet\Models\Product;
 use Illuminate\Validation\Rule;
 
 /**
@@ -34,9 +35,25 @@ class CreateProductRequest extends FleetbaseRequest
                 Rule::unique('pallet_products', 'sku')
                     ->where('company_uuid', session('company'))
                     ->whereNull('deleted_at')
-                    ->ignore($this->input('uuid'), 'uuid'),
+                    ->ignore($this->productUuid(), 'uuid'),
             ],
         ];
+    }
+
+    /**
+     * The product being updated, so its own SKU is not a clash. The console sends the
+     * record under `product`, and the route carries its id; reading only a top-level
+     * `uuid` found nothing, so every save that kept the SKU was refused.
+     */
+    protected function productUuid(): ?string
+    {
+        $uuid = $this->input('product.uuid') ?? $this->input('uuid');
+        $id   = $this->route('id');
+        if (!$uuid && $id) {
+            $uuid = Product::where('company_uuid', session('company'))->where(fn ($query) => $query->where('uuid', $id)->orWhere('public_id', $id))->value('uuid');
+        }
+
+        return $uuid;
     }
 
     public function messages(): array

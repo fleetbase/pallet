@@ -76,7 +76,18 @@ class AuditController extends PalletResourceController
 
         // Filter by the user who performed the action
         if ($request->filled('performed_by')) {
-            $query->where('performed_by_uuid', $request->input('performed_by'));
+            // `none` is the system: events no person performed
+            $request->input('performed_by') === 'none'
+                ? $query->whereNull('performed_by_uuid')
+                : $query->where('performed_by_uuid', $request->input('performed_by'));
+        }
+
+        // A date window, inclusive, on when the event was recorded
+        if ($request->filled('from')) {
+            $query->where('created_at', '>=', \Illuminate\Support\Carbon::parse($request->input('from'))->startOfDay());
+        }
+        if ($request->filled('to')) {
+            $query->where('created_at', '<=', \Illuminate\Support\Carbon::parse($request->input('to'))->endOfDay());
         }
 
         // Full-text search
@@ -86,7 +97,8 @@ class AuditController extends PalletResourceController
                 $q->where('action', 'like', "%{$search}%")
                   ->orWhere('reason', 'like', "%{$search}%")
                   ->orWhere('comments', 'like', "%{$search}%")
-                  ->orWhere('event_type', 'like', "%{$search}%");
+                  ->orWhere('event_type', 'like', "%{$search}%")
+                  ->orWhere('meta', 'like', "%{$search}%");
             });
         }
 
@@ -133,7 +145,72 @@ class AuditController extends PalletResourceController
             return response()->json(['error' => 'Audit record not found.'], 404);
         }
 
-        return new AuditResource($audit);
+        return response()->json(['audit' => array_merge((new AuditResource($audit))->resolve(), ['related' => $this->related($audit)])]);
+    }
+
+    /**
+     * Counts for the trail's tabs and its person filter: all events, per event type and
+     * per person, in the same date window and search as the list.
+     */
+    public function counts(Request $request)
+    {
+        $base = Audit::where('company_uuid', session('company'))
+            ->when($request->filled('from'), fn ($q) => $q->where('created_at', '>=', \Illuminate\Support\Carbon::parse($request->input('from'))->startOfDay()))
+            ->when($request->filled('to'), fn ($q) => $q->where('created_at', '<=', \Illuminate\Support\Carbon::parse($request->input('to'))->endOfDay()));
+
+        $byType   = (clone $base)->selectRaw('event_type, count(*) as total')->groupBy('event_type')->pluck('total', 'event_type');
+        $byPerson = (clone $base)->selectRaw('performed_by_uuid, count(*) as total')->groupBy('performed_by_uuid')->pluck('total', 'performed_by_uuid');
+        $names    = \Fleetbase\Models\User::whereIn('uuid', $byPerson->keys()->filter())->pluck('name', 'uuid');
+
+        return response()->json([
+            'all'         => (int) $byType->sum(),
+            'types'       => $byType->map(fn ($n) => (int) $n),
+            'people'      => $byPerson->map(fn ($n, $uuid) => ['uuid' => $uuid ?: 'none', 'name' => $names[$uuid] ?? 'System', 'count' => (int) $n])->values(),
+        ]);
+    }
+
+    /**
+     * What the event points at, read from the record itself. Rows written before
+     * before-and-after values were recorded can still say what changed when the record
+     * holds it: an adjustment keeps its before and after quantities.
+     */
+    protected function related(Audit $audit): array
+    {
+        $record = $audit->auditable_type && class_exists($audit->auditable_type)
+            ? $audit->auditable_type::withoutGlobalScopes()->where('uuid', $audit->auditable_uuid)->first()
+            : null;
+
+        $related = [
+            'exists'    => (bool) $record,
+            'public_id' => $record?->public_id,
+            'number'    => $audit->subject_reference,
+            'status'    => $record?->status,
+            'changes'   => [],
+        ];
+
+        if ($record instanceof \Fleetbase\Pallet\Models\StockAdjustment) {
+            $warehouse = $record->warehouse_uuid ? \Fleetbase\Pallet\Models\Warehouse::where('uuid', $record->warehouse_uuid)->value('name') : null;
+            $product   = $record->product_uuid ? \Fleetbase\Pallet\Models\Product::where('uuid', $record->product_uuid)->first(['name', 'sku', 'public_id']) : null;
+            $related   = array_merge($related, [
+                'kind'      => 'adjustment',
+                'warehouse' => $warehouse,
+                'product'   => $product ? ['name' => $product->name, 'sku' => $product->sku, 'public_id' => $product->public_id] : null,
+                'quantity'  => (int) $record->quantity,
+                'changes'   => [
+                    ['field' => 'On hand', 'before' => $record->before_quantity, 'after' => $record->after_quantity],
+                ],
+            ]);
+        }
+
+        // A transfer named in the reason links to that transfer
+        if (preg_match('/\bTR-[0-9A-F]{8,}\b/i', (string) $audit->reason, $match)) {
+            $transfer = \Fleetbase\Pallet\Models\StockTransfer::where('company_uuid', session('company'))->where('transfer_number', $match[0])->first(['public_id', 'transfer_number', 'status']);
+            if ($transfer) {
+                $related['transfer'] = ['public_id' => $transfer->public_id, 'number' => $transfer->transfer_number, 'status' => $transfer->status];
+            }
+        }
+
+        return $related;
     }
 
     /**

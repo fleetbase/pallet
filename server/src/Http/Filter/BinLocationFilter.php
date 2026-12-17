@@ -33,4 +33,20 @@ class BinLocationFilter extends PalletFilter
     {
         $this->builder->where('zone_uuid', $uuid);
     }
+
+    /**
+     * The locations list's computed views: incomplete (active but in no zone), empty
+     * (no stock), and over capacity (more units than the location holds).
+     */
+    public function locationView(?string $view)
+    {
+        $stock = '(select coalesce(sum(i.quantity), 0) from pallet_inventories i where i.bin_location_uuid = pallet_bin_locations.uuid and i.deleted_at is null)';
+
+        match ($view) {
+            'incomplete' => $this->builder->whereNull('zone_uuid')->where('status', '!=', 'inactive'),
+            'empty'      => $this->builder->whereRaw("{$stock} = 0"),
+            'over'       => $this->builder->where('capacity', '>', 0)->whereRaw("{$stock} > pallet_bin_locations.capacity"),
+            default      => null,
+        };
+    }
 }

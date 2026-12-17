@@ -455,6 +455,7 @@ status:
     received: Received
     fulfilled: Fulfilled
     cancelled: Cancelled
+    closed: Closed
 
 # Shared table column headers
 columns:

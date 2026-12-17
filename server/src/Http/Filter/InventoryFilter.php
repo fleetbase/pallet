@@ -33,6 +33,10 @@ class InventoryFilter extends PalletFilter
             }
         }
 
+        // Row-level views for the stock list, which reads `by_warehouse=1` rows (one per
+        // product, warehouse and lot) rather than the per-product summary above.
+        static::applyRowView($this->builder, $view);
+
         if ($view === 'expired_stock') {
             // Bound parameter rather than NOW(), which SQLite does not provide.
             $this->builder->havingRaw('latest_expiry_date_at IS NOT NULL AND latest_expiry_date_at <= ?', [now()]);
@@ -51,6 +55,35 @@ class InventoryFilter extends PalletFilter
      * per-warehouse stock breakdown asking for one product would have been handed every
      * inventory row the company owns and shown it as that product's.
      */
+    /**
+     * Derived stock states, shared by the list filter and the counts endpoint so a tab's
+     * count always matches what clicking it lists. "Low" uses the same rule as the
+     * dashboard's Low Stock KPI: a minimum is set and available is at or below it.
+     */
+    public static function applyRowView($builder, ?string $view): void
+    {
+        switch ($view) {
+            case 'low':
+                $builder->where('pallet_inventories.min_quantity', '>', 0)->whereColumn('pallet_inventories.available_quantity', '<=', 'pallet_inventories.min_quantity');
+                break;
+            case 'out':
+                $builder->where('pallet_inventories.available_quantity', '<=', 0);
+                break;
+            case 'expiring':
+                $builder->whereNotNull('pallet_inventories.expiry_date_at')->whereBetween('pallet_inventories.expiry_date_at', [now(), now()->addDays(30)]);
+                break;
+            case 'expired':
+                $builder->whereNotNull('pallet_inventories.expiry_date_at')->where('pallet_inventories.expiry_date_at', '<=', now());
+                break;
+            case 'quarantined':
+                $builder->where(fn ($query) => $query->where('pallet_inventories.quarantined', '>', 0)->orWhere('pallet_inventories.status', 'quarantined'));
+                break;
+            case 'unbinned':
+                $builder->whereNull('pallet_inventories.bin_location_uuid')->where('pallet_inventories.quantity', '>', 0);
+                break;
+        }
+    }
+
     public function product(?string $productUuid)
     {
         $this->builder->where('pallet_inventories.product_uuid', $productUuid);
@@ -59,6 +92,12 @@ class InventoryFilter extends PalletFilter
     public function warehouse(?string $warehouseUuid)
     {
         $this->builder->where('pallet_inventories.warehouse_uuid', $warehouseUuid);
+    }
+
+    /** Stock rows in one location, for the location panel's Stock here. */
+    public function binLocation(?string $binLocationUuid)
+    {
+        $this->builder->where('pallet_inventories.bin_location_uuid', $binLocationUuid);
     }
 
     public function variant(?string $variantUuid)

@@ -399,7 +399,7 @@ class Inventory extends Model
      *
      * @return bool
      */
-    public function deduct($quantity, string $transactionType = 'fulfilled')
+    public function deduct($quantity, string $transactionType = 'fulfilled', array $meta = [])
     {
         $quantity = (int) $quantity;
 
@@ -413,7 +413,7 @@ class Inventory extends Model
         $saved = $this->save();
 
         if ($saved) {
-            $this->recordStockTransaction($transactionType, $quantity * -1);
+            $this->recordStockTransaction($transactionType, $quantity * -1, $meta);
         }
 
         return $saved;
@@ -426,7 +426,7 @@ class Inventory extends Model
      *
      * @return bool
      */
-    public function commitReserved($quantity)
+    public function commitReserved($quantity, array $meta = [])
     {
         $quantity = (int) $quantity;
 
@@ -441,7 +441,7 @@ class Inventory extends Model
         $saved = $this->save();
 
         if ($saved) {
-            $this->recordStockTransaction('fulfilled_reserved', $quantity * -1);
+            $this->recordStockTransaction('fulfilled_reserved', $quantity * -1, $meta);
         }
 
         return $saved;
@@ -454,7 +454,7 @@ class Inventory extends Model
      *
      * @return bool
      */
-    public function add($quantity, string $transactionType = 'received')
+    public function add($quantity, string $transactionType = 'received', array $meta = [])
     {
         $quantity = (int) $quantity;
 
@@ -468,10 +468,23 @@ class Inventory extends Model
         $saved = $this->save();
 
         if ($saved) {
-            $this->recordStockTransaction($transactionType, $quantity);
+            $this->recordStockTransaction($transactionType, $quantity, $meta);
         }
 
         return $saved;
+    }
+
+    /**
+     * Bulk delete one row at a time, so a row that still holds units refuses here too:
+     * core's version deletes through the query builder, which fires no model events.
+     */
+    public function bulkRemove($ids = [])
+    {
+        return \Illuminate\Support\Facades\DB::transaction(fn () => static::where('company_uuid', session('company'))
+            ->where(fn ($query) => $query->whereIn('uuid', $ids)->orWhereIn('public_id', $ids))
+            ->get()
+            ->each(fn ($row) => $row->delete())
+            ->count());
     }
 
     public function recordStockTransaction(string $type, int $quantity, array $meta = []): ?StockTransaction
@@ -609,6 +622,13 @@ class Inventory extends Model
         static::created(function ($model) {
             if ((int) $model->quantity > 0) {
                 $model->recordStockTransaction('received', (int) $model->quantity, ['source' => 'inventory_create']);
+            }
+        });
+
+        // Deleting a row with units on it took them off hand with no movement to say so.
+        static::deleting(function ($model) {
+            if ((int) $model->quantity > 0) {
+                throw new \RuntimeException("This stock row still holds {$model->quantity} units. Adjust or move them out before deleting it.");
             }
         });
 

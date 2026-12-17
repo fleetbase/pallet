@@ -61,6 +61,50 @@ class PickListController extends PalletResourceController
         return new PickListResource($pickList);
     }
 
+    /**
+     * Cancel a pick list that has nothing picked (an empty list started by mistake).
+     *
+     * POST pick-lists/{id}/cancel
+     */
+    public function cancel(string $id)
+    {
+        $pickList = PickList::where('company_uuid', session('company'))->where(fn ($where) => $where->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
+        if ($pickList->items()->where('quantity_picked', '>', 0)->exists()) {
+            return response()->error("Units on {$pickList->pick_list_number} have been picked; complete it instead.", 422);
+        }
+        $pickList->status = 'cancelled';
+        $pickList->save();
+
+        return response()->json(['status' => 'cancelled', 'pick_list_number' => $pickList->pick_list_number]);
+    }
+
+    /**
+     * One-off pick lists without a wave: one per chosen order, from what can ship now.
+     *
+     * POST pick-lists/from-orders { sales_orders: [], assigned_to_uuid? }
+     */
+    public function fromOrders(Request $request)
+    {
+        $created = [];
+        $skipped = [];
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, &$created, &$skipped) {
+            foreach ((array) $request->input('sales_orders', []) as $orderId) {
+                $order = SalesOrder::where('company_uuid', session('company'))->where(fn ($where) => $where->where('uuid', $orderId)->orWhere('public_id', $orderId))->first();
+                if (!$order) {
+                    continue;
+                }
+                $pickList              = \Fleetbase\Pallet\Support\PickListBuilder::forOrder($order, ['assigned_to_uuid' => $request->input('assigned_to_uuid')]);
+                $pickList ? $created[] = ['public_id' => $pickList->public_id, 'number' => $pickList->pick_list_number] : $skipped[] = $order->order_number;
+            }
+        });
+
+        if (!$created) {
+            return response()->error($skipped ? 'Nothing can ship now on ' . implode(', ', $skipped) . '; a pick list with no lines cannot be started.' : 'Choose the orders to pick.', 422);
+        }
+
+        return response()->json(['pick_lists' => $created, 'skipped' => $skipped]);
+    }
+
     public function start(string $id)
     {
         $pickList = $this->findPickList($id);

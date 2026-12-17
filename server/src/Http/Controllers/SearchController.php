@@ -113,10 +113,10 @@ class SearchController extends Controller
         return $this->baseSearch(Product::query(), ['public_id', 'uuid', 'name', 'description', 'sku', 'barcode', 'internal_id', 'status', 'slug'], $query, $limit)
             ->map(fn (Product $product) => $this->detailResult(
                 $product->name ?: $product->public_id,
-                $this->description([$product->sku, $product->barcode, $product->status]),
+                $this->description([$product->sku, ((int) $product->total_stock) . ' on hand', $product->status]),
                 'boxes-stacked',
                 'Product',
-                'console.pallet.catalog.products.index.details',
+                'console.pallet.catalog.products.details',
                 [$product->public_id],
                 'Pallet > Catalog > Products'
             ));
@@ -131,7 +131,7 @@ class SearchController extends Controller
                 $this->description(['Variant', $variant->sku, $variant->barcode, $variant->product?->name]),
                 'boxes-stacked',
                 'Variant',
-                'console.pallet.catalog.products.index.details',
+                'console.pallet.catalog.products.details',
                 [$variant->product->public_id],
                 'Pallet > Catalog > Products'
             ));
@@ -145,7 +145,7 @@ class SearchController extends Controller
                 $this->description([$supplier->email, $supplier->phone, $supplier->status]),
                 'user-tie',
                 'Supplier',
-                'console.pallet.catalog.suppliers.index.details',
+                'console.pallet.catalog.suppliers.details',
                 [$supplier->public_id],
                 'Pallet > Catalog > Suppliers'
             ));
@@ -159,7 +159,7 @@ class SearchController extends Controller
                 $this->description([$warehouse->code, $warehouse->type, $warehouse->status]),
                 'warehouse',
                 'Warehouse',
-                'console.pallet.facilities.warehouses.index.details',
+                'console.pallet.facilities.warehouses.details',
                 [$warehouse->public_id],
                 'Pallet > Facilities > Warehouses'
             ));
@@ -206,7 +206,7 @@ class SearchController extends Controller
                 $this->description([$order->supplier?->name, $order->warehouse?->name, $order->status]),
                 'file-invoice-dollar',
                 'Purchase Order',
-                'console.pallet.orders.purchase-orders.index.details',
+                'console.pallet.orders.purchase-orders.details',
                 [$order->public_id],
                 'Pallet > Orders > Purchase Orders'
             ));
@@ -220,7 +220,7 @@ class SearchController extends Controller
                 $this->description([$order->customer?->name, $order->warehouse?->name, $order->status]),
                 'cash-register',
                 'Sales Order',
-                'console.pallet.orders.sales-orders.index.details',
+                'console.pallet.orders.sales-orders.details',
                 [$order->public_id],
                 'Pallet > Orders > Sales Orders'
             ));

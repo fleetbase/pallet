@@ -74,6 +74,9 @@ class PalletServiceProvider extends CoreServiceProvider
             $schedule->command('pallet:release-expired-reservations')->everyFiveMinutes()->storeOutputInDb();
         });
         $this->registerObservers();
+        \Fleetbase\Support\NotificationRegistry::register([
+            \Fleetbase\Pallet\Notifications\TransferReceivedShort::class,
+        ]);
         $this->loadRoutesFrom(__DIR__ . '/../routes.php');
         $this->loadMigrationsFrom(__DIR__ . '/../../migrations');
     }

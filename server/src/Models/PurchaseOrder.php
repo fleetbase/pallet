@@ -190,11 +190,12 @@ class PurchaseOrder extends Model
     }
 
     /**
-     * Returns the total order value (sum of all item total_prices).
+     * What the order costs: quantity × unit cost over its lines. Read from the cost, not
+     * from total_price, which older lines stored from a unit_price of 0.
      */
     public function getTotalValueAttribute(): float
     {
-        return (float) $this->items()->sum('total_price');
+        return (float) $this->items()->reorder()->toBase()->selectRaw('SUM(quantity * COALESCE(unit_cost, unit_price, 0)) as total')->value('total');
     }
 
     /**

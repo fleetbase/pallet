@@ -1,0 +1,86 @@
+<?php
+
+namespace Fleetbase\Pallet\Http\Controllers;
+
+use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Pallet\Models\InventoryReservation;
+use Fleetbase\Pallet\Support\PalletSettings;
+use Illuminate\Http\Request;
+
+/**
+ * Pallet settings for the company. Anyone can read them; changing them needs an
+ * administrator, and the response says whether this user can.
+ */
+class SettingsController extends Controller
+{
+    public function show(Request $request)
+    {
+        return response()->json($this->payload($request));
+    }
+
+    public function update(Request $request)
+    {
+        if (!$this->canEdit($request)) {
+            return response()->error('Only admins change Pallet settings.', 403);
+        }
+
+        $hours = data_get($request->input('settings'), 'reservations.hold_expiry_hours');
+        if ($hours !== null && $hours !== '' && ((int) $hours < 1 || (int) $hours > 24 * 90)) {
+            return response()->error('Hold expiry must be between 1 hour and 90 days.', 422);
+        }
+        $tolerance = data_get($request->input('settings'), 'counts.tolerance');
+        if ($tolerance !== null && ((float) $tolerance < 0 || (float) $tolerance > 100)) {
+            return response()->error('Count tolerance is a percentage between 0 and 100.', 422);
+        }
+
+        PalletSettings::save((array) $request->input('settings', []));
+
+        return response()->json($this->payload($request));
+    }
+
+    /** Gives the holds that are open and have no expiry the expiry now set. */
+    public function applyHoldExpiry(Request $request)
+    {
+        if (!$this->canEdit($request)) {
+            return response()->error('Only admins change Pallet settings.', 403);
+        }
+        $hours = (int) PalletSettings::get('reservations.hold_expiry_hours');
+        if ($hours < 1) {
+            return response()->error('Set a hold expiry first.', 422);
+        }
+        $updated = InventoryReservation::where('company_uuid', session('company'))
+            ->where('status', 'active')->whereNull('expires_at')
+            ->update(['expires_at' => now()->addHours($hours)]);
+
+        return response()->json(['updated' => $updated, 'expires_in_hours' => $hours]);
+    }
+
+    protected function payload(Request $request): array
+    {
+        $openWithoutExpiry = InventoryReservation::where('company_uuid', session('company'))->where('status', 'active')->whereNull('expires_at')->count();
+
+        return [
+            'settings' => PalletSettings::all(),
+            'defaults' => PalletSettings::DEFAULTS,
+            'applied'  => PalletSettings::APPLIED,
+            'can_edit' => $this->canEdit($request),
+            'counts'   => ['open_holds_without_expiry' => $openWithoutExpiry],
+        ];
+    }
+
+    protected function canEdit(Request $request): bool
+    {
+        $user = $request->user();
+        if (!$user) {
+            return false;
+        }
+        if (method_exists($user, 'isAdmin') && $user->isAdmin()) {
+            return true;
+        }
+        try {
+            return $user->hasRole('Administrator') || $user->can('pallet update settings');
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+}

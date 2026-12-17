@@ -165,9 +165,10 @@ class StockTransaction extends Model
         return $this->belongsTo(Batch::class, 'batch_uuid', 'uuid');
     }
 
+    /** The ledger outlives the row it moved: an emptied row that was deleted is still named. */
     public function inventory(): BelongsTo
     {
-        return $this->belongsTo(Inventory::class, 'inventory_uuid', 'uuid');
+        return $this->belongsTo(Inventory::class, 'inventory_uuid', 'uuid')->withTrashed();
     }
 
     public function warehouse(): BelongsTo

@@ -199,12 +199,23 @@ class PurchaseOrderItem extends Model
     }
 
     /**
-     * Recalculate and persist the total_price based on unit_price × quantity.
+     * What one unit of this line costs. A purchase order is bought at unit_cost; lines
+     * written before that column was used carry the figure in unit_price.
+     */
+    public function getLineCostAttribute(): ?float
+    {
+        $cost = $this->unit_cost ?? $this->unit_price;
+
+        return $cost === null ? null : (float) $cost;
+    }
+
+    /**
+     * Set the total_price from what the line costs × quantity.
      */
     public function recalculateTotalPrice(): void
     {
-        if ($this->unit_price !== null && $this->quantity !== null) {
-            $this->total_price = round($this->unit_price * $this->quantity, 4);
+        if ($this->line_cost !== null && $this->quantity !== null) {
+            $this->total_price = round($this->line_cost * $this->quantity, 4);
         }
     }
 

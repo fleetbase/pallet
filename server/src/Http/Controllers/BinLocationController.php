@@ -15,6 +15,32 @@ class BinLocationController extends PalletResourceController
 {
     public $resource = 'bin-location';
 
+    /**
+     * A location row shows what is in it: the units and the number of stock rows.
+     * current_volume is never written, so "available capacity" from it was always
+     * the whole capacity.
+     */
+    public function onQueryRecord($query)
+    {
+        static::withStock($query);
+    }
+
+    public function onFindRecord($query)
+    {
+        static::withStock($query);
+    }
+
+    public static function withStock($query): void
+    {
+        // A raw select on a query with no columns yet would be its only column, and
+        // the record would come back without its own fields (a find saw id null).
+        if (empty($query->getQuery()->columns)) {
+            $query->select('pallet_bin_locations.*');
+        }
+        $query->selectRaw('(select coalesce(sum(i.quantity), 0) from pallet_inventories i where i.bin_location_uuid = pallet_bin_locations.uuid and i.deleted_at is null) as stock_quantity')
+            ->selectRaw('(select count(*) from pallet_inventories i where i.bin_location_uuid = pallet_bin_locations.uuid and i.deleted_at is null and i.quantity > 0) as stock_rows');
+    }
+
     public function createRecord(Request $request)
     {
         try {
@@ -58,6 +84,9 @@ class BinLocationController extends PalletResourceController
                 'rack_uuid'          => data_get($data, 'rack_uuid'),
                 'section_uuid'       => data_get($data, 'section_uuid'),
                 'bin_number'         => data_get($data, 'bin_number'),
+                'aisle_code'         => data_get($data, 'aisle_code'),
+                'rack_code'          => data_get($data, 'rack_code'),
+                'level_code'         => data_get($data, 'level_code'),
                 'barcode'            => data_get($data, 'barcode'),
                 'type'               => data_get($data, 'type', 'storage'),
                 'status'             => data_get($data, 'status', 'active'),

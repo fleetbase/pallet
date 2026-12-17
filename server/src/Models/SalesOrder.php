@@ -312,6 +312,31 @@ class SalesOrder extends Model
                 $model->order_number = 'SO-' . strtoupper(uniqid());
             }
         });
+
+        // An order that will ship nothing more holds nothing, whichever route ended it.
+        static::saved(function ($model) {
+            if (($model->wasChanged('status') || $model->wasRecentlyCreated) && in_array($model->status, self::ENDED)) {
+                $model->releaseHolds();
+            }
+        });
+    }
+
+    /** Statuses after which an order ships nothing more. */
+    public const ENDED = ['fulfilled', 'cancelled', 'closed'];
+
+    /**
+     * Release the stock this order still holds.
+     *
+     * @return int units released
+     */
+    public function releaseHolds(): int
+    {
+        $released = 0;
+        foreach (InventoryReservation::where('sales_order_uuid', $this->uuid)->where('status', 'active')->get() as $hold) {
+            $released += $hold->release() ? (int) $hold->quantity : 0;
+        }
+
+        return $released;
     }
 
     /**

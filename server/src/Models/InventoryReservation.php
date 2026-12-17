@@ -288,6 +288,21 @@ class InventoryReservation extends Model
     }
 
     /**
+     * Use up units of the hold that were just shipped. The stock row is already changed
+     * by the caller: a hold used in full is fulfilled, one used in part keeps the rest.
+     */
+    public function consume(int $quantity): bool
+    {
+        if ($quantity >= (int) $this->quantity) {
+            $this->status = 'fulfilled';
+        } else {
+            $this->quantity = (int) $this->quantity - $quantity;
+        }
+
+        return $this->save();
+    }
+
+    /**
      * Scope to get active reservations.
      *
      * @param \Illuminate\Database\Eloquent\Builder $query
@@ -319,6 +334,13 @@ class InventoryReservation extends Model
             }
             if (!$model->type) {
                 $model->type = 'soft'; // soft or hard reservation
+            }
+            // the company's hold expiry, when one is set, for holds that name none
+            if (!$model->expires_at) {
+                $hours = (int) \Fleetbase\Pallet\Support\PalletSettings::get('reservations.hold_expiry_hours', null, $model->company_uuid ?? session('company'));
+                if ($hours > 0) {
+                    $model->expires_at = now()->addHours($hours);
+                }
             }
         });
     }

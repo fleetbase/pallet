@@ -204,7 +204,9 @@ class StockAdjustment extends Model
                     'before_quantity' => $adjustment->before_quantity,
                     'after_quantity'  => $adjustment->after_quantity,
                     'quantity_delta'  => $adjustment->quantity,
-                ]
+                ],
+                ['on_hand' => $adjustment->before_quantity],
+                ['on_hand' => $adjustment->after_quantity]
             );
         });
     }

@@ -179,6 +179,7 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
 
                         $router->get('audits', 'AuditController@index');
                         $router->get('audits/event-types', 'AuditController@eventTypes');
+                        $router->get('audits/counts', 'AuditController@counts');
                         $router->get('audits/{id}', 'AuditController@show');
 
                         /*
@@ -197,7 +198,17 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         */
                         $router->fleetbaseRoutes('inventories', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('counts', $controller('counts'));
+                            $router->get('by-location', $controller('byLocation'));
                         });
+                        $router->post('inventories/{id}/put-away', 'InventoryController@putAway');
+                        $router->get('setup', 'SetupController@show');
+                        $router->get('report-templates', 'ReportTemplateController@index');
+                        $router->get('settings', 'SettingsController@show');
+                        $router->put('settings', 'SettingsController@update');
+                        $router->post('settings/apply-hold-expiry', 'SettingsController@applyHoldExpiry');
+                        $router->get('batches/{id}/trace', 'BatchController@trace');
+                        $router->post('batches/{id}/quarantine', 'BatchController@quarantine');
 
                         /*
                         |--------------------------------------------------------------
@@ -206,11 +217,18 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         */
                         $router->fleetbaseRoutes('products', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('counts', $controller('counts'));
                         });
+                        $router->get('products/{id}/insight', 'ProductController@insight');
                         $router->get('products/{product}/variants', 'ProductVariantController@index');
+                        $router->get('products/{id}/usage', 'ProductController@usage');
                         $router->post('products/{product}/variants', 'ProductVariantController@store');
                         $router->put('products/{product}/variants/{variant}', 'ProductVariantController@update');
                         $router->delete('products/{product}/variants/{variant}', 'ProductVariantController@destroy');
+                        $router->get('products/{product}/components', 'ProductKitComponentController@index');
+                        $router->post('products/{product}/components', 'ProductKitComponentController@store');
+                        $router->put('products/{product}/components/{component}', 'ProductKitComponentController@update');
+                        $router->delete('products/{product}/components/{component}', 'ProductKitComponentController@destroy');
 
                         /*
                         |--------------------------------------------------------------
@@ -219,9 +237,15 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         */
                         $router->fleetbaseRoutes('sales-orders', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
+                            $router->get('allocation', $controller('allocationSummary'));
+                            $router->get('backorders', $controller('backorders'));
                         });
                         // Fulfill workflow
                         $router->post('sales-orders/{id}/fulfill', 'SalesOrderController@fulfill');
+                        $router->get('sales-orders/{id}/allocation', 'SalesOrderController@allocation');
+                        $router->post('sales-orders/{id}/cancel', 'SalesOrderController@cancel');
+                        $router->post('sales-orders/{id}/close-short', 'SalesOrderController@closeShort');
                         // Nested line-item routes for Sales Orders
                         $router->get('sales-orders/{salesOrder}/items', 'SalesOrderItemController@index');
                         $router->post('sales-orders/{salesOrder}/items', 'SalesOrderItemController@store');
@@ -235,9 +259,12 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         */
                         $router->fleetbaseRoutes('purchase-orders', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
                         });
                         // Receive workflow
                         $router->post('purchase-orders/{id}/receive', 'PurchaseOrderController@receive');
+                        $router->post('purchase-orders/{id}/cancel', 'PurchaseOrderController@cancel');
+                        $router->post('purchase-orders/{id}/close-short', 'PurchaseOrderController@closeShort');
                         // Nested line-item routes for Purchase Orders
                         $router->get('purchase-orders/{purchaseOrder}/items', 'PurchaseOrderItemController@index');
                         $router->post('purchase-orders/{purchaseOrder}/items', 'PurchaseOrderItemController@store');
@@ -267,12 +294,22 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         */
                         $router->fleetbaseRoutes('warehouses', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
                         });
+                        $router->get('warehouses/{id}/overview', 'WarehouseController@overview');
+                        $router->get('warehouses/{id}/tree', 'WarehouseController@tree');
+                        $router->post('warehouses/{id}/locations/bulk', 'WarehouseController@bulkLocations');
+                        $router->get('warehouses/{id}/docks', 'WarehouseController@docks');
+                        $router->post('warehouses/{id}/docks', 'WarehouseController@createDock');
+                        $router->patch('warehouses/{id}/docks/{dock}', 'WarehouseController@updateDock');
+                        $router->delete('warehouses/{id}/docks/{dock}', 'WarehouseController@deleteDock');
                         $router->fleetbaseRoutes('warehouse-zones', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
                         });
                         $router->fleetbaseRoutes('bin-locations', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
                         });
 
                         /*
@@ -282,34 +319,45 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         */
                         $router->fleetbaseRoutes('inventory-reservations', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
                         });
                         $router->post('inventory-reservations/{id}/release', 'InventoryReservationController@release');
                         $router->post('inventory-reservations/{id}/fulfill', 'InventoryReservationController@fulfill');
 
                         $router->fleetbaseRoutes('waves', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
                         });
                         $router->post('waves/{id}/start', 'WaveController@start');
                         $router->post('waves/{id}/release', 'WaveController@release');
                         $router->post('waves/{id}/complete', 'WaveController@complete');
+                        $router->post('waves/{id}/orders', 'WaveController@addOrders');
+                        $router->post('waves/{id}/cancel', 'WaveController@cancel');
 
                         $router->fleetbaseRoutes('pick-lists', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
                         });
+                        $router->post('pick-lists/from-orders', 'PickListController@fromOrders');
                         $router->post('pick-lists/{id}/start', 'PickListController@start');
                         $router->post('pick-lists/{id}/assign', 'PickListController@assign');
                         $router->post('pick-lists/{id}/complete', 'PickListController@complete');
+                        $router->post('pick-lists/{id}/cancel', 'PickListController@cancel');
                         $router->fleetbaseRoutes('pick-list-items', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
                         });
                         $router->post('pick-list-items/{id}/picked', 'PickListItemController@markPicked');
+                        $router->post('pick-list-items/{id}/short', 'PickListItemController@markShort');
 
                         $router->fleetbaseRoutes('cycle-counts', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
+                            $router->post('from-inventory', $controller('fromInventory'));
                         });
                         $router->post('cycle-counts/{id}/start', 'CycleCountController@start');
                         $router->post('cycle-counts/{id}/complete', 'CycleCountController@complete');
                         $router->post('cycle-counts/{id}/approve', 'CycleCountController@approve');
+                        $router->post('cycle-counts/{id}/reject', 'CycleCountController@reject');
                         $router->post('cycle-counts/{id}/reveal-expected', 'CycleCountController@revealExpected');
                         $router->fleetbaseRoutes('cycle-count-items', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
@@ -318,11 +366,13 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
 
                         $router->fleetbaseRoutes('stock-transfers', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
+                            $router->get('status-counts', $controller('statusCounts'));
                         });
                         $router->post('stock-transfers/{id}/approve', 'StockTransferController@approve');
                         $router->post('stock-transfers/{id}/ship', 'StockTransferController@ship');
                         $router->post('stock-transfers/{id}/receive', 'StockTransferController@receive');
                         $router->post('stock-transfers/{id}/cancel', 'StockTransferController@cancel');
+                        $router->post('stock-transfers/{id}/resolve', 'StockTransferController@resolve');
                         $router->fleetbaseRoutes('stock-transfer-items', function ($router, $controller) {
                             $router->delete('bulk-delete', $controller('bulkDelete'));
                         });
@@ -358,6 +408,10 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         */
                         $router->prefix('metrics')->group(function ($router) {
                             $router->get('kpis', 'MetricsController@kpis');
+                            $router->get('overview', 'MetricsController@overview');
+                            $router->get('movements', 'MetricsController@movements');
+                            $router->get('on-hand-trend', 'MetricsController@onHandTrend');
+                            $router->get('work-queues', 'MetricsController@workQueues');
                             $router->get('inventory-health', 'MetricsController@inventoryHealth');
                             $router->get('warehouse-utilization', 'MetricsController@warehouseUtilization');
                             $router->get('stock-movement', 'MetricsController@stockMovement');
@@ -370,6 +424,8 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                             $router->get('stock-value', 'MetricsController@stockValue');
                             $router->get('expiring-stock', 'MetricsController@expiringStock');
                             $router->get('top-products', 'MetricsController@topProducts');
+                            $router->get('utilisation', 'MetricsController@utilisation');
+                            $router->get('activity', 'MetricsController@activity');
                         });
                     }
                 );

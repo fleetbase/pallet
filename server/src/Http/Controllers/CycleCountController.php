@@ -53,6 +53,86 @@ class CycleCountController extends PalletResourceController
         return new CycleCountResource($cycleCount);
     }
 
+    /**
+     * Count from the stock list: the chosen stock rows become one count per warehouse,
+     * each seeded with exactly those rows, and optionally the empty locations beside
+     * them so the walk confirms they are empty. Blind by default; freeze and tolerance
+     * are kept on the count for the count sheet and approval.
+     *
+     * POST cycle-counts/from-inventory { inventories: [], assignee, due, blind, freeze, tolerance, include_empty }
+     */
+    public function fromInventory(Request $request)
+    {
+        $ids  = (array) $request->input('inventories', []);
+        $rows = \Fleetbase\Pallet\Models\Inventory::where('company_uuid', session('company'))
+            ->where(fn ($where) => $where->whereIn('uuid', $ids)->orWhereIn('public_id', $ids))->get();
+        if ($rows->isEmpty()) {
+            return response()->error('Choose the stock rows to count.', 422);
+        }
+
+        $counts = \Illuminate\Support\Facades\DB::transaction(function () use ($rows, $request) {
+            $created = [];
+            foreach ($rows->groupBy('warehouse_uuid') as $warehouseUuid => $group) {
+                $count = CycleCount::create([
+                    'company_uuid'     => session('company'),
+                    'warehouse_uuid'   => $warehouseUuid,
+                    'assigned_to_uuid' => $request->input('assignee'),
+                    'type'             => 'spot',
+                    'status'           => 'pending',
+                    'scheduled_at'     => $request->input('due'),
+                    'notes'            => 'Counted from the stock list',
+                    'meta'             => [
+                        'blind'     => $request->boolean('blind', true),
+                        'freeze'    => $request->boolean('freeze'),
+                        'tolerance' => $request->input('tolerance'),
+                        'source'    => 'stock_list',
+                    ],
+                ]);
+                foreach ($group as $row) {
+                    \Fleetbase\Pallet\Models\CycleCountItem::create([
+                        'company_uuid'      => session('company'),
+                        'cycle_count_uuid'  => $count->uuid,
+                        'product_uuid'      => $row->product_uuid,
+                        'variant_uuid'      => $row->variant_uuid,
+                        'inventory_uuid'    => $row->uuid,
+                        'bin_location_uuid' => $row->bin_location_uuid,
+                        'expected_quantity' => (int) $row->quantity,
+                        'counted_quantity'  => 0,
+                        'variance'          => 0 - (int) $row->quantity,
+                        'status'            => 'pending',
+                        'lot_number'        => $row->lot_number,
+                    ]);
+                }
+                if ($request->boolean('include_empty')) {
+                    $used  = \Fleetbase\Pallet\Models\Inventory::where('warehouse_uuid', $warehouseUuid)->where('quantity', '>', 0)->whereNotNull('bin_location_uuid')->pluck('bin_location_uuid');
+                    $empty = \Fleetbase\Pallet\Models\BinLocation::where('warehouse_uuid', $warehouseUuid)->where('status', '!=', 'inactive')->whereNotIn('uuid', $used)->get();
+                    foreach ($empty as $location) {
+                        \Fleetbase\Pallet\Models\CycleCountItem::create([
+                            'company_uuid'      => session('company'),
+                            'cycle_count_uuid'  => $count->uuid,
+                            'bin_location_uuid' => $location->uuid,
+                            'expected_quantity' => 0,
+                            'counted_quantity'  => 0,
+                            'variance'          => 0,
+                            'status'            => 'pending',
+                            'notes'             => 'Empty location; confirm it is empty',
+                        ]);
+                    }
+                }
+                $created[] = $count->fresh();
+            }
+
+            return $created;
+        });
+
+        return response()->json(['cycle_counts' => collect($counts)->map(fn ($count) => [
+            'id'             => $count->public_id,
+            'count_number'   => $count->count_number,
+            'warehouse_uuid' => $count->warehouse_uuid,
+            'items'          => $count->items()->count(),
+        ])]);
+    }
+
     public function start(string $id)
     {
         $cycleCount = $this->findCycleCount($id);
@@ -109,6 +189,25 @@ class CycleCountController extends PalletResourceController
      * the figures are public by then, and logging it would fill the trail with events
      * that carry no meaning.
      */
+    /**
+     * Reject a completed count: nothing is adjusted; the count closes as rejected so it
+     * can be recounted.
+     *
+     * POST cycle-counts/{id}/reject { reason? }
+     */
+    public function reject(Request $request, string $id)
+    {
+        $count = CycleCount::where('company_uuid', session('company'))->where(fn ($where) => $where->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
+        if ($count->status !== 'completed') {
+            return response()->error('Only a completed count can be rejected.', 422);
+        }
+        $count->status = 'rejected';
+        $count->meta   = array_merge((array) $count->meta, ['rejected_reason' => $request->input('reason'), 'rejected_at' => now()->toIso8601String()]);
+        $count->save();
+
+        return response()->json(['status' => 'rejected', 'count_number' => $count->count_number]);
+    }
+
     public function revealExpected(Request $request, string $id)
     {
         $cycleCount = $this->findCycleCount($id);

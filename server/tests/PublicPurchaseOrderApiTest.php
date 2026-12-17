@@ -74,21 +74,27 @@ test('a partial receipt moves exactly the quantity received', function () {
     expect((int) $inventory->quantity)->toBe(12);
 });
 
-test('a receipt is capped at the outstanding quantity', function () {
+test('units beyond the order are refused unless they are accepted', function () {
     [$company, $body, $product, $warehouse] = poFixture(20);
 
     asCompany($company);
     $request = publicApiRequest('purchase-orders/' . $body['id'] . '/receive', 'POST', [
         'items' => [['id' => $body['items'][0]['id'], 'quantity_received' => 500]],
     ]);
+    expect((new PurchaseOrderController())->receive($body['id'], $request)->getStatusCode())->toBe(422);
+
+    $request = publicApiRequest('purchase-orders/' . $body['id'] . '/receive', 'POST', [
+        'items'       => [['id' => $body['items'][0]['id'], 'quantity_received' => 22]],
+        'accept_over' => true,
+    ]);
     $received = resourceArray((new PurchaseOrderController())->receive($body['id'], $request), $request);
 
     expect($received['status'])->toBe('received')
-        ->and($received['items'][0]['quantity_received'])->toBe(20)
+        ->and($received['items'][0]['quantity_received'])->toBe(22)
         ->and($received['items'][0]['outstanding_quantity'])->toBe(0);
 
     $inventory = Inventory::where('product_uuid', $product->uuid)->where('warehouse_uuid', $warehouse->uuid)->first();
-    expect((int) $inventory->quantity)->toBe(20);
+    expect((int) $inventory->quantity)->toBe(22);
 });
 
 test('a fully received order cannot be received again', function () {

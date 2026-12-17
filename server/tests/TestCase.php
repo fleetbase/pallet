@@ -249,6 +249,11 @@ abstract class TestCase extends TestbenchTestCase
                 $table->timestamps();
                 $table->softDeletes();
             },
+            'settings' => function ($table) {
+                $table->increments('id');
+                $table->string('key')->nullable()->unique();
+                $table->json('value')->nullable();
+            },
             'transactions' => function ($table) {
                 $table->increments('id');
                 $table->string('uuid', 191)->nullable()->index();

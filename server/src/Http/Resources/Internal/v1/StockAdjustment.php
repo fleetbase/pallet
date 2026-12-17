@@ -42,6 +42,7 @@ class StockAdjustment extends FleetbaseResource
             'quantity'                  => (int) $this->quantity,
             'before_quantity'           => (int) $this->before_quantity,
             'after_quantity'            => (int) $this->after_quantity,
+            'orphaned'                  => $this->when(isset($this->orphaned), fn () => (bool) $this->orphaned),
             'updated_at'                => $this->updated_at,
             'created_at'                => $this->created_at,
         ];

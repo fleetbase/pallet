@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Http\Filter;
 
 use Fleetbase\Http\Filter\Filter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Base filter for every tenant-owned Pallet resource.
@@ -64,6 +65,31 @@ abstract class PalletFilter extends Filter
         $this->companyScopeApplied = true;
 
         $this->builder->where($this->qualifyCompanyColumn(), $this->session->get('company'));
+    }
+
+    /**
+     * The sidebar's warehouse scope, for every list whose records belong to a warehouse:
+     * their own warehouse_uuid, or either end of a transfer. A resource with no warehouse
+     * (products, suppliers) ignores it, so the scope can be sent to every list. Filters
+     * with their own rule (stock, zones, locations, docks, movements) override this.
+     */
+    public function warehouse(?string $warehouse)
+    {
+        if (!$warehouse) {
+            return;
+        }
+
+        $table   = $this->builder->getModel()->getTable();
+        $columns = array_values(array_filter(['warehouse_uuid', 'from_warehouse_uuid', 'to_warehouse_uuid'], fn ($column) => Schema::hasColumn($table, $column)));
+        if (!$columns) {
+            return;
+        }
+
+        $this->builder->where(function ($query) use ($columns, $table, $warehouse) {
+            foreach ($columns as $column) {
+                $query->orWhere("{$table}.{$column}", $warehouse);
+            }
+        });
     }
 
     /**

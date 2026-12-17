@@ -89,6 +89,10 @@ class BinLocation extends Model
         'rack_uuid',
         'section_uuid',
         'bin_number',
+        // _code because aisle and rack are already the legacy relations
+        'aisle_code',
+        'rack_code',
+        'level_code',
         'barcode',
         'type',
         'status',
@@ -144,6 +148,60 @@ class BinLocation extends Model
      * @var array
      */
     protected $searchableColumns = ['bin_number', 'barcode', 'type', 'status'];
+
+    /**
+     * A location's aisle, rack and level: the stored attributes, or read from a name
+     * shaped like A-01-02 when none are stored. `read` says which, so a screen can
+     * flag a position that only comes from the name.
+     *
+     * @return array{aisle: ?string, rack: ?string, level: ?string, read: bool}
+     */
+    public static function positionFor(self $location): array
+    {
+        if ($location->aisle_code || $location->rack_code || $location->level_code) {
+            return ['aisle' => $location->aisle_code, 'rack' => $location->rack_code, 'level' => $location->level_code, 'read' => false];
+        }
+        if (preg_match('/^([A-Za-z]+)-(\d+)-(\d+)$/', trim((string) $location->bin_number), $parts)) {
+            return ['aisle' => strtoupper($parts[1]), 'rack' => $parts[2], 'level' => $parts[3], 'read' => true];
+        }
+
+        return ['aisle' => null, 'rack' => null, 'level' => null, 'read' => false];
+    }
+
+    /**
+     * "A-C" → A, B, C; "01-04" → 01, 02, 03, 04 (keeping the padding); "A,C" → A, C.
+     * A single value is itself. Used by the location generator.
+     *
+     * @return array<int, string>
+     */
+    public static function expandRange(string $range): array
+    {
+        $values = [];
+        foreach (array_filter(array_map('trim', explode(',', $range)), 'strlen') as $part) {
+            if (!preg_match('/^(\w+)\s*-\s*(\w+)$/', $part, $ends)) {
+                $values[] = strtoupper($part);
+                continue;
+            }
+            [$from, $to] = [$ends[1], $ends[2]];
+            if (ctype_digit($from) && ctype_digit($to)) {
+                $pad = strlen($from);
+                foreach (range((int) $from, (int) $to) as $number) {
+                    $values[] = str_pad((string) $number, $pad, '0', STR_PAD_LEFT);
+                }
+            } elseif (ctype_alpha($from) && ctype_alpha($to) && strlen($from) === 1 && strlen($to) === 1) {
+                foreach (range(strtoupper($from), strtoupper($to)) as $letter) {
+                    $values[] = $letter;
+                }
+            } else {
+                $values[] = strtoupper($part);
+            }
+            if (count($values) > 500) {
+                break;
+            }
+        }
+
+        return array_values(array_unique($values));
+    }
 
     /**
      * Get the warehouse.
