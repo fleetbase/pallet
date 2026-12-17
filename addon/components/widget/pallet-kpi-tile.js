@@ -5,7 +5,7 @@ import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
 
 export default class WidgetPalletKpiTileComponent extends Component {
-    @service fetch;
+    @service palletDashboard;
     @service intl;
     @service hostRouter;
 
@@ -88,7 +88,7 @@ export default class WidgetPalletKpiTileComponent extends Component {
 
     @task *load() {
         try {
-            this.data = yield this.fetch.get('metrics/kpis', {}, { namespace: 'pallet/int/v1' });
+            this.data = yield this.palletDashboard.loadKpis();
             this.error = null;
         } catch (error) {
             this.error = error?.message ?? 'Unable to load KPI';
