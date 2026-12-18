@@ -55,12 +55,18 @@ class Lots
         return $query->orderBy("{$table}.id");
     }
 
+    /** What happens to a product's lots when they expire. Unless it says they may still ship, they may not. */
+    public static function onExpiry(Product $product): string
+    {
+        return in_array($product->on_expiry, self::ON_EXPIRY, true) ? $product->on_expiry : 'block';
+    }
+
     /** The earliest expiry that may still ship, or null when any may. */
     public static function keepsUntil(Product $product): ?Carbon
     {
         $days = (int) $product->min_ship_days;
 
-        return $days > 0 || in_array($product->on_expiry, ['block', 'quarantine']) ? now()->startOfDay()->addDays(max(0, $days)) : null;
+        return $days > 0 || self::onExpiry($product) !== 'allow' ? now()->startOfDay()->addDays(max(0, $days)) : null;
     }
 
     /** Where a row's lot stands against its product's rules. */

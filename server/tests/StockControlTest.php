@@ -347,6 +347,18 @@ test('a product’s own rules decide which lot goes first and what is too old to
     expect($said['allocation']['lines'][0]['lot'])->toBe('B')->and($said['lots'][0]['shelf']['state'])->toBe('soon');
 });
 
+test('an expired lot is not picked unless its product says it may still ship', function () {
+    $product = ($this->item)();
+    foreach (['OLD' => -2, 'NEW' => 40] as $lot => $days) {
+        $batch = Batch::create(['company_uuid' => $this->company, 'product_uuid' => $product->uuid, 'batch_number' => $lot, 'quantity' => 10, 'expiry_date_at' => now()->addDays($days)]);
+        ($this->stock)($product, 10, ['batch_uuid' => $batch->uuid, 'lot_number' => $lot, 'expiry_date_at' => now()->addDays($days), 'received_at' => now()->subDays(50 - $days)]);
+    }
+    $next = Lots::nextAllocation($product, $this->from->uuid, 15);
+    expect(Lots::onExpiry($product))->toBe('block')->and($next['short'])->toBe(5)->and($next['lines']->pluck('take', 'lot')->all())->toBe(['NEW' => 10, 'OLD' => 0])->and($next['lines'][1]['why'])->toBe('expired');
+    $said = controlSaid((new LotController())->expiryRules(controlAsk(['on_expiry' => 'allow', 'quantity' => 15]), $product->public_id));
+    expect($said['rules']['on_expiry'])->toBe('allow')->and($said['allocation']['short'])->toBe(0)->and(collect($said['allocation']['lines'])->pluck('take', 'lot')->all())->toBe(['OLD' => 10, 'NEW' => 5]);
+});
+
 test('an inspection releases part, keeps the rest for its supplier, and pairs the movements', function () {
     $product = ($this->item)();
     $batch   = Batch::create(['company_uuid' => $this->company, 'product_uuid' => $product->uuid, 'batch_number' => 'Q-1', 'quantity' => 50, 'status' => 'quarantine']);

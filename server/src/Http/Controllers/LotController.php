@@ -196,7 +196,7 @@ class LotController extends Controller
         return response()->json([
             'product'    => StockControl::product($product) + ['shelf_life_days' => $product->shelf_life_days, 'is_perishable' => (bool) $product->is_perishable], 'lots' => $lots, 'allocation' => Lots::nextAllocation($product, $warehouse, $quantity),
             'warehouses' => Inventory::where('product_uuid', $product->uuid)->where('pallet_inventories.company_uuid', session('company'))->where('quantity', '>', 0)->join('pallet_warehouses as w', 'w.uuid', '=', 'pallet_inventories.warehouse_uuid')->toBase()->distinct()->get(['w.uuid', 'w.name']),
-            'rules'      => ['pick_order' => $product->pick_order, 'min_ship_days' => (int) $product->min_ship_days, 'expiry_warn_days' => (int) ($product->expiry_warn_days ?? Lots::WARN_DAYS), 'on_expiry' => $product->on_expiry ?? 'allow'],
+            'rules'      => ['pick_order' => $product->pick_order, 'min_ship_days' => (int) $product->min_ship_days, 'expiry_warn_days' => (int) ($product->expiry_warn_days ?? Lots::WARN_DAYS), 'on_expiry' => Lots::onExpiry($product)],
         ]);
     }
 
