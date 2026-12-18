@@ -411,13 +411,15 @@ class ProductImport
     {
         $value = match ($type) {
             'number'  => static::number($raw),
+            // a money field keeps the stored amount, as the money input writes it
+            'money'   => ($amount = static::number($raw)) === null ? null : (string) (int) round($amount * (static::decimals(PalletSettings::currency()) ? 100 : 1)),
             'boolean' => in_array(strtolower($raw), ['1', 'yes', 'y', 'true', 'x', 'on', '✓']) ? '1' : '0',
             'date'    => ($time = strtotime($raw)) ? date('Y-m-d', $time) : null,
             'choice'  => collect($options)->first(fn ($option) => strcasecmp((string) $option, $raw) === 0),
             default   => $raw,
         };
         if ($value === null) {
-            $errors[] = ['field' => "custom:{$uuid}", 'value' => $raw, 'message' => "“{$raw}” is not " . ['number' => 'a number', 'date' => 'a date', 'choice' => 'one of its choices'][$type] . '.', 'fix' => $type === 'choice' ? 'Use one of: ' . implode(', ', $options) . '.' : null];
+            $errors[] = ['field' => "custom:{$uuid}", 'value' => $raw, 'message' => "“{$raw}” is not " . ['number' => 'a number', 'money' => 'an amount', 'date' => 'a date', 'choice' => 'one of its choices'][$type] . '.', 'fix' => $type === 'choice' ? 'Use one of: ' . implode(', ', $options) . '.' : null];
         } else {
             $values['custom'][$uuid] = $value;
         }

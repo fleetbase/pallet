@@ -1,5 +1,5 @@
 import PkComponent, { tracked } from '../../utils/pk-component';
-import Purchasing, { fromCents, netOf, toCents, totalsOf } from '../../utils/purchasing';
+import Purchasing, { netOf, totalsOf } from '../../utils/purchasing';
 
 let counter = 0;
 
@@ -11,7 +11,7 @@ export default class PurchaseOrderReviseComponent extends PkComponent {
     buying = new Purchasing(this);
 
     @tracked order = this.args.args.order;
-    @tracked lines = this.order.lines.map((line) => ({ ...line, key: ++counter, was: line, typed: fromCents(line.unit_cost), discount: Number(line.discount) || 0 }));
+    @tracked lines = this.order.lines.map((line) => ({ ...line, key: ++counter, was: line, typed: line.unit_cost ?? null, discount: Number(line.discount) || 0 }));
     @tracked note = '';
     /** The order as it is now, when somebody received on it or changed it meanwhile. */
     @tracked newer = null;
@@ -52,10 +52,6 @@ export default class PurchaseOrderReviseComponent extends PkComponent {
     }
 
     money = (amount) => this.f.money(amount, this.order.currency);
-
-    get symbol() {
-        return this.f.symbol(this.order.currency);
-    }
 
     /* ── While somebody else works on it ────────────────────────────────── */
 
@@ -101,15 +97,13 @@ export default class PurchaseOrderReviseComponent extends PkComponent {
                     was,
                     received: was.received,
                     quantity: Number(line.quantity) === line.was.quantity ? was.quantity : line.quantity,
-                    typed: toCents(line.typed) === line.was.unit_cost ? fromCents(was.unit_cost) : line.typed,
+                    typed: (line.typed ?? null) === (line.was.unit_cost ?? null) ? (was.unit_cost ?? null) : line.typed,
                 };
             });
         const had = new Set(kept.map((line) => line.uuid));
         this.lines = [
             ...kept,
-            ...newer.lines
-                .filter((line) => !had.has(line.uuid))
-                .map((line) => ({ ...line, key: ++counter, was: line, typed: fromCents(line.unit_cost), discount: Number(line.discount) || 0 })),
+            ...newer.lines.filter((line) => !had.has(line.uuid)).map((line) => ({ ...line, key: ++counter, was: line, typed: line.unit_cost ?? null, discount: Number(line.discount) || 0 })),
         ];
         this.order = newer;
         this.newer = null;
@@ -118,7 +112,7 @@ export default class PurchaseOrderReviseComponent extends PkComponent {
 
     /* ── Lines ──────────────────────────────────────────────────────────── */
 
-    asLine = (line) => ({ ...line, quantity: Number(line.quantity) || 0, unit_cost: toCents(line.typed), discount: Number(line.discount) || 0 });
+    asLine = (line) => ({ ...line, quantity: Number(line.quantity) || 0, unit_cost: line.typed ?? null, discount: Number(line.discount) || 0 });
 
     get rows() {
         return this.lines.map((line) => {
@@ -139,7 +133,7 @@ export default class PurchaseOrderReviseComponent extends PkComponent {
                 isBelow,
                 isEmpty,
                 received: line.received ?? 0,
-                oldCost: was ? fromCents(was.unit_cost) : null,
+                oldCost: was ? this.f.money(was.unit_cost, this.order.currency) : null,
                 total: netOf(now),
                 word: {
                     removed: this.intl.t('pallet.ui.purchasing.removed'),
@@ -201,7 +195,7 @@ export default class PurchaseOrderReviseComponent extends PkComponent {
     }
 
     setQuantity = (line, event) => this.change(line, { quantity: event.target.value === '' ? '' : Math.max(0, parseInt(event.target.value, 10) || 0) });
-    setCost = (line, event) => this.change(line, { typed: event.target.value });
+    setCost = (line, amount) => this.change(line, { typed: amount });
     setDiscount = (line, event) => this.change(line, { discount: event.target.value === '' ? '' : Math.min(100, Math.max(0, Number(event.target.value) || 0)) });
     remove = (line) => (line.was ? this.change(line, { isRemoved: true }) : (this.lines = this.lines.filter((one) => one.key !== line.key)));
     restore = (line) => this.change(line, { isRemoved: false });
@@ -223,7 +217,7 @@ export default class PurchaseOrderReviseComponent extends PkComponent {
                 key: ++counter,
                 received: 0,
                 quantity: Number(row.minimum) || 1,
-                typed: fromCents(cost),
+                typed: cost ?? null,
                 discount: 0,
                 tax_name: taxed?.tax_name ?? null,
                 tax_rate: taxed?.tax_rate ?? 0,

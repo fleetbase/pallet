@@ -13,7 +13,7 @@
         {{#if this.isBreak}}
             <label class="pk-fld"><span>{{t "pallet.ui.kits.reason"}}</span><input placeholder={{t "pallet.ui.hints.why-the-kit-changes"}} class="pk-in" list="pk-stk-breakwhy" value={{this.draft.reason}} {{on "input" (this.bind "draft" "reason")}} /><datalist id="pk-stk-breakwhy">{{#each this.reasons as |reason|}}<option value={{reason}}></option>{{/each}}</datalist></label>
         {{else}}
-            <label class="pk-fld"><span>{{t "pallet.ui.kits.labour-and-packaging-per-kit"}}</span><span class="pk-in"><span class="pk-u">{{this.symbol}}</span><input type="text" inputmode="decimal" value={{this.draft.labour}} placeholder="0.00" {{on "input" (this.bind "draft" "labour")}} /></span><span class="pk-hint">{{t "pallet.ui.kits.added-to-what-each-kit-costs"}}</span></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.kits.labour-and-packaging-per-kit"}}</span><PkMoney @value={{this.draft.labour}} @currency={{this.kit.currency}} @onChange={{this.setter "draft" "labour"}} /><span class="pk-hint">{{t "pallet.ui.kits.added-to-what-each-kit-costs"}}</span></label>
         {{/if}}
         <label class="pk-fld pk-wide"><span>{{t "pallet.ui.kits.note"}}</span><input placeholder={{t "pallet.ui.hints.optional"}} class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
     </div>

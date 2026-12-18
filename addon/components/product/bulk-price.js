@@ -2,7 +2,7 @@ import PkComponent, { tracked } from '../../utils/pk-component';
 
 /** Changes a price on many products, with old → new for every one before anything saves. */
 export default class ProductBulkPriceComponent extends PkComponent {
-    @tracked draft = { field: 'unit_price', mode: 'increase-percent', value: '', round: '0.50', keep: true };
+    @tracked draft = { field: 'unit_price', mode: 'increase-percent', value: '', amount: null, round: '0.50', keep: true };
     @tracked preview = null;
     @tracked isChecking = false;
     #timer = null;
@@ -20,20 +20,20 @@ export default class ProductBulkPriceComponent extends PkComponent {
     }
 
     get price() {
-        const { field, mode, value, round, keep } = this.draft;
-        const scale = this.f.toMinor(1, this.currency);
+        const { field, mode, value, amount, round, keep } = this.draft;
+        const scale = this.f.minorPer(this.currency);
         return {
             field,
             mode: mode.split('-')[0],
             unit: this.isPercent ? 'percent' : 'amount',
-            value: this.isPercent ? Number(value) : this.f.toMinor(value, this.currency),
+            value: this.isPercent ? Number(value) : amount,
             round: Math.round(Number(round) * scale) || 1,
             keep_sale_below: keep,
         };
     }
 
     get isReady() {
-        return this.draft.value !== '' && Number(this.draft.value) >= 0;
+        return this.isPercent ? this.draft.value !== '' && Number(this.draft.value) >= 0 : this.draft.amount !== null && this.draft.amount >= 0;
     }
 
     didPut() {

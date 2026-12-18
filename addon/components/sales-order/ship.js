@@ -40,11 +40,11 @@ export default class SalesOrderShipComponent extends PkComponent {
         this.draft = {
             carrier: '',
             service: '',
-            price: '',
+            price: null,
             tracking_number: '',
             tracking_url: '',
             expected_on: '',
-            insured: '',
+            insured: null,
             ship_on: today,
             day: today,
             from: '',
@@ -246,7 +246,7 @@ export default class SalesOrderShipComponent extends PkComponent {
             ? { name: `${rate.carrier} ${rate.service}`, price: rate.cost }
             : {
                   name: draft.carrier || this.intl.t('pallet.ui.fulfil.carrier'),
-                  price: draft.price === '' ? this.intl.t('pallet.ui.fulfil.no-price') : f.money(f.toMinor(draft.price), this.order.currency),
+                  price: draft.price === null || draft.price === undefined ? this.intl.t('pallet.ui.fulfil.no-price') : f.money(draft.price, this.order.currency),
               };
     }
 
@@ -280,7 +280,7 @@ export default class SalesOrderShipComponent extends PkComponent {
         if (this.needs) {
             return;
         }
-        const { draft, f, method, rate, window: time } = this;
+        const { draft, method, rate, window: time } = this;
         const own = this.isOwnCarrier;
         const text = (value) => value.trim() || null;
         const shipment = await this.act('ship', () =>
@@ -293,13 +293,13 @@ export default class SalesOrderShipComponent extends PkComponent {
                     ? {
                           carrier: text(draft.carrier),
                           service: text(draft.service),
-                          price: f.toMinor(draft.price),
+                          price: draft.price ?? null,
                           tracking_number: text(draft.tracking_number),
                           tracking_url: text(draft.tracking_url),
                           expected_at: draft.expected_on || null,
                       }
                     : {}),
-                ...(method === 'carrier' ? { insured: f.toMinor(draft.insured) } : {}),
+                ...(method === 'carrier' ? { insured: draft.insured ?? null } : {}),
                 ...(method === 'own_fleet'
                     ? {
                           window_start: time.start?.toISOString() ?? null,

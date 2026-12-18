@@ -56,7 +56,7 @@ export default class ProductVariantSheetComponent extends PkComponent {
         if (value === null || value === undefined) {
             return '';
         }
-        return MONEY.includes(field) ? this.f.toMajor(value) : String(value);
+        return MONEY.includes(field) ? this.f.toMajor(value, this.product.currency) : String(value);
     }
 
     textAt(row, col) {
@@ -90,7 +90,7 @@ export default class ProductVariantSheetComponent extends PkComponent {
                         const own = this.ownText(variant, id);
                         const text = this.edits[key] ?? own;
                         const isChanged = this.edits[key] !== undefined && this.edits[key] !== own;
-                        const fallback = MONEY.includes(id) ? this.f.toMajor(product[id]) : id === 'weight' ? this.f.text(product.weight, '') : '';
+                        const fallback = MONEY.includes(id) ? this.f.toMajor(product[id], product.currency) : id === 'weight' ? this.f.text(product.weight, '') : '';
                         const isActive = at.row === row && at.col === col;
                         return {
                             id,
@@ -137,7 +137,7 @@ export default class ProductVariantSheetComponent extends PkComponent {
             return null;
         }
         if (MONEY.includes(field)) {
-            return this.f.toMinor(trimmed) ?? trimmed;
+            return this.f.toMinor(trimmed, this.product.currency) ?? trimmed;
         }
         return field === 'weight' && !Number.isNaN(Number(trimmed)) ? Number(trimmed) : trimmed;
     }
@@ -149,7 +149,7 @@ export default class ProductVariantSheetComponent extends PkComponent {
             const variant = this.flat.find((row) => row.uuid === uuid);
             return Object.keys(fields).map((field) => {
                 const own = this.ownText(variant, field);
-                const fallback = MONEY.includes(field) ? this.f.toMajor(this.product[field]) : '';
+                const fallback = MONEY.includes(field) ? this.f.toMajor(this.product[field], this.product.currency) : '';
                 return {
                     key: `${uuid}:${field}`,
                     uuid,
@@ -180,7 +180,7 @@ export default class ProductVariantSheetComponent extends PkComponent {
             const [value] = texts;
             const isShared =
                 value !== null && texts.every((text) => text === value) && value !== this.product[field] && flat.some((variant) => this.edits[`${variant.uuid}:${field}`] !== undefined);
-            return isShared ? [{ field, value, text: this.f.toMajor(value), names: names[field], single: single[field], count: flat.length }] : [];
+            return isShared ? [{ field, value, text: this.f.toMajor(value, this.product.currency), names: names[field], single: single[field], count: flat.length }] : [];
         });
     }
 

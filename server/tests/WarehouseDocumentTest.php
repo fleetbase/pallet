@@ -69,6 +69,25 @@ test('the form says every refusal beside its field and saves nothing', function 
         ->and(Warehouse::where('company_uuid', $this->company)->count())->toBe(1);
 });
 
+test('a warehouse keeps its custom field values, and a required one is asked for', function () {
+    $field = fn (string $label, array $more = []) => Fleetbase\Models\CustomField::create($more + ['company_uuid' => $this->company, 'subject_uuid' => $this->company, 'subject_type' => 'company', 'name' => Str::slug($label), 'label' => $label, 'type' => 'input', 'component' => 'input', 'options' => [], 'required' => false, 'editable' => true, 'for' => Fleetbase\Pallet\Support\WarehouseFields::FOR]);
+    [$gate, $note] = [$field('Gate code', ['required' => true]), $field('Yard note')];
+    $row           = fn ($one, $value) => ['custom_field_uuid' => $one->uuid, 'value' => $value, 'value_type' => 'text'];
+
+    $refused = $this->document->store(warehouseAsk(['name' => 'North', 'code' => 'N-2']));
+    expect($refused->status())->toBe(422)->and(warehouseSaid($refused)['issues'])->toBe(["custom-{$gate->uuid}" => 'Gate code is needed.']);
+
+    $made = warehouseSaid($this->document->store(warehouseAsk(['name' => 'North', 'code' => 'N-2', 'custom_field_values' => [$row($gate, '4411'), $row($note, 'Ring twice')]])))['warehouse'];
+    $form = warehouseSaid($this->document->form($made['uuid']));
+    expect(collect($form['warehouse']['custom_field_values'])->pluck('value', 'custom_field_uuid')->all())->toEqualCanonicalizing([$gate->uuid => '4411', $note->uuid => 'Ring twice']);
+
+    // an edit that does not send them leaves them; emptying the required one is refused, the other goes
+    expect($this->document->update(warehouseAsk(['name' => 'North 2']), $made['uuid'])->status())->toBe(200)
+        ->and($this->document->update(warehouseAsk(['custom_field_values' => [$row($gate, '')]]), $made['uuid'])->status())->toBe(422)
+        ->and($this->document->update(warehouseAsk(['custom_field_values' => [$row($note, '')]]), $made['uuid'])->status())->toBe(200);
+    expect(collect(warehouseSaid($this->document->form($made['uuid']))['warehouse']['custom_field_values'])->pluck('value', 'custom_field_uuid')->all())->toBe([$gate->uuid => '4411']);
+});
+
 test('an edit changes only what was sent', function () {
     $this->document->update(warehouseAsk(['phone' => '123']), $this->warehouse->uuid);
     $fresh = $this->warehouse->fresh();

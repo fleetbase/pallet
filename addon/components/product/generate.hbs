@@ -47,7 +47,7 @@
         {{else if (eq this.step 2)}}
             <div class="pk-fields pk-3">
                 <label class="pk-fld"><span>{{t "pallet.ui.variants.sku-pattern"}}</span><input placeholder="{sku}-{option}" class="pk-in pk-mono {{if this.strangers 'pk-bad'}}" value={{this.format}} {{on "input" this.setPattern}} /><small class="pk-hint">{{if this.strangers (t "pallet.ui.variants.no-option-is-called-names-2" names=this.strangers) (if this.sku (t "pallet.ui.variants.codes-from-the-table") (t "pallet.ui.variants.the-product-has-no-sku-to"))}}</small></label>
-                <label class="pk-fld"><span>{{t "pallet.ui.variants.base-price"}}</span><span class="pk-in {{if this.draft.price 'pk-dirty'}}"><span class="pk-muted">{{this.f.symbol this.product.currency}}</span><input type="number" min="0" step="0.01" data-autofocus value={{this.draft.price}} placeholder={{if this.hasPrice (this.f.toMajor this.product.unit_price) "0.00"}} {{on "input" (this.bind "draft" "price")}} /></span><small class="pk-hint">{{this.priceNote}}</small></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.variants.base-price"}}</span><PkMoney @class={{if this.draft.price "pk-dirty"}} @value={{this.draft.price}} @currency={{this.product.currency}} @onChange={{this.setter "draft" "price"}} data-autofocus placeholder={{if this.hasPrice (this.f.money this.product.unit_price this.product.currency)}} /><small class="pk-hint">{{this.priceNote}}</small></label>
                 <label class="pk-fld"><span>{{t "pallet.ui.variants.barcodes"}}</span><select class="pk-in" {{on "change" this.setBarcodes}}><option value="ean" selected={{eq this.draft.barcodes "ean"}}>{{t "pallet.ui.variants.generate-ean-13"}}</option><option value="none" selected={{eq this.draft.barcodes "none"}}>{{t "pallet.ui.variants.leave-empty"}}</option></select><small class="pk-hint">{{if (eq this.draft.barcodes "ean") (t "pallet.ui.variants.the-next-free-numbers") (t "pallet.ui.variants.add-them-later-on-the-tab")}}</small></label>
             </div>
             <div class="pk-ptab-skus">
@@ -55,7 +55,7 @@
                     <header class="pk-ch"><b>{{t "pallet.ui.variants.value-codes-and-price-changes"}}</b></header>
                     <table class="pk-t pk-tight">
                         <thead><tr><th class="pk-fill">{{t "pallet.ui.variants.value"}}</th><th>{{t "pallet.ui.variants.code"}}</th><th class="pk-r">{{t "pallet.ui.variants.price-change"}}</th></tr></thead>
-                        <tbody>{{#each this.valueRows key="key" as |row|}}<tr><td class="pk-fill" title="{{row.option}}: {{row.value}}">{{row.value}}</td><td><input placeholder={{t "pallet.ui.hints.code"}} class="pk-in pk-mono pk-ptab-code" aria-label={{t "pallet.ui.variants.code-of-value" value=row.value}} value={{row.code}} {{on "change" (fn this.setCode row)}} /></td><td class="pk-r"><input type="number" step="0.01" class="pk-in pk-num-in pk-ptab-change" placeholder="—" aria-label={{t "pallet.ui.variants.price-change-for-value" value=row.value}} value={{row.change}} {{on "input" (fn this.setChange row)}} /></td></tr>{{/each}}</tbody>
+                        <tbody>{{#each this.valueRows key="key" as |row|}}<tr><td class="pk-fill" title="{{row.option}}: {{row.value}}">{{row.value}}</td><td><input placeholder={{t "pallet.ui.hints.code"}} class="pk-in pk-mono pk-ptab-code" aria-label={{t "pallet.ui.variants.code-of-value" value=row.value}} value={{row.code}} {{on "change" (fn this.setCode row)}} /></td><td class="pk-r"><PkMoney @compact={{true}} @signed={{true}} @class="pk-num-in pk-ptab-change" @value={{row.change}} @currency={{this.product.currency}} @onChange={{fn this.setChange row}} placeholder="—" aria-label={{t "pallet.ui.variants.price-change-for-value" value=row.value}} /></td></tr>{{/each}}</tbody>
                     </table>
                 </section>
                 <section class="pk-card">
@@ -63,7 +63,7 @@
                     <div class="pk-ptab-scroll">
                         <table class="pk-t pk-tight">
                             <thead><tr><th class="pk-fill">{{t "pallet.ui.variants.variant"}}</th><th>{{t "pallet.ui.variants.sku"}}</th><th>{{t "pallet.ui.variants.barcode"}}</th><th class="pk-r">{{t "pallet.ui.variants.price"}}</th><th class="pk-r">{{t "pallet.ui.variants.cost"}}</th></tr></thead>
-                            <tbody>{{#each this.rows key="key" as |row|}}<tr><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-mono pk-ptab-cut" title={{row.sku}}>{{or row.sku "—"}}</td><td class="pk-mono">{{or row.barcode "—"}}</td><td class="pk-r {{unless row.isOwn 'pk-muted'}}">{{or (this.f.toMajor row.price) "—"}}</td><td class="pk-r pk-muted">{{or (this.f.toMajor this.product.unit_cost) "—"}}</td></tr>{{/each}}</tbody>
+                            <tbody>{{#each this.rows key="key" as |row|}}<tr><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-mono pk-ptab-cut" title={{row.sku}}>{{or row.sku "—"}}</td><td class="pk-mono">{{or row.barcode "—"}}</td><td class="pk-r {{unless row.isOwn 'pk-muted'}}">{{or (this.f.toMajor row.price this.product.currency) "—"}}</td><td class="pk-r pk-muted">{{or (this.f.toMajor this.product.unit_cost this.product.currency) "—"}}</td></tr>{{/each}}</tbody>
                         </table>
                     </div>
                 </section>

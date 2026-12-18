@@ -2,6 +2,7 @@ import PkComponent, { tracked } from '../../utils/pk-component';
 import { inject as service } from '@ember/service';
 import { registerDestructor } from '@ember/destroyable';
 import { generateLocations, makeDefaultWarehouse, transfer } from '../../utils/pk-open';
+import { customBlank, customMapOf, customRowsOf, customSame } from '../pk-custom-fields';
 
 const ADDRESS = ['street1', 'building', 'street2', 'district', 'city', 'province', 'postal_code', 'country'];
 const PLACE = [...ADDRESS, 'lat', 'lng'];
@@ -36,6 +37,10 @@ export default class WarehouseEditComponent extends PkComponent {
 
     @tracked info = null;
     @tracked draft = null;
+    /** The organization's custom fields for warehouses, as `<PkCustomFields>` reports them. */
+    @tracked customFields = [];
+    /** Counts the discards, so the custom field inputs are drawn from what is saved again. */
+    @tracked customRound = 0;
     @tracked clash = null;
     @tracked refused = {};
     @tracked hasTried = false;
@@ -103,7 +108,7 @@ export default class WarehouseEditComponent extends PkComponent {
                     receive_from: null,
                     receive_to: null,
                 })),
-            custom: { ...(info.values ?? {}) },
+            custom: customMapOf(info.warehouse?.custom_field_values),
         };
         draft.metadata = Object.entries(from.metadata ?? {}).map(([key, value]) => ({ key, value: String(value) }));
         this.saved = JSON.parse(JSON.stringify(draft));
@@ -112,7 +117,7 @@ export default class WarehouseEditComponent extends PkComponent {
 
     /* ── What changed ───────────────────────────────────────────────────── */
 
-    differs = (key) => JSON.stringify(this.draft[key] ?? '') !== JSON.stringify(this.saved[key] ?? '');
+    differs = (key) => (key === 'custom' ? !customSame(this.draft.custom, this.saved.custom) : JSON.stringify(this.draft[key] ?? '') !== JSON.stringify(this.saved[key] ?? ''));
 
     get changedKeys() {
         return this.draft ? Object.keys(this.saved).filter(this.differs) : [];
@@ -152,6 +157,7 @@ export default class WarehouseEditComponent extends PkComponent {
 
     discard = () => {
         this.draft = JSON.parse(JSON.stringify(this.saved));
+        this.customRound += 1;
         this.refused = {};
         this.clash = null;
         this.error = null;
@@ -219,8 +225,8 @@ export default class WarehouseEditComponent extends PkComponent {
                 this.needsPlace && (!draft.street1.trim() || !this.hasPin) ? this.intl.t('pallet.ui.warehouseform.type-needs-an-address-with-a', { type: this.f.label(draft.type) }) : null,
             hours: this.hoursProblem,
             ...Object.fromEntries(
-                (info.fields ?? [])
-                    .filter((field) => field.required && (this.isNew || this.differs('custom')) && !String(draft.custom[field.uuid] ?? '').trim())
+                this.customFields
+                    .filter((field) => field.required && (this.isNew || this.differs('custom')) && customBlank(draft.custom, field.uuid))
                     .map((field) => [`custom-${field.uuid}`, this.intl.t('pallet.ui.warehouseform.name-is-needed', { name: field.label })])
             ),
         };
@@ -443,24 +449,10 @@ export default class WarehouseEditComponent extends PkComponent {
 
     emailOf = (person) => person.email;
 
-    get fields() {
-        return (this.info.fields ?? []).map((field) => ({
-            ...field,
-            problem: this.shown[`custom-${field.uuid}`],
-            value: this.draft.custom[field.uuid] ?? '',
-            isYes: String(this.draft.custom[field.uuid] ?? '') === '1',
-            input: { number: 'number', date: 'date' }[field.type] ?? 'text',
-        }));
-    }
-
-    setCustom = (field, event) =>
-        this.put('draft', 'custom', { ...this.draft.custom, [field.uuid]: event.target.type === 'checkbox' ? (event.target.checked ? '1' : '0') : event.target.value });
-    manageFields = () =>
-        this.flow.dialog(
-            'warehouse/fields',
-            { fields: this.info.fields, onChange: (fields) => !this.isDestroying && (this.info = { ...this.info, fields }) },
-            { width: 640, label: this.intl.t('pallet.ui.warehouseform.custom-fields-2') }
-        );
+    customReady = (fields) => (this.customFields = fields);
+    /** A custom field's value as `<CustomField::Input>` gives it; it is sent with the save. */
+    setCustom = (value, field) => this.put('draft', 'custom', { ...this.draft.custom, [field.id]: value });
+    isCustomBad = (uuid) => Boolean(this.shown[`custom-${uuid}`]);
 
     addMeta = () => this.put('draft', 'metadata', [...this.draft.metadata, { key: '', value: '' }]);
     dropMeta = (index) =>
@@ -586,7 +578,7 @@ export default class WarehouseEditComponent extends PkComponent {
             } else if (key === 'metadata') {
                 data.metadata = Object.fromEntries(value.filter((row) => row.key.trim()).map((row) => [row.key.trim(), row.value]));
             } else if (key === 'custom') {
-                data.custom_fields = value;
+                data.custom_field_values = customRowsOf(value, this.saved.custom, this.customFields);
             } else if (!PLACE.includes(key)) {
                 data[key] = value;
             }

@@ -247,8 +247,6 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                             $router->get('next-codes', 'ProductFlowController@nextCodes');
                             $router->get('deleted', 'ProductFlowController@deleted');
                             $router->get('editor', 'ProductEditController@show');
-                            $router->post('fields', 'ProductEditController@addField');
-                            $router->delete('fields/{field}', 'ProductEditController@removeField');
                         });
                         $router->put('products/{id}/files', 'ProductEditController@files');
                         $router->post('products/{id}/recount-lots', 'ProductEditController@recountLots');
@@ -559,8 +557,6 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                             }
                             $router->get('table/export', 'WarehouseDocumentController@exportTable');
                             $router->get('people', 'WarehouseSetupController@people');
-                            $router->post('fields', 'WarehouseSetupController@addField');
-                            $router->delete('fields/{field}', 'WarehouseSetupController@removeField')->whereUuid('field');
                             $router->post('default', 'WarehouseDocumentController@makeDefault');
                             $router->post('form', 'WarehouseDocumentController@store');
                         });

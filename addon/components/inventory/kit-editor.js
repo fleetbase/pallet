@@ -10,7 +10,7 @@ export default class InventoryKitEditorComponent extends PkComponent {
     @tracked place = null;
     @tracked plan = null;
     @tracked row = null;
-    @tracked draft = { quantity: '1', labour: '', note: '', reason: '' };
+    @tracked draft = { quantity: '1', labour: null, note: '', reason: '' };
     @tracked parts = {};
 
     constructor() {
@@ -21,7 +21,7 @@ export default class InventoryKitEditorComponent extends PkComponent {
             this.warehouse = build.site;
             this.place = build.place;
             this.row = build.row;
-            this.draft = { quantity: String(build.quantity), labour: this.f.toMajor(build.labour_cost), note: build.note ?? '', reason: build.reason ?? '' };
+            this.draft = { quantity: String(build.quantity), labour: build.labour_cost ?? null, note: build.note ?? '', reason: build.reason ?? '' };
             this.parts = Object.fromEntries((build.lines ?? []).map((line) => [line.product_uuid, { damaged: line.damaged ?? 0, place: null, put_to: line.put_to ?? null }]));
         } else {
             this.kit = kit ?? null;
@@ -126,15 +126,11 @@ export default class InventoryKitEditorComponent extends PkComponent {
     useMost = () => this.put('draft', 'quantity', String(this.most));
 
     get labour() {
-        return this.f.toMinor(this.draft.labour) ?? 0;
+        return this.draft.labour ?? 0;
     }
 
     get cost() {
         return this.plan?.parts_cost === null || !this.plan ? null : this.plan.parts_cost + this.labour;
-    }
-
-    get symbol() {
-        return this.f.symbol(this.kit?.currency);
     }
 
     /** What building leaves: the kit first, then each component. */

@@ -67,6 +67,9 @@ export default class PkFiltersComponent extends PkComponent {
         const option = row.spec.options?.find((candidate) => String(candidate.value) === value);
         this.patch(row, { value, text: option?.label ?? (row.spec.type === 'date' && value ? this.f.fullDate(value) : value) });
     };
+    /** A money filter keeps its value as the amount in major units, as saved views already hold it; the field speaks stored amounts. */
+    amountOf = (row) => this.f.toMinor(row.value);
+    setMoney = (row, amount) => this.patch(row, amount === null ? { value: '', text: '' } : { value: this.f.toMajor(amount), text: this.f.money(amount) });
     setPick = (row, record) => this.patch(row, { value: record ? (record.uuid ?? record.id) : '', text: record?.name, record });
 
     clear = () => {

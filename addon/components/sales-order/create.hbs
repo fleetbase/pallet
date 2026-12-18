@@ -61,7 +61,7 @@
                                 {{else if this.warehouse}}<span class="pk-b {{row.tone}}" title={{row.rest}}>{{row.says}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}
                             </td>
                             <td><span class="pk-ell pk-so-else pk-muted" title={{row.elsewhereTitle}}>{{row.elsewhere}}</span></td>
-                            <td class="pk-r"><span class="pk-in pk-num-in pk-so-price {{if row.noPrice 'pk-bad'}}"><span class="pk-muted">{{this.symbol}}</span><input type="text" inputmode="decimal" placeholder="—" value={{row.typed}} aria-label={{t "pallet.ui.selling.unit-price-of-name" name=row.name}} {{on "input" (fn this.setPrice row.line)}} /></span></td>
+                            <td class="pk-r"><PkMoney @compact={{true}} @class="pk-num-in pk-so-price {{if row.noPrice 'pk-bad'}}" @value={{row.typed}} @currency={{this.currency}} @onChange={{fn this.setPrice row.line}} placeholder="—" aria-label={{t "pallet.ui.selling.unit-price-of-name" name=row.name}} /></td>
                             <td class="pk-r"><span class="pk-in pk-num-in pk-so-disc"><input placeholder="0" type="number" min="0" max="100" step="any" value={{row.discount}} aria-label={{t "pallet.ui.selling.discount-on-name" name=row.name}} {{on "input" (fn this.setDiscount row.line)}} /><span class="pk-muted">%</span></span></td>
                             <td><select class="pk-in pk-so-tax" aria-label={{t "pallet.ui.selling.tax-on-name" name=row.name}} {{on "change" (fn this.setTax row.line)}}><option value="">{{t "pallet.ui.selling.none"}}</option>{{#each this.taxes key="name" as |tax|}}<option value={{tax.name}} selected={{eq tax.name row.tax_name}}>{{tax.name}}</option>{{/each}}</select></td>
                             <td class="pk-r"><b>{{this.money row.total}}</b></td>
@@ -80,7 +80,7 @@
             <section class="pk-card pk-so-totals">
                 <div><span>{{t "pallet.ui.selling.subtotal"}}</span><b>{{this.money this.totals.subtotal}}</b></div>
                 <div><span>{{t "pallet.ui.selling.discount-2"}}</span><b>{{#if this.totals.discounts}}−{{/if}}{{this.money this.totals.discounts}}</b></div>
-                <div><span>{{t "pallet.ui.selling.shipping-2"}}</span><span class="pk-in pk-num-in pk-so-price"><span class="pk-muted">{{this.symbol}}</span><input type="text" inputmode="decimal" placeholder="0.00" value={{this.draft.shipping}} aria-label={{t "pallet.ui.selling.shipping-2"}} {{on "input" (this.edit "shipping")}} /></span></div>
+                <div><span>{{t "pallet.ui.selling.shipping-2"}}</span><PkMoney @compact={{true}} @class="pk-num-in pk-so-price" @value={{this.draft.shipping}} @currency={{this.currency}} @onChange={{this.edit "shipping"}} aria-label={{t "pallet.ui.selling.shipping-2"}} /></div>
                 {{#each this.totals.taxes key="name" as |tax|}}<div><span>{{tax.name}}</span><b>{{this.money tax.amount}}</b></div>{{else}}<div><span>{{t "pallet.ui.selling.tax-2"}}</span><b>{{this.money 0}}</b></div>{{/each}}
                 <div class="pk-so-grand"><span>{{t "pallet.ui.selling.total"}}</span><b>{{this.money this.totals.total}}</b></div>
             </section>

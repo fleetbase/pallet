@@ -63,7 +63,7 @@
                 <div class="pk-fields pk-3">
                     <label class="pk-fld"><span>{{t "pallet.ui.fulfil.carrier"}} <em>*</em></span><input placeholder={{t "pallet.ui.hints.carrier-name"}} type="text" class="pk-in" maxlength="100" value={{this.draft.carrier}} {{on "input" (this.bind "draft" "carrier")}} /></label>
                     <label class="pk-fld"><span>{{t "pallet.ui.fulfil.service"}}</span><input type="text" class="pk-in" maxlength="100" placeholder={{t "pallet.ui.fulfil.next-day"}} value={{this.draft.service}} {{on "input" (this.bind "draft" "service")}} /></label>
-                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.price"}}</span><span class="pk-in"><i>{{this.f.symbol this.order.currency}}</i><input placeholder="0.00" type="text" inputmode="decimal" value={{this.draft.price}} {{on "input" (this.bind "draft" "price")}} /></span></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.price"}}</span><PkMoney @value={{this.draft.price}} @currency={{this.order.currency}} @onChange={{this.setter "draft" "price"}} /></label>
                     <label class="pk-fld"><span>{{t "pallet.ui.fulfil.tracking-number"}}</span><input placeholder={{t "pallet.ui.hints.from-the-carrier"}} type="text" class="pk-in pk-mono" maxlength="120" value={{this.draft.tracking_number}} {{on "input" (this.bind "draft" "tracking_number")}} /></label>
                     <label class="pk-fld"><span>{{t "pallet.ui.fulfil.tracking-link"}}</span><input type="url" class="pk-in" maxlength="500" placeholder="https://" value={{this.draft.tracking_url}} {{on "input" (this.bind "draft" "tracking_url")}} /></label>
                     <label class="pk-fld"><span>{{t "pallet.ui.fulfil.arrives"}}</span><input type="date" class="pk-in {{if this.isLate 'pk-dirty'}}" value={{this.draft.expected_on}} {{on "change" (this.bind "draft" "expected_on")}} />{{#if this.isLate}}<span class="pk-hint pk-t-warn">{{t "pallet.ui.fulfil.after-the-ship-by-date"}}</span>{{/if}}</label>
@@ -74,7 +74,7 @@
             <div class="pk-fields pk-3">
                 <label class="pk-fld"><span>{{if (eq this.method "pickup") (t "pallet.ui.fulfil.collected-on") (t "pallet.ui.fulfil.ship-date")}}</span><input type="date" class="pk-in" value={{this.draft.ship_on}} {{on "change" (this.bind "draft" "ship_on")}} /></label>
                 {{#if this.rate}}<div class="pk-fld"><span>{{t "pallet.ui.fulfil.tracking"}}</span><span class="pk-in pk-ful-still">{{t "pallet.ui.fulfil.assigned-when-the-label-is-bought"}}</span></div>{{/if}}
-                {{#if (eq this.method "carrier")}}<label class="pk-fld"><span>{{t "pallet.ui.fulfil.insured-for"}}</span><span class="pk-in"><i>{{this.f.symbol this.order.currency}}</i><input type="text" inputmode="decimal" placeholder={{t "pallet.ui.fulfil.none"}} value={{this.draft.insured}} {{on "input" (this.bind "draft" "insured")}} /></span></label>{{/if}}
+                {{#if (eq this.method "carrier")}}<label class="pk-fld"><span>{{t "pallet.ui.fulfil.insured-for"}}</span><PkMoney @value={{this.draft.insured}} @currency={{this.order.currency}} @onChange={{this.setter "draft" "insured"}} placeholder={{t "pallet.ui.fulfil.none"}} /></label>{{/if}}
             </div>
         {{/if}}
         <section class="pk-card">

@@ -119,6 +119,10 @@ export default class SupplierForm {
         }
     }
 
+    /** An amount as `<PkMoney>` takes it (the stored amount) and gives it back; the draft keeps it as text. */
+    amountOf = (key) => toPrice(this.draft[key], this.draft.currency);
+    setAmount = (key) => (amount) => this.put(key, amount === null ? '' : fromPrice(amount, this.draft.currency));
+
     type = (key) => (event) => this.put(key, event.target.type === 'checkbox' ? event.target.checked : event.target.value);
     pick = (key) => (row) => this.put(key, row?.id ?? row?.name ?? '');
     flip = (key) => this.put(key, !this.draft[key]);

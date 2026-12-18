@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Http\Resources\Internal\v1;
 
 use Fleetbase\Http\Resources\FleetbaseResource;
+use Fleetbase\Pallet\Support\ProductFields;
 use Fleetbase\Support\Http;
 use Illuminate\Support\Facades\DB;
 
@@ -95,6 +96,8 @@ class Product extends FleetbaseResource
             'status'                 => $this->status,
             'slug'                   => $this->slug,
             'meta'                   => $this->meta,
+            // one product's values of the organization's custom fields; a list does not carry them
+            'custom_field_values'    => $this->when((bool) $request->route('id'), fn () => ProductFields::listed($this->resource)),
             'updated_at'             => $this->updated_at,
             'created_at'             => $this->created_at,
         ];

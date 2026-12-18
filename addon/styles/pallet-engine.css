@@ -12939,3 +12939,161 @@ button.pk-wh-cell:hover {
     top: -3px;
     right: 0;
 }
+
+/* the upload note sits under the primary picture and the grid, across both */
+.pk-media > .pk-media-note {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+/* ── No double lines: a row under a card's header, or first in its column, draws no top border of its own ── */
+.pk-ch:not(.pk-sub) + :is(.pk-keyrow, .pk-ctl-check, .pk-ctl-answer, .pk-ctl-act, .pk-ctl-rule, .pk-ctl-adder, .pk-cardnote, .pk-tl, .pk-pedit-rule, .pk-so-addrow, .pk-rcl-told, .pk-so-choices),
+.pk-ch:not(.pk-sub) + :not(table) > :is(.pk-keyrow, .pk-ctl-check, .pk-ctl-answer, .pk-ctl-act, .pk-ctl-rule, .pk-cardnote, .pk-tl, .pk-pedit-rule):first-child,
+.pk-ch:not(.pk-sub) + :is(.pk-kv, .pk-stk-facts, .pk-so-totals, .pk-stk-sets) > :first-child {
+    border-top: 0;
+}
+
+.pk-pedit-tracks > .pk-pedit-track:nth-child(-n + 2) {
+    border-top: 0;
+}
+
+/* ── Money: ember-ui's <MoneyInput> inside Pallet's own input box (PkMoney) ──
+   The wrapper is the box (`pk-in`: height, radius, border, focus ring, states); MoneyInput's own
+   frame, flag tile and Tailwind input are flattened into it, so nothing of ember-ui is restyled
+   outside `.pk-money`. */
+.pk .pk-in.pk-money > .ui-money-input,
+.pk .pk-in.pk-money > .ui-money-input > div {
+    display: contents;
+}
+
+/* the currency's flag, where the hand-made fields had a sign */
+.pk .pk-in.pk-money > .ui-money-input > div > span {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-muted);
+    font-size: 13px;
+    line-height: 1;
+}
+
+.pk .pk-in.pk-money > .ui-money-input input.form-input,
+.pk .pk-in.pk-money > .ui-money-input input.form-input:focus,
+.pk .pk-in.pk-money > .ui-money-input input.form-input:disabled {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    outline: 0;
+}
+
+.pk .pk-in.pk-money > .ui-money-input input.form-input::placeholder {
+    color: var(--fb-muted);
+    opacity: 1;
+}
+
+.pk .pk-in.pk-money.pk-num-in > .ui-money-input input.form-input {
+    text-align: right;
+}
+
+.pk .pk-in.pk-money:has(input:disabled) {
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+/* in a table cell: the amount only, which already carries the currency's sign */
+.pk .pk-in.pk-money.pk-money-sm {
+    display: inline-flex;
+    min-width: 92px;
+    padding: 0 7px;
+}
+
+.pk .pk-in.pk-money.pk-money-sm > .ui-money-input > div > span {
+    display: none;
+}
+
+.pk td > .pk-in.pk-money.pk-money-sm:not([class*='pk-po-']):not([class*='pk-so-']) {
+    height: 26px;
+}
+
+/* what was struck through in a revised cost keeps its place before the amount */
+.pk .pk-in.pk-money > s {
+    flex: 0 0 auto;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+/* ── Custom fields: the platform's custom field components inside Pallet (PkCustomFields) ──
+   Only spacing and the grid are Pallet's; the inputs, values and the manager keep ember-ui's look. */
+.pk .pk-cf {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pk .pk-cf-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pk .pk-cf-name {
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pk .pk-cf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px 14px;
+    align-items: start;
+}
+
+.pk .pk-cf-field {
+    min-width: 0;
+}
+
+.pk .pk-cf-field .input-group {
+    margin-bottom: 0;
+}
+
+.pk .pk-cf-view .field-info-container {
+    min-width: 0;
+}
+
+/* a required field the form is still waiting for */
+.pk .pk-cf-bad .form-input,
+.pk .pk-cf-bad .form-select,
+.pk .pk-cf-bad .ui-money-input {
+    border-color: var(--fb-critical-dot);
+    box-shadow: 0 0 0 1px var(--fb-critical-dot);
+}
+
+/* the manager fills its dialog and scrolls inside it */
+.pk .pk-flow-body.pk-cf-manage {
+    min-height: 480px;
+    padding: 0;
+    overflow: auto;
+}
+
+.pk-ch:not(.pk-sub) + .pk-wh-gap {
+    border-top: 0;
+}

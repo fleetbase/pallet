@@ -30,7 +30,7 @@ export default class InventoryAdjustmentSettingsComponent extends PkComponent {
         this.draft = {
             currency: general?.own_currency ?? '',
             units: rules.approval_above ?? '',
-            value: rules.approval_above_value === null || Number(rules.approval_above_value) === 0 ? '' : this.f.toMajor(rules.approval_above_value),
+            value: rules.approval_above_value === null || Number(rules.approval_above_value) === 0 ? null : Number(rules.approval_above_value),
             hold: rules.hold_while_waiting !== false,
             tell: notifications?.adjustment_pending?.console !== false,
         };
@@ -47,8 +47,9 @@ export default class InventoryAdjustmentSettingsComponent extends PkComponent {
         return this.saved !== null && this.shape !== this.saved;
     }
 
-    get symbol() {
-        return this.f.symbol(this.draft?.currency || this.body?.company_currency);
+    /** What the value limit is in: Pallet's own currency when one is set, else the organization's. */
+    get currency() {
+        return this.draft?.currency || this.body?.company_currency;
     }
 
     get choices() {
@@ -99,7 +100,7 @@ export default class InventoryAdjustmentSettingsComponent extends PkComponent {
                 settings: {
                     adjustments: {
                         approval_above: this.draft.units === '' ? 0 : Number(this.draft.units),
-                        approval_above_value: this.f.toMinor(this.draft.value) ?? 0,
+                        approval_above_value: this.draft.value ?? 0,
                         hold_while_waiting: this.draft.hold,
                         reason_rules: rules,
                         reason_codes: rules.map((rule) => rule.code),

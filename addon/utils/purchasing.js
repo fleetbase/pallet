@@ -286,24 +286,6 @@ export default class Purchasing {
         })[order.next?.do]?.(order);
 }
 
-/** A typed price (2.15) in minor units, with the parts of a cent some parts are priced in. */
-export function toCents(value) {
-    if (value === null || value === undefined || value === '') {
-        return null;
-    }
-    const amount = Number(String(value).replace(/,/g, ''));
-    return Number.isNaN(amount) ? null : Math.round(amount * 1e6) / 1e4;
-}
-
-/** Minor units as a field shows them: 215 → 2.15, 0.5 → 0.005. */
-export function fromCents(value) {
-    if (value === null || value === undefined || value === '') {
-        return '';
-    }
-    const amount = Number(value) / 100;
-    return Number.isInteger(Number(value)) ? amount.toFixed(2) : String(amount);
-}
-
 /** What a line comes to after its discount, in whole minor units. */
 export const netOf = (line) => Math.round((Number(line.quantity) || 0) * (Number(line.unit_cost) || 0) * (1 - (Number(line.discount) || 0) / 100));
 

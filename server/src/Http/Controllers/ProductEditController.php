@@ -34,39 +34,12 @@ class ProductEditController extends Controller
             'stock'      => ['rows' => (int) ($held->held_rows ?? 0), 'units' => (int) ($held->units ?? 0)],
             'suppliers'  => $product ? ProductSupplier::where('product_uuid', $product->uuid)->count() : 0,
             'source'     => $source ? ['id' => $source->public_id, 'name' => $source->name, 'sku' => $source->sku] : null,
-            'fields'     => ProductFields::rows(),
-            'values'     => (object) ($product ? ProductFields::values($product) : []),
+            // the company's own fields are the platform's custom fields; these are this product's values of them
+            'custom_field_values' => ProductFields::listed($product),
             'warehouses' => Warehouse::where('company_uuid', session('company'))->orderBy('name')->get()->map(fn ($warehouse) => ['uuid' => $warehouse->uuid, 'name' => $warehouse->name])->values(),
             'units'      => Product::where('company_uuid', session('company'))->whereNotNull('uom')->where('uom', '!=', '')->distinct()->orderBy('uom')->toBase()->pluck('uom'),
             'settings'   => ['currency' => PalletSettings::get('general.currency'), 'uom' => PalletSettings::get('general.unit_of_measure') ?: 'each', 'status' => PalletSettings::get('catalog.new_status'), 'sku_pattern' => PalletSettings::get('catalog.sku_pattern'), 'barcode_prefix' => PalletSettings::get('labels.barcode_prefix') ?: '200', 'label' => PalletSettings::get('labels.product_label')],
         ]);
-    }
-
-    /** POST products/fields { label, type, options, required } */
-    public function addField(Request $request)
-    {
-        try {
-            $field = ProductFields::add((string) $request->input('label'), (string) $request->input('type', 'text'), (array) $request->input('options', []), $request->boolean('required'));
-        } catch (\RuntimeException $e) {
-            return response()->error($e->getMessage(), 422);
-        }
-
-        return response()->json(['uuid' => $field->uuid, 'fields' => ProductFields::rows()]);
-    }
-
-    /** DELETE products/fields/{field}: the field leaves every product, with its values. */
-    public function removeField(string $field)
-    {
-        $record = ProductFields::all()->firstWhere('uuid', $field);
-        if (!$record) {
-            return response()->error('That field no longer exists.', 404);
-        }
-        DB::transaction(function () use ($record) {
-            DB::table('custom_field_values')->where('custom_field_uuid', $record->uuid)->delete();
-            $record->delete();
-        });
-
-        return response()->json(['fields' => ProductFields::rows()]);
     }
 
     /** PUT products/{id}/files { remove: [uuid], kinds: { uuid: kind } }: files taken off, and what each document is. */

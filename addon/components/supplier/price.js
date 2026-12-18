@@ -1,5 +1,4 @@
 import PkComponent, { tracked } from '../../utils/pk-component';
-import { fromPrice, toPrice } from '../../utils/supplier';
 
 /** What a supplier charges for one product. `@args`: `supplier`, and the `row` to change; without one a product is picked. */
 export default class SupplierPriceComponent extends PkComponent {
@@ -9,11 +8,11 @@ export default class SupplierPriceComponent extends PkComponent {
         pack_name: this.row?.pack_name ?? '',
         pack_size: this.row?.pack_size ?? '',
         moq: this.row?.moq ?? '',
-        price: fromPrice(this.row?.price, this.currency),
+        price: this.row?.price ?? null,
         lead_days: this.row?.lead_days ?? '',
         is_preferred: this.row?.is_preferred ?? false,
     };
-    @tracked breaks = (this.row?.breaks ?? []).map((step) => ({ from: step.from, price: fromPrice(step.price, this.currency) }));
+    @tracked breaks = (this.row?.breaks ?? []).map((step) => ({ from: step.from, price: step.price ?? null }));
 
     get row() {
         return this.args.args.row;
@@ -25,10 +24,6 @@ export default class SupplierPriceComponent extends PkComponent {
 
     get currency() {
         return this.row?.currency ?? this.supplier.currency;
-    }
-
-    get unit() {
-        return this.f.symbol(this.currency);
     }
 
     get packs() {
@@ -50,10 +45,15 @@ export default class SupplierPriceComponent extends PkComponent {
     };
 
     metaOf = (product) => product.sku;
-    addBreak = () => (this.breaks = [...this.breaks, { from: '', price: '' }]);
+    addBreak = () => (this.breaks = [...this.breaks, { from: '', price: null }]);
     dropBreak = (index) => (this.breaks = this.breaks.filter((step, at) => at !== index));
     setBreak = (index, key) => (event) => {
         this.breaks = this.breaks.map((step, at) => (at === index ? { ...step, [key]: event.target.value } : step));
+        this.error = null;
+    };
+
+    setBreakPrice = (index) => (amount) => {
+        this.breaks = this.breaks.map((step, at) => (at === index ? { ...step, price: amount } : step));
         this.error = null;
     };
 
@@ -64,11 +64,11 @@ export default class SupplierPriceComponent extends PkComponent {
         const body = {
             ...draft,
             currency,
-            price: toPrice(draft.price, currency),
+            price: draft.price ?? null,
             pack_size: number(draft.pack_size),
             moq: number(draft.moq),
             lead_days: number(draft.lead_days),
-            breaks: this.breaks.filter((step) => step.from && step.price).map((step) => ({ from: Number(step.from), price: toPrice(step.price, currency) })),
+            breaks: this.breaks.filter((step) => step.from && step.price).map((step) => ({ from: Number(step.from), price: step.price })),
         };
         if (await this.act('save', () => this.api.put(`suppliers/${this.supplier.uuid}/products/${this.product.product_uuid}`, body))) {
             this.api.changed('suppliers', 'products');

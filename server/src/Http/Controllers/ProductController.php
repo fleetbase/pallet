@@ -340,6 +340,10 @@ class ProductController extends PalletResourceController
         if ($barcode !== '' && $barcode !== (string) $product?->barcode && ($owner = Barcode::owner('barcode', $barcode, $product?->uuid))) {
             return "The barcode {$barcode} is used by {$owner->name}.";
         }
+        // the form sends its custom field values; what makes a product without the form is not asked for them
+        if (is_array(data_get($data, 'custom_field_values')) && ($missing = ProductFields::missing($product, $data['custom_field_values'])->first())) {
+            return "{$missing->label} is needed.";
+        }
         $least = data_get($data, 'min_quantity', $product?->min_quantity);
         $most  = data_get($data, 'max_quantity', $product?->max_quantity);
         if (is_numeric($least) && is_numeric($most) && (int) $most < (int) $least) {
@@ -358,8 +362,8 @@ class ProductController extends PalletResourceController
     /** The company's own fields, and the supplier row that a chosen preferred supplier stands for. */
     protected function afterSave(Product $product, array $data): void
     {
-        if (is_array(data_get($data, 'custom_fields'))) {
-            ProductFields::save($product, $data['custom_fields']);
+        if (is_array(data_get($data, 'custom_field_values'))) {
+            ProductFields::sync($product, $data['custom_field_values']);
         }
         if (!array_key_exists('supplier_uuid', $data) || !ProductSupplier::where('product_uuid', $product->uuid)->exists()) {
             return;

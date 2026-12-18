@@ -1,5 +1,4 @@
 import PkComponent, { tracked } from '../../utils/pk-component';
-import { fromCents, toCents } from '../../utils/purchasing';
 
 /** One approval rule: which orders it is about, and whether they have to be approved. `@args`: `rule` to edit, `body` of the settings. */
 export default class PurchaseOrderRuleComponent extends PkComponent {
@@ -9,8 +8,9 @@ export default class PurchaseOrderRuleComponent extends PkComponent {
         return {
             kind: rule?.kind ?? 'total',
             approval: rule?.approval ?? true,
-            from: rule?.from ? fromCents(rule.from) : '',
-            to: rule?.to ? fromCents(rule.to) : '',
+            // stored amounts in the organization's currency; null is no limit
+            from: rule?.from || null,
+            to: rule?.to || null,
             warehouse_uuid: rule?.warehouse_uuid ?? '',
             supplier_uuid: rule?.supplier_uuid ?? '',
             category_uuid: rule?.category_uuid ?? '',
@@ -29,14 +29,10 @@ export default class PurchaseOrderRuleComponent extends PkComponent {
         return this.draft.kind === 'first';
     }
 
-    get symbol() {
-        return this.f.symbol();
-    }
-
     setApproval = (approval) => this.put('draft', 'approval', approval);
 
     get problem() {
-        const [from, to] = [toCents(this.draft.from), toCents(this.draft.to)];
+        const [from, to] = [this.draft.from ?? null, this.draft.to ?? null];
         if (!this.isFirst && to !== null && to <= (from ?? 0)) {
             return this.intl.t('pallet.ui.purchasing.the-total-has-to-end-above');
         }
@@ -53,8 +49,8 @@ export default class PurchaseOrderRuleComponent extends PkComponent {
         this.args.close({
             id: this.args.args.rule?.id ?? `new-${Date.now()}`,
             kind: draft.kind,
-            from: isFirst ? null : toCents(draft.from) || null,
-            to: isFirst ? null : toCents(draft.to),
+            from: isFirst ? null : draft.from || null,
+            to: isFirst ? null : (draft.to ?? null),
             ...Object.fromEntries(['warehouse_uuid', 'supplier_uuid', 'category_uuid'].filter((key) => draft[key]).map((key) => [key, draft[key]])),
             approval: isFirst || this.draft.approval,
         });

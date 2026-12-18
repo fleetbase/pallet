@@ -61,25 +61,8 @@
         </section>
     {{else if (eq @show "custom")}}
         <section class="pk-pedit-part" data-section="custom">
-            <div class="pk-sec">{{t "pallet.ui.productedit.custom-fields"}}<span class="pk-meta">{{t "pallet.ui.productedit.count-fields-for-every-product" count=sheet.custom.length}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" sheet.editFields}}>{{t "pallet.ui.productedit.manage-fields"}}</button></div>
-            {{#if sheet.custom.length}}
-                <div class="pk-fields">
-                    {{#each sheet.custom key="uuid" as |field|}}
-                        {{#if (eq field.type "boolean")}}
-                            <label class="pk-row pk-g8 pk-pedit-yes" data-field={{field.key}}><input type="checkbox" class="pk-cb" checked={{field.isYes}} {{on "change" (fn sheet.setCustom field)}} />{{field.label}}{{#if field.required}}<b class="pk-t-crit">*</b>{{/if}}</label>
-                        {{else}}
-                            <div class="pk-fld" data-field={{field.key}}><span>{{field.label}}{{#if field.required}} <b class="pk-t-crit">*</b>{{/if}}</span>
-                                {{#if (eq field.type "select")}}
-                                    <select aria-label={{field.label}} class="pk-in {{if (sheet.hasProblem field.key) 'pk-bad' (sheet.dirtyClass 'custom')}}" {{on "change" (fn sheet.setCustom field)}}><option value="" selected={{not field.value}}>—</option>{{#each field.options as |choice|}}<option value={{choice}} selected={{eq choice field.value}}>{{choice}}</option>{{/each}}</select>
-                                {{else}}
-                                    <input placeholder={{field.label}} aria-label={{field.label}} class="pk-in {{if (sheet.hasProblem field.key) 'pk-bad' (sheet.dirtyClass 'custom')}}" type={{if (eq field.type "date") "date" (if (eq field.type "number") "number" "text")}} step="any" value={{field.value}} {{on "input" (fn sheet.setCustom field)}} />
-                                {{/if}}
-                                {{#if field.help}}<span class="pk-hint">{{field.help}}</span>{{/if}}
-                            </div>
-                        {{/if}}
-                    {{/each}}
-                </div>
-            {{/if}}
+            <div class="pk-sec">{{t "pallet.ui.productedit.custom-fields"}}<span class="pk-meta">{{t "pallet.ui.productedit.count-fields-for-every-product" count=sheet.customFields.length}}</span></div>
+            <PkCustomFields class={{sheet.dirtyClass "custom"}} @for="product" @edit={{true}} @manage={{true}} @values={{sheet.info.custom_field_values}} @version={{sheet.customRound}} @bad={{sheet.isCustomBad}} @onChange={{sheet.setCustom}} @onReady={{sheet.customReady}} />
         </section>
     {{else if (eq @show "tracking")}}
         <div class="pk-pedit-tracks">

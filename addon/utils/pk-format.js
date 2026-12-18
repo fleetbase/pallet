@@ -1,5 +1,6 @@
 import { format, formatDistanceToNowStrict, isValid, isSameDay, isSameYear, subDays } from 'date-fns';
 import formatCurrency from '@fleetbase/ember-ui/utils/format-currency';
+import getCurrency from '@fleetbase/ember-ui/utils/get-currency';
 
 /**
  * How Pallet's screens write a value. Every function takes the raw value and gives plain text, so a template can
@@ -150,18 +151,34 @@ export function tone(status) {
     return `pk-${name ?? 'neu'}`;
 }
 
-/** Major units typed in a field (45.5) ↔ minor units kept on the record (4550). */
-export function toMinor(value) {
+/**
+ * How many stored units make one of a currency: 100, or 1 for a currency without decimals (JPY, KRW, VND…),
+ * which is kept whole. The same rule as `<MoneyInput>`, `format-currency` and the server.
+ */
+export function minorPer(currency) {
+    const known = getCurrency(currency || home);
+    return known && !known.decimalSeparator ? 1 : 100;
+}
+
+/**
+ * Major units as text (45.5) ↔ the stored amount (4550), in the record's currency or the organization's. Money is
+ * typed in `<PkMoney>`, which needs neither; these are for a sheet cell, a filter and plain text.
+ */
+export function toMinor(value, currency) {
     if (value === null || value === undefined || value === '') {
         return null;
     }
 
     const amount = Number(String(value).replace(/,/g, ''));
-    return Number.isNaN(amount) ? null : Math.round(amount * 100);
+    return Number.isNaN(amount) ? null : Math.round(amount * minorPer(currency));
 }
 
-export function toMajor(value) {
-    return value === null || value === undefined || value === '' ? '' : (Number(value) / 100).toFixed(2);
+export function toMajor(value, currency) {
+    if (value === null || value === undefined || value === '') {
+        return '';
+    }
+
+    return minorPer(currency) === 1 ? String(Math.round(Number(value))) : (Number(value) / 100).toFixed(2);
 }
 
 /** "S$", "$", "€": what a money field shows before its amount. */
@@ -169,4 +186,4 @@ export function symbol(currency) {
     return formatCurrency(0, currency || home).replace(/[\d.,\s]/g, '');
 }
 
-export default { money, num, signed, pct, date, fullDate, time, when, ago, text, label, tone, toMinor, toMajor, symbol, homeCurrency };
+export default { money, num, signed, pct, date, fullDate, time, when, ago, text, label, tone, toMinor, toMajor, minorPer, symbol, homeCurrency };

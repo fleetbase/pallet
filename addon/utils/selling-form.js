@@ -1,7 +1,6 @@
 import { registerDestructor } from '@ember/destroyable';
 import PkComponent, { tracked } from './pk-component';
 import Selling, { netOf, totalsOf } from './selling';
-import { fromCents, toCents } from './purchasing';
 
 let counter = 0;
 
@@ -34,7 +33,7 @@ export default class SellingForm extends PkComponent {
         allow_partial: true,
         short_rule: 'ask',
         channel: 'manual',
-        shipping: '',
+        shipping: null,
         customer_note: '',
         internal_note: '',
     };
@@ -142,7 +141,7 @@ export default class SellingForm extends PkComponent {
             allow_partial: order.allow_partial,
             short_rule: order.short_rule ?? this.form.rules.short_rule,
             channel: order.channel.key,
-            shipping: order.shipping ? fromCents(order.shipping) : '',
+            shipping: order.shipping || null,
             customer_note: order.customer_note ?? '',
             internal_note: order.internal_note ?? '',
         };
@@ -161,7 +160,7 @@ export default class SellingForm extends PkComponent {
         return {
             ...line,
             key: ++counter,
-            typed: fromCents(line.unit_price),
+            typed: line.unit_price ?? null,
             quantity: line.quantity ?? '',
             discount: Number(line.discount) || 0,
             tax_name: line.tax_name ?? '',
@@ -356,7 +355,7 @@ export default class SellingForm extends PkComponent {
         const known = new Map(rows.map((row) => [keyOf(row), row]));
         this.lines = this.lines.map((line) => {
             const row = known.get(keyOf(line));
-            return row && !line.isPriced ? { ...line, typed: fromCents(row.unit_price) } : line;
+            return row && !line.isPriced ? { ...line, typed: row.unit_price ?? null } : line;
         });
     }
 
@@ -391,7 +390,8 @@ export default class SellingForm extends PkComponent {
             quantity: event.target.value === '' ? '' : Math.max(0, parseInt(event.target.value, 10) || 0),
             ...(line.plan && !line.plan.original ? { plan: undefined } : {}),
         });
-    setPrice = (line, event) => this.change(line, { typed: event.target.value, isPriced: true });
+    /** `typed` is the unit price as `<PkMoney>` reports it: the stored amount, or null while the field is empty. */
+    setPrice = (line, amount) => this.change(line, { typed: amount, isPriced: true });
     setDiscount = (line, event) => this.change(line, { discount: event.target.value === '' ? '' : Math.min(100, Math.max(0, Number(event.target.value) || 0)) });
     setTax = (line, event) => {
         const tax = this.taxes.find((one) => one.name === event.target.value);
@@ -415,7 +415,7 @@ export default class SellingForm extends PkComponent {
             product_uuid: line.product_uuid,
             variant_uuid: line.variant_uuid ?? null,
             quantity: Number(line.quantity) || 0,
-            unit_price: toCents(line.typed),
+            unit_price: line.typed ?? null,
             discount: Number(line.discount) || 0,
             tax_name: line.tax_name || null,
             tax_rate: line.tax_rate || 0,
@@ -433,12 +433,8 @@ export default class SellingForm extends PkComponent {
 
     money = (amount) => this.f.money(amount, this.currency);
 
-    get symbol() {
-        return this.f.symbol(this.currency);
-    }
-
     get totals() {
-        return totalsOf(this.sent, toCents(this.draft.shipping) ?? 0);
+        return totalsOf(this.sent, this.draft.shipping ?? 0);
     }
 
     get credit() {
@@ -473,7 +469,7 @@ export default class SellingForm extends PkComponent {
             price_list: draft.price_list || null,
             delivery_method: draft.delivery_method || null,
             min_shelf_days: draft.min_shelf_days === '' ? null : Number(draft.min_shelf_days),
-            shipping: toCents(draft.shipping) ?? 0,
+            shipping: draft.shipping ?? 0,
             lines: this.sent,
         };
     }

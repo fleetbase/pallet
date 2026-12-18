@@ -2,7 +2,7 @@ import PkComponent, { tracked } from '../../utils/pk-component';
 
 /** Writes down something wrong that no receipt recorded: a price on the bill, the wrong item. `@args`: `order`, `reasons`. */
 export default class PurchaseOrderReportIssueComponent extends PkComponent {
-    @tracked draft = { type: 'price', item: '', quantity: '', billed: '', reason: '' };
+    @tracked draft = { type: 'price', item: '', quantity: '', billed: null, reason: '' };
 
     get order() {
         return this.args.args.order;
@@ -29,14 +29,14 @@ export default class PurchaseOrderReportIssueComponent extends PkComponent {
 
     get isReady() {
         const { type, item, quantity, billed } = this.draft;
-        return item && Number(quantity) > 0 && (type !== 'price' || this.f.toMinor(billed) > 0);
+        return item && Number(quantity) > 0 && (type !== 'price' || billed > 0);
     }
 
     save = async (event) => {
         event.preventDefault();
         const { type, item, quantity, billed, reason } = this.draft;
         const answer = await this.act('save', () =>
-            this.api.post(`purchase-orders/${this.order.uuid}/discrepancies`, { type, item, quantity, reason, billed_price: type === 'price' ? this.f.toMinor(billed) : null })
+            this.api.post(`purchase-orders/${this.order.uuid}/discrepancies`, { type, item, quantity, reason, billed_price: type === 'price' ? billed : null })
         );
         if (answer) {
             this.api.changed('purchase-orders');

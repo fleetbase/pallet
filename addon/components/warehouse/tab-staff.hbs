@@ -23,7 +23,7 @@
             <div class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.approvals"}}</b></div><div class="pk-pad pk-col pk-g12">
                 {{#each this.approvals key="id" as |row|}}
                     <div class="pk-wh-approval"><span>{{row.label}}</span>
-                        <span class="pk-in"><input type="number" min="0" step="any" value={{row.over}} aria-label={{row.label}} placeholder={{t "pallet.ui.warehousedoc.off"}} {{on "change" (fn this.setOver row)}} /><span class="pk-u">{{row.unit}}</span></span>
+                        {{#if row.isMoney}}<PkMoney @value={{row.over}} @currency={{this.currency}} @onChange={{fn this.typeOver row}} aria-label={{row.label}} placeholder={{t "pallet.ui.warehousedoc.off"}} {{on "blur" (fn this.keepOver row)}} />{{else}}<span class="pk-in"><input type="number" min="0" step="any" value={{row.over}} aria-label={{row.label}} placeholder={{t "pallet.ui.warehousedoc.off"}} {{on "change" (fn this.setOver row)}} /><span class="pk-u">{{row.unit}}</span></span>{{/if}}
                     </div>
                 {{/each}}
                 <span class="pk-hint">{{t "pallet.ui.warehousedoc.over-the-limit-somebody-with-permission"}}</span>

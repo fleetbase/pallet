@@ -16,7 +16,7 @@ export default class ProductGenerateComponent extends PkComponent {
     /** The combinations that are not made, by key. */
     @tracked off = [];
     @tracked pattern = null;
-    @tracked draft = { price: '', barcodes: 'ean', stock: 'unassigned', one: '', split: {} };
+    @tracked draft = { price: null, barcodes: 'ean', stock: 'unassigned', one: '', split: {} };
     @tracked codes = [];
     /** SKUs and barcodes typed over on the review, by `key:field`. */
     @tracked fixes = {};
@@ -73,7 +73,7 @@ export default class ProductGenerateComponent extends PkComponent {
             name: option.name,
             display: option.display ?? 'select',
             was: isKnown ? option.name : null,
-            values: option.values.map((row) => ({ ...row, code: row.code ?? codeOf(row.value), change: row.price_change ? this.f.toMajor(row.price_change) : '' })),
+            values: option.values.map((row) => ({ ...row, code: row.code ?? codeOf(row.value), change: row.price_change || null })),
         };
     }
 
@@ -174,7 +174,7 @@ export default class ProductGenerateComponent extends PkComponent {
             .map((value) => value.trim())
             .filter((value) => value && !have.has(value.toLowerCase()) && have.add(value.toLowerCase()));
         if (option.text) {
-            this.change(line.id, { text: '', values: [...option.values, ...added.map((value) => ({ value, code: codeOf(value), change: '' }))] });
+            this.change(line.id, { text: '', values: [...option.values, ...added.map((value) => ({ value, code: codeOf(value), change: null }))] });
         }
     };
 
@@ -317,19 +317,19 @@ export default class ProductGenerateComponent extends PkComponent {
     }
 
     get base() {
-        return this.f.toMinor(this.draft.price) ?? (this.hasPrice ? Number(this.product.unit_price) : null);
+        return this.draft.price ?? (this.hasPrice ? Number(this.product.unit_price) : null);
     }
 
     /** Whether the base price goes on the product itself: only when it has none. */
     get setsPrice() {
-        return !this.hasPrice && this.f.toMinor(this.draft.price) > 0;
+        return !this.hasPrice && this.draft.price > 0;
     }
 
     get priceNote() {
         if (!this.hasPrice) {
             return this.intl.t('pallet.ui.variants.the-product-has-none-sets-it');
         }
-        return this.f.toMinor(this.draft.price) === null
+        return (this.draft.price ?? null) === null
             ? this.intl.t('pallet.ui.variants.empty-uses-the-products-price', { price: this.f.money(this.product.unit_price, this.product.currency) })
             : this.intl.t('pallet.ui.variants.for-these-variants-the-product-keeps', { price: this.f.money(this.product.unit_price, this.product.currency) });
     }
@@ -346,13 +346,13 @@ export default class ProductGenerateComponent extends PkComponent {
     }
 
     setCode = (row, event) => this.setValue(row, { code: event.target.value.trim().toUpperCase() });
-    setChange = (row, event) => this.setValue(row, { change: event.target.value });
+    setChange = (row, amount) => this.setValue(row, { change: amount });
 
     get rows() {
         const { named, base, picked } = this;
-        const own = this.f.toMinor(this.draft.price);
+        const own = this.draft.price ?? null;
         return picked.map((row, index) => {
-            const change = named.reduce((sum, option) => sum + (this.f.toMinor(option.values.find((value) => value.value === row.values[option.name])?.change) ?? 0), 0);
+            const change = named.reduce((sum, option) => sum + (option.values.find((value) => value.value === row.values[option.name])?.change ?? 0), 0);
             // A price the product has too is left empty, so the variant goes on following the product.
             const isOwn = change !== 0 || (this.hasPrice && own !== null && own !== Number(this.product.unit_price));
             return {
@@ -388,7 +388,7 @@ export default class ProductGenerateComponent extends PkComponent {
             options: this.named.map((option) => ({
                 name: option.name,
                 display: option.display,
-                values: option.values.map((row) => ({ value: row.value, code: row.code, color: row.color, price_change: this.f.toMinor(row.change) || null })),
+                values: option.values.map((row) => ({ value: row.value, code: row.code, color: row.color, price_change: row.change || null })),
             })),
             rows: this.rows.map((row) => ({ name: row.name, sku: row.sku, barcode: row.barcode, unit_price: row.isOwn ? row.price : null, option_values: row.values })),
             unit_price: this.setsPrice ? this.base : null,

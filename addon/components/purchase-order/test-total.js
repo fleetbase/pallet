@@ -1,11 +1,11 @@
 import PkComponent, { tracked } from '../../utils/pk-component';
-import Purchasing, { toCents } from '../../utils/purchasing';
+import Purchasing from '../../utils/purchasing';
 
 /** Who would be asked about an order like this, by the rules as they stand in the form. `@args`: `rules`, `body` of the settings. */
 export default class PurchaseOrderTestTotalComponent extends PkComponent {
     buying = new Purchasing(this);
 
-    @tracked draft = { total: '', currency: this.f.homeCurrency(), warehouse_uuid: this.args.args.body.warehouses[0]?.uuid ?? '', supplier_uuid: '', is_first: false };
+    @tracked draft = { total: null, currency: this.f.homeCurrency(), warehouse_uuid: this.args.args.body.warehouses[0]?.uuid ?? '', supplier_uuid: '', is_first: false };
     @tracked answer = null;
 
     get body() {
@@ -23,15 +23,20 @@ export default class PurchaseOrderTestTotalComponent extends PkComponent {
         this.answer = null;
     };
 
+    setTotal = (amount) => {
+        this.draft = { ...this.draft, total: amount };
+        this.answer = null;
+    };
+
     get isReady() {
-        return toCents(this.draft.total) > 0;
+        return this.draft.total > 0;
     }
 
     test = (event) => {
         event.preventDefault();
         const { draft } = this;
         this.loadError = null;
-        return this.read('answer', () => this.api.post('purchase-orders/settings/test', { ...draft, total: toCents(draft.total), rules: this.args.args.rules }));
+        return this.read('answer', () => this.api.post('purchase-orders/settings/test', { ...draft, rules: this.args.args.rules }));
     };
 
     get steps() {

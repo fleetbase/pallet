@@ -44,7 +44,7 @@ export default class PurchaseOrderLandedComponent extends PkComponent {
     types = TYPES.map((id) => ({ id, name: costName.call(this, id) }));
     splits = SPLITS.map((id) => ({ id, name: splitName.call(this, id) }));
 
-    blank = (type, by) => ({ type, supplier: null, billed_by: '', invoice: '', typed: '', amount: 0, tax: '', allocate_by: by, shares: {} });
+    blank = (type, by) => ({ type, supplier: null, billed_by: '', invoice: '', amount: 0, tax: '', allocate_by: by, shares: {} });
 
     start = async () => {
         const plan = await this.read('plan', () => this.api.post(`purchase-orders/${this.order.uuid}/costs/preview`, { costs: [] }));
@@ -84,15 +84,15 @@ export default class PurchaseOrderLandedComponent extends PkComponent {
     }
 
     setText = (index, key, event) => this.change(index, { [key]: event.target.value });
-    setAmount = (index, event) => this.change(index, { typed: event.target.value, amount: Math.round(this.f.toMinor(event.target.value, this.currency) || 0) });
+    setAmount = (index, amount) => this.change(index, { amount: Math.round(amount || 0) });
     setBiller = (index, supplier) => this.change(index, { supplier, billed_by: supplier?.name ?? '' });
     nameBiller = (index, name) => this.change(index, { supplier: null, billed_by: name });
     billerOf = (cost) => cost.supplier ?? (cost.billed_by ? { name: cost.billed_by } : null);
     setSplit = (by) => this.change(this.current, { allocate_by: by });
 
-    setShare = (line, event) => {
+    setShare = (line, amount) => {
         const { shares } = this.active;
-        this.change(this.current, { shares: { ...shares, [line.item]: Math.round(this.f.toMinor(event.target.value, this.currency) || 0) } });
+        this.change(this.current, { shares: { ...shares, [line.item]: Math.round(amount || 0) } });
     };
 
     add = () => {
@@ -138,7 +138,7 @@ export default class PurchaseOrderLandedComponent extends PkComponent {
         return (this.plan?.lines ?? []).map((line) => ({
             ...line,
             byCost: costs.map((cost, index) => (line.parts[index] ? this.f.money(line.parts[index], currency) : '—')),
-            typed: this.active?.shares[line.item] ? this.f.toMajor(this.active.shares[line.item], currency) : '',
+            share: this.active?.shares[line.item] || null,
         }));
     }
 

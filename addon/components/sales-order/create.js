@@ -172,7 +172,7 @@ export default class SalesOrderCreateComponent extends SellingForm {
         this.customer = customer ?? this.customer;
         this.warehouse = this.form.warehouses.find((house) => house.uuid === data.warehouse_uuid) ?? this.warehouse;
         const kept = Object.fromEntries(Object.entries(data).filter(([key, value]) => key in this.draft && value !== null && value !== undefined));
-        this.draft = { ...this.draft, ...kept, shipping: data.shipping ? String(data.shipping / 100) : this.draft.shipping };
+        this.draft = { ...this.draft, ...kept, shipping: data.shipping || this.draft.shipping };
         const rows = await this.findProducts([...new Set((data.lines ?? []).map((line) => line.product_uuid))]);
         const known = new Map(rows.map((row) => [keyOf(row), row]));
         this.lines = (data.lines ?? [])

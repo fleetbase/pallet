@@ -14,10 +14,12 @@
                 </select>
             {{else if (eq row.spec.type "pick")}}
                 <PkPick @endpoint={{row.spec.endpoint}} @params={{row.spec.query}} @value={{or row.record (if row.value (hash uuid=row.value name=row.text))}} @onPick={{fn this.setPick row}} @placeholder={{t "pallet.ui.kit.choose"}} @name={{row.spec.label}} />
+            {{else if (eq row.spec.type "money")}}
+                <PkMoney @value={{this.amountOf row}} @onChange={{fn this.setMoney row}} aria-label={{t "pallet.ui.kit.value"}} placeholder={{t "pallet.ui.kit.value"}} />
             {{else}}
                 <input
                     class="pk-in"
-                    type={{if (eq row.spec.type "date") "date" (if (or (eq row.spec.type "number") (eq row.spec.type "money")) "number" "text")}}
+                    type={{if (eq row.spec.type "date") "date" (if (eq row.spec.type "number") "number" "text")}}
                     value={{row.value}}
                     aria-label={{t "pallet.ui.kit.value"}}
                     placeholder={{t "pallet.ui.kit.value"}}

@@ -7,7 +7,7 @@ const STEPS = ['created', 'awaiting_pickup', 'shipped', 'credited'];
 export default class PurchaseOrderSupplierReturnComponent extends PkComponent {
     @tracked row = this.args.args.row;
     @tracked step = null;
-    @tracked draft = { driver: '', reference: '', amount: '', date: '' };
+    @tracked draft = { driver: '', reference: '', amount: null, date: '' };
 
     get state() {
         return returnState.call(this, this.row);
@@ -34,7 +34,7 @@ export default class PurchaseOrderSupplierReturnComponent extends PkComponent {
         this.step = step;
         this.error = null;
         if (step === 'credit') {
-            this.draft = { ...this.draft, amount: this.f.toMajor(this.row.credit, this.row.currency) };
+            this.draft = { ...this.draft, amount: this.row.credit ?? null };
         }
     };
 
@@ -58,7 +58,7 @@ export default class PurchaseOrderSupplierReturnComponent extends PkComponent {
         const { reference, amount, date } = this.draft;
         this.run(
             'credit',
-            { reference: reference.trim(), amount: this.f.toMinor(amount, this.row.currency), date: date || null },
+            { reference: reference.trim(), amount: amount ?? null, date: date || null },
             this.intl.t('pallet.ui.receiving.credit-for-number-recorded', { number: this.row.number })
         );
     };

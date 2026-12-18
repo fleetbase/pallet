@@ -96,11 +96,8 @@
                 </section>
             {{/if}}
             <section data-part="custom">
-                <div class="pk-sec">{{t "pallet.ui.warehouseform.custom-fields-and-metadata"}}<span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.manageFields}}>{{t "pallet.ui.warehouseform.manage-fields"}}</button></div>
-                {{#if this.fields.length}}<div class="pk-fields">{{#each this.fields key="uuid" as |field|}}
-                    {{#if (eq field.type "boolean")}}<label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{field.isYes}} {{on "change" (fn this.setCustom field)}} />{{field.label}}</label>
-                    {{else}}<label class="pk-fld"><span>{{field.label}}{{#if field.required}} <b class="pk-t-crit">*</b>{{/if}}</span>{{#if (eq field.type "select")}}<select class="pk-in {{if field.problem 'pk-bad'}}" {{on "change" (fn this.setCustom field)}}><option value="" selected={{not field.value}}>—</option>{{#each field.options as |choice|}}<option value={{choice}} selected={{eq choice field.value}}>{{choice}}</option>{{/each}}</select>{{else}}<input placeholder={{field.label}} type={{field.input}} step="any" class="pk-in {{if field.problem 'pk-bad'}}" value={{field.value}} {{on "input" (fn this.setCustom field)}} />{{/if}}</label>{{/if}}
-                {{/each}}</div>{{/if}}
+                <div class="pk-sec">{{t "pallet.ui.warehouseform.custom-fields-and-metadata"}}</div>
+                <PkCustomFields @for="warehouse" @edit={{true}} @manage={{true}} @values={{this.info.warehouse.custom_field_values}} @version={{this.customRound}} @bad={{this.isCustomBad}} @onChange={{this.setCustom}} @onReady={{this.customReady}} />
                 {{#each this.draft.metadata key="@index" as |row index|}}<div class="pk-row pk-g8"><input type="text" class="pk-in pk-mono pk-grow" aria-label={{t "pallet.ui.warehouseform.key"}} placeholder={{t "pallet.ui.warehouseform.key"}} value={{row.key}} {{on "change" (fn this.setMeta index "key")}} /><input type="text" class="pk-in pk-grow" aria-label={{t "pallet.ui.warehouseform.value"}} placeholder={{t "pallet.ui.warehouseform.value"}} value={{row.value}} {{on "change" (fn this.setMeta index "value")}} /><button type="button" class="pk-ib" aria-label={{t "pallet.ui.warehouseform.remove-this-key"}} {{on "click" (fn this.dropMeta index)}}><PkIcon @name="x" @size={{12}} /></button></div>{{/each}}
                 <button type="button" class="pk-lk pk-wh-start pk-wh-add" {{on "click" this.addMeta}}><PkIcon @name="plus" @size={{11}} /> {{t "pallet.ui.warehouseform.add-a-metadata-key"}}</button>
             </section>

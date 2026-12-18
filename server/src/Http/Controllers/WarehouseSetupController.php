@@ -19,7 +19,6 @@ use Fleetbase\Pallet\Models\WarehouseZone;
 use Fleetbase\Pallet\Support\LocationChanges;
 use Fleetbase\Pallet\Support\Locations;
 use Fleetbase\Pallet\Support\PutAway;
-use Fleetbase\Pallet\Support\WarehouseFields;
 use Fleetbase\Pallet\Support\Warehouses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -536,35 +535,6 @@ class WarehouseSetupController extends Controller
         $record->update(['status' => in_array($request->input('status'), ['printed', 'failed', 'cancelled']) ? $request->input('status') : $record->status]);
 
         return response()->json(['status' => $record->status]);
-    }
-
-    /* ── The company's own fields ─────────────────────────────────────── */
-
-    /** POST warehouses/fields { label, type, options, required } */
-    public function addField(Request $request)
-    {
-        try {
-            WarehouseFields::add((string) $request->input('label'), (string) $request->input('type', 'text'), (array) $request->input('options', []), $request->boolean('required'));
-        } catch (\RuntimeException $e) {
-            return response()->error($e->getMessage(), 422);
-        }
-
-        return response()->json(['fields' => WarehouseFields::rows()]);
-    }
-
-    /** DELETE warehouses/fields/{field}: the field leaves every warehouse, with its values. */
-    public function removeField(string $field)
-    {
-        $record = WarehouseFields::all()->firstWhere('uuid', $field);
-        if (!$record) {
-            return response()->error('That field no longer exists.', 404);
-        }
-        DB::transaction(function () use ($record) {
-            DB::table('custom_field_values')->where('custom_field_uuid', $record->uuid)->delete();
-            $record->delete();
-        });
-
-        return response()->json(['fields' => WarehouseFields::rows()]);
     }
 
     /* ── Locations, many at once ──────────────────────────────────────── */

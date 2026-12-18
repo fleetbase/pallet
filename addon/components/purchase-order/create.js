@@ -1,7 +1,7 @@
 import { registerDestructor } from '@ember/destroyable';
 import { addDays, format } from 'date-fns';
 import PkComponent, { tracked } from '../../utils/pk-component';
-import Purchasing, { fromCents, netOf, toCents, totalsOf } from '../../utils/purchasing';
+import Purchasing, { netOf, totalsOf } from '../../utils/purchasing';
 
 const INCOTERMS = ['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF'];
 const day = (date) => format(date, 'yyyy-MM-dd');
@@ -130,7 +130,7 @@ export default class PurchaseOrderCreateComponent extends PkComponent {
         };
         Object.entries(this.draft).forEach(([key, value]) => value && this.touched.add(key));
         this.lines = order.lines.map((line) => this.lineOf(line));
-        this.charges = order.charges.map((charge) => ({ key: ++counter, label: charge.label, typed: fromCents(charge.amount) }));
+        this.charges = order.charges.map((charge) => ({ key: ++counter, label: charge.label, typed: charge.amount ?? null }));
         if (order.supplier) {
             this.supplier = order.supplier;
             const [row] = (await this.api.get('purchase-orders/suppliers', { uuid: order.supplier.uuid }).catch(() => [])) ?? [];
@@ -144,7 +144,7 @@ export default class PurchaseOrderCreateComponent extends PkComponent {
         return {
             ...line,
             key: ++counter,
-            typed: fromCents(line.unit_cost),
+            typed: line.unit_cost ?? null,
             quantity: line.quantity ?? '',
             discount: Number(line.discount) || 0,
             tax_name: line.tax_name ?? '',
@@ -370,7 +370,7 @@ export default class PurchaseOrderCreateComponent extends PkComponent {
                       ...facts,
                       ...(line.isTaxed ? {} : this.taxed),
                       supplier_sku: row.supplier_sku,
-                      typed: line.isPriced ? line.typed : fromCents(row.is_listed ? this.costOf(row) : null),
+                      typed: line.isPriced ? line.typed : row.is_listed ? (this.costOf(row) ?? null) : null,
                   }
                 : { ...line, ...facts, supplier_sku: line.supplier_sku ?? row.supplier_sku };
         });
@@ -405,7 +405,8 @@ export default class PurchaseOrderCreateComponent extends PkComponent {
     }
 
     setQuantity = (line, event) => this.change(line, { quantity: event.target.value === '' ? '' : Math.max(0, parseInt(event.target.value, 10) || 0) });
-    setCost = (line, event) => this.change(line, { typed: event.target.value, isPriced: true });
+    /** `typed` is the unit cost as `<PkMoney>` reports it: the stored amount, or null while the field is empty. */
+    setCost = (line, amount) => this.change(line, { typed: amount, isPriced: true });
     setDiscount = (line, event) => this.change(line, { discount: event.target.value === '' ? '' : Math.min(100, Math.max(0, Number(event.target.value) || 0)) });
     setTax = (line, event) => {
         const tax = this.taxPicks.find((one) => one.name === event.target.value);
@@ -433,7 +434,7 @@ export default class PurchaseOrderCreateComponent extends PkComponent {
             variant_uuid: line.variant_uuid ?? null,
             supplier_sku: line.supplier_sku ?? null,
             quantity: Number(line.quantity) || 0,
-            unit_cost: toCents(line.typed),
+            unit_cost: line.typed ?? null,
             discount: Number(line.discount) || 0,
             tax_name: line.tax_name || null,
             tax_rate: line.tax_rate || 0,
@@ -501,18 +502,19 @@ export default class PurchaseOrderCreateComponent extends PkComponent {
     get totals() {
         return totalsOf(
             this.sent,
-            this.charges.map((charge) => ({ label: charge.label, amount: toCents(charge.typed) ?? 0 }))
+            this.charges.map((charge) => ({ label: charge.label, amount: charge.typed ?? 0 }))
         );
     }
 
     money = (amount) => this.f.money(amount, this.draft.currency);
 
-    get symbol() {
-        return this.f.symbol(this.draft.currency);
-    }
-
     addCharge = () => {
-        this.charges = [...this.charges, { key: ++counter, label: this.charges.length ? '' : this.intl.t('pallet.ui.purchasing.freight'), typed: '' }];
+        this.charges = [...this.charges, { key: ++counter, label: this.charges.length ? '' : this.intl.t('pallet.ui.purchasing.freight'), typed: null }];
+    };
+
+    setChargeAmount = (charge, amount) => {
+        this.charges = this.charges.map((one) => (one.key === charge.key ? { ...one, typed: amount } : one));
+        this.check();
     };
 
     setCharge = (charge, key, event) => {

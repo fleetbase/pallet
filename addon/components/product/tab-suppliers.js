@@ -1,7 +1,7 @@
 import PkComponent, { tracked } from '../../utils/pk-component';
 import * as open from '../../utils/pk-open';
 
-const BLANK = { supplier: null, supplier_sku: '', lead_time_days: null, min_order_quantity: null, pack_size: null, cost: '', currency: null };
+const BLANK = { supplier: null, supplier_sku: '', lead_time_days: null, min_order_quantity: null, pack_size: null, cost: null, currency: null };
 
 /** Who a product can be bought from, on what terms, what it cost each time, and when to buy more. */
 export default class ProductTabSuppliersComponent extends PkComponent {
@@ -47,8 +47,9 @@ export default class ProductTabSuppliersComponent extends PkComponent {
         this.picked = row.id;
     };
 
-    get unit() {
-        return this.f.symbol(this.draft?.currency ?? this.product.currency);
+    /** What a cost typed here is in: the supplier row's currency, else the product's. */
+    get costCurrency() {
+        return this.draft?.currency ?? this.product.currency;
     }
 
     /* ── Terms, in the row ──────────────────────────────────────────────── */
@@ -67,7 +68,7 @@ export default class ProductTabSuppliersComponent extends PkComponent {
             lead_time_days: row.lead_time_days,
             min_order_quantity: row.min_order_quantity,
             pack_size: row.pack_size,
-            cost: this.f.toMajor(row.unit_cost ?? row.last_cost),
+            cost: row.unit_cost ?? row.last_cost ?? null,
             currency: row.currency ?? this.product.currency,
         };
     };
@@ -89,7 +90,7 @@ export default class ProductTabSuppliersComponent extends PkComponent {
     save = async (event) => {
         event?.preventDefault();
         const { supplier, cost, ...terms } = this.draft;
-        const body = { ...terms, supplier_sku: terms.supplier_sku?.trim() || null, unit_cost: this.f.toMinor(cost) };
+        const body = { ...terms, supplier_sku: terms.supplier_sku?.trim() || null, unit_cost: cost ?? null };
         const name = supplier?.name;
         const isNew = !this.editing;
         const saved = await this.act('save', () => (isNew ? this.api.post(this.path, { supplier: supplier?.uuid, ...body }) : this.api.put(`${this.path}/${this.editing}`, body)));

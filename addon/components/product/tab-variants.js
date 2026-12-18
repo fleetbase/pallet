@@ -110,7 +110,7 @@ export default class ProductTabVariantsComponent extends PkComponent {
         const fresh = new Set(this.doc.freshVariants ?? []);
         const { first } = this;
         return (this.variants ?? []).map((variant) => {
-            const money = (field) => ({ text: this.f.toMajor(variant[field] ?? this.product[field]) || '—', isInherited: this.inherits(variant, field) });
+            const money = (field) => ({ text: this.f.toMajor(variant[field] ?? this.product[field], this.product.currency) || '—', isInherited: this.inherits(variant, field) });
             return {
                 ...variant,
                 group: first ? (variant.option_values?.[first] ?? '') : '',

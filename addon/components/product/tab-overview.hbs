@@ -26,8 +26,8 @@
                             <button type="button" class="pk-ib pk-bd pk-media-x" aria-label={{t "pallet.ui.product.remove-name" name=file.name}} title={{t "pallet.ui.product.remove"}} disabled={{this.busy}} {{on "click" (fn this.removeFile file)}}><PkIcon @name="x" @size={{11}} /></button>
                         </figure>
                     {{/each}}
-                    <p class="pk-hint">{{t "pallet.ui.product.jpg-png-webp-or-pdf-up"}}</p>
                 </div>
+                <p class="pk-hint pk-media-note">{{t "pallet.ui.product.jpg-png-webp-or-pdf-up"}}</p>
             </div>
         </section>
         <section class="pk-card">
@@ -103,6 +103,10 @@
                 <div><span>{{t "pallet.ui.product.supplier"}}</span><span>{{#if this.product.supplier}}{{this.product.supplier.name}}{{else}}{{t "pallet.ui.product.none"}} <button type="button" class="pk-lk" {{on "click" (fn @doc.goTab "suppliers")}}>{{t "pallet.ui.product.add"}}</button>{{/if}}</span></div>
                 <div><span>{{t "pallet.ui.product.tags"}}</span><span class="pk-row pk-wrap">{{#each this.product.tags as |tag|}}<span class="pk-chip">{{tag}}</span>{{/each}}<button type="button" class="pk-lk" {{on "click" (fn @doc.edit "organisation")}}>{{t "pallet.ui.product.tag"}}</button></span></div>
             </div>
+        </section>
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.product.custom-fields"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn @doc.edit "custom")}}>{{t "pallet.ui.product.edit"}}</button></header>
+            <div class="pk-pad"><PkCustomFields @for="product" @values={{this.product.custom_field_values}} /></div>
         </section>
         <section class="pk-card">
             <header class="pk-ch"><b>{{t "pallet.ui.product.tracking"}}</b><span class="pk-meta">{{t "pallet.ui.product.how-stock-is-handled"}}</span></header>

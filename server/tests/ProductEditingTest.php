@@ -1,9 +1,10 @@
 <?php
 
+use Fleetbase\Models\CustomField;
 use Fleetbase\Models\Category;
 use Fleetbase\Pallet\Http\Controllers\ProductBulkController;
 use Fleetbase\Pallet\Http\Controllers\ProductCategoryController;
-use Fleetbase\Pallet\Http\Controllers\ProductEditController;
+use Fleetbase\Pallet\Http\Controllers\ProductController;
 use Fleetbase\Pallet\Http\Controllers\ProductFlowController;
 use Fleetbase\Pallet\Http\Controllers\ProductImportController;
 use Fleetbase\Pallet\Http\Controllers\StockAdjustmentController;
@@ -14,6 +15,7 @@ use Fleetbase\Pallet\Models\StockAdjustment;
 use Fleetbase\Pallet\Models\StockTransaction;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Support\ProductFields;
+use Fleetbase\Pallet\Support\WarehouseFields;
 use Fleetbase\Pallet\Support\ProductImport;
 use Fleetbase\Pallet\Support\StockAdjustments;
 use Illuminate\Http\Request;
@@ -38,6 +40,8 @@ beforeEach(function () {
         return $request;
     };
     $this->body = fn ($response) => $response->getData(true);
+    // a custom field as the platform's custom fields manager makes it for a Pallet resource
+    $this->field = fn (string $label, string $type = 'input', array $more = []) => CustomField::create($more + ['company_uuid' => $this->company, 'subject_uuid' => $this->company, 'subject_type' => 'company', 'name' => Str::slug($label), 'label' => $label, 'type' => $type, 'component' => $type, 'options' => [], 'required' => false, 'editable' => true, 'for' => ProductFields::FOR]);
 });
 
 test('product editing: damage is booked on the row and its reversal takes it off again', function () {
@@ -88,7 +92,7 @@ test('product editing: turning lots on can block rows without one until they get
 });
 
 test('product editing: a company field keeps a value per product and goes with a copy', function () {
-    $field   = ProductFields::add('Material grade', 'select', ['SS304', 'SS400'], false);
+    $field   = ($this->field)('Material grade', 'select', ['options' => ['SS304', 'SS400']]);
     $product = ($this->product)();
     ProductFields::save($product, [$field->uuid => 'SS400', (string) Str::uuid() => 'nobody']);
     expect(ProductFields::values($product->fresh()))->toBe([$field->uuid => 'SS400']);
@@ -98,11 +102,51 @@ test('product editing: a company field keeps a value per product and goes with a
 
     ProductFields::save($product, [$field->uuid => '']);
     expect(ProductFields::values($product->fresh()))->toBe([]);
-    expect(($this->body)((new ProductEditController())->removeField($field->uuid))['fields'])->toBe([]);
+});
+
+test('product editing: custom field values are saved with the product as the platform sends them', function () {
+    [$grade, $origin] = [($this->field)('Material grade', 'select', ['options' => ['SS304', 'SS400'], 'required' => true]), ($this->field)('Origin')];
+    $foreign          = ($this->field)('Dock notes', 'input', ['for' => WarehouseFields::FOR]);
+    $product          = ($this->product)();
+    $row              = fn ($field, $value) => ['custom_field_uuid' => $field->uuid, 'value' => $value, 'value_type' => 'text'];
+
+    // a new product has to name its required field; one that has it may leave the rows out
+    expect(ProductFields::missing(null, [])->pluck('label')->all())->toBe(['Material grade'])
+        ->and(ProductFields::missing(null, [$row($grade, ' ')])->pluck('label')->all())->toBe(['Material grade'])
+        ->and(ProductFields::missing(null, [$row($grade, 'SS304')])->all())->toBe([]);
+
+    $put = Request::create('/', 'PUT', ['product' => ['custom_field_values' => [$row($grade, 'SS400'), $row($origin, 'Johor'), $row($foreign, 'not a product field')]]]);
+    $put->setLaravelSession(app('session.store'));
+    $said = (new ProductController())->updateRecord($put, $product->uuid);
+    // a refusal is a response; a save answers with the product
+    expect($said instanceof Illuminate\Http\JsonResponse ? (string) $said->getContent() : 'saved')->toBe('saved')
+        ->and(ProductFields::values($product->fresh()))->toEqualCanonicalizing([$grade->uuid => 'SS400', $origin->uuid => 'Johor']);
+
+    // the editor gets the values as the console's custom field components read them
+    $listed = ProductFields::listed($product->fresh());
+    expect(collect($listed)->pluck('value', 'custom_field_uuid')->all())->toEqualCanonicalizing([$grade->uuid => 'SS400', $origin->uuid => 'Johor'])
+        ->and(array_keys($listed[0]))->toBe(['uuid', 'custom_field_uuid', 'value', 'value_type'])
+        ->and(ProductFields::missing($product, [])->all())->toBe([]);
+
+    // an emptied field leaves the product, and a required one is then missed
+    ProductFields::sync($product, [$row($origin, '')]);
+    expect(ProductFields::values($product->fresh()))->toBe([$grade->uuid => 'SS400'])
+        ->and(ProductFields::missing($product, [$row($grade, null)])->pluck('label')->all())->toBe(['Material grade']);
+});
+
+test('product editing: a spreadsheet reads a custom field by what the platform says it holds', function () {
+    ($this->field)('Material grade', 'radio-button', ['options' => ['SS304']]);
+    ($this->field)('Best before', 'date-picker');
+    ($this->field)('Deposit', 'money-input');
+    ($this->field)('Drawing', 'file-upload');
+    ($this->field)('Signed', 'signature-pad');
+    ($this->field)('Origin');
+
+    expect(ProductFields::rows()->pluck('type', 'label')->all())->toBe(['Material grade' => 'select', 'Best before' => 'date', 'Deposit' => 'money', 'Origin' => 'text']);
 });
 
 test('product editing: an import makes nested categories, takes company fields and is undone whole', function () {
-    $field   = ProductFields::add('HS code', 'text', [], false);
+    $field   = ($this->field)('HS code');
     $sku     = 'I-' . Str::random(8);
     $file    = UploadedFile::fake()->createWithContent('p.csv', "Name,SKU,Category,HS code\nDeck,{$sku},Shelving › Decks,7308.90\n,I-none,Shelving,\n");
     $import  = new ProductImportController();

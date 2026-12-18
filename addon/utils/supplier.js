@@ -1,8 +1,9 @@
+import { minorPer } from './pk-format';
 import { createPurchaseOrder } from './pk-open';
 
 /** Currencies without cents: their amounts are kept whole. */
-const WHOLE = ['JPY', 'KRW', 'VND', 'CLP', 'ISK', 'UGX', 'XAF', 'XOF', 'PYG'];
-const perUnit = (currency) => (WHOLE.includes(currency) ? 1 : 100);
+/** 100, or 1 for a currency kept whole: the same rule as every other amount in Pallet. */
+const perUnit = (currency) => minorPer(currency);
 
 /** A typed price as it is kept, with the parts of a cent some parts are priced in. */
 export function toPrice(value, currency) {

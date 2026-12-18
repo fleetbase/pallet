@@ -55,8 +55,8 @@ export default class WarehouseTabStaffComponent extends PkComponent {
         const { approvals } = this.body.access;
         return [
             { id: 'adjustment', label: this.intl.t('pallet.ui.warehousedoc.adjustments-over'), unit: this.doc.info.figures.unit },
-            { id: 'transfer', label: this.intl.t('pallet.ui.warehousedoc.transfers-out-worth-over'), unit: this.f.symbol(this.currency), isMoney: true },
-        ].map((row) => ({ ...row, over: row.isMoney ? this.f.toMajor(approvals[row.id]?.over) : approvals[row.id]?.over }));
+            { id: 'transfer', label: this.intl.t('pallet.ui.warehousedoc.transfers-out-worth-over'), isMoney: true },
+        ].map((row) => ({ ...row, over: approvals[row.id]?.over ?? null }));
     }
 
     get currency() {
@@ -77,7 +77,18 @@ export default class WarehouseTabStaffComponent extends PkComponent {
     openIam = () => this.hostRouter.transitionTo('console.iam.roles');
     setOver = (row, event) => {
         const { value } = event.target;
-        this.save({ approvals: { [row.id]: { over: value === '' ? null : row.isMoney ? this.f.toMinor(value) : Number(value) } } });
+        this.save({ approvals: { [row.id]: { over: value === '' ? null : Number(value) } } });
+    };
+
+    /** An amount is kept as it is typed and saved when the field is left, as the other limit is. */
+    #typed = {};
+    typeOver = (row, amount) => (this.#typed[row.id] = { over: amount });
+    keepOver = (row) => {
+        const { [row.id]: typed } = this.#typed;
+        if (typed && typed.over !== row.over) {
+            delete this.#typed[row.id];
+            this.save({ approvals: { [row.id]: typed } });
+        }
     };
 
     add = () => this.open({});

@@ -67,6 +67,10 @@
             </div>
         </div>
         <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.custom-fields"}}</b><span class="pk-sp"></span><button type="button" class="pk-ib" aria-label={{t "pallet.ui.warehousedoc.edit-custom-fields"}} {{on "click" (fn @doc.edit "custom")}}><PkIcon @name="pencil" @size={{13}} /></button></div>
+            <div class="pk-pad"><PkCustomFields @for="warehouse" @values={{this.record.custom_field_values}} /></div>
+        </div>
+        <div class="pk-card">
             <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.operating-hours"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn @doc.edit "hours")}}>{{if this.record.has_hours (t "pallet.ui.warehousedoc.edit-hours") (t "pallet.ui.warehousedoc.set-hours")}}</button></div>
             <table class="pk-t pk-c">
                 <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.day"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.opens"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.closes"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.receiving"}}</th></tr></thead>

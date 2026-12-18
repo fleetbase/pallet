@@ -224,7 +224,7 @@ class WarehouseDocumentController extends Controller
             'docks'     => $docks,
             'queues'    => $queues,
             'default'   => $default ? ['uuid' => $default->uuid, 'name' => $default->name, 'public_id' => $default->public_id] : null,
-            'can'       => collect(Warehouses::ABILITIES)->mapWithKeys(fn ($ability) => [$ability => Warehouses::refusal($warehouse, $ability) === null]),
+            'can'       => collect(array_keys(Warehouses::ABILITIES))->mapWithKeys(fn ($ability) => [$ability => Warehouses::refusal($warehouse, $ability) === null]),
         ]);
     }
 
@@ -239,6 +239,7 @@ class WarehouseDocumentController extends Controller
             'manager'    => $warehouse->manager ? ['uuid' => $warehouse->manager->uuid, 'name' => $warehouse->manager->name] : null,
             'hours'      => Warehouses::hours($warehouse), 'has_hours' => Warehouses::hasHours($warehouse), 'metadata' => (object) data_get($warehouse->meta, 'data', []),
             'point'      => Warehouses::point($warehouse),
+            'custom_field_values' => WarehouseFields::listed($warehouse),
             'place'      => $place ? ['public_id' => $place->public_id, 'name' => $place->name, 'street1' => $place->street1, 'street2' => $place->street2, 'building' => $place->building, 'district' => $place->district, 'city' => $place->city, 'province' => $place->province, 'postal_code' => $place->postal_code, 'country' => $place->country] : null,
             'created_at' => $warehouse->created_at, 'updated_at' => $warehouse->updated_at,
         ];
@@ -558,7 +559,7 @@ class WarehouseDocumentController extends Controller
         $warehouse = Warehouses::find($id)->load('manager');
         $default   = Warehouses::default();
 
-        return response()->json(['warehouse' => $this->payload($warehouse), 'links' => Warehouses::links($warehouse), 'closing' => Warehouses::closingRefusal($warehouse), 'default' => $default ? ['uuid' => $default->uuid, 'name' => $default->name] : null, 'unit' => Locations::unit(), 'locations_capacity' => (float) BinLocation::where('warehouse_uuid', $warehouse->uuid)->whereNull('retired_at')->sum('capacity'), 'others' => $this->others($warehouse->uuid), 'fields' => WarehouseFields::rows(), 'values' => (object) WarehouseFields::values($warehouse), 'docks' => WarehouseDock::where('warehouse_uuid', $warehouse->uuid)->count()]);
+        return response()->json(['warehouse' => $this->payload($warehouse), 'links' => Warehouses::links($warehouse), 'closing' => Warehouses::closingRefusal($warehouse), 'default' => $default ? ['uuid' => $default->uuid, 'name' => $default->name] : null, 'unit' => Locations::unit(), 'locations_capacity' => (float) BinLocation::where('warehouse_uuid', $warehouse->uuid)->whereNull('retired_at')->sum('capacity'), 'others' => $this->others($warehouse->uuid), 'docks' => WarehouseDock::where('warehouse_uuid', $warehouse->uuid)->count()]);
     }
 
     /** Warehouses something could be moved to, or that could be the default instead. */
@@ -572,7 +573,7 @@ class WarehouseDocumentController extends Controller
     {
         $default = Warehouses::default();
 
-        return response()->json(['clash' => $this->clash(trim((string) $request->input('code')), $request->input('id')), 'default' => $default ? ['uuid' => $default->uuid, 'name' => $default->name] : null, 'unit' => Locations::unit(), 'types' => Warehouses::TYPES, 'statuses' => Warehouses::STATUSES, 'fields' => WarehouseFields::rows()]);
+        return response()->json(['clash' => $this->clash(trim((string) $request->input('code')), $request->input('id')), 'default' => $default ? ['uuid' => $default->uuid, 'name' => $default->name] : null, 'unit' => Locations::unit(), 'types' => Warehouses::TYPES, 'statuses' => Warehouses::STATUSES]);
     }
 
     /** GET warehouses/timezone?lat&lng&country */
@@ -647,7 +648,7 @@ class WarehouseDocumentController extends Controller
                 $this->writePlace($warehouse, $place, $request);
             }
             $warehouse->save();
-            WarehouseFields::save($warehouse, (array) $request->input('custom_fields', []));
+            WarehouseFields::sync($warehouse, (array) $request->input('custom_field_values', []));
 
             if ($isNew) {
                 foreach (Warehouses::STARTS[$request->input('start', 'empty')] ?? [] as [$code, $name, $type]) {
@@ -689,11 +690,9 @@ class WarehouseDocumentController extends Controller
         } elseif ($status === 'closed' && $warehouse->exists && $warehouse->status !== 'closed' && ($refusal = Warehouses::closingRefusal($warehouse))) {
             $issues['status'] = $refusal;
         }
-        if (!$warehouse->exists || $request->has('custom_fields')) {
-            foreach (WarehouseFields::rows()->where('required', true) as $field) {
-                if (trim((string) $request->input("custom_fields.{$field['uuid']}", '')) === '') {
-                    $issues["custom-{$field['uuid']}"] = "{$field['label']} is needed.";
-                }
+        if (!$warehouse->exists || $request->has('custom_field_values')) {
+            foreach (WarehouseFields::missing($warehouse, (array) $request->input('custom_field_values', [])) as $field) {
+                $issues["custom-{$field->uuid}"] = "{$field->label} is needed.";
             }
         }
         $default = $request->has('is_default') ? $request->boolean('is_default') : (bool) $warehouse->is_default;

@@ -3,6 +3,7 @@ import { registerDestructor } from '@ember/destroyable';
 import { currencies } from '@fleetbase/ember-ui/utils/get-currency';
 import PkComponent, { tracked } from './pk-component';
 import { labelTemplates, checkDigit, symbology } from './product-labels';
+import { customBlank, customMapOf, customRowsOf, customSame } from '../components/pk-custom-fields';
 
 const IMAGE = /^image\//;
 const LARGEST = 10 * 1024 * 1024;
@@ -71,6 +72,10 @@ export default class ProductForm extends PkComponent {
     @tracked categories = [];
     @tracked draft = null;
     @tracked base = null;
+    /** The organization's custom fields for products, as `<PkCustomFields>` reports them. */
+    @tracked customFields = [];
+    /** Counts the discards, so the custom field inputs are drawn from what is saved again. */
+    @tracked customRound = 0;
     /** What the server said of the SKU and barcode typed last. */
     @tracked checks = {};
     @tracked tag = '';
@@ -122,18 +127,18 @@ export default class ProductForm extends PkComponent {
     }
 
     /** The saved product as the fields hold it. */
-    fieldsOf({ product, values, settings }) {
+    fieldsOf({ product, custom_field_values: values, settings }) {
         const saved = product ?? { status: settings.status ?? 'active', currency: settings.currency, files: [], meta: {} };
         const draft = {
             category: saved.category ?? null,
             supplier: saved.supplier ?? null,
             tags: saved.tags ?? [],
             stocked_in: saved.stocked_in ?? [],
-            custom: { ...values },
+            custom: customMapOf(values),
             photo: saved.photo_uuid ?? null,
         };
         TEXTS.forEach((key) => (draft[key] = saved[key] ?? ''));
-        MONEY.forEach((key) => (draft[key] = Number(saved[key]) ? this.f.toMajor(saved[key]) : ''));
+        MONEY.forEach((key) => (draft[key] = Number(saved[key]) ? this.f.toMajor(saved[key], saved.currency || settings.currency) : ''));
         NUMBERS.forEach((key) => (draft[key] = saved[key] === null || saved[key] === undefined ? '' : String(Number(saved[key]))));
         FLAGS.forEach((key) => (draft[key] = Boolean(saved[key])));
         draft.is_kit = Boolean(saved.is_kit);
@@ -204,7 +209,7 @@ export default class ProductForm extends PkComponent {
         const { [key]: one } = this.draft;
         const { [key]: other } = this.base;
         if (key === 'custom') {
-            return (this.info.fields ?? []).every((field) => String(one[field.uuid] ?? '') === String(other[field.uuid] ?? ''));
+            return customSame(one, other);
         }
         if (MONEY.includes(key) || NUMBERS.includes(key)) {
             return one === other || (one !== '' && other !== '' && Number(one) === Number(other));
@@ -250,9 +255,9 @@ export default class ProductForm extends PkComponent {
                 return this.intl.t('pallet.ui.productedit.count-keys', { count: value.length });
             case 'custom':
                 return (
-                    this.info.fields
-                        .filter((field) => String(value[field.uuid] ?? '') !== '')
-                        .map((field) => `${field.label}: ${value[field.uuid]}`)
+                    this.customFields
+                        .filter((field) => !customBlank(value, field.uuid))
+                        .map((field) => (typeof value[field.uuid] === 'object' || String(value[field.uuid]).startsWith('file:') ? field.label : `${field.label}: ${value[field.uuid]}`))
                         .join(', ') || none
                 );
             case 'label_template':
@@ -278,6 +283,7 @@ export default class ProductForm extends PkComponent {
     discard = () => {
         this.draft.files.forEach((file) => file.isNew && URL.revokeObjectURL(file.url));
         this.draft = this.base;
+        this.customRound += 1;
         this.checks = {};
         this.error = null;
         this.mediaError = null;
@@ -406,7 +412,7 @@ export default class ProductForm extends PkComponent {
         }
 
         const below = draft.min_quantity !== '' && draft.max_quantity !== '' && Number(draft.max_quantity) < Number(draft.min_quantity);
-        const missing = (this.info.fields ?? []).filter((field) => field.required && String(draft.custom[field.uuid] ?? '').trim() === '' && (this.isDirty('custom') || !this.isEditing));
+        const missing = this.customFields.filter((field) => field.required && customBlank(draft.custom, field.uuid) && (this.isDirty('custom') || !this.isEditing));
         return [
             !draft.name.trim() && { key: 'name', text: this.intl.t('pallet.ui.productedit.name-is-empty') },
             !draft.sku.trim() && { key: 'sku', text: this.intl.t('pallet.ui.productedit.sku-is-empty') },
@@ -476,6 +482,10 @@ export default class ProductForm extends PkComponent {
     /* ── Fields that are not plain text ─────────────────────────────────── */
 
     symbolNow = () => this.f.symbol(this.draft.currency);
+
+    /** A price as `<PkMoney>` takes it (the stored amount) and gives it back; the draft keeps it as text. */
+    amountOf = (key) => this.f.toMinor(this.draft[key], this.draft.currency);
+    setAmount = (key) => (amount) => this.put('draft', key, amount === null ? '' : this.f.toMajor(amount, this.draft.currency));
 
     get currencyPick() {
         return { id: this.draft.currency, name: this.draft.currency };
@@ -698,33 +708,10 @@ export default class ProductForm extends PkComponent {
 
     /* ── Company fields and metadata ────────────────────────────────────── */
 
-    get custom() {
-        return (this.info.fields ?? []).map((field) => ({
-            ...field,
-            key: `custom-${field.uuid}`,
-            value: this.draft.custom[field.uuid] ?? '',
-            isYes: String(this.draft.custom[field.uuid] ?? '') === '1',
-        }));
-    }
-
-    setCustom = (field, event) =>
-        this.put('draft', 'custom', { ...this.draft.custom, [field.uuid]: event.target.type === 'checkbox' ? (event.target.checked ? '1' : '0') : event.target.value });
-
-    editFields = () =>
-        this.flow.dialog(
-            'product/custom-fields',
-            { fields: this.info.fields },
-            {
-                width: 560,
-                label: this.intl.t('pallet.ui.productedit.custom-fields'),
-                onClose: async () => {
-                    const info = await this.api.get('products/editor', { id: this.info.product?.public_id }).catch(() => null);
-                    if (info && !this.isDestroying) {
-                        this.info = { ...this.info, fields: info.fields };
-                    }
-                },
-            }
-        );
+    customReady = (fields) => (this.customFields = fields);
+    /** A custom field's value as `<CustomField::Input>` gives it; it is sent with the save. */
+    setCustom = (value, field) => this.put('draft', 'custom', { ...this.draft.custom, [field.id]: value });
+    isCustomBad = (uuid) => this.hasProblem(`custom-${uuid}`);
 
     addKey = () => this.put('draft', 'meta', [...this.draft.meta, { key: '', value: '' }]);
     setMeta = (index, part, event) =>
@@ -751,13 +738,13 @@ export default class ProductForm extends PkComponent {
         keys.forEach((key) => {
             const { [key]: value } = draft;
             if (MONEY.includes(key)) {
-                data[key] = this.f.toMinor(value);
+                data[key] = this.f.toMinor(value, draft.currency);
             } else if (NUMBERS.includes(key)) {
                 data[key] = value === '' ? null : Number(value);
             } else if (key === 'category' || key === 'supplier') {
                 data[`${key}_uuid`] = value?.uuid ?? null;
             } else if (key === 'custom') {
-                data.custom_fields = value;
+                data.custom_field_values = customRowsOf(value, this.base.custom, this.customFields);
             } else if (key === 'meta') {
                 const saved = this.info.product?.meta ?? {};
                 const shown = this.base.meta.map((row) => row.key);
