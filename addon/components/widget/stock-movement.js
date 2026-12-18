@@ -1,7 +1,12 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
+
+/** The dashboard's periods, in days. Without one (the classic layout) it reports on 14. */
+const PERIOD_DAYS = { today: 1, '7d': 7, '30d': 30 };
+const DEFAULT_DAYS = 14;
 
 export default class WidgetStockMovementComponent extends Component {
     @service fetch;
@@ -14,6 +19,18 @@ export default class WidgetStockMovementComponent extends Component {
 
     constructor() {
         super(...arguments);
+        this.load.perform();
+    }
+
+    get days() {
+        return PERIOD_DAYS[this.args.metricPeriod] ?? DEFAULT_DAYS;
+    }
+
+    get subtitle() {
+        return this.days === 1 ? 'Movement quantity by transaction type in the last 24 hours' : `Movement quantity by transaction type over ${this.days} days`;
+    }
+
+    @action reload() {
         this.load.perform();
     }
 
@@ -50,9 +67,9 @@ export default class WidgetStockMovementComponent extends Component {
         });
     }
 
-    @task *load() {
+    @task({ restartable: true }) *load() {
         try {
-            const data = yield this.fetch.get('metrics/stock-movement', { days: 14 }, { namespace: 'pallet/int/v1' });
+            const data = yield this.fetch.get('metrics/stock-movement', { days: this.days }, { namespace: 'pallet/int/v1' });
             this.series = data.series ?? [];
             this.totalRows = data.totals ?? [];
             this.dailyRows = data.daily ?? [];

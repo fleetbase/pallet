@@ -1,8 +1,8 @@
-<div class="pallet-t-surface pallet-dashboard-widget flex h-full min-h-0 flex-col overflow-hidden rounded-md border shadow-sm" ...attributes>
+<div class="pallet-t-surface pallet-dashboard-widget flex h-full min-h-0 flex-col overflow-hidden rounded-md border shadow-sm" {{did-update this.reload @metricPeriod}} ...attributes>
     <div class="pallet-widget-header">
         <div>
             <div class="pallet-widget-title">{{t "widgets.titles.stock-movement"}}</div>
-            <div class="pallet-widget-subtitle">Movement quantity by transaction type over 14 days</div>
+            <div class="pallet-widget-subtitle">{{this.subtitle}}</div>
         </div>
         <FaIcon @icon="arrow-trend-up" class="pallet-t-muted" />
     </div>
