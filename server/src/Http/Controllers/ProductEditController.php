@@ -38,7 +38,7 @@ class ProductEditController extends Controller
             'values'     => (object) ($product ? ProductFields::values($product) : []),
             'warehouses' => Warehouse::where('company_uuid', session('company'))->orderBy('name')->get()->map(fn ($warehouse) => ['uuid' => $warehouse->uuid, 'name' => $warehouse->name])->values(),
             'units'      => Product::where('company_uuid', session('company'))->whereNotNull('uom')->where('uom', '!=', '')->distinct()->orderBy('uom')->toBase()->pluck('uom'),
-            'settings'   => ['currency' => PalletSettings::get('general.currency'), 'status' => PalletSettings::get('catalog.new_status'), 'sku_pattern' => PalletSettings::get('catalog.sku_pattern'), 'barcode_prefix' => PalletSettings::get('labels.barcode_prefix') ?: '200', 'label' => PalletSettings::get('labels.product_label')],
+            'settings'   => ['currency' => PalletSettings::get('general.currency'), 'uom' => PalletSettings::get('general.unit_of_measure') ?: 'each', 'status' => PalletSettings::get('catalog.new_status'), 'sku_pattern' => PalletSettings::get('catalog.sku_pattern'), 'barcode_prefix' => PalletSettings::get('labels.barcode_prefix') ?: '200', 'label' => PalletSettings::get('labels.product_label')],
         ]);
     }
 

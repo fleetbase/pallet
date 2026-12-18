@@ -14,7 +14,7 @@
         {{#if this.preview.variants.length}}<label class="pk-fld pk-wide"><span>{{t "pallet.ui.reservations.variant"}} <b class="pk-t-crit">*</b></span><select class="pk-in" {{on "change" (this.bind "draft" "variant")}}><option value="">{{t "pallet.ui.reservations.choose"}}</option>{{#each this.preview.variants key="uuid" as |one|}}<option value={{one.uuid}} selected={{eq one.uuid this.draft.variant}}>{{one.name}}</option>{{/each}}</select></label>{{/if}}
         <div class="pk-fld"><span>{{t "pallet.ui.reservations.warehouse"}} <b class="pk-t-crit">*</b></span><PkPick @endpoint="warehouses" @icon="warehouse" @value={{this.draft.warehouse}} @onPick={{this.setter "draft" "warehouse"}} @placeholder={{t "pallet.ui.reservations.choose"}} @name={{t "pallet.ui.reservations.warehouse"}} /></div>
         <label class="pk-fld"><span>{{t "pallet.ui.reservations.lot"}}</span><select class="pk-in" disabled={{not this.preview.lots.length}} {{on "change" (this.bind "draft" "lot")}}><option value="">{{t "pallet.ui.reservations.any-chosen-when-it-is-picked"}}</option>{{#each this.preview.lots key="uuid" as |lot|}}<option value={{lot.uuid}} selected={{eq lot.uuid this.draft.lot}}>{{lot.number}}{{if lot.expires " · "}}{{if lot.expires (this.f.fullDate lot.expires)}}</option>{{/each}}</select></label>
-        <label class="pk-fld"><span>{{t "pallet.ui.reservations.quantity"}} <b class="pk-t-crit">*</b></span><input type="number" min="1" class="pk-in pk-num-in" value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity" "int")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.reservations.quantity"}} <b class="pk-t-crit">*</b></span><input placeholder="0" type="number" min="1" class="pk-in pk-num-in" value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity" "int")}} /></label>
     </div>
     {{#if this.preview}}
         <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.reservations.availability"}}</b><span class="pk-sp"></span>{{#if this.preview.fits}}<span class="pk-b pk-ok pk-dot">{{t "pallet.ui.reservations.fits"}}</span>{{else}}<span class="pk-b pk-crit pk-dot">{{t "pallet.ui.reservations.only-n-can-be-held" n=(this.f.num this.preview.room)}}</span>{{/if}}</div>
@@ -23,8 +23,8 @@
         </section>
     {{/if}}
     <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.reservations.type"}}</b></div>
-        <label class="pk-ctl-answer {{if (eq this.draft.type 'hard') 'pk-on'}}"><input type="radio" name="pk-ctl-hold-type" checked={{eq this.draft.type "hard"}} {{on "change" (fn (this.setter "draft" "type") "hard")}} /><span class="pk-col"><b>{{t "pallet.ui.reservations.hard"}}</b><span class="pk-meta">{{t "pallet.ui.reservations.nobody-else-can-take-these-units"}}</span></span></label>
-        <label class="pk-ctl-answer {{if (eq this.draft.type 'soft') 'pk-on'}}"><input type="radio" name="pk-ctl-hold-type" checked={{eq this.draft.type "soft"}} {{on "change" (fn (this.setter "draft" "type") "soft")}} /><span class="pk-col"><b>{{t "pallet.ui.reservations.soft"}}</b><span class="pk-meta">{{t "pallet.ui.reservations.gives-way-to-a-hard-hold"}}</span></span></label>
+        <label class="pk-ctl-answer {{if (eq this.draft.type 'hard') 'pk-on'}}"><input type="radio" class="pk-rd" name="pk-ctl-hold-type" checked={{eq this.draft.type "hard"}} {{on "change" (fn (this.setter "draft" "type") "hard")}} /><span class="pk-col"><b>{{t "pallet.ui.reservations.hard"}}</b><span class="pk-meta">{{t "pallet.ui.reservations.nobody-else-can-take-these-units"}}</span></span></label>
+        <label class="pk-ctl-answer {{if (eq this.draft.type 'soft') 'pk-on'}}"><input type="radio" class="pk-rd" name="pk-ctl-hold-type" checked={{eq this.draft.type "soft"}} {{on "change" (fn (this.setter "draft" "type") "soft")}} /><span class="pk-col"><b>{{t "pallet.ui.reservations.soft"}}</b><span class="pk-meta">{{t "pallet.ui.reservations.gives-way-to-a-hard-hold"}}</span></span></label>
     </section>
     <div class="pk-fld"><span>{{t "pallet.ui.reservations.expires"}}</span>
         <div class="pk-row pk-wrap pk-g8">{{#each this.times key="id" as |length|}}<button type="button" class="pk-chip {{if (eq length.id this.until) 'pk-chip-on'}}" aria-pressed={{if (eq length.id this.until) "true" "false"}} disabled={{length.isOff}} {{on "click" (fn this.setUntil length.id)}}>{{length.name}}</button>{{/each}}
@@ -32,6 +32,6 @@
         </div>
         <span class="pk-hint">{{t "pallet.ui.reservations.a-quote-brings-its-own-date"}}</span>
     </div>
-    <label class="pk-fld"><span>{{t "pallet.ui.reservations.note"}}</span><input class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
+    <label class="pk-fld"><span>{{t "pallet.ui.reservations.note"}}</span><input placeholder={{t "pallet.ui.hints.who-it-is-for-or-why"}} class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
 </div>
 <footer class="pk-foot"><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.reservations.cancel"}}</button><span class="pk-sp"></span><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.save}}><PkIcon @name="lock" />{{t "pallet.ui.reservations.hold-n" n=(this.f.num this.draft.quantity)}}</button></footer>

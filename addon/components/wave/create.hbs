@@ -50,8 +50,8 @@
     </section>
     <div class="pk-fields pk-4">
         <div class="pk-fld"><span>{{t "pallet.ui.fulfil.grouping"}}</span><div class="pk-seg pk-ful-seg" role="group" aria-label={{t "pallet.ui.fulfil.grouping"}}>{{#each this.groupings key="id" as |one|}}<button type="button" class={{if one.isOn "pk-on"}} aria-pressed={{if one.isOn "true" "false"}} {{on "click" (fn this.group one.id)}}>{{one.label}}</button>{{/each}}</div></div>
-        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.max-orders"}}</span><span class="pk-in"><input type="number" min="1" value={{this.draft.max_orders}} {{on "input" (this.bind "draft" "max_orders" "int")}} /><i class="pk-u">{{t "pallet.ui.fulfil.orders-2"}}</i></span></label>
-        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.max-units-per-list"}}</span><span class="pk-in"><input type="number" min="1" value={{this.draft.max_units}} {{on "input" (this.bind "draft" "max_units" "int")}} /><i class="pk-u">{{t "pallet.ui.fulfil.units-2"}}</i></span></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.max-orders"}}</span><span class="pk-in"><input placeholder="0" type="number" min="1" value={{this.draft.max_orders}} {{on "input" (this.bind "draft" "max_orders" "int")}} /><i class="pk-u">{{t "pallet.ui.fulfil.orders-2"}}</i></span></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.max-units-per-list"}}</span><span class="pk-in"><input placeholder="0" type="number" min="1" value={{this.draft.max_units}} {{on "input" (this.bind "draft" "max_units" "int")}} /><i class="pk-u">{{t "pallet.ui.fulfil.units-2"}}</i></span></label>
         <div class="pk-fld"><span>{{t "pallet.ui.fulfil.pickers"}}</span><PkMenu @class="pk-in pk-pick" @wrapperClass="pk-pick-wrap" @label={{t "pallet.ui.fulfil.pickers"}}>
             <:button><span class="pk-ell pk-grow">{{this.pickerNames}}</span><PkIcon @name="chevron-down" @size={{10}} /></:button>
             <:default>{{#each this.staff key="uuid" as |person|}}<label class="pk-mi" data-keep><input type="checkbox" class="pk-cb" checked={{person.isOn}} {{on "change" (fn this.togglePicker person)}} />{{person.name}}</label>{{/each}}</:default>

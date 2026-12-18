@@ -28,7 +28,7 @@
                             <tbody>{{#each this.items key="key" as |item|}}<tr class={{if item.isOn "pk-sel"}}>
                                 <td class="pk-fill"><button type="button" class="pk-ctl-item" {{on "click" (fn this.choose item)}}><PkCell @cell={{hash text=item.product.name icon="box" photo=item.product.photo strong=item.isOn}} />{{#if item.variant}}<span class="pk-meta">{{item.variant}}</span>{{/if}}</button></td>
                                 <td>{{#if item.isFound}}<input class="pk-in pk-mono pk-ctl-lot" aria-label={{t "pallet.ui.counts.lot"}} placeholder={{t "pallet.ui.counts.lot-if-any"}} value={{item.lot}} {{on "input" (fn this.setLot item)}} />{{else}}<span class="pk-mono">{{this.f.text item.lot}}</span>{{/if}}</td>
-                                <td class="pk-r"><input type="number" min="0" step="1" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.counts.counted"}} value={{item.figure}} {{on "input" (fn this.setFigure item)}} /></td>
+                                <td class="pk-r"><input placeholder="0" type="number" min="0" step="1" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.counts.counted"}} value={{item.figure}} {{on "input" (fn this.setFigure item)}} /></td>
                                 {{#if this.place.sees}}<td class="pk-r">{{this.f.num item.expected "—"}}</td>{{/if}}
                                 <td>{{#if item.isFound}}<button type="button" class="pk-ib" aria-label={{t "pallet.ui.counts.take-off"}} title={{t "pallet.ui.counts.take-off"}} {{on "click" (fn this.dropFound item)}}><PkIcon @name="x" @size={{12}} /></button>{{/if}}</td>
                             </tr>{{/each}}</tbody>

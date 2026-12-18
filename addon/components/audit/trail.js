@@ -206,4 +206,24 @@ export default class AuditTrailComponent extends PkListBase {
     }
 
     follow = (link) => openDocument(this, link);
+
+    /** Opens what an event is about, when it is still there to open. */
+    openRecord = async (event) => {
+        let found = null;
+        await this.act('open', async () => {
+            const { audit } = await this.api.get(`audits/${event.public_id}`);
+            const link = { kind: event.kind, id: audit.related?.public_id };
+            found = link.id && audit.related?.exists && canOpen(link) ? link : null;
+            return true;
+        });
+        if (found) {
+            this.follow(found);
+        } else {
+            this.flow.toast({ text: this.intl.t('pallet.ui.ledger.that-record-is-gone-or-has') });
+        }
+    };
+
+    onlySubject = (event) => {
+        this.go({ q: event.subject, page: 1 });
+    };
 }

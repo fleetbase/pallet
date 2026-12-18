@@ -241,6 +241,10 @@ export default class SellingForm extends PkComponent {
         return contact?.name || contact?.email ? { id: 'contact', name: this.selling.contactText(contact) } : null;
     }
 
+    /** Somebody who is not a customer yet: written here, kept where Fleetbase keeps customers, and picked at once. */
+    newCustomer = (name) =>
+        this.selling.dialog('customer', { name }, { width: 560, label: this.intl.t('pallet.ui.selling.new-customer'), onClose: (customer) => customer?.uuid && this.setCustomer(customer) });
+
     pickContact = (row) => this.edit('contact')(row?.contact ?? null);
 
     writeContact = () =>

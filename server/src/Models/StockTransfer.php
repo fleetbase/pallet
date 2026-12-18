@@ -529,7 +529,7 @@ class StockTransfer extends Model
 
         static::creating(function ($model) {
             if (!$model->transfer_number) {
-                $model->transfer_number = 'TR-' . strtoupper(uniqid());
+                $model->transfer_number = \Fleetbase\Pallet\Support\Numbers::next('transfer', $model, 'transfer_number');
             }
             if (!$model->status) {
                 $model->status = 'pending';

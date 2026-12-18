@@ -4,7 +4,7 @@
     <div class="pk-fields">
         <label class="pk-fld"><span>{{t "pallet.ui.lots.made"}}</span><input type="date" class="pk-in" value={{this.draft.made}} {{on "input" (this.bind "draft" "made")}} /></label>
         <label class="pk-fld"><span>{{t "pallet.ui.lots.expires"}}</span><input type="date" class="pk-in" value={{this.draft.expiry}} {{on "input" (this.bind "draft" "expiry")}} /></label>
-        <label class="pk-fld pk-wide"><span>{{t "pallet.ui.lots.supplier-lot"}}</span><input class="pk-in pk-mono" value={{this.draft.supplier}} {{on "input" (this.bind "draft" "supplier")}} /></label>
+        <label class="pk-fld pk-wide"><span>{{t "pallet.ui.lots.supplier-lot"}}</span><input placeholder={{t "pallet.ui.hints.the-number-on-the-suppliers-label"}} class="pk-in pk-mono" value={{this.draft.supplier}} {{on "input" (this.bind "draft" "supplier")}} /></label>
     </div>
     <span class="pk-hint">{{t "pallet.ui.lots.a-new-expiry-reaches-all-n" n=this.units}}</span>
 </form>

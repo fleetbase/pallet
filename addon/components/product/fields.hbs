@@ -10,7 +10,7 @@
             {{#if sheet.mediaError}}<span class="pk-err"><PkIcon @name="warning" @size={{12}} />{{sheet.mediaError}}</span>{{/if}}
             <div class="pk-pedit-media {{if sheet.isOver 'pk-over'}}" {{on "dragover" sheet.over}} {{on "dragleave" sheet.leaveDrop}} {{on "drop" sheet.drop}}>
                 {{#each sheet.files key="id" as |file|}}
-                    <figure class="pk-pedit-file">
+                    <figure class="pk-pedit-file {{if file.isPrimary 'pk-media-first'}}">
                         {{#if file.isImage}}<img src={{file.url}} alt="" />{{else}}<PkIcon @name="file" @size={{18}} />{{/if}}
                         <figcaption>
                             {{#if file.isImage}}
@@ -72,7 +72,7 @@
                                 {{#if (eq field.type "select")}}
                                     <select aria-label={{field.label}} class="pk-in {{if (sheet.hasProblem field.key) 'pk-bad' (sheet.dirtyClass 'custom')}}" {{on "change" (fn sheet.setCustom field)}}><option value="" selected={{not field.value}}>—</option>{{#each field.options as |choice|}}<option value={{choice}} selected={{eq choice field.value}}>{{choice}}</option>{{/each}}</select>
                                 {{else}}
-                                    <input aria-label={{field.label}} class="pk-in {{if (sheet.hasProblem field.key) 'pk-bad' (sheet.dirtyClass 'custom')}}" type={{if (eq field.type "date") "date" (if (eq field.type "number") "number" "text")}} step="any" value={{field.value}} {{on "input" (fn sheet.setCustom field)}} />
+                                    <input placeholder={{field.label}} aria-label={{field.label}} class="pk-in {{if (sheet.hasProblem field.key) 'pk-bad' (sheet.dirtyClass 'custom')}}" type={{if (eq field.type "date") "date" (if (eq field.type "number") "number" "text")}} step="any" value={{field.value}} {{on "input" (fn sheet.setCustom field)}} />
                                 {{/if}}
                                 {{#if field.help}}<span class="pk-hint">{{field.help}}</span>{{/if}}
                             </div>

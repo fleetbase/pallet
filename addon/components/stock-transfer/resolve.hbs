@@ -22,7 +22,7 @@
                 {{/each}}
             </fieldset>
         {{/each}}
-        <label class="pk-fld"><span>{{t "pallet.ui.transfers.note"}}</span><textarea class="pk-in" rows="2" value={{this.note}} {{on "input" (this.set "note")}}></textarea></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.transfers.note"}}</span><textarea placeholder={{t "pallet.ui.hints.how-it-was-settled"}} class="pk-in" rows="2" value={{this.note}} {{on "input" (this.set "note")}}></textarea></label>
         {{#if this.record.receipt_photos.length}}<div class="pk-row pk-wrap pk-g8">{{#each this.record.receipt_photos key="uuid" as |photo|}}<img class="pk-ctl-photo" src={{photo.url}} alt={{photo.name}} />{{/each}}</div>{{/if}}
         <StockTransfer::Ledger @record={{this.record}} />
     </div>

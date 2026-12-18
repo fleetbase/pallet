@@ -30,7 +30,7 @@
             {{/if}}
             {{#if this.isReversing}}
                 {{#if receipt.cannot_reverse}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span>{{receipt.cannot_reverse}}</span></div>
-                {{else}}<form class="pk-card pk-pad pk-col pk-g8" {{on "submit" this.reverse}}><b>{{t "pallet.ui.receiving.take-units-units-back-out-of" units=(this.f.num receipt.units)}}</b><span class="pk-meta">{{t "pallet.ui.receiving.the-order-expects-them-again-and"}}</span><label class="pk-fld"><span>{{t "pallet.ui.receiving.reason"}} <em>*</em></span><input class="pk-in" maxlength="500" value={{this.reason}} {{on "input" (this.set "reason")}} /></label><div class="pk-row pk-g8"><button type="submit" class="pk-btn pk-danger" disabled={{or this.busy (not this.reason)}}>{{t "pallet.ui.receiving.reverse-receipt"}}</button></div></form>{{/if}}
+                {{else}}<form class="pk-card pk-pad pk-col pk-g8" {{on "submit" this.reverse}}><b>{{t "pallet.ui.receiving.take-units-units-back-out-of" units=(this.f.num receipt.units)}}</b><span class="pk-meta">{{t "pallet.ui.receiving.the-order-expects-them-again-and"}}</span><label class="pk-fld"><span>{{t "pallet.ui.receiving.reason"}} <em>*</em></span><input placeholder={{t "pallet.ui.hints.why-it-is-reversed"}} class="pk-in" maxlength="500" value={{this.reason}} {{on "input" (this.set "reason")}} /></label><div class="pk-row pk-g8"><button type="submit" class="pk-btn pk-danger" disabled={{or this.busy (not this.reason)}}>{{t "pallet.ui.receiving.reverse-receipt"}}</button></div></form>{{/if}}
             {{/if}}
         {{/let}}
     {{else if (not this.loadError)}}<span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}

@@ -158,6 +158,12 @@ export default buildRoutes(function () {
             });
         });
     });
+    // Pallet's settings: each page is a route, so the dock's settings rail marks the open one (see utils/pallet-settings-route).
+    this.route('settings', function () {
+        ['general', 'numbering', 'notifications', 'warehouses', 'reservations', 'counts', 'adjustments', 'reorder', 'catalog', 'labels', 'scanner', 'purchasing', 'receiving', 'sales', 'fulfilment', 'extensions'].forEach(
+            (page) => this.route(page)
+        );
+    });
     // A page another extension adds to Pallet's menu. Last: every page above keeps its own path.
     this.route('virtual', { path: '/:section/:slug' });
 });

@@ -53,6 +53,8 @@ export default class InventoryKitsComponent extends withStock(PkListBase) {
         this.state.open = row.public_id;
     }
 
+    openKit = (row) => this.openRoute('catalog.products.index.details', row.kit_id);
+
     make = (kind) =>
         this.flow.sheet(
             'inventory/kit-editor',

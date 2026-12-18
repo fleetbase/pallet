@@ -27,6 +27,9 @@ export default class BatchLabelsComponent extends PkComponent {
         }));
     }
 
+    /** One label for a label printer, which makes the copies itself. */
+    zpl = () => this.labels.slice(0, 1).map(({ top, corner, code, sub, value }) => ({ top, corner, code, sub: sub || null, value, copies: this.labels.length }));
+
     setSheet = (element) => {
         this.element = element;
     };

@@ -157,6 +157,13 @@ export default class InventoryMovementsComponent extends withStock(PkListBase) {
         return row.id;
     }
 
+    get columnCount() {
+        return this.shownColumns.length + 1;
+    }
+
+    onlyProduct = (row) => this.go({ row: '', product: row.product_id ?? row.product_uuid, pair: '', page: 1 });
+    openProduct = (row) => this.openRoute('catalog.products.index.details', row.product_id);
+
     reconcile = () => this.openRoute('inventory.reconcile');
 
     export = async () => {

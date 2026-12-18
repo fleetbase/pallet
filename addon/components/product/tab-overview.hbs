@@ -7,17 +7,24 @@
             </header>
             <div class="pk-media {{if this.isOver 'pk-over'}}" {{on "dragover" this.over}} {{on "dragleave" this.leave}} {{on "drop" this.drop}}>
                 {{#if this.primary}}
-                    <a class="pk-media-main" href={{this.primary.url}} target="_blank" rel="noopener noreferrer"><img src={{this.primary.url}} alt={{this.primary.name}} /></a>
+                    <figure class="pk-media-fig pk-media-main pk-media-first">
+                        <a href={{this.primary.url}} target="_blank" rel="noopener noreferrer" title={{t "pallet.ui.product.open-name" name=this.primary.name}}><img src={{this.primary.url}} alt={{this.primary.name}} /></a>
+                        <span class="pk-b pk-info pk-media-mark">{{t "pallet.ui.product.primary"}}</span>
+                        <button type="button" class="pk-ib pk-bd pk-media-x" aria-label={{t "pallet.ui.product.remove-name" name=this.primary.name}} title={{t "pallet.ui.product.remove"}} disabled={{this.busy}} {{on "click" (fn this.removeFile this.primary)}}><PkIcon @name="x" @size={{11}} /></button>
+                    </figure>
                 {{else}}
                     <label class="pk-drop pk-media-main"><PkIcon @name="image" @size={{20}} /><b>{{t "pallet.ui.product.add-the-primary-image"}}</b><span>{{t "pallet.ui.product.drop-or-browse"}}</span><input type="file" accept="image/jpeg,image/png,image/webp" {{on "change" this.browse}} /></label>
                 {{/if}}
                 <div class="pk-media-rest">
                     {{#each this.others key="uuid" as |file|}}
-                        {{#if file.isImage}}
-                            <button type="button" class="pk-media-tile" title={{t "pallet.ui.product.make-name-the-primary-image" name=file.name}} {{on "click" (fn this.makePrimary file)}}><img src={{file.url}} alt={{file.name}} /></button>
-                        {{else}}
-                            <a class="pk-media-tile" href={{file.url}} target="_blank" rel="noopener noreferrer"><PkIcon @name="file" @size={{16}} /><span class="pk-ell">{{file.name}}</span></a>
-                        {{/if}}
+                        <figure class="pk-media-fig">
+                            {{#if file.isImage}}
+                                <button type="button" class="pk-media-tile pk-media-pic" title={{t "pallet.ui.product.make-name-the-primary-image" name=file.name}} {{on "click" (fn this.makePrimary file)}}><img src={{file.url}} alt={{file.name}} /></button>
+                            {{else}}
+                                <a class="pk-media-tile" href={{file.url}} target="_blank" rel="noopener noreferrer"><PkIcon @name="file" @size={{16}} /><span class="pk-ell">{{file.name}}</span></a>
+                            {{/if}}
+                            <button type="button" class="pk-ib pk-bd pk-media-x" aria-label={{t "pallet.ui.product.remove-name" name=file.name}} title={{t "pallet.ui.product.remove"}} disabled={{this.busy}} {{on "click" (fn this.removeFile file)}}><PkIcon @name="x" @size={{11}} /></button>
+                        </figure>
                     {{/each}}
                     <p class="pk-hint">{{t "pallet.ui.product.jpg-png-webp-or-pdf-up"}}</p>
                 </div>

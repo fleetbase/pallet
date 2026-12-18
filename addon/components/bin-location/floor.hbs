@@ -6,6 +6,7 @@
                 <:button><PkIcon @name="warehouse" @size={{13}} /><span class="pk-ell">{{or this.body.warehouse.name (t "pallet.ui.floor.warehouse")}}</span></:button>
                 <:default>{{#each @list.tree.warehouses key="uuid" as |row|}}<button type="button" class="pk-mi {{if (eq row.uuid this.body.warehouse.uuid) 'pk-on'}}" {{on "click" (fn @list.goWarehouse row)}}>{{row.name}}<span class="pk-end pk-meta">{{row.count}}</span></button>{{/each}}</:default>
             </PkMenu>
+            <span class="pk-seg"><button type="button" class="pk-on" aria-pressed="true">{{t "pallet.ui.floorplan.heat-grid"}}</button><button type="button" aria-pressed="false" {{on "click" (fn @list.goMode "plan")}}>{{t "pallet.ui.floorplan.drawn-plan"}}</button></span>
             <span class="pk-row pk-g8"><span class="pk-meta">{{t "pallet.ui.floor.colour-by"}}</span><span class="pk-seg">{{#each this.ways key="id" as |way|}}<button type="button" class={{if (eq way.id this.by) "pk-on"}} aria-pressed={{if (eq way.id this.by) "true" "false"}} {{on "click" (fn (this.set "by") way.id)}}>{{way.label}}</button>{{/each}}</span></span>
         </div>
         {{#if this.loadError}}

@@ -9,11 +9,11 @@
                     {{#if row.isEditing}}
                         <tr class="pk-sel" {{on "keydown" this.onKeydown}}>
                             <td></td><td class="pk-fill pk-strong">{{row.name}}</td>
-                            <td><input class="pk-in" aria-label={{t "pallet.ui.producttabs.supplier-sku"}} data-autofocus value={{this.draft.supplier_sku}} {{on "input" (this.bind "draft" "supplier_sku")}} /></td>
-                            <td><span class="pk-in"><input type="number" min="0" aria-label={{t "pallet.ui.producttabs.lead-time-in-days"}} value={{this.draft.lead_time_days}} {{on "input" (this.bind "draft" "lead_time_days" "int")}} /><span class="pk-u">{{t "pallet.ui.producttabs.days"}}</span></span></td>
-                            <td><input type="number" min="0" class="pk-in pk-num-in" aria-label={{t "pallet.ui.producttabs.moq"}} value={{this.draft.min_order_quantity}} {{on "input" (this.bind "draft" "min_order_quantity" "int")}} /></td>
-                            <td><input type="number" min="1" class="pk-in pk-num-in" aria-label={{t "pallet.ui.producttabs.pack"}} value={{this.draft.pack_size}} {{on "input" (this.bind "draft" "pack_size" "int")}} /></td>
-                            <td><input type="number" min="0" step="0.01" class="pk-in pk-num-in" aria-label={{t "pallet.ui.producttabs.cost"}} value={{this.draft.cost}} {{on "input" (this.bind "draft" "cost")}} /></td>
+                            <td><input placeholder={{t "pallet.ui.hints.their-code-for-it"}} class="pk-in" aria-label={{t "pallet.ui.producttabs.supplier-sku"}} data-autofocus value={{this.draft.supplier_sku}} {{on "input" (this.bind "draft" "supplier_sku")}} /></td>
+                            <td><span class="pk-in"><input placeholder="0" type="number" min="0" aria-label={{t "pallet.ui.producttabs.lead-time-in-days"}} value={{this.draft.lead_time_days}} {{on "input" (this.bind "draft" "lead_time_days" "int")}} /><span class="pk-u">{{t "pallet.ui.producttabs.days"}}</span></span></td>
+                            <td><input placeholder="0" type="number" min="0" class="pk-in pk-num-in" aria-label={{t "pallet.ui.producttabs.moq"}} value={{this.draft.min_order_quantity}} {{on "input" (this.bind "draft" "min_order_quantity" "int")}} /></td>
+                            <td><input placeholder="0" type="number" min="1" class="pk-in pk-num-in" aria-label={{t "pallet.ui.producttabs.pack"}} value={{this.draft.pack_size}} {{on "input" (this.bind "draft" "pack_size" "int")}} /></td>
+                            <td><input placeholder="0" type="number" min="0" step="0.01" class="pk-in pk-num-in" aria-label={{t "pallet.ui.producttabs.cost"}} value={{this.draft.cost}} {{on "input" (this.bind "draft" "cost")}} /></td>
                             <td>{{this.draft.currency}}</td>
                             <td colspan="2" class="pk-r pk-ptab-acts"><button type="button" class="pk-btn pk-sm" {{on "click" this.cancel}}>{{t "pallet.ui.producttabs.cancel"}}</button> <button type="button" class="pk-btn pk-p pk-sm" disabled={{this.busy}} {{on "click" this.save}}>{{t "pallet.ui.producttabs.save"}}</button></td>
                         </tr>

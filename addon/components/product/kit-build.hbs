@@ -14,7 +14,7 @@
                 </label>
             {{/if}}
             <div class="pk-fld"><span class="pk-row">{{t "pallet.ui.producttabs.kits"}}<span class="pk-sp"></span><button type="button" class="pk-lk" disabled={{not this.most}} {{on "click" this.takeAll}}>{{t "pallet.ui.producttabs.all-count" count=(this.f.num this.most)}}</button></span>
-                <input aria-label={{t "pallet.ui.producttabs.kits"}} type="number" min="1" step="1" class="pk-in pk-num-in {{if this.isOver 'pk-bad'}}" data-autofocus value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity" "int")}} />
+                <input placeholder="0" aria-label={{t "pallet.ui.producttabs.kits"}} type="number" min="1" step="1" class="pk-in pk-num-in {{if this.isOver 'pk-bad'}}" data-autofocus value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity" "int")}} />
             </div>
         </div>
         {{#if (and this.place (not this.most))}}

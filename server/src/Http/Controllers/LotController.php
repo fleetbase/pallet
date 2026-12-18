@@ -13,6 +13,7 @@ use Fleetbase\Pallet\Models\StockTransaction;
 use Fleetbase\Pallet\Support\Lots;
 use Fleetbase\Pallet\Support\ProductTimeline;
 use Fleetbase\Pallet\Support\PutAway;
+use Fleetbase\Pallet\Support\Recalls;
 use Fleetbase\Pallet\Support\StockControl;
 use Fleetbase\Pallet\Support\Warehouses;
 use Illuminate\Http\Request;
@@ -313,7 +314,28 @@ class LotController extends Controller
     {
         $batch = Lots::find($id);
 
-        return response()->json($this->row($batch->load('product')) + ['trace' => Lots::trace($batch)]);
+        $trace = Lots::trace($batch);
+
+        return response()->json($this->row($batch->load('product')) + ['trace' => $trace, 'recall' => Recalls::state($batch, $trace)]);
+    }
+
+    /** GET lots/{id}/recall-notices: the customers to tell, the message it starts as, and who was told. */
+    public function notices(string $id)
+    {
+        $batch = Lots::find($id);
+
+        return response()->json($this->row($batch->load('product')) + ['recall' => Recalls::state($batch)]);
+    }
+
+    /** POST lots/{id}/recall-notices { emails: [], subject, message, again, dry_run }: one email to each, kept on the lot. */
+    public function notify(Request $request, string $id)
+    {
+        return StockControl::attempt(function () use ($request, $id) {
+            $batch = Lots::find($id);
+            $told  = Recalls::send($batch, (array) $request->input('emails', []), (string) $request->input('subject'), (string) $request->input('message'), $request->boolean('again'), $request->boolean('dry_run'));
+
+            return $told + ['recall' => Recalls::state($batch->refresh())];
+        });
     }
 
     public function exportTrace(string $id)

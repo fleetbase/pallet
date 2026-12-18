@@ -22,12 +22,12 @@
                 {{#each this.scopes key="id" as |row|}}
                     <div class="pk-row pk-g8 pk-wh-scope"><label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="scope" checked={{row.isOn}} {{on "change" (fn (this.set "scope") row.id)}} />{{row.label}}</label>
                         {{#if row.options}}<select class="pk-in pk-sm" aria-label={{row.label}} {{on "change" (fn this.setPart row.id)}}>{{#each row.options key="id" as |one|}}<option value={{one.id}} selected={{eq one.id row.value}}>{{one.label}}</option>{{/each}}</select>{{/if}}
-                        {{#if row.isRange}}<input type="text" class="pk-in pk-sm pk-mono" aria-label={{t "pallet.ui.warehousedoc.from"}} value={{this.range.from}} {{on "change" (fn this.setRange "from")}} /><span class="pk-muted">–</span><input type="text" class="pk-in pk-sm pk-mono" aria-label={{t "pallet.ui.warehousedoc.to"}} value={{this.range.to}} {{on "change" (fn this.setRange "to")}} />{{/if}}
+                        {{#if row.isRange}}<input placeholder="A-01-01" type="text" class="pk-in pk-sm pk-mono" aria-label={{t "pallet.ui.warehousedoc.from"}} value={{this.range.from}} {{on "change" (fn this.setRange "from")}} /><span class="pk-muted">–</span><input placeholder="A-01-20" type="text" class="pk-in pk-sm pk-mono" aria-label={{t "pallet.ui.warehousedoc.to"}} value={{this.range.to}} {{on "change" (fn this.setRange "to")}} />{{/if}}
                         <span class="pk-sp"></span><span class="pk-muted">{{row.count}}</span></div>
                 {{/each}}
                 <div class="pk-fields">
                     <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.order"}}</span><select class="pk-in" {{on "change" (this.set "order")}}>{{#each this.orders key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.order}}>{{one.label}}</option>{{/each}}</select></label>
-                    <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.copies"}}</span><input type="number" min="1" max="20" class="pk-in" value={{this.copies}} {{on "input" (this.set "copies")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.copies"}}</span><input placeholder="0" type="number" min="1" max="20" class="pk-in" value={{this.copies}} {{on "input" (this.set "copies")}} /></label>
                 </div>
                 <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.skips}} {{on "change" (this.set "skips")}} />{{t "pallet.ui.warehousedoc.skip-locations-printed-in-the-last"}}<span class="pk-muted">({{this.recent}})</span></label>
                 {{#if this.isTooMany}}<div class="pk-callout pk-warn"><PkIcon @name="warning" />{{t "pallet.ui.warehousedoc.the-browser-prints-up-to-500"}}</div>{{/if}}

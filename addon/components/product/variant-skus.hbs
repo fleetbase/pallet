@@ -2,13 +2,13 @@
 <form class="pk-contents" {{on "submit" this.save}}>
     <div class="pk-flow-body">
         {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
-        <label class="pk-fld"><span>{{t "pallet.ui.variants.sku-pattern"}}</span><input class="pk-in pk-mono {{if this.strangers 'pk-bad'}}" data-autofocus value={{this.pattern}} {{on "input" this.setPattern}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.variants.sku-pattern"}}</span><input placeholder="{sku}-{option}" class="pk-in pk-mono {{if this.strangers 'pk-bad'}}" data-autofocus value={{this.pattern}} {{on "input" this.setPattern}} /></label>
         <div class="pk-row pk-wrap">{{#each this.chips as |chip|}}<button type="button" class="pk-chip pk-mono" {{on "click" (fn this.addPart chip)}}>{{chip}}</button>{{/each}}<span class="pk-sp"></span>
             <div class="pk-seg" role="group" aria-label={{t "pallet.ui.variants.which-variants"}}><button type="button" class={{if (eq this.scope "empty") "pk-on"}} {{on "click" (fn this.setScope "empty")}}>{{t "pallet.ui.variants.only-without-a-sku"}}</button><button type="button" class={{if (eq this.scope "all") "pk-on"}} {{on "click" (fn this.setScope "all")}}>{{t "pallet.ui.variants.all-variants"}}</button></div>
         </div>
         {{#if this.strangers}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.variants.no-option-is-called-names" names=this.strangers}}</span></div>{{/if}}
         <div class="pk-ptab-codes">
-            {{#each this.codes as |row|}}<label class="pk-row"><span class="pk-ell pk-grow" title={{row.option}}>{{row.value}}</span><input class="pk-in pk-mono" aria-label={{t "pallet.ui.variants.code-of-value" value=row.value}} value={{row.code}} {{on "change" (fn this.setCode row)}} /></label>{{/each}}
+            {{#each this.codes as |row|}}<label class="pk-row"><span class="pk-ell pk-grow" title={{row.option}}>{{row.value}}</span><input placeholder={{t "pallet.ui.hints.code"}} class="pk-in pk-mono" aria-label={{t "pallet.ui.variants.code-of-value" value=row.value}} value={{row.code}} {{on "change" (fn this.setCode row)}} /></label>{{/each}}
         </div>
         <table class="pk-t">
             <thead><tr><th class="pk-fill">{{t "pallet.ui.variants.variant"}}</th><th>{{t "pallet.ui.variants.old"}}</th><th>{{t "pallet.ui.variants.new"}}</th><th></th></tr></thead>

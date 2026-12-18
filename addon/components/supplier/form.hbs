@@ -17,7 +17,7 @@
     <section class="pk-card pk-pad"><div class="pk-sec">{{t "pallet.ui.suppliers.identity"}}</div><Supplier::FormIdentity @form={{typed}} /></section>
     <section class="pk-card pk-pad"><div class="pk-sec">{{t "pallet.ui.suppliers.address"}}</div><Supplier::FormAddress @form={{typed}} /></section>
     <section class="pk-card pk-pad"><div class="pk-sec">{{t "pallet.ui.suppliers.receiving"}}</div><Supplier::FormReceiving @form={{typed}} /></section>
-    <section class="pk-card pk-pad"><label class="pk-fld"><span>{{t "pallet.ui.suppliers.notes"}}</span><textarea class="pk-in" rows="3" maxlength="2000" value={{typed.draft.notes}} {{on "input" (typed.type "notes")}}></textarea></label></section>
+    <section class="pk-card pk-pad"><label class="pk-fld"><span>{{t "pallet.ui.suppliers.notes"}}</span><textarea placeholder={{t "pallet.ui.hints.only-your-team-sees-this"}} class="pk-in" rows="3" maxlength="2000" value={{typed.draft.notes}} {{on "input" (typed.type "notes")}}></textarea></label></section>
     <section class="pk-card pk-pad pk-sup-danger"><b>{{t "pallet.ui.suppliers.danger-zone"}}</b>
         {{#if (eq this.record.status "active")}}<button type="button" class="pk-btn pk-sm" {{on "click" this.hold}}><PkIcon @name="ban" />{{t "pallet.ui.suppliers.put-on-hold"}}</button>{{/if}}
         {{#if (not-eq this.record.status "archived")}}<button type="button" class="pk-btn pk-sm" disabled={{this.record.archive_refusal}} {{on "click" this.archive}}><PkIcon @name="archive" />{{t "pallet.ui.suppliers.archive"}}</button>{{/if}}

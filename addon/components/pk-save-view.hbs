@@ -2,7 +2,7 @@
     <PkHead @title={{t "pallet.ui.kit.save-view"}} @sub={{t "pallet.ui.kit.a-tab-above-the-list-with"}} @onClose={{@cancel}} />
     <div class="pk-flow-body">
         {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
-        <label class="pk-fld"><span>{{t "pallet.ui.kit.name"}}</span><input class="pk-in" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.kit.name"}}</span><input placeholder={{t "pallet.ui.hints.low-stock-in-singapore"}} class="pk-in" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
         <div class="pk-fld"><span>{{t "pallet.ui.kit.columns-and-sort"}}</span><span class="pk-muted">{{this.summary}}</span></div>
         <fieldset class="pk-fld"><span>{{t "pallet.ui.kit.who-sees-it"}}</span>
             <label class="pk-row"><input type="radio" class="pk-rd" name="who" checked={{not this.draft.shared}} {{on "change" (fn this.share false)}} />{{t "pallet.ui.kit.only-me"}}</label>

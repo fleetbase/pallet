@@ -5,7 +5,7 @@
         <label class="pk-fld"><span>{{t "pallet.ui.stock.reason"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "reason")}}>{{#each this.picks as |reason|}}<option value={{reason}} selected={{eq reason this.draft.reason}}>{{reason}}</option>{{/each}}</select></label>
         <label class="pk-fld"><span>{{t "pallet.ui.stock.disposal"}}</span><input class="pk-in" list="pk-stk-disposals" value={{this.draft.disposal}} placeholder={{t "pallet.ui.stock.how-it-leaves"}} {{on "input" (this.bind "draft" "disposal")}} /><datalist id="pk-stk-disposals">{{#each this.disposals as |way|}}<option value={{way}}></option>{{/each}}</datalist></label>
         <label class="pk-fld"><span>{{t "pallet.ui.stock.reference"}}</span><input class="pk-in" value={{this.draft.reference}} placeholder={{t "pallet.ui.stock.disposal-note-number"}} {{on "input" (this.bind "draft" "reference")}} /></label>
-        <label class="pk-fld"><span>{{t "pallet.ui.stock.note"}}</span><input class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.stock.note"}}</span><input placeholder={{t "pallet.ui.hints.what-happened-to-it"}} class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
     </div>
     <section class="pk-card">
         <div class="pk-ch"><b>{{t "pallet.ui.stock.what-posting-writes"}}</b><span class="pk-sp"></span>{{#if this.look}}{{#if this.asking.length}}<span class="pk-b pk-warn">{{t "pallet.ui.stock.count-need-approval" count=this.asking.length}}</span>{{else}}<span class="pk-b pk-ok">{{t "pallet.ui.stock.no-approval-needed"}}</span>{{/if}}{{/if}}</div>

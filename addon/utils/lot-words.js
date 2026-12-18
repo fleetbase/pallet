@@ -56,6 +56,13 @@ export default class LotWords {
                     icon: 'search',
                 },
                 created: { title: this.intl.t('pallet.ui.lots.lot-made'), icon: 'plus' },
+                recall_notice: {
+                    title: meta?.failed
+                        ? this.intl.t('pallet.ui.lots.recall-notice-sent-to-sent-failed', { sent: meta?.sent ?? 0, failed: meta.failed })
+                        : this.intl.t('pallet.ui.lots.recall-notice-sent-to-sent-customers', { sent: meta?.sent ?? 0 }),
+                    icon: 'mail',
+                    tone: meta?.failed ? 'pk-t-crit' : '',
+                },
             }[type] ?? { title: f.label(String(action ?? type).toLowerCase()), icon: 'history' }
         );
     }

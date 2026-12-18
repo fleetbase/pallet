@@ -20,7 +20,7 @@
                             {{#each row.cells key="id" as |cell|}}
                                 <td class="{{if cell.isNumber 'pk-r'}} {{if cell.isMono 'pk-mono'}}" title={{cell.title}} {{on "pointerdown" (fn this.press row cell)}} {{on "dblclick" (fn this.open row cell)}}>
                                     {{#if cell.isTyping}}
-                                        <input class="pk-ptab-type" aria-label={{cell.id}} value={{this.typing}} {{did-insert this.startTyping}} {{on "input" this.onTyping}} {{on "keydown" this.onTypingKey}} {{on "blur" this.commit}} />
+                                        <input placeholder={{t "pallet.ui.hints.add-a-value"}} class="pk-ptab-type" aria-label={{cell.id}} value={{this.typing}} {{did-insert this.startTyping}} {{on "input" this.onTyping}} {{on "keydown" this.onTypingKey}} {{on "blur" this.commit}} />
                                     {{else if cell.isEditable}}
                                         <span class="pk-ce {{cell.tone}} {{if cell.isInherited 'pk-muted'}}"><span class="pk-ptab-celltext">{{cell.text}}</span>{{#if cell.isActive}}<i class="pk-ptab-corner" {{on "pointerdown" this.grabCorner}}></i>{{/if}}</span>
                                     {{else if cell.badge}}<span class="pk-b {{cell.tone}}">{{cell.badge}}</span>{{else}}{{cell.text}}{{/if}}

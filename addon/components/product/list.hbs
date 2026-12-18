@@ -44,6 +44,22 @@
             </:default>
         </PkMenu>
     </:bulk>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.products.open"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.edit row)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.products.edit"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.ownWindow row)}}><PkIcon @name="external" @size={{13}} />{{t "pallet.ui.products.open-in-its-own-window"}}</button>
+        <hr />
+        <button type="button" class="pk-mi" {{on "click" (fn this.adjust row)}}><PkIcon @name="sliders" @size={{13}} />{{t "pallet.ui.products.adjust-stock"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.labelsFor row)}}><PkIcon @name="printer" @size={{13}} />{{t "pallet.ui.products.print-labels"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.duplicate row)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.products.duplicate"}}</button>
+        <hr />
+        {{#if (eq row.status "archived")}}
+            <button type="button" class="pk-mi" {{on "click" (fn this.restore row)}}><PkIcon @name="undo" @size={{13}} />{{t "pallet.ui.products.restore"}}</button>
+        {{else}}
+            <button type="button" class="pk-mi" {{on "click" (fn this.archive row)}}><PkIcon @name="archive" @size={{13}} />{{t "pallet.ui.products.archive"}}</button>
+        {{/if}}
+        <button type="button" class="pk-mi pk-crit" {{on "click" (fn this.remove row)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.products.delete"}}</button>
+    </:menu>
     <:hover as |product|><Product::Hover @product={{product}} /></:hover>
     <:foot>
         <span>{{t "pallet.ui.products.count-products-units-units-on-hand" count=this.total units=(this.f.num this.counts.on_hand) reserved=(this.f.num this.counts.reserved)}}</span>

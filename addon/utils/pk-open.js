@@ -140,5 +140,13 @@ export const retireLocation = (flow, args, options) => flow.dialog('bin-location
 /** @param {{ location }} args why it is blocked or retired, and the way back */
 export const openLocationCard = (flow, args, options) => flow.dialog('bin-location/card', args, { width: 520, ...options });
 
+/* ── Label printers and recall notices ──────────────────────────────────── */
+
+/** The organization's label printers: add, change, remove, send a test label. */
+export const managePrinters = (flow, args = {}, options) => flow.sheet('warehouse/printers', args, { width: 980, ...options });
+
+/** @param {{ id }} args a lot whose customers are written to about its recall */
+export const notifyRecall = (flow, args, options) => flow.sheet('batch/notify', args, { width: 900, ...options });
+
 /** @param {{ location }} args with its `barcode`, if it has one */
 export const setLocationBarcode = (flow, args, options) => flow.dialog('bin-location/barcode', args, { width: 460, ...options });

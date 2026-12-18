@@ -1,5 +1,7 @@
 import PkListBase from '../../utils/pk-list';
 import { tracked } from '@glimmer/tracking';
+import { getOwner } from '@ember/application';
+import { canPopOut, popOut } from '@fleetbase/ember-ui/utils/pop-out';
 
 const GROUPS = ['out_of_stock', 'unbinned', 'no_price', 'no_barcode', 'no_image', 'kits', 'with_variants', 'tracked'];
 
@@ -255,6 +257,23 @@ export default class ProductListComponent extends PkListBase {
     }
 
     create = () => this.openRoute('catalog.products.index.new');
+
+    /* One row's own actions: the same sheets the product's document opens. */
+    edit = (row) => this.flow.sheet('product/edit', { id: row.public_id }, { width: 1100, label: this.intl.t('pallet.ui.products.edit-product') });
+    adjust = (row) => this.flow.sheet('product/adjust', { product: row, row: null }, { width: 640, label: this.intl.t('pallet.ui.products.adjust-stock') });
+    labelsFor = (row) => this.flow.sheet('product/labels', { products: [row] }, { width: 1000, label: this.intl.t('pallet.ui.products.print-labels') });
+    duplicate = (row) => this.flow.dialog('product/duplicate', { product: row }, { width: 620, label: this.intl.t('pallet.ui.products.duplicate') });
+    archive = (row) => this.flow.dialog('product/archive', { product: row }, { width: 640, label: this.intl.t('pallet.ui.products.archive') });
+    remove = (row) => this.flow.dialog('product/delete', { product: row }, { width: 640, label: this.intl.t('pallet.ui.products.delete') });
+    restore = async (row) => {
+        if (await this.act('restore', () => this.api.post(`products/${row.public_id}/restore`))) {
+            this.api.changed('products');
+        }
+    };
+    ownWindow = (row) => {
+        const owner = getOwner(this);
+        return canPopOut(owner) ? popOut(owner, `/pallet/catalog/products/${row.public_id}`, { title: row.name }) : this.open(row);
+    };
     importFile = () => this.flow.sheet('product/import', {}, { width: 1100, label: this.intl.t('pallet.ui.products.import-products') });
     manageCategories = (args = {}) => this.flow.sheet('product/categories', args, { width: 1000, label: this.intl.t('pallet.ui.products.product-categories') });
 

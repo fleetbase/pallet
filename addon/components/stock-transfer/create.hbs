@@ -35,7 +35,7 @@
                                     <td>{{#if row.hasLots}}<select class="pk-in pk-ctl-lot pk-mono" aria-label={{t "pallet.ui.transfers.lot"}} {{on "change" (fn this.setLot row)}}><option value="" selected={{not row.inventory_uuid}}>{{or row.lot_number (t "pallet.ui.transfers.any-oldest-first")}}</option>{{#each row.choices key="inventory_uuid" as |choice|}}<option value={{choice.inventory_uuid}} selected={{eq choice.inventory_uuid row.inventory_uuid}}>{{this.choiceName choice}}</option>{{/each}}</select>{{else}}<span class="pk-muted">{{t "pallet.ui.transfers.not-tracked"}}</span>{{/if}}</td>
                                     <td class="pk-mono pk-ell" title={{row.places}}>{{row.places}}</td>
                                     <td class="pk-r {{if row.error 'pk-strong pk-t-crit'}}">{{row.free}}</td>
-                                    <td class="pk-r"><input type="number" min="1" step="1" class="pk-in pk-num-in pk-ctl-qty {{if row.error 'pk-bad'}}" aria-label={{t "pallet.ui.transfers.quantity"}} value={{row.quantity}} {{on "input" (fn this.setQuantity row)}} /></td>
+                                    <td class="pk-r"><input placeholder="0" type="number" min="1" step="1" class="pk-in pk-num-in pk-ctl-qty {{if row.error 'pk-bad'}}" aria-label={{t "pallet.ui.transfers.quantity"}} value={{row.quantity}} {{on "input" (fn this.setQuantity row)}} /></td>
                                     <td class="pk-r">{{row.there}}</td>
                                     <td><button type="button" class="pk-ib" aria-label={{t "pallet.ui.transfers.remove"}} title={{t "pallet.ui.transfers.remove"}} {{on "click" (fn this.remove row)}}><PkIcon @name="trash" @size={{13}} /></button></td>
                                 </tr>
@@ -58,8 +58,8 @@
             <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.approval"}}</b></div><div class="pk-pad pk-col pk-g8">{{#if this.approval}}<span>{{this.approval.text}}</span>{{#if this.approval.required}}<span class="pk-row pk-g8"><PkIcon @name="user" @size={{13}} />{{#if this.approval.person}}<b>{{this.approval.person.name}}</b> <span class="pk-muted">· {{this.approval.warehouse}}</span>{{else}}<span class="pk-muted">{{t "pallet.ui.transfers.no-manager-is-set-on-warehouse" warehouse=this.approval.warehouse}}</span>{{/if}}</span>{{/if}}{{else}}<span class="pk-hint">{{t "pallet.ui.transfers.shown-once-there-is-a-source"}}</span>{{/if}}</div></section>
         </div>
         <div class="pk-fields">
-            <label class="pk-fld"><span>{{t "pallet.ui.transfers.notes-for-the-picker"}}</span><textarea class="pk-in" rows="2" value={{this.draft.notes}} {{on "input" (this.bind "draft" "notes")}}></textarea></label>
-            <label class="pk-fld"><span>{{t "pallet.ui.transfers.reference"}}</span><textarea class="pk-in" rows="2" value={{this.draft.reference}} {{on "input" (this.bind "draft" "reference")}}></textarea></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.transfers.notes-for-the-picker"}}</span><textarea placeholder={{t "pallet.ui.hints.what-to-pick-first-how-to"}} class="pk-in" rows="2" value={{this.draft.notes}} {{on "input" (this.bind "draft" "notes")}}></textarea></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.transfers.reference"}}</span><textarea placeholder={{t "pallet.ui.hints.optional"}} class="pk-in" rows="2" value={{this.draft.reference}} {{on "input" (this.bind "draft" "reference")}}></textarea></label>
         </div>
     {{/if}}
 </div>

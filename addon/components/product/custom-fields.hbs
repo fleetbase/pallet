@@ -17,7 +17,7 @@
     <div class="pk-fields">
         <label class="pk-fld"><span>{{t "pallet.ui.productedit.name"}}</span><input class="pk-in" data-autofocus value={{this.draft.label}} placeholder={{t "pallet.ui.productedit.e-g-hs-code"}} {{on "input" (this.bind "draft" "label")}} /></label>
         <label class="pk-fld"><span>{{t "pallet.ui.productedit.holds"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "type")}}>{{#each this.types key="id" as |type|}}<option value={{type.id}} selected={{eq type.id this.draft.type}}>{{type.name}}</option>{{/each}}</select></label>
-        {{#if (eq this.draft.type "select")}}<label class="pk-fld pk-wide"><span>{{t "pallet.ui.productedit.choices-separated-by-commas"}}</span><input class="pk-in" value={{this.draft.options}} {{on "input" (this.bind "draft" "options")}} /></label>{{/if}}
+        {{#if (eq this.draft.type "select")}}<label class="pk-fld pk-wide"><span>{{t "pallet.ui.productedit.choices-separated-by-commas"}}</span><input placeholder={{t "pallet.ui.hints.red-green-blue"}} class="pk-in" value={{this.draft.options}} {{on "input" (this.bind "draft" "options")}} /></label>{{/if}}
         <label class="pk-row pk-g8 pk-wide"><input type="checkbox" class="pk-cb" checked={{this.draft.required}} {{on "change" (this.bind "draft" "required")}} />{{t "pallet.ui.productedit.a-product-cannot-be-saved-without"}}</label>
     </div>
 </div>

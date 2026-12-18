@@ -12,7 +12,7 @@
             <div class="pk-fld"><span>{{t "pallet.ui.products.supplier"}}</span><PkPick @endpoint="suppliers" @value={{this.draft.supplier}} @onPick={{this.setter "draft" "supplier"}} @name={{t "pallet.ui.products.supplier"}} @placeholder={{t "pallet.ui.products.choose-a-supplier"}} /><em class="pk-hint">{{t "pallet.ui.products.it-becomes-each-products-preferred-supplier"}}</em></div>
         {{else if (eq this.kind "reorder")}}
             <div class="pk-fields">
-                <label class="pk-fld"><span>{{t "pallet.ui.products.reorder-point"}}</span><input class="pk-in" type="number" min="0" data-autofocus value={{this.draft.point}} {{on "input" (this.bind "draft" "point")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.products.reorder-point"}}</span><input placeholder="0" class="pk-in" type="number" min="0" data-autofocus value={{this.draft.point}} {{on "input" (this.bind "draft" "point")}} /></label>
                 <label class="pk-fld"><span>{{t "pallet.ui.products.reorder-quantity"}}</span><input class="pk-in" type="number" min="0" placeholder={{t "pallet.ui.products.leave-as-it-is"}} value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity")}} /></label>
             </div>
             <p class="pk-hint">{{t "pallet.ui.products.a-product-counts-as-low-once"}}</p>

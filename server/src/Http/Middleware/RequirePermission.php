@@ -64,6 +64,8 @@ class RequirePermission
         // deciding and withdrawing differ, so the controller asks
         '#^sales-orders/[^/]+/approval$#'                                 => null,
         '#^sales-orders/price-lists$#'                                    => 'update setting',
+        '#^sales-orders/customers$#'                                      => 'create sales-order',
+        '#^lots/[^/]+/recall-notices$#'                                   => 'recall batch',
         '#^sales-orders/draft$#'                                          => 'create sales-order',
         '#^picking/waves/preview$#'                                       => 'view wave',
         '#^picking/waves$#'                                               => 'create wave',

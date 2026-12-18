@@ -2,10 +2,10 @@
     <PkHead @icon="user" @title={{t "pallet.ui.selling.contact"}} @sub={{t "pallet.ui.selling.gets-the-emails-about-this-order"}} @onClose={{@cancel}} />
     <div class="pk-flow-body">
         {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
-        <label class="pk-fld"><span>{{t "pallet.ui.selling.name"}}</span><input type="text" class="pk-in" value={{this.draft.name}} data-autofocus {{on "input" (this.bind "draft" "name")}} /></label>
-        <label class="pk-fld"><span>{{t "pallet.ui.selling.email"}}</span><input type="email" class="pk-in" value={{this.draft.email}} {{on "input" (this.bind "draft" "email")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.name"}}</span><input placeholder={{t "pallet.ui.hints.full-name"}} type="text" class="pk-in" value={{this.draft.name}} data-autofocus {{on "input" (this.bind "draft" "name")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.email"}}</span><input placeholder="name@company.com" type="email" class="pk-in" value={{this.draft.email}} {{on "input" (this.bind "draft" "email")}} /></label>
         <div class="pk-fields pk-2">
-            <label class="pk-fld"><span>{{t "pallet.ui.selling.phone"}}</span><input type="tel" class="pk-in" value={{this.draft.phone}} {{on "input" (this.bind "draft" "phone")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.phone"}}</span><input placeholder={{t "pallet.ui.hints.phone-number"}} type="tel" class="pk-in" value={{this.draft.phone}} {{on "input" (this.bind "draft" "phone")}} /></label>
             <label class="pk-fld"><span>{{t "pallet.ui.selling.role"}}</span><input type="text" class="pk-in" value={{this.draft.role}} placeholder={{t "pallet.ui.selling.buyer-receiving"}} {{on "input" (this.bind "draft" "role")}} /></label>
         </div>
     </div>

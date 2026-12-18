@@ -36,7 +36,7 @@
                 <tr><td>{{#if this.isOne}}{{t "pallet.ui.locationflows.the-code-name" name=this.one.name}}{{else}}{{t "pallet.ui.locationflows.their-codes"}}{{/if}}</td><td class="pk-fill"><span class="pk-row pk-g8"><label class="pk-row"><input type="radio" class="pk-rd" name="keep-code" checked={{this.draft.keep_code}} {{on "change" (fn (this.setter "draft" "keep_code") true)}} />{{t "pallet.ui.locationflows.keep-reserved"}}</label><label class="pk-row"><input type="radio" class="pk-rd" name="keep-code" checked={{not this.draft.keep_code}} {{on "change" (fn (this.setter "draft" "keep_code") false)}} />{{t "pallet.ui.locationflows.free-for-reuse"}}</label></span></td></tr>
             </tbody></table>
         </div>
-        <label class="pk-fld"><span>{{t "pallet.ui.locationflows.reason"}}</span><textarea class="pk-in" rows="2" {{on "input" (this.bind "draft" "reason")}}>{{this.draft.reason}}</textarea></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.locationflows.reason"}}</span><textarea placeholder={{t "pallet.ui.hints.why-it-is-no-longer-used"}} class="pk-in" rows="2" {{on "input" (this.bind "draft" "reason")}}>{{this.draft.reason}}</textarea></label>
     {{else if this.rows}}
         <span class="pk-meta pk-row"><PkIcon @name="info" @size={{12}} />{{t "pallet.ui.locationflows.delete-isnt-offered-a-location-that"}}</span>
     {{/if}}

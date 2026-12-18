@@ -315,6 +315,39 @@ export default class PkListBase extends PkComponent {
         this.pickedAll = false;
     };
 
+    /**
+     * Tells the table's scroller whether columns are hidden to its left or right, so the pinned
+     * first column and actions only draw their edge while something passes under them. Written
+     * as data attributes: the element's class is the template's.
+     */
+    watchSides = (element) => {
+        const update = () => {
+            const { scrollLeft, clientWidth, scrollWidth } = element;
+            element.toggleAttribute('data-pk-left', scrollLeft > 1);
+            element.toggleAttribute('data-pk-right', scrollLeft + clientWidth < scrollWidth - 1);
+        };
+        const sizes = new ResizeObserver(update);
+        const rows = new MutationObserver(update);
+        sizes.observe(element);
+        rows.observe(element, { childList: true, subtree: true });
+        element.addEventListener('scroll', update, { passive: true });
+        registerDestructor(this, () => {
+            sizes.disconnect();
+            rows.disconnect();
+        });
+        update();
+    };
+
+    /** Puts a number or reference on the clipboard and says so. */
+    copyText = async (text) => {
+        try {
+            await navigator.clipboard.writeText(String(text));
+            this.flow.toast({ text: this.intl.t('pallet.ui.kit.text-copied', { text }) });
+        } catch {
+            this.flow.toast({ text: this.intl.t('pallet.ui.kit.could-not-copy'), tone: 'crit' });
+        }
+    };
+
     openRow = (row, event) => {
         if (!event.target.closest('button,a,input,label')) {
             this.open(row);

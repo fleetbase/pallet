@@ -1,0 +1,135 @@
+<Settings::Page @title={{this.title}} @isLoading={{this.isLoading}} class="pk-set" {{did-update this.pageChanged @page}} ...attributes>
+    {{#if (or this.error this.loadError)}}
+        <div class="fb-settings-notice is-danger" role="alert"><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text">{{or this.error this.loadError}}</span></div>
+    {{/if}}
+    {{#if this.refusal}}
+        <div class="fb-settings-notice"><FaIcon @icon="lock" /><span class="fb-settings-notice-text">{{this.refusal}}</span></div>
+    {{/if}}
+    {{#if this.hasOwnBar}}
+        <div class="fb-settings-notice is-warning pk-set-bar">
+            <span class="fb-settings-notice-text">{{t "pallet.ui.settings.count-unsaved-changes" count=this.changedRows.length}}</span>
+            <Button @size="xs" @text={{t "pallet.ui.settings.discard"}} @disabled={{this.isLocked}} @onClick={{this.discard}} />
+            <Button @size="xs" @type="primary" @icon="check" @text={{t "pallet.ui.settings.save-changes"}} @disabled={{this.isLocked}} @onClick={{this.saveHere}} />
+        </div>
+    {{/if}}
+
+    {{#each this.view key="id" as |part|}}
+        {{#if (eq part.kind "notify")}}
+            <Settings::Section @title={{part.title}}>
+                <div class="fb-settings-table-scroll">
+                    <table class="fb-settings-table pk-set-table">
+                        <thead>
+                            <tr><th scope="col">{{t "pallet.ui.settings.when"}}</th><th scope="col">{{t "pallet.ui.settings.in-the-console"}}</th><th scope="col">{{t "pallet.ui.settings.by-email"}}</th><th scope="col">{{t "pallet.ui.settings.to"}}</th></tr>
+                        </thead>
+                        <tbody>
+                            {{#each part.events key="id" as |event|}}
+                                <tr>
+                                    <td class="is-strong"><span class="pk-set-name">{{event.label}}{{#if event.isUnused}}<span class="fb-settings-tag">{{t "pallet.ui.settings.saved-not-used-yet"}}</span>{{/if}}</span></td>
+                                    <td><Toggle @isToggled={{event.console.value}} @disabled={{this.isLocked}} @onToggle={{fn this.setValue event.console}} aria-label={{event.console.label}} /></td>
+                                    <td><Toggle @isToggled={{event.email.value}} @disabled={{this.isLocked}} @onToggle={{fn this.setValue event.email}} aria-label={{event.email.label}} /></td>
+                                    <td>
+                                        <select class="form-select" aria-label={{event.to.label}} disabled={{this.isLocked}} {{on "change" (fn this.type event.to)}}>
+                                            {{#each event.to.options key="id" as |choice|}}<option value={{choice.id}} selected={{eq choice.id event.to.value}}>{{choice.label}}</option>{{/each}}
+                                        </select>
+                                    </td>
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </div>
+            </Settings::Section>
+            <span class="fb-settings-muted pk-set-note">{{part.note}}</span>
+        {{else if (eq part.kind "lists")}}
+            <Settings::Section @title={{part.title}} @tip={{part.tip}} @count={{part.value.length}}>
+                <:actions>
+                    {{#if part.isUnused}}<span class="fb-settings-tag">{{t "pallet.ui.settings.saved-not-used-yet"}}</span>{{/if}}
+                    <Button @icon="plus" @size="xs" @text={{t "pallet.ui.settings.add-price-list"}} @disabled={{this.isLocked}} @onClick={{fn this.addList part}} data-settings-edit name={{part.key}} />
+                </:actions>
+                <:default>
+                    {{#if part.value.length}}
+                        <table class="fb-settings-table pk-set-table">
+                            <thead>
+                                <tr><th scope="col">{{t "pallet.ui.settings.name"}}</th><th scope="col">{{t "pallet.ui.settings.discount"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.settings.remove"}}</span></th></tr>
+                            </thead>
+                            <tbody>
+                                {{#each part.value as |list index|}}
+                                    <tr>
+                                        <td><input type="text" class="form-input" maxlength="60" placeholder={{t "pallet.ui.settings.wholesale"}} aria-label={{t "pallet.ui.settings.price-list-name"}} value={{list.name}} disabled={{this.isLocked}} {{on "input" (fn this.typeList part index "name")}} /></td>
+                                        <td>
+                                            <Settings::Unit @unit="%">
+                                                <input type="number" class="form-input" min="0" max="100" step="any" placeholder="0" aria-label={{t "pallet.ui.settings.price-list-discount"}} value={{list.discount}} disabled={{this.isLocked}} {{on "input" (fn this.typeList part index "discount")}} />
+                                            </Settings::Unit>
+                                        </td>
+                                        <td class="fb-settings-table-actions">
+                                            <button type="button" class="fb-settings-icon-button" title={{t "pallet.ui.settings.remove"}} aria-label={{t "pallet.ui.settings.remove"}} name={{part.key}} data-settings-edit disabled={{this.isLocked}} {{on "click" (fn this.dropList part index)}}><FaIcon @icon="trash" @size="xs" /></button>
+                                        </td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    {{else}}
+                        <div class="fb-settings-empty">{{t "pallet.ui.settings.no-price-lists-every-customer-pays"}}</div>
+                    {{/if}}
+                </:default>
+            </Settings::Section>
+        {{else}}
+            <Settings::Section @title={{part.title}} @tip={{part.tip}}>
+                {{#each part.rows key="id" as |row|}}
+                    <Settings::Row @label={{row.label}} @sub={{row.sub}} @stacked={{row.isStacked}}>
+                        <:label>{{row.label}}{{#if row.isUnused}}<span class="fb-settings-tag">{{t "pallet.ui.settings.saved-not-used-yet"}}</span>{{/if}}</:label>
+                        <:default>
+                            {{#if (eq row.kind "toggle")}}
+                                <Toggle @isToggled={{row.value}} @disabled={{this.isLocked}} @onToggle={{fn this.setValue row}} aria-label={{row.label}} />
+                            {{else if (eq row.kind "select")}}
+                                <select class="form-select" aria-label={{row.label}} disabled={{this.isLocked}} {{on "change" (fn this.type row)}}>
+                                    {{#each row.options key="id" as |choice|}}<option value={{choice.id}} selected={{eq choice.id row.value}}>{{choice.label}}</option>{{/each}}
+                                </select>
+                            {{else if (eq row.kind "number")}}
+                                {{#if row.unit}}
+                                    <Settings::Unit @unit={{row.unit}}>
+                                        <input type="number" class="form-input" min={{row.min}} max={{row.max}} step={{or row.step "1"}} placeholder={{row.placeholder}} aria-label={{row.label}} value={{row.value}} disabled={{this.isLocked}} {{on "input" (fn this.type row)}} />
+                                    </Settings::Unit>
+                                {{else}}
+                                    <input type="number" class="form-input" min={{row.min}} max={{row.max}} step={{or row.step "1"}} placeholder={{row.placeholder}} aria-label={{row.label}} value={{row.value}} disabled={{this.isLocked}} {{on "input" (fn this.type row)}} />
+                                {{/if}}
+                            {{else if (eq row.kind "text")}}
+                                <input type="text" class="form-input {{if row.isMono 'pk-set-mono'}}" maxlength={{row.maxlength}} placeholder={{row.placeholder}} aria-label={{row.label}} value={{row.value}} disabled={{this.isLocked}} {{on "input" (fn this.type row)}} />
+                            {{else if (eq row.kind "chips")}}
+                                <div class="pk-set-chips">
+                                    {{#each row.value as |chip index|}}
+                                        <span class="fb-settings-tag">{{chip}}<button type="button" class="fb-settings-tag-remove" title={{t "pallet.ui.settings.remove"}} aria-label={{t "pallet.ui.settings.remove"}} data-settings-edit disabled={{this.isLocked}} {{on "click" (fn this.dropChip row index)}}><FaIcon @icon="xmark" @size="xs" /></button></span>
+                                    {{else}}
+                                        <span class="fb-settings-muted">{{t "pallet.ui.settings.none-yet"}}</span>
+                                    {{/each}}
+                                </div>
+                                <div class="pk-set-add">
+                                    <input type="text" class="form-input" maxlength="60" placeholder={{row.placeholder}} aria-label={{row.placeholder}} value={{get this.adding row.key}} disabled={{this.isLocked}} data-settings-ignore {{on "input" (fn this.typeNew row)}} {{on "keydown" this.enterNew}} />
+                                    <Button @icon="plus" @size="xs" @text={{t "pallet.ui.settings.add"}} @disabled={{this.isLocked}} @onClick={{fn this.addChip row}} data-settings-edit />
+                                </div>
+                            {{else if (eq row.kind "link")}}
+                                {{#if row.value}}<span class="fb-settings-value pk-set-value">{{row.value}}</span>{{/if}}
+                                <Button @size="xs" @text={{row.action}} @disabled={{and (eq row.id "general.default_warehouse_uuid") this.isLocked}} @onClick={{row.run}} />
+                            {{/if}}
+                        </:default>
+                    </Settings::Row>
+                {{/each}}
+            </Settings::Section>
+        {{/if}}
+    {{/each}}
+
+    {{#if this.isExtensions}}
+        <PkSlot @resource="settings" @name="page" @with={{this.forExtensions}} />
+        {{#each this.extensionSections key="id" as |part|}}
+            <Settings::Section @title={{part.title}} @count={{part.rows.length}}>
+                {{#each part.rows key="key" as |row|}}
+                    <Settings::Row @label={{row.name}}><span class="fb-settings-value pk-set-value">{{row.text}}</span></Settings::Row>
+                {{/each}}
+            </Settings::Section>
+        {{else}}
+            <Settings::Section>
+                <div class="fb-settings-empty"><span class="fb-settings-empty-title">{{t "pallet.ui.settings.no-extension-keeps-settings-here"}}</span>{{t "pallet.ui.settings.an-extension-that-works-with-pallet"}}</div>
+            </Settings::Section>
+        {{/each}}
+        {{#if this.extensionSections.length}}<span class="fb-settings-muted pk-set-note">{{t "pallet.ui.settings.these-are-kept-with-pallets-settings"}}</span>{{/if}}
+    {{/if}}
+</Settings::Page>

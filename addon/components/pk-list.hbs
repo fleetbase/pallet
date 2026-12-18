@@ -65,7 +65,7 @@
                 {{/if}}
             {{/if}}
             {{yield to="above"}}
-            <div class="pk-scroll pk-list-body {{if list.isLoading 'is-loading'}}">
+            <div class="pk-scroll pk-list-body {{if list.isLoading 'is-loading'}}" {{did-insert list.watchSides}}>
                 {{#if (has-block "body")}}
                     {{yield to="body"}}
                 {{else}}
@@ -85,7 +85,7 @@
                                         {{#if column.help}}{{component column.help}}{{/if}}
                                     </th>
                                 {{/each}}
-                                {{#if (has-block "next")}}<th scope="col">{{t "pallet.ui.kit.next"}}</th>{{/if}}
+                                {{#if (has-block "next")}}<th scope="col" class="pk-nextcell">{{t "pallet.ui.kit.next"}}</th>{{/if}}
                                 {{#if (has-block "menu")}}<th scope="col"><span class="sr-only">{{t "common.actions"}}</span></th>{{/if}}
                             </tr>
                         </thead>

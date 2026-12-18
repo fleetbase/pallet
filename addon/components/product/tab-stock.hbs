@@ -50,7 +50,7 @@
             <header class="pk-ch"><b>{{t "pallet.ui.producttabs.availability-check"}}</b><span class="pk-meta pk-ell">{{t "pallet.ui.producttabs.can-this-be-fulfilled-now"}}</span></header>
             <div class="pk-pad pk-col pk-g10">
                 <form class="pk-row" {{on "submit" this.check}}>
-                    <label class="pk-in pk-ptab-qty"><span class="pk-muted">{{t "pallet.ui.producttabs.qty"}}</span><input type="number" min="1" step="1" value={{this.ask.quantity}} {{on "input" (this.bind "ask" "quantity" "int")}} /></label>
+                    <label class="pk-in pk-ptab-qty"><span class="pk-muted">{{t "pallet.ui.producttabs.qty"}}</span><input placeholder="0" type="number" min="1" step="1" value={{this.ask.quantity}} {{on "input" (this.bind "ask" "quantity" "int")}} /></label>
                     <select class="pk-in pk-grow" aria-label={{t "pallet.ui.producttabs.warehouse"}} {{on "change" (this.bind "ask" "warehouse")}}>
                         <option value="">{{t "pallet.ui.producttabs.any-warehouse"}}</option>
                         {{#each this.places key="uuid" as |place|}}<option value={{place.uuid}} selected={{eq place.uuid this.ask.warehouse}}>{{place.name}}</option>{{/each}}
@@ -104,11 +104,11 @@
                         <thead><tr><th class="pk-fill">{{t "pallet.ui.producttabs.warehouse"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.point"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.qty"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.min"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.max"}}</th></tr></thead>
                         <tbody>
                             <tr><td class="pk-fill">{{t "pallet.ui.producttabs.all-default"}}</td>
-                                <td class="pk-r"><input type="number" min="0" class="pk-in" aria-label={{t "pallet.ui.producttabs.default-reorder-point"}} data-autofocus value={{this.settings.all.reorder_point}} {{on "input" (fn this.setSetting "all" "reorder_point")}} /></td>
-                                <td class="pk-r"><input type="number" min="0" class="pk-in" aria-label={{t "pallet.ui.producttabs.default-reorder-quantity"}} value={{this.settings.all.reorder_quantity}} {{on "input" (fn this.setSetting "all" "reorder_quantity")}} /></td><td class="pk-r pk-muted">—</td><td class="pk-r pk-muted">—</td></tr>
+                                <td class="pk-r"><input placeholder="0" type="number" min="0" class="pk-in" aria-label={{t "pallet.ui.producttabs.default-reorder-point"}} data-autofocus value={{this.settings.all.reorder_point}} {{on "input" (fn this.setSetting "all" "reorder_point")}} /></td>
+                                <td class="pk-r"><input placeholder="0" type="number" min="0" class="pk-in" aria-label={{t "pallet.ui.producttabs.default-reorder-quantity"}} value={{this.settings.all.reorder_quantity}} {{on "input" (fn this.setSetting "all" "reorder_quantity")}} /></td><td class="pk-r pk-muted">—</td><td class="pk-r pk-muted">—</td></tr>
                             {{#each this.drafts key="uuid" as |row|}}
                                 <tr><td class="pk-fill" title={{row.name}}>{{row.name}}</td>
-                                    {{#each (array "reorder_point" "reorder_quantity" "min_quantity" "max_quantity") as |field|}}<td class="pk-r"><input type="number" min="0" class="pk-in" aria-label="{{row.name}} {{this.f.label field}}" value={{get row field}} {{on "input" (fn this.setSetting row.uuid field)}} /></td>{{/each}}
+                                    {{#each (array "reorder_point" "reorder_quantity" "min_quantity" "max_quantity") as |field|}}<td class="pk-r"><input placeholder="0" type="number" min="0" class="pk-in" aria-label="{{row.name}} {{this.f.label field}}" value={{get row field}} {{on "input" (fn this.setSetting row.uuid field)}} /></td>{{/each}}
                                 </tr>
                             {{/each}}
                         </tbody>

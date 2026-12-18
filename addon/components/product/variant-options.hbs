@@ -6,7 +6,7 @@
             <div class="pk-ptab-option {{if (eq this.dragging line.index) 'pk-ptab-moving'}}" role="group" aria-label={{line.name}} {{on "dragover" this.over}} {{on "drop" (fn this.drop line)}}>
                 <div class="pk-row">
                     <button type="button" class="pk-grip pk-ptab-grip" draggable="true" title={{t "pallet.ui.variants.drag-to-reorder-or-use-the"}} aria-label={{t "pallet.ui.variants.move-name" name=line.name}} {{on "dragstart" (fn this.grab line)}} {{on "dragend" this.letGo}} {{on "keydown" (fn this.nudge line)}}><PkIcon @name="grip" /></button>
-                    {{#if line.isTyping}}<input class="pk-in pk-ptab-rename" aria-label={{t "pallet.ui.variants.name-of-the-option"}} value={{this.typing.text}} {{did-insert this.focus}} {{on "input" (this.bind "typing" "text")}} {{on "keydown" this.onTypingKey}} {{on "blur" this.rename}} />{{else}}<b>{{line.name}}</b>{{/if}}
+                    {{#if line.isTyping}}<input placeholder={{t "pallet.ui.hints.size"}} class="pk-in pk-ptab-rename" aria-label={{t "pallet.ui.variants.name-of-the-option"}} value={{this.typing.text}} {{did-insert this.focus}} {{on "input" (this.bind "typing" "text")}} {{on "keydown" this.onTypingKey}} {{on "blur" this.rename}} />{{else}}<b>{{line.name}}</b>{{/if}}
                     <span class="pk-meta">{{line.note}}</span><span class="pk-sp"></span>
                     <PkMenu @class="pk-ib" @label={{t "pallet.ui.variants.more-for-name" name=line.name}} @align="end">
                         <:button><PkIcon @name="more" @size={{14}} /></:button>
@@ -22,7 +22,7 @@
                 <div class="pk-row pk-wrap">
                     {{#each line.chips key="value" as |chip|}}
                         {{#if chip.isTyping}}
-                            <input class="pk-in pk-ptab-rename" aria-label={{t "pallet.ui.variants.value"}} value={{this.typing.text}} {{did-insert this.focus}} {{on "input" (this.bind "typing" "text")}} {{on "keydown" this.onTypingKey}} {{on "blur" this.rename}} />
+                            <input placeholder={{t "pallet.ui.hints.add-a-value"}} class="pk-in pk-ptab-rename" aria-label={{t "pallet.ui.variants.value"}} value={{this.typing.text}} {{did-insert this.focus}} {{on "input" (this.bind "typing" "text")}} {{on "keydown" this.onTypingKey}} {{on "blur" this.rename}} />
                         {{else}}
                             <span class="pk-chip"><button type="button" title={{t "pallet.ui.variants.rename"}} {{on "click" (fn this.type line chip.value)}}>{{chip.value}}</button><button type="button" class="pk-ptab-x" aria-label={{t "pallet.ui.variants.remove-value" value=chip.value}} disabled={{this.busy}} {{on "click" (fn this.removeValue line chip.value)}}><PkIcon @name="x" @size={{10}} /></button></span>
                         {{/if}}

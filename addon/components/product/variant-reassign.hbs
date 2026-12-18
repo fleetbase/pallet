@@ -11,7 +11,7 @@
             <thead><tr><th class="pk-fill">{{t "pallet.ui.variants.variant"}}</th><th>{{t "pallet.ui.variants.sku"}}</th><th class="pk-r">{{t "pallet.ui.variants.on-hand"}}</th><th class="pk-r">{{t "pallet.ui.variants.add"}}</th><th class="pk-r">{{t "pallet.ui.variants.after"}}</th><th></th></tr></thead>
             <tbody>
                 {{#each this.rows key="uuid" as |row|}}
-                    <tr><td class="pk-fill pk-strong" title={{row.name}}>{{row.name}}</td><td class="pk-mono pk-ptab-cut" title={{row.sku}}>{{or row.sku "—"}}</td><td class="pk-r">{{this.f.num row.has}}</td><td class="pk-r"><input type="number" min="0" class="pk-in pk-num-in pk-ptab-per" aria-label={{t "pallet.ui.variants.units-for-name" name=row.name}} value={{row.add}} {{on "input" (fn this.setAmount row)}} /></td><td class="pk-r pk-strong">{{this.f.num row.after}}</td><td class="pk-r"><button type="button" class="pk-lk" disabled={{lte this.left 0}} {{on "click" (fn this.giveRest row)}}>{{t "pallet.ui.variants.the-rest"}}</button></td></tr>
+                    <tr><td class="pk-fill pk-strong" title={{row.name}}>{{row.name}}</td><td class="pk-mono pk-ptab-cut" title={{row.sku}}>{{or row.sku "—"}}</td><td class="pk-r">{{this.f.num row.has}}</td><td class="pk-r"><input placeholder="0" type="number" min="0" class="pk-in pk-num-in pk-ptab-per" aria-label={{t "pallet.ui.variants.units-for-name" name=row.name}} value={{row.add}} {{on "input" (fn this.setAmount row)}} /></td><td class="pk-r pk-strong">{{this.f.num row.after}}</td><td class="pk-r"><button type="button" class="pk-lk" disabled={{lte this.left 0}} {{on "click" (fn this.giveRest row)}}>{{t "pallet.ui.variants.the-rest"}}</button></td></tr>
                 {{/each}}
             </tbody>
         </table>

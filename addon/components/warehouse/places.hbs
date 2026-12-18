@@ -2,7 +2,7 @@
 <div class="pk-flow-body">
     {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
     {{#if (eq this.change "capacity")}}
-        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.capacity-of-each-location"}}</span><span class="pk-in"><input type="number" min="0" value={{this.draft.capacity}} data-autofocus {{on "input" (this.bind "draft" "capacity" "number")}} /><span class="pk-u">{{@args.unit}}</span></span></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.capacity-of-each-location"}}</span><span class="pk-in"><input placeholder="0" type="number" min="0" value={{this.draft.capacity}} data-autofocus {{on "input" (this.bind "draft" "capacity" "number")}} /><span class="pk-u">{{@args.unit}}</span></span></label>
         <p class="pk-hint">{{t "pallet.ui.warehousedoc.n-0-means-the-location-is-not"}}</p>
         {{#if this.over.length}}<div class="pk-callout pk-warn"><PkIcon @name="warning" />{{t "pallet.ui.warehousedoc.count-of-them-hold-more-than" count=this.over.length}}</div>{{/if}}
     {{else if (eq this.change "unblock")}}
@@ -16,7 +16,7 @@
             <div class="pk-card"><table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.location"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.still-has"}}</th></tr></thead><tbody>{{#each this.held key="uuid" as |row|}}<tr><td class="pk-mono pk-strong">{{row.name}}</td><td>{{row.why}}</td></tr>{{/each}}</tbody></table></div>
         {{else}}
             <p>{{t "pallet.ui.warehousedoc.they-leave-every-list-picker-and"}}</p>
-            <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.reason"}}</span><input class="pk-in" type="text" value={{this.draft.reason}} {{on "input" (this.bind "draft" "reason")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.reason"}}</span><input placeholder={{t "pallet.ui.hints.why-it-changes"}} class="pk-in" type="text" value={{this.draft.reason}} {{on "input" (this.bind "draft" "reason")}} /></label>
             <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.draft.keep}} {{on "change" (this.bind "draft" "keep")}} />{{t "pallet.ui.warehousedoc.keep-their-codes-so-nothing-else"}}</label>
         {{/if}}
     {{else}}

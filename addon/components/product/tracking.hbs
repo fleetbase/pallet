@@ -17,7 +17,7 @@
                                     {{#if (not row.needs)}}<span class="pk-b pk-ok pk-dot">{{if this.isLot (t "pallet.ui.productedit.keeps-its-lot") (if this.isExpiry (t "pallet.ui.productedit.keeps-its-date") (t "pallet.ui.productedit.keeps-its-serial"))}}</span>
                                     {{else if this.isSerial}}<span class="pk-b pk-crit">{{t "pallet.ui.productedit.needs-count-serials" count=row.on_hand}}</span>
                                     {{else if (eq this.rest "block")}}<span class="pk-b pk-warn">{{t "pallet.ui.productedit.blocked-from-picking"}}</span>
-                                    {{else if this.isLot}}<input class="pk-in pk-mono pk-pedit-lot" aria-label={{t "pallet.ui.productedit.lot-for-warehouse" warehouse=row.warehouse}} value={{row.given.number}} {{on "input" (fn this.give row "number")}} />
+                                    {{else if this.isLot}}<input placeholder="LOT-{yy}{mm}-{seq:4}" class="pk-in pk-mono pk-pedit-lot" aria-label={{t "pallet.ui.productedit.lot-for-warehouse" warehouse=row.warehouse}} value={{row.given.number}} {{on "input" (fn this.give row "number")}} />
                                     {{else}}<input type="date" class="pk-in pk-pedit-lot" aria-label={{t "pallet.ui.productedit.expiry-date-for-warehouse" warehouse=row.warehouse}} value={{row.given.expires_at}} {{on "input" (fn this.give row "expires_at")}} />{{/if}}
                                 </td>
                             </tr>

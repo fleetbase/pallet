@@ -3,10 +3,10 @@
     <div class="pk-flow-body pk-col pk-g14">
         {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
         <div class="pk-fields">
-            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.name"}}</span><input type="text" class="pk-in" maxlength="120" autocomplete="off" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.name"}}</span><input placeholder={{t "pallet.ui.hints.full-name"}} type="text" class="pk-in" maxlength="120" autocomplete="off" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
             <label class="pk-fld"><span>{{t "pallet.ui.suppliers.role"}}</span><input type="text" class="pk-in" maxlength="120" autocomplete="off" placeholder={{t "pallet.ui.suppliers.sales-accounts-dispatch"}} value={{this.draft.role}} {{on "input" (this.bind "draft" "role")}} /></label>
-            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.email"}}</span><input type="email" class="pk-in" autocomplete="off" value={{this.draft.email}} {{on "input" (this.bind "draft" "email")}} /></label>
-            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.phone"}}</span><input type="tel" class="pk-in" maxlength="60" autocomplete="off" value={{this.draft.phone}} {{on "input" (this.bind "draft" "phone")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.email"}}</span><input placeholder="name@supplier.com" type="email" class="pk-in" autocomplete="off" value={{this.draft.email}} {{on "input" (this.bind "draft" "email")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.phone"}}</span><input placeholder={{t "pallet.ui.hints.phone-number"}} type="tel" class="pk-in" maxlength="60" autocomplete="off" value={{this.draft.phone}} {{on "input" (this.bind "draft" "phone")}} /></label>
         </div>
         <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.draft.gets_pos}} disabled={{not this.draft.email}} {{on "change" this.flip}} />{{t "pallet.ui.suppliers.gets-pos"}} <span class="pk-muted">{{t "pallet.ui.suppliers.chosen-first-when-an-order-is"}}</span></label>
     </div>

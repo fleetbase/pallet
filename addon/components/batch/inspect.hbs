@@ -4,8 +4,8 @@
     {{#if this.draft}}
         <div class="pk-strip">
             <div><span>{{t "pallet.ui.lots.in-quality-control"}}</span><b>{{this.f.num this.record.quantity}}</b><i>{{this.record.warehouse.name}} · {{or this.record.location (t "pallet.ui.lots.unbinned")}}</i></div>
-            <div><span>{{t "pallet.ui.lots.sample"}}</span><input type="number" min="0" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.lots.sample"}} disabled={{not this.record.is_open}} value={{this.draft.sample}} {{on "input" (this.bind "draft" "sample" "int")}} /></div>
-            <div><span>{{t "pallet.ui.lots.failed"}}</span><input type="number" min="0" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.lots.failed"}} disabled={{not this.record.is_open}} value={{this.draft.failed}} {{on "input" (this.bind "draft" "failed" "int")}} /></div>
+            <div><span>{{t "pallet.ui.lots.sample"}}</span><input placeholder="0" type="number" min="0" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.lots.sample"}} disabled={{not this.record.is_open}} value={{this.draft.sample}} {{on "input" (this.bind "draft" "sample" "int")}} /></div>
+            <div><span>{{t "pallet.ui.lots.failed"}}</span><input placeholder="0" type="number" min="0" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.lots.failed"}} disabled={{not this.record.is_open}} value={{this.draft.failed}} {{on "input" (this.bind "draft" "failed" "int")}} /></div>
             <div><span>{{t "pallet.ui.lots.passed"}}</span><b>{{this.f.num this.passed "—"}}</b></div>
         </div>
         <div class="pk-ctl-pair">
@@ -20,12 +20,12 @@
             </section>
             <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.lots.decision"}}</b></div>
                 {{#if this.record.is_open}}
-                    {{#each this.decisions key="id" as |one|}}<label class="pk-ctl-answer {{if (eq one.id this.draft.decision) 'pk-on'}}"><input type="radio" name="pk-ctl-decision" checked={{eq one.id this.draft.decision}} {{on "change" (fn this.decide one.id)}} /><span class="pk-col"><b>{{one.name}}</b><span class="pk-meta">{{one.note}}</span></span></label>{{/each}}
+                    {{#each this.decisions key="id" as |one|}}<label class="pk-ctl-answer {{if (eq one.id this.draft.decision) 'pk-on'}}"><input type="radio" class="pk-rd" name="pk-ctl-decision" checked={{eq one.id this.draft.decision}} {{on "change" (fn this.decide one.id)}} /><span class="pk-col"><b>{{one.name}}</b><span class="pk-meta">{{one.note}}</span></span></label>{{/each}}
                     <div class="pk-pad pk-col pk-g12">
-                        {{#if (eq this.draft.decision "partial")}}<label class="pk-fld"><span>{{t "pallet.ui.lots.units-to-release"}}</span><input type="number" min="1" max={{this.record.quantity}} class="pk-in pk-num-in" value={{this.draft.released}} {{on "input" (this.bind "draft" "released" "int")}} /></label>{{/if}}
+                        {{#if (eq this.draft.decision "partial")}}<label class="pk-fld"><span>{{t "pallet.ui.lots.units-to-release"}}</span><input placeholder="0" type="number" min="1" max={{this.record.quantity}} class="pk-in pk-num-in" value={{this.draft.released}} {{on "input" (this.bind "draft" "released" "int")}} /></label>{{/if}}
                         {{#if this.hasRelease}}<div class="pk-fld"><span>{{t "pallet.ui.lots.released-go-to"}}</span><PkPick @endpoint="bin-locations" @params={{hash warehouse=this.record.warehouse.uuid}} @label={{this.nameOf}} @value={{this.draft.release_to}} @onPick={{fn (this.setter "draft" "release_to")}} @allowClear={{true}} @clearLabel={{t "pallet.ui.lots.unbinned-to-put-away-later"}} @placeholder={{t "pallet.ui.lots.unbinned-to-put-away-later"}} @name={{t "pallet.ui.lots.released-go-to"}} /></div>{{/if}}
                         {{#if this.hasReject}}<label class="pk-fld"><span>{{t "pallet.ui.lots.rejected"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "reject_to")}}><option value="return" selected={{eq this.draft.reject_to "return"}}>{{t "pallet.ui.lots.keep-held-return-to-the-supplier"}}</option><option value="write_off" selected={{eq this.draft.reject_to "write_off"}}>{{t "pallet.ui.lots.write-off-as-damaged"}}</option></select></label>{{/if}}
-                        <label class="pk-fld"><span>{{t "pallet.ui.lots.note"}}</span><textarea class="pk-in" rows="2" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}}></textarea></label>
+                        <label class="pk-fld"><span>{{t "pallet.ui.lots.note"}}</span><textarea placeholder={{t "pallet.ui.hints.what-you-saw-for-whoever-reads"}} class="pk-in" rows="2" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}}></textarea></label>
                     </div>
                 {{else}}
                     <div class="pk-pad pk-ctl-facts">

@@ -15,7 +15,7 @@
                         <td class="pk-fill"><span class="pk-row pk-g8"><span class="pk-thumb pk-rowthumb"><PkIcon @name="box" @size={{11}} /></span><b class="pk-ell" title={{line.name}}>{{line.name}}</b></span></td>
                         <td class="pk-mono"><span class="pk-ell pk-so-sku" title={{line.sku}}>{{or line.sku "—"}}</span></td>
                         <td class="pk-r">{{this.f.num line.ordered}}</td><td class="pk-r">{{this.f.num line.shipped}}</td><td class="pk-r">{{this.f.num line.picked}}</td><td class="pk-r">{{this.f.num line.can}}</td>
-                        <td class="pk-r"><input type="number" min="0" max={{line.can}} class="pk-in pk-num-in pk-so-take" value={{line.units}} disabled={{or this.isWhole line.isOff this.refusal}} aria-label={{t "pallet.ui.selling.units-of-name-to-cancel" name=line.name}} {{on "change" (fn this.setUnits line.line)}} /></td>
+                        <td class="pk-r"><input placeholder="0" type="number" min="0" max={{line.can}} class="pk-in pk-num-in pk-so-take" value={{line.units}} disabled={{or this.isWhole line.isOff this.refusal}} aria-label={{t "pallet.ui.selling.units-of-name-to-cancel" name=line.name}} {{on "change" (fn this.setUnits line.line)}} /></td>
                         <td class="pk-muted">{{line.holds}}</td>
                         <td>{{#if line.backText}}<span class="pk-b pk-warn">{{line.backText}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td>
                     </tr>

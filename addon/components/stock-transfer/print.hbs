@@ -2,7 +2,7 @@
 <div class="pk-flow-body">
     <div class="pk-row pk-g12">
         <div class="pk-seg" role="group" aria-label={{t "pallet.ui.transfers.what-to-print"}}><button type="button" class={{if this.isSlip "pk-on"}} aria-pressed={{if this.isSlip "true" "false"}} {{on "click" (fn (this.set "kind") "slip")}}>{{t "pallet.ui.transfers.transfer-slip"}}</button><button type="button" class={{unless this.isSlip "pk-on"}} aria-pressed={{if this.isSlip "false" "true"}} {{on "click" (fn (this.set "kind") "labels")}}>{{t "pallet.ui.transfers.pallet-labels"}}</button></div>
-        {{#unless this.isSlip}}<label class="pk-row pk-g8"><span>{{t "pallet.ui.transfers.how-many"}}</span><input type="number" min="1" max="50" class="pk-in pk-num-in pk-ctl-qty" value={{this.count}} {{on "input" (this.set "count")}} /></label>{{/unless}}
+        {{#unless this.isSlip}}<label class="pk-row pk-g8"><span>{{t "pallet.ui.transfers.how-many"}}</span><input placeholder="0" type="number" min="1" max="50" class="pk-in pk-num-in pk-ctl-qty" value={{this.count}} {{on "input" (this.set "count")}} /></label>{{/unless}}
     </div>
     <div class="pk-ctl-paper {{if this.isSlip 'pk-ctl-a4'}}" {{did-insert this.setSheet}}>
         {{#if this.isSlip}}

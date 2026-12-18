@@ -1,6 +1,6 @@
 import PkDocBase from '../../utils/pk-doc';
 import { tracked } from '../../utils/pk-component';
-import { openDocument, traceLot } from '../../utils/pk-open';
+import { notifyRecall, openDocument, traceLot } from '../../utils/pk-open';
 import LotWords from '../../utils/lot-words';
 
 /** Where a lot went: who it came from, where it is, what was counted off, which transfers took it and who received it. */
@@ -213,20 +213,27 @@ export default class BatchTraceComponent extends PkDocBase {
 
     export = () => this.act('export', () => this.api.download(`lots/${this.id}/trace/export`, {}, { fileName: `recall-${this.record.number}.csv` }));
 
-    get emails() {
-        return [...new Set(this.trace.orders.map((order) => order.email).filter(Boolean))];
+    /** The customers of the trace with an email address, one for each address, and whether they were told. */
+    get reachable() {
+        return this.record.recall?.recipients ?? [];
     }
 
-    /** The message opens in the person's own mail program, with the customers in blind copy. Nothing is sent from here. */
-    get mailto() {
-        const { number, product } = this.record;
-        const subject = this.intl.t('pallet.ui.lots.recall-of-product-lot-number', { product: product?.name ?? '', number });
-        const body = this.intl.t('pallet.ui.lots.you-received-units-of-product-from', {
-            product: product?.name ?? '',
-            number,
-        });
-        return `mailto:?bcc=${this.emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    get untold() {
+        return this.reachable.filter((to) => !to.told_at);
     }
+
+    /** Who was written to about the recall that is on, newest first. */
+    get notices() {
+        return (this.record.recall?.notices ?? []).map((notice) => ({
+            ...notice,
+            key: `${notice.email}-${notice.at}`,
+            who: notice.name ?? notice.email,
+            state: notice.status === 'sent' ? { text: this.intl.t('pallet.ui.lots.sent'), tone: 'pk-ok' } : { text: this.intl.t('pallet.ui.lots.did-not-go-out'), tone: 'pk-crit', note: notice.error },
+        }));
+    }
+
+    /** The emails are written, checked and sent in a sheet of their own; the lot keeps who was told. */
+    notify = () => notifyRecall(this.flow, { id: this.id }, { label: this.intl.t('pallet.ui.lots.write-to-the-customers'), onClose: (isSent) => isSent && this.load() });
 
     get leaving() {
         return this.trace.places.filter((place) => place.status !== 'quarantined').reduce((sum, place) => sum + place.units, 0);
@@ -246,8 +253,8 @@ export default class BatchTraceComponent extends PkDocBase {
                 onClose: (record) => {
                     if (record) {
                         this.api.changed('lots', 'stock', 'locations');
-                        if (this.hasEmail && this.emails.length) {
-                            window.location.href = this.mailto;
+                        if (this.hasEmail && this.reachable.length) {
+                            this.notify();
                         }
                     }
                 },

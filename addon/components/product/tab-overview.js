@@ -77,6 +77,32 @@ export default class ProductTabOverviewComponent extends PkComponent {
 
     makePrimary = (file) => this.save({ photo_uuid: file.uuid });
 
+    /** Takes a file off the product for good. When it was the primary image, the next image takes its place. */
+    removeFile = async (file) => {
+        const agreed = await this.flow.confirm({
+            title: this.intl.t('pallet.ui.product.remove-name-2', { name: file.name }),
+            body: this.intl.t('pallet.ui.product.the-file-is-deleted-from-this'),
+            accept: this.intl.t('pallet.ui.product.remove'),
+            danger: true,
+            icon: 'trash',
+        });
+        if (!agreed) {
+            return;
+        }
+        const next = file.isPrimary ? this.others.find((one) => one.isImage) : null;
+        const done = await this.act('remove', async () => {
+            await this.api.put(`products/${this.product.uuid}/files`, { remove: [file.uuid] });
+            if (next) {
+                await this.api.put(`products/${this.product.uuid}`, { product: { photo_uuid: next.uuid } });
+            }
+            return true;
+        });
+        if (done) {
+            this.api.changed('products');
+            this.flow.toast({ text: this.intl.t('pallet.ui.product.removed-name', { name: file.name }) });
+        }
+    };
+
     save = async (product) => {
         if (await this.act('save', () => this.api.put(`products/${this.product.uuid}`, { product }))) {
             this.api.changed('products');

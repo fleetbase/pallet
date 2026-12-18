@@ -72,6 +72,29 @@ export const PALLET_PAGE_SECTIONS = [
             ['audits', 'magnifying-glass', 'analytics.audits', ['audit trail', 'activity', 'events']],
         ],
     },
+    {
+        // Settings pages: on one of them the dock draws these as the settings rail, under their groups (the fifth entry).
+        key: 'settings',
+        icon: 'gear',
+        items: [
+            ['settings-general', 'sliders', 'settings.general', ['default warehouse', 'currency', 'time zone', 'unit of measure', 'date format'], 'organization'],
+            ['settings-numbering', 'hashtag', 'settings.numbering', ['document numbers', 'number pattern', 'sequence'], 'organization'],
+            ['settings-notifications', 'bell', 'settings.notifications', ['alerts', 'email', 'who is told'], 'organization'],
+            ['settings-warehouses', 'warehouse', 'settings.warehouses', ['put-away', 'location names', 'capacity'], 'stock'],
+            ['settings-reservations', 'lock', 'settings.reservations', ['holds', 'hold expiry', 'allocation'], 'stock'],
+            ['settings-counts', 'clipboard-list', 'settings.counts', ['cycle counts', 'tolerance', 'blind counts', 'programme'], 'stock'],
+            ['settings-adjustments', 'sliders-h', 'settings.adjustments', ['approval', 'reasons', 'adjustment rules'], 'stock'],
+            ['settings-reorder', 'cart-flatbed', 'settings.reorder', ['reorder point', 'reorder quantity'], 'stock'],
+            ['settings-catalog', 'boxes-stacked', 'settings.catalog', ['sku pattern', 'new products'], 'stock'],
+            ['settings-labels', 'barcode', 'settings.labels', ['label size', 'barcode prefix'], 'stock'],
+            ['settings-scanner', 'mobile-screen-button', 'settings.scanner', ['handheld', 'picker pin'], 'stock'],
+            ['settings-purchasing', 'file-invoice-dollar', 'settings.purchasing', ['purchase approvals', 'taxes', 'supplier email'], 'orders'],
+            ['settings-receiving', 'dolly', 'settings.receiving', ['over-receipt', 'damage reasons', 'landed costs', 'quarantine'], 'orders'],
+            ['settings-sales', 'cash-register', 'settings.sales', ['short stock', 'price lists', 'reserve limit', 'shelf life'], 'orders'],
+            ['settings-fulfilment', 'box', 'settings.fulfilment', ['pack stations', 'boxes', 'returns', 'restocking fee'], 'orders'],
+            ['settings-extensions', 'puzzle-piece', 'settings.extensions', ['integrations', 'storefront'], 'more'],
+        ],
+    },
 ];
 
 /** Registry the dock flyout reads Pallet's pages from (`engine:<header item id>`). */
@@ -106,13 +129,15 @@ export function buildPalletPagePanels(t, menuService = null) {
         priority: sectionIndex,
         _isMenuPanel: true,
         get items() {
-            const pages = section.items.map(([key, icon, route], index) => ({
+            const pages = section.items.map(([key, icon, route, , group], index) => ({
                 id: `pallet:${route}`,
                 title: translate(t, `navigation.${key}.label`),
                 icon,
                 route: `${PALLET_ROUTE_PREFIX}${route}`,
                 priority: index,
                 section: section.key ?? 'home',
+                // a settings page's group in the settings rail
+                ...(group ? { group: translate(t, `navigation.settings-group-${group}.label`) } : {}),
                 _isPanelItem: true,
             }));
             // shown here, so not again under the panels

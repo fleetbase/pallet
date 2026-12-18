@@ -12,6 +12,6 @@
         {{#if this.picks}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.lots.lists-still-picks-from-this-lot" lists=this.picks}}</span></div>{{/if}}
         {{#if this.plan.stays}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.lots.n-units-stay-in-quality-control" n=this.plan.stays}}</span></div>{{/if}}
     {{/if}}
-    <label class="pk-fld"><span>{{t "pallet.ui.lots.why"}}{{#if this.isStop}} <b class="pk-t-crit">*</b>{{/if}}</span><textarea class="pk-in" rows="3" data-autofocus value={{this.reason}} {{on "input" (this.set "reason")}}></textarea></label>
+    <label class="pk-fld"><span>{{t "pallet.ui.lots.why"}}{{#if this.isStop}} <b class="pk-t-crit">*</b>{{/if}}</span><textarea placeholder={{t "pallet.ui.hints.why-it-changes-kept-in-the"}} class="pk-in" rows="3" data-autofocus value={{this.reason}} {{on "input" (this.set "reason")}}></textarea></label>
 </form>
 <footer class="pk-foot"><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.lots.cancel"}}</button><span class="pk-sp"></span><button type="submit" form="pk-ctl-lot-status" class="pk-btn {{if this.isRecall 'pk-danger' 'pk-p'}}" disabled={{or this.busy (not this.plan) (and this.isStop (not this.reason))}}>{{this.action}}</button></footer>

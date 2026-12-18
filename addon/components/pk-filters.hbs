@@ -20,6 +20,7 @@
                     type={{if (eq row.spec.type "date") "date" (if (or (eq row.spec.type "number") (eq row.spec.type "money")) "number" "text")}}
                     value={{row.value}}
                     aria-label={{t "pallet.ui.kit.value"}}
+                    placeholder={{t "pallet.ui.kit.value"}}
                     {{on "input" (fn this.setValue row)}}
                 />
             {{/if}}

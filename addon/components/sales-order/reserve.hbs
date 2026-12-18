@@ -8,8 +8,8 @@
         {{else}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.selling.reserve-keeps-stock-for-a-draft"}}</span></div>{{/if}}
         {{#if this.found.waiting}}<div class="pk-callout pk-warn"><PkIcon @name="clock" /><span>{{t "pallet.ui.selling.name-asked-to-reserve-units-units" name=(or this.found.waiting.by "—") units=(this.f.num this.found.waiting.units) when=(this.f.ago this.found.waiting.at)}}</span></div>{{/if}}
         <div class="pk-fields pk-3">
-            <label class="pk-fld"><span>{{t "pallet.ui.selling.for"}}</span><input type="text" class="pk-in" disabled value={{this.found.order.number}} /></label>
-            <label class="pk-fld"><span>{{t "pallet.ui.selling.warehouse"}}</span><input type="text" class="pk-in" disabled value={{or this.found.order.warehouse "—"}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.for"}}</span><input placeholder={{t "pallet.ui.hints.order"}} type="text" class="pk-in" disabled value={{this.found.order.number}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.warehouse"}}</span><input placeholder={{t "pallet.ui.hints.warehouse"}} type="text" class="pk-in" disabled value={{or this.found.order.warehouse "—"}} /></label>
             <label class="pk-fld"><span>{{t "pallet.ui.selling.expires"}}</span><select class="pk-in" disabled={{this.isBlocked}} {{on "change" this.setHours}}>{{#each this.hourPicks key="hours" as |one|}}<option value={{one.hours}} selected={{one.isOn}}>{{one.name}}</option>{{/each}}</select><span class="pk-hint">{{this.f.when this.until}}</span></label>
         </div>
         <section class="pk-card">
@@ -17,7 +17,7 @@
             {{#if this.lines.length}}
                 <table class="pk-t pk-c pk-so-edit">
                     <thead><tr><th scope="col">{{t "pallet.ui.selling.product"}}</th><th scope="col">{{t "pallet.ui.selling.sku"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.want"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.free"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.reserve"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.selling.result"}}</span></th></tr></thead>
-                    <tbody>{{#each this.lines key="uuid" as |line|}}<tr><td class="pk-fill"><span class="pk-ell" title={{line.name}}>{{line.name}}</span></td><td class="pk-mono">{{or line.sku "—"}}</td><td class="pk-r">{{this.f.num line.want}}</td><td class="pk-r">{{this.f.num line.free}}</td><td class="pk-r"><input type="number" min="0" class="pk-in pk-num-in pk-so-take {{if line.isOver 'pk-bad'}}" value={{line.units}} disabled={{this.isBlocked}} aria-label={{t "pallet.ui.selling.units-of-name-to-reserve" name=line.name}} {{on "input" (fn this.setUnits line)}} /></td><td><PkCell @cell={{line.says}} /></td></tr>{{/each}}</tbody>
+                    <tbody>{{#each this.lines key="uuid" as |line|}}<tr><td class="pk-fill"><span class="pk-ell" title={{line.name}}>{{line.name}}</span></td><td class="pk-mono">{{or line.sku "—"}}</td><td class="pk-r">{{this.f.num line.want}}</td><td class="pk-r">{{this.f.num line.free}}</td><td class="pk-r"><input placeholder="0" type="number" min="0" class="pk-in pk-num-in pk-so-take {{if line.isOver 'pk-bad'}}" value={{line.units}} disabled={{this.isBlocked}} aria-label={{t "pallet.ui.selling.units-of-name-to-reserve" name=line.name}} {{on "input" (fn this.setUnits line)}} /></td><td><PkCell @cell={{line.says}} /></td></tr>{{/each}}</tbody>
                 </table>
             {{else}}<div class="pk-empty"><b>{{t "pallet.ui.selling.every-unit-is-held-already"}}</b></div>{{/if}}
         </section>

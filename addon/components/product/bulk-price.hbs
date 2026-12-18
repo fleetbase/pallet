@@ -18,7 +18,7 @@
             </select>
         </label>
         <label class="pk-fld"><span>{{t "pallet.ui.products.amount"}}</span>
-            <span class="pk-in pk-amount"><input type="number" min="0" step="any" data-autofocus value={{this.draft.value}} {{on "input" (this.bind "draft" "value")}} /><span class="pk-u">{{if this.isPercent "%" (this.f.symbol this.currency)}}</span></span>
+            <span class="pk-in pk-amount"><input placeholder="0" type="number" min="0" step="any" data-autofocus value={{this.draft.value}} {{on "input" (this.bind "draft" "value")}} /><span class="pk-u">{{if this.isPercent "%" (this.f.symbol this.currency)}}</span></span>
         </label>
         <label class="pk-fld"><span>{{t "pallet.ui.products.round-to"}}</span>
             <select class="pk-in" {{on "change" (this.bind "draft" "round")}}>

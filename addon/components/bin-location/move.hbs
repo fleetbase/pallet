@@ -26,7 +26,7 @@
                             <td class="pk-mono pk-loc-short"><span class="pk-ell" title={{line.row.sku}}>{{this.f.text line.row.sku}}</span></td>
                             <td class="pk-mono pk-loc-short"><span class="pk-ell" title={{line.row.lot}}>{{this.f.text line.row.lot}}</span></td>
                             <td class="pk-r">{{this.f.num line.row.on_hand}}</td>
-                            <td><input type="number" min="1" max={{line.row.on_hand}} class="pk-in pk-loc-num" value={{line.quantity}} disabled={{not line.isOn}} aria-label={{t "pallet.ui.locationflows.how-many-of-name" name=line.row.product}} {{on "input" (fn this.setQuantity line)}} /></td>
+                            <td><input placeholder="0" type="number" min="1" max={{line.row.on_hand}} class="pk-in pk-loc-num" value={{line.quantity}} disabled={{not line.isOn}} aria-label={{t "pallet.ui.locationflows.how-many-of-name" name=line.row.product}} {{on "input" (fn this.setQuantity line)}} /></td>
                             <td>{{#if (eq this.way "one")}}<span class="pk-mono pk-strong">{{this.f.text line.to.name}}</span>{{else}}<span class="pk-loc-to"><PkPick @endpoint="bin-locations/table" @params={{this.places}} @value={{line.to}} @onPick={{fn this.setTo line}} @meta={{this.metaOfPlace}} @placeholder={{t "pallet.ui.locationflows.choose"}} @disabled={{not line.isOn}} @name={{t "pallet.ui.locationflows.to-2"}} /></span>{{/if}}</td>
                             <td class={{if line.isOdd (if line.isBad "pk-t-crit" "pk-t-warn") "pk-muted"}}>{{line.fit}}</td>
                         </tr>

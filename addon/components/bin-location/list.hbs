@@ -1,4 +1,6 @@
-{{#if (eq this.mode "floor")}}
+{{#if (eq this.mode "plan")}}
+    <BinLocation::Plan @list={{this}} ...attributes />
+{{else if (eq this.mode "floor")}}
     <BinLocation::Floor @list={{this}} ...attributes />
 {{else if (eq this.mode "tree")}}
     <BinLocation::Tree @list={{this}} ...attributes />

@@ -8,7 +8,7 @@
             <section class="pk-pedit-part">
                 <div class="pk-sec">{{t "pallet.ui.productedit.product"}}</div>
                 <div class="pk-fields">
-                    <label class="pk-fld" data-field="name"><span>{{t "pallet.ui.productedit.name"}} <b class="pk-t-crit">*</b></span><input class="pk-in {{if (and this.hasTried (this.hasProblem 'name')) 'pk-bad'}}" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
+                    <label class="pk-fld" data-field="name"><span>{{t "pallet.ui.productedit.name"}} <b class="pk-t-crit">*</b></span><input placeholder={{t "pallet.ui.hints.steel-shelving-bracket"}} class="pk-in {{if (and this.hasTried (this.hasProblem 'name')) 'pk-bad'}}" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
                     <Product::Fields @form={{this}} @show="category"><span class="pk-hint"><button type="button" class="pk-lk" {{on "click" this.newCategory}}>{{t "pallet.ui.productedit.new-category"}}</button></span></Product::Fields>
                 </div>
             </section>

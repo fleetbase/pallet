@@ -386,7 +386,7 @@ class CycleCount extends Model
 
         static::creating(function ($model) {
             if (!$model->count_number) {
-                $model->count_number = 'CC-' . strtoupper(uniqid());
+                $model->count_number = \Fleetbase\Pallet\Support\Numbers::next('cycle_count', $model, 'count_number');
             }
             if (!$model->status) {
                 $model->status = 'pending';

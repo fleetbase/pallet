@@ -48,6 +48,7 @@ export default class SalesOrderTabOverviewComponent extends PkComponent {
         return [
             {
                 title: this.intl.t('pallet.ui.selling.customer-2'),
+                edit: customer ? this.editCustomer : null,
                 facts: [
                     { label: this.intl.t('pallet.ui.selling.customer-2'), value: customer?.name, strong: true },
                     { label: this.intl.t('pallet.ui.selling.contact'), value: contact?.name },
@@ -99,6 +100,14 @@ export default class SalesOrderTabOverviewComponent extends PkComponent {
     get canEdit() {
         return this.order.can.edit === true;
     }
+
+    /** The customer's own name, email, phone and addresses, as every order of theirs sees them. */
+    editCustomer = async () => {
+        const [customer] = (await this.act('customer', () => this.api.get('sales-orders/customers', { uuid: this.order.customer.uuid }))) ?? [];
+        if (customer) {
+            this.doc.selling.dialog('customer', { customer }, { width: 560, label: this.intl.t('pallet.ui.selling.customer-details'), onClose: (saved) => saved?.uuid && this.doc.load?.() });
+        }
+    };
 
     openLine = (line) => line.product_id && openDocument(this, { kind: 'product', id: line.product_id });
     openLines = () => this.doc.goTab('lines');

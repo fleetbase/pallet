@@ -142,10 +142,11 @@ export default class ProductLabelsComponent extends PkComponent {
         return this.codes[line.product.uuid] ?? (variant ? (variant.barcode ?? variant.sku) : null) ?? (line.product.barcode || line.product.sku);
     }
 
-    draw(line) {
+    /** What one label says, for the drawing and for a label printer alike. */
+    fields(line) {
         const { show } = this;
         const { product, row } = line;
-        return labelSvg(this.size, {
+        return {
             name: show.name ? [product.name, row?.variant?.name].filter(Boolean).join(' · ') : null,
             sku: show.sku ? (row?.variant?.sku ?? product.sku) : null,
             barcode: show.barcode ? this.barcodeOf(line) : null,
@@ -153,8 +154,42 @@ export default class ProductLabelsComponent extends PkComponent {
             expires: show.expires && row?.expires_at ? this.f.fullDate(row.expires_at) : null,
             price: show.price && Number(product.unit_price) > 0 ? this.f.money(product.unit_price, product.currency) : null,
             location: show.location ? row?.location?.name : null,
-        });
+        };
     }
+
+    draw(line) {
+        return labelSvg(this.size, this.fields(line));
+    }
+
+    /** The labels as a label printer takes them: the same lines and code, with how many of each. */
+    zpl = () => this.printed.map((line) => ({ ...this.fields(line), copies: line.count }));
+
+    get fileName() {
+        return this.isMany ? 'product-labels' : `labels-${this.first.sku ?? this.first.name}`;
+    }
+
+    /** Keeps on each product that its labels were printed, and on which rows. */
+    async record(printed, size) {
+        for (const product of new Set(printed.map((line) => line.product))) {
+            const own = printed.filter((line) => line.product === product);
+            await this.api.post(`products/${product.uuid}/labels`, {
+                count: own.reduce((sum, line) => sum + line.count, 0),
+                template: size.id,
+                rows: own.filter((line) => line.row).map((line) => line.row.uuid),
+            });
+        }
+    }
+
+    /** A network printer took the job: it is recorded as a print from the dialog is. */
+    sentTo = async (sent, printer) => {
+        const { printed, total, size, api, flow } = this;
+        const done = await this.act('record', () => this.record(printed, size));
+        if (done) {
+            api.changed('stock', 'products');
+            flow.toast({ text: this.intl.t('pallet.ui.productflows.count-labels-sent-to-name-and', { count: total, name: printer.name }) });
+            this.args.close(true);
+        }
+    };
 
     get printed() {
         return this.rows.filter((row) => row.count > 0);
@@ -225,14 +260,7 @@ export default class ProductLabelsComponent extends PkComponent {
         const { api, flow } = this;
         const done = await this.act('print', async () => {
             await again();
-            for (const product of new Set(printed.map((line) => line.product))) {
-                const own = printed.filter((line) => line.product === product);
-                await api.post(`products/${product.uuid}/labels`, {
-                    count: own.reduce((sum, line) => sum + line.count, 0),
-                    template: size.id,
-                    rows: own.filter((line) => line.row).map((line) => line.row.uuid),
-                });
-            }
+            await this.record(printed, size);
         });
         const actions = [{ label: this.intl.t('pallet.ui.productflows.print-again'), kind: 'ghost', onClick: again }];
         if (done) {

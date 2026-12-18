@@ -224,6 +224,13 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         $router->get('settings', 'SettingsController@show');
                         $router->put('settings', 'SettingsController@update');
                         $router->post('settings/apply-hold-expiry', 'SettingsController@applyHoldExpiry');
+                        $router->get('printers', 'PrinterController@index');
+                        $router->post('printers', 'PrinterController@store');
+                        $router->post('printers/zpl', 'PrinterController@zpl');
+                        $router->put('printers/{id}', 'PrinterController@update');
+                        $router->delete('printers/{id}', 'PrinterController@destroy');
+                        $router->post('printers/{id}/test', 'PrinterController@testLabel');
+                        $router->post('printers/{id}/print', 'PrinterController@print');
                         $router->get('batches/{id}/trace', 'BatchController@trace');
                         $router->post('batches/{id}/quarantine', 'BatchController@quarantine');
 
@@ -320,6 +327,8 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                             $router->get('short-lines', 'SellingController@shortLines');
                             $router->get('form', 'SellingController@form');
                             $router->get('customers', 'SellingController@customers');
+                            $router->post('customers', 'SellingController@addCustomer');
+                            $router->put('customers/{customer}', 'SellingController@saveCustomer');
                             $router->put('customers/{customer}/terms', 'SellingController@terms');
                             $router->put('price-lists', 'SellingController@priceLists');
                             $router->get('products', 'SellingController@products');
@@ -589,6 +598,9 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         $router->get('warehouses/{id}/qr', 'WarehouseSetupController@qr');
                         $router->post('warehouses/{id}/print-jobs', 'WarehouseSetupController@printed');
                         $router->patch('warehouses/{id}/print-jobs/{job}', 'WarehouseSetupController@printJob');
+                        $router->put('warehouses/{id}/floor-plan', 'FloorPlanController@save');
+                        $router->delete('warehouses/{id}/floor-plan', 'FloorPlanController@clear');
+                        $router->get('bin-locations/floor-plan', 'FloorPlanController@show');
                         $router->post('warehouse-zones/save', 'LocationFlowController@saveZone');
                         $router->get('warehouse-zones/{id}/insight', 'LocationFlowController@zone');
                         $router->post('warehouse-zones/{id}/remove', 'LocationFlowController@removeZone');
@@ -659,6 +671,8 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         $router->get('lots/{id}/movements', 'LotController@movements');
                         $router->get('lots/{id}/trace', 'LotController@trace');
                         $router->get('lots/{id}/trace/export', 'LotController@exportTrace');
+                        $router->get('lots/{id}/recall-notices', 'LotController@notices');
+                        $router->post('lots/{id}/recall-notices', 'LotController@notify');
                         foreach (['status', 'retag', 'split', 'certificate'] as $step) {
                             $router->post("lots/{id}/{$step}", "LotController@{$step}");
                         }

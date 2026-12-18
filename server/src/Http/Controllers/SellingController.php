@@ -13,6 +13,7 @@ use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\SalesOrderItem;
 use Fleetbase\Pallet\Models\SalesTemplate;
 use Fleetbase\Pallet\Notifications\SalesMention;
+use Fleetbase\Pallet\Support\Customers;
 use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Support\Backorders;
 use Fleetbase\Pallet\Support\Extensions;
@@ -148,6 +149,18 @@ class SellingController extends Controller
         $terms = CustomerTerm::where('company_uuid', session('company'))->whereIn('customer_uuid', $rows->pluck('uuid'))->get()->keyBy('customer_uuid');
 
         return response()->json($rows->map(fn ($row) => SalesDocument::customer($row, $terms[$row->uuid] ?? null))->values());
+    }
+
+    /** POST sales-orders/customers { name, email, phone, note, address: { line, line2, city, postcode, country } }: a new customer, kept where Fleetbase keeps them. */
+    public function addCustomer(Request $request)
+    {
+        return StockControl::attempt(fn () => Customers::create($request->only(['name', 'email', 'phone', 'note', 'address'])));
+    }
+
+    /** PUT sales-orders/customers/{customer} { name, email, phone, note, address }: its contact details, corrected. */
+    public function saveCustomer(Request $request, string $customer)
+    {
+        return StockControl::attempt(fn () => Customers::update($customer, $request->only(['name', 'email', 'phone', 'note', 'address'])));
     }
 
     /** PUT sales-orders/customers/{customer}/terms { price_list, credit_limit, min_shelf_days, allow_partial, delivery_method } */

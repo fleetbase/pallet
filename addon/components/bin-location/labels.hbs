@@ -37,9 +37,9 @@
             <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.draft.skips}} {{on "change" (this.bind "draft" "skips")}} />{{t "pallet.ui.locationflows.skip-printed-in-the-last-30" count=this.recent}}</label>
             <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.draft.ends}} {{on "change" (this.bind "draft" "ends")}} />{{t "pallet.ui.locationflows.one-extra-for-each-rack-end"}}</label>
             <span class="pk-sp"></span>
-            <label class="pk-row pk-g8">{{t "pallet.ui.locationflows.copies"}}<input type="number" min="1" max="20" class="pk-in pk-loc-num" value={{this.draft.copies}} {{on "input" (this.bind "draft" "copies" "int")}} /></label>
+            <label class="pk-row pk-g8">{{t "pallet.ui.locationflows.copies"}}<input placeholder="0" type="number" min="1" max="20" class="pk-in pk-loc-num" value={{this.draft.copies}} {{on "input" (this.bind "draft" "copies" "int")}} /></label>
         </div>
-        <span class="pk-meta">{{t "pallet.ui.locationflows.printing-opens-this-computers-print-dialog"}}</span>
+        <Warehouse::PrintTo @kind="location" @warehouse={{this.houseUuid}} @size={{this.template}} @labels={{this.zpl}} @count={{this.count}} @fileName="location-labels" @disabled={{or this.busy this.sheet (not this.count)}} @onSent={{this.sentTo}} />
     </div>
     <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.locationflows.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy this.sheet (not this.count)}} {{on "click" this.print}}><PkIcon @name="printer" />{{t "pallet.ui.locationflows.print-count" count=this.count}}</button></footer>
 {{/if}}

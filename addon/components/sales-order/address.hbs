@@ -3,12 +3,12 @@
     <div class="pk-flow-body">
         {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
         <label class="pk-fld"><span>{{t "pallet.ui.selling.name"}}</span><input type="text" class="pk-in" value={{this.draft.name}} placeholder={{t "pallet.ui.selling.company-or-person"}} {{on "input" (this.bind "draft" "name")}} /></label>
-        <label class="pk-fld"><span>{{t "pallet.ui.selling.street"}} <em>*</em></span><input type="text" class="pk-in" value={{this.draft.line}} data-autofocus {{on "input" (this.bind "draft" "line")}} /></label>
-        <label class="pk-fld"><span>{{t "pallet.ui.selling.unit-floor-or-building"}}</span><input type="text" class="pk-in" value={{this.draft.line2}} {{on "input" (this.bind "draft" "line2")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.street"}} <em>*</em></span><input placeholder={{t "pallet.ui.hints.street-and-number"}} type="text" class="pk-in" value={{this.draft.line}} data-autofocus {{on "input" (this.bind "draft" "line")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.unit-floor-or-building"}}</span><input placeholder={{t "pallet.ui.hints.optional"}} type="text" class="pk-in" value={{this.draft.line2}} {{on "input" (this.bind "draft" "line2")}} /></label>
         <div class="pk-fields pk-3">
-            <label class="pk-fld"><span>{{t "pallet.ui.selling.city"}}</span><input type="text" class="pk-in" value={{this.draft.city}} {{on "input" (this.bind "draft" "city")}} /></label>
-            <label class="pk-fld"><span>{{t "pallet.ui.selling.postcode"}}</span><input type="text" class="pk-in" value={{this.draft.postcode}} {{on "input" (this.bind "draft" "postcode")}} /></label>
-            <label class="pk-fld"><span>{{t "pallet.ui.selling.country"}}</span><input type="text" class="pk-in" value={{this.draft.country}} {{on "input" (this.bind "draft" "country")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.city"}}</span><input placeholder={{t "pallet.ui.hints.city"}} type="text" class="pk-in" value={{this.draft.city}} {{on "input" (this.bind "draft" "city")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.postcode"}}</span><input placeholder={{t "pallet.ui.hints.postcode"}} type="text" class="pk-in" value={{this.draft.postcode}} {{on "input" (this.bind "draft" "postcode")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.country"}}</span><input placeholder={{t "pallet.ui.hints.country"}} type="text" class="pk-in" value={{this.draft.country}} {{on "input" (this.bind "draft" "country")}} /></label>
         </div>
     </div>
     <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.cancel"}}</button><button type="submit" class="pk-btn pk-p">{{t "pallet.ui.selling.use-this-address"}}</button></footer>

@@ -4,8 +4,8 @@
         {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
         {{#if this.rows.length}}
             <div class="pk-fields">
-                <label class="pk-fld"><span>{{t "pallet.ui.stock.reorder-point"}}</span><input type="number" min="0" step="1" class="pk-in" data-autofocus value={{this.draft.point}} {{on "input" (this.bind "draft" "point")}} /></label>
-                <label class="pk-fld"><span>{{t "pallet.ui.stock.fill-up-to"}}</span><input type="number" min="0" step="1" class="pk-in" value={{this.draft.max}} {{on "input" (this.bind "draft" "max")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.stock.reorder-point"}}</span><input placeholder="0" type="number" min="0" step="1" class="pk-in" data-autofocus value={{this.draft.point}} {{on "input" (this.bind "draft" "point")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.stock.fill-up-to"}}</span><input placeholder="0" type="number" min="0" step="1" class="pk-in" value={{this.draft.max}} {{on "input" (this.bind "draft" "max")}} /></label>
             </div>
             <span class="pk-hint">{{t "pallet.ui.stock.at-or-below-the-reorder-point"}}</span>
         {{else}}

@@ -20,6 +20,6 @@
     </div>
     <div class="pk-col pk-g14">
         <PkSlot @resource="sales-order" @name="source" @doc={{@doc}} @subject={{this.order}} />
-        {{#each this.cards key="title" as |card|}}<section class="pk-card pk-so-side"><div class="pk-ch"><b>{{card.title}}</b></div>{{#each card.facts key="label" as |fact|}}<div class="pk-keyrow"><span>{{fact.label}}</span>{{#if fact.open}}<button type="button" class="pk-lk pk-ell" title={{fact.value}} {{on "click" fact.open}}>{{fact.value}}</button>{{else}}<span class="pk-ell {{if fact.mono 'pk-mono'}} {{if fact.strong 'pk-strong'}} {{fact.tone}}" title={{fact.value}}>{{fact.value}}</span>{{/if}}</div>{{/each}}</section>{{/each}}
+        {{#each this.cards key="title" as |card|}}<section class="pk-card pk-so-side"><div class="pk-ch"><b>{{card.title}}</b>{{#if card.edit}}<span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} title={{t "pallet.ui.selling.name-email-phone-and-addresses-of"}} {{on "click" card.edit}}><PkIcon @name="pencil" />{{t "pallet.ui.selling.edit"}}</button>{{/if}}</div>{{#each card.facts key="label" as |fact|}}<div class="pk-keyrow"><span>{{fact.label}}</span>{{#if fact.open}}<button type="button" class="pk-lk pk-ell" title={{fact.value}} {{on "click" fact.open}}>{{fact.value}}</button>{{else}}<span class="pk-ell {{if fact.mono 'pk-mono'}} {{if fact.strong 'pk-strong'}} {{fact.tone}}" title={{fact.value}}>{{fact.value}}</span>{{/if}}</div>{{/each}}</section>{{/each}}
     </div>
 </div>

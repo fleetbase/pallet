@@ -25,7 +25,7 @@
             <section class="pk-pedit-part" data-section="product">
                 <div class="pk-sec">{{t "pallet.ui.productedit.product"}}<span class="pk-meta">{{t "pallet.ui.productedit.what-it-is-called-and-where"}}</span></div>
                 <div class="pk-fields">
-                    <label class="pk-fld" data-field="name"><span>{{t "pallet.ui.productedit.name"}} <b class="pk-t-crit">*</b></span><input class="pk-in {{if (this.hasProblem 'name') 'pk-bad' (this.dirtyClass 'name')}}" value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} />{{#let (this.was "name") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}</label>
+                    <label class="pk-fld" data-field="name"><span>{{t "pallet.ui.productedit.name"}} <b class="pk-t-crit">*</b></span><input placeholder={{t "pallet.ui.hints.steel-shelving-bracket"}} class="pk-in {{if (this.hasProblem 'name') 'pk-bad' (this.dirtyClass 'name')}}" value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} />{{#let (this.was "name") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}</label>
                     <Product::Fields @form={{this}} @show="category"><span class="pk-hint">{{or (this.was "category") (t "pallet.ui.productedit.shown-in-the-list-rail")}} · <button type="button" class="pk-lk" {{on "click" this.newCategory}}>{{t "pallet.ui.productedit.new-category"}}</button></span></Product::Fields>
                     <div class="pk-wide"><Product::Fields @form={{this}} @show="description" /></div>
                 </div>

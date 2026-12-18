@@ -21,6 +21,8 @@ export default class BinLocationLabelsComponent extends LocationComponent {
     @tracked sheet = null;
     @tracked printedAt = null;
     @tracked codesSaved = 0;
+    /** The warehouse the labels are for, whose own default printer is preselected. */
+    @tracked houseUuid = null;
 
     constructor() {
         super(...arguments);
@@ -46,6 +48,7 @@ export default class BinLocationLabelsComponent extends LocationComponent {
         if (!this.place || this.isDestroying) {
             return;
         }
+        this.houseUuid = this.place.uuid ?? null;
         const body = await this.read('labels', () => this.api.get(`warehouses/${this.place.uuid ?? this.place.public_id}/labels`));
         if (body && !this.isDestroying) {
             this.settings = body.settings;
@@ -198,6 +201,17 @@ export default class BinLocationLabelsComponent extends LocationComponent {
         await new Promise((resolve) => next(resolve));
         await printPages([...this.element.querySelectorAll('svg')], { width, height, title: this.title });
         this.sheet = null;
+        this.printedAt = new Date();
+        this.stage = 'ask';
+    };
+
+    /** The labels as a label printer takes them, in the order they come out. */
+    zpl = () => this.items.map(({ code, top, corner, sub, value }) => ({ code, top, corner, sub, value, copies: this.copies }));
+
+    /** A network printer took the job. It does not say whether paper came out either, so this asks the same question. */
+    sentTo = () => {
+        this.error = null;
+        this.sent = this.batch;
         this.printedAt = new Date();
         this.stage = 'ask';
     };

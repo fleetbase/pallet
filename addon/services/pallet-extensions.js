@@ -29,6 +29,10 @@ import Service, { inject as service } from '@ember/service';
  * - `slots`: `conflict` (under the banner, for what two systems disagree on), `overview` and `source` (end of the left, top of the right column
  *   of Overview, `source` for where the order came from), `invoice` (right column of Fulfilment) and `fulfilment` (below it)
  *
+ * Settings (`pallet:settings`): `slots: { page }` draws an extension's own settings on the Extensions page of Pallet's settings, with
+ * `@with` = `{ settings, canEdit, refusal, reload }`; what it keeps is registered on the server as `Extensions::SETTINGS`. A whole page of
+ * its own goes in the menu instead: a MenuItem in `engine:pallet` with `section: 'settings'`.
+ *
  * The server's half is registered in `Support/Extensions.php`: SALES_CHANNELS names a channel, SALES_ROWS and SALES_DOCUMENT put `ext.{key}` on
  * the list's rows and the document, SALES_VIEWS and SALES_FILTERS answer the list, SALES_TIMELINE adds events and their group to Activity,
  * SALES_LOCKS keeps fields from being edited, SALES_EXPORT adds columns to the export.

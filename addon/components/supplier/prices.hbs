@@ -18,7 +18,7 @@
     {{else}}
         <div class="pk-sup-listhead">
             <span class="pk-in pk-sup-file"><PkIcon @name="clipboard" /><span class="pk-ell" title={{this.review.file}}>{{this.review.file}}</span><span class="pk-meta">{{t "pallet.ui.suppliers.count-rows" count=this.review.row_count}}</span></span>
-            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.list-name"}}</span><input type="text" class="pk-in" maxlength="60" value={{this.review.name}} {{on "input" (this.setHead "name")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.list-name"}}</span><input placeholder={{t "pallet.ui.hints.n-2027-prices"}} type="text" class="pk-in" maxlength="60" value={{this.review.name}} {{on "input" (this.setHead "name")}} /></label>
             <label class="pk-fld"><span>{{t "pallet.ui.suppliers.valid-from"}}</span><input type="date" class="pk-in" value={{this.review.valid_from}} {{on "change" (this.setHead "valid_from")}} /></label>
             <label class="pk-fld"><span>{{t "pallet.ui.suppliers.valid-to"}}</span><input type="date" class="pk-in" min={{this.review.valid_from}} value={{this.review.valid_to}} {{on "change" (this.setHead "valid_to")}} /></label>
             <div class="pk-fld"><span>{{t "pallet.ui.suppliers.currency"}}</span><PkPick @options={{this.currencies}} @value={{this.currency}} @onPick={{this.setCurrency}} @name={{t "pallet.ui.suppliers.currency"}} /></div>

@@ -12135,3 +12135,807 @@ button.pk-wh-cell:hover {
     background: var(--fb-surface);
     color: var(--fb-muted);
 }
+
+/* ── Scrollbars: as thin sideways as the console makes them downwards ──── */
+.pk::-webkit-scrollbar,
+.pk ::-webkit-scrollbar {
+    width: var(--sb-size, 6px);
+    height: var(--sb-size, 6px);
+}
+
+.pk::-webkit-scrollbar-corner,
+.pk ::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* ── Narrow windows: nothing leaves its container ──────────────────────── */
+.pk-list > .pk-tbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.pk .pk-in.pk-list-search {
+    min-width: 150px;
+}
+
+.pk-list-foot {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pk-list-foot > * {
+    flex: none;
+}
+
+.pk-list-foot > .pk-ell {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.pk-list-foot > .pk-sp {
+    flex: 1 1 0;
+}
+
+.pk-so-name,
+.pk-so-held {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ── Settings (pk-set-): Pallet's pages in the console's settings layout ── */
+.pk-set .fb-settings-row-name > .fb-settings-tag,
+.pk-set-name > .fb-settings-tag {
+    font-weight: 500;
+}
+
+.pk-set-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.pk-set input.form-input.pk-set-mono {
+    font-family: var(--fb-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 12px;
+}
+
+.pk-set-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pk-set-add {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pk-set-add > input.form-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.pk-set-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pk-set-note {
+    margin-top: -20px;
+    padding: 0 2px;
+}
+
+.pk-set-table td > select.form-select,
+.pk-set-table td > input.form-input {
+    width: 100%;
+    min-width: 140px;
+}
+
+.pk-set-table td > select.form-select {
+    width: 172px;
+    min-width: 0;
+}
+
+.pk-set-table td:has(> select.form-select) {
+    width: 1%;
+}
+
+.pk-set-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+/* ── Floor plan (FL2): the drawn plan of the zones and locations window ── */
+
+.pk-fp-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+    padding: 14px 16px;
+}
+
+.pk-fp-find {
+    position: relative;
+    flex: 0 1 250px;
+    min-width: 170px;
+}
+
+.pk-fp-find > .pk-in {
+    width: 100%;
+}
+
+.pk-fp-found {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: var(--fb-surface);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--fb-text) 16%, transparent);
+}
+
+.pk-fp-none {
+    padding: 6px 8px;
+}
+
+.pk-fp-stage {
+    display: flex;
+    flex: 1;
+    gap: 12px;
+    min-width: 0;
+    min-height: 320px;
+}
+
+.pk-fp-tools {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pk .pk-fp-tools > .pk-ib.pk-on {
+    border-color: var(--fb-accent);
+    background: var(--fb-unread-row, var(--fb-subtle));
+    color: var(--fb-accent);
+}
+
+.pk-fp-canvas {
+    --pk-fp-z: 10px;
+    --pk-fp-zn: 10;
+    --pk-fp-px: 0px;
+    --pk-fp-py: 0px;
+    --pk-loc-hot: var(--fb-mod-pallet);
+
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    outline: none;
+    background-color: var(--fb-surface);
+    background-image:
+        linear-gradient(color-mix(in srgb, var(--fb-border) 55%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--fb-border) 55%, transparent) 1px, transparent 1px);
+    background-position: var(--pk-fp-px) var(--pk-fp-py);
+    background-size: calc(var(--pk-fp-z) * 5) calc(var(--pk-fp-z) * 5);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.pk-fp-canvas:focus-visible {
+    border-color: var(--fb-accent);
+}
+
+.pk-fp-canvas:active {
+    cursor: grabbing;
+}
+
+.pk-fp-canvas[data-tool='draw'].is-edit {
+    cursor: crosshair;
+}
+
+.pk-fp-world {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    transform: translate(var(--pk-fp-px), var(--pk-fp-py));
+}
+
+.pk-fp-shape,
+.pk-fp-rubber {
+    position: absolute;
+    top: calc(var(--pk-fp-y) * var(--pk-fp-z));
+    left: calc(var(--pk-fp-x) * var(--pk-fp-z));
+    box-sizing: border-box;
+    width: calc(var(--pk-fp-w) * var(--pk-fp-z));
+    height: calc(var(--pk-fp-h) * var(--pk-fp-z));
+}
+
+.pk-fp-shape {
+    --pk-fp-tone: var(--fb-neutral-dot);
+
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1.5px solid var(--pk-fp-tone);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--pk-fp-tone) 14%, var(--fb-surface));
+}
+
+.pk-fp-shape[data-tone='receiving'] {
+    --pk-fp-tone: var(--fb-ok-dot);
+}
+
+.pk-fp-shape[data-tone='quarantine'] {
+    --pk-fp-tone: var(--fb-critical-dot);
+}
+
+.pk-fp-shape[data-tone='returns'] {
+    --pk-fp-tone: var(--fb-warn-dot);
+}
+
+.pk-fp-shape[data-tone='pick'] {
+    --pk-fp-tone: var(--fb-mod-pallet);
+}
+
+.pk-fp-shape[data-tone='bulk'] {
+    --pk-fp-tone: var(--fb-hue-violet-dot);
+}
+
+.pk-fp-shape[data-tone='staging'] {
+    --pk-fp-tone: var(--fb-hue-sky-dot);
+}
+
+.pk-fp-shape.is-rack {
+    border-color: color-mix(in srgb, var(--fb-text) 38%, var(--fb-border));
+    border-radius: 5px;
+    background: var(--fb-surface);
+}
+
+.pk-fp-shape.is-off {
+    border-style: dashed;
+}
+
+.pk-fp-shape.is-loose {
+    border-style: dotted;
+    background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fb-border) 70%, transparent) 0 1px, transparent 1px 7px);
+}
+
+.pk-fp-key-loose {
+    border-style: dotted;
+    background: repeating-linear-gradient(135deg, var(--fb-border) 0 1px, var(--fb-surface) 1px 5px);
+}
+
+.pk-fp-shape.pk-on {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 2px;
+}
+
+.pk-fp-shape.is-pulse {
+    animation: pk-fp-pulse 0.85s ease-out 2;
+}
+
+@keyframes pk-fp-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 transparent;
+    }
+
+    35% {
+        box-shadow: 0 0 0 9px color-mix(in srgb, var(--fb-accent) 45%, transparent);
+    }
+}
+
+.pk-fp-canvas.is-edit .pk-fp-shape,
+.pk-fp-canvas.is-edit .pk-fp-shape button {
+    cursor: move;
+}
+
+.pk-fp-canvas.is-edit[data-tool='draw'] .pk-fp-shape,
+.pk-fp-canvas.is-edit[data-tool='draw'] .pk-fp-shape button {
+    cursor: crosshair;
+}
+
+.pk-fp-canvas.is-edit[data-tool='remove'] .pk-fp-shape,
+.pk-fp-canvas.is-edit[data-tool='remove'] .pk-fp-shape button {
+    cursor: pointer;
+}
+
+.pk .pk-fp-head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 5px 7px;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    color: var(--fb-text);
+    font-size: 11px;
+    line-height: 1.25;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pk .pk-fp-head > span {
+    color: var(--fb-muted);
+}
+
+.pk .pk-fp-shape.is-rack > .pk-fp-head {
+    align-items: center;
+    height: 17px;
+    padding: 2px 0 0;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.pk-fp-cells {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    padding: 1px 2px 2px;
+}
+
+.pk-fp-loose {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-end;
+    flex: none;
+    gap: 2px;
+    margin-top: auto;
+    padding: 0 7px 6px;
+    overflow: hidden;
+}
+
+.pk .pk-fp-cell {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--pk-loc-hot) calc(var(--pk-loc-heat, 0%) * 0.88), var(--fb-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fb-text) 14%, var(--fb-border));
+    color: var(--fb-text);
+    font-size: 10px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* a figure shows once its cell is tall enough to hold it: the rack's depth in pixels over its locations */
+.pk .pk-fp-cell > span {
+    opacity: clamp(0, calc((var(--pk-fp-h) * var(--pk-fp-zn) - 21) / var(--pk-fp-n, 1) - 12), 1);
+}
+
+.pk .pk-fp-loose > .pk-fp-cell {
+    flex: none;
+    width: max(7px, calc(var(--pk-fp-z) * 0.9));
+    height: max(7px, calc(var(--pk-fp-z) * 0.9));
+}
+
+.pk .pk-fp-cell.pk-on {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 0;
+}
+
+.pk .pk-fp-cell[data-kind='over'],
+.pk .pk-fp-cell[data-kind='late'] {
+    background: var(--fb-critical-dot);
+    box-shadow: none;
+    color: var(--fb-surface);
+}
+
+.pk .pk-fp-cell[data-kind='blocked'] {
+    border: 1px dashed var(--fb-critical-dot);
+    background: var(--fb-critical-subtle);
+    box-shadow: none;
+    color: var(--fb-critical);
+}
+
+.pk .pk-fp-cell[data-kind='none'] {
+    background: repeating-linear-gradient(135deg, var(--fb-border) 0 1px, var(--fb-surface) 1px 6px);
+}
+
+.pk .pk-fp-cell[data-kind='cold'] {
+    background: var(--fb-info-dot);
+    box-shadow: none;
+}
+
+.pk-fp-shape > i[data-handle] {
+    position: absolute;
+    z-index: 3;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--fb-accent);
+    border-radius: 2px;
+    background: var(--fb-surface);
+}
+
+.pk-fp-shape > i[data-handle='nw'] {
+    top: 0;
+    left: 0;
+    cursor: nwse-resize;
+}
+
+.pk-fp-shape > i[data-handle='ne'] {
+    top: 0;
+    right: 0;
+    cursor: nesw-resize;
+}
+
+.pk-fp-shape > i[data-handle='sw'] {
+    bottom: 0;
+    left: 0;
+    cursor: nesw-resize;
+}
+
+.pk-fp-shape > i[data-handle='se'] {
+    right: 0;
+    bottom: 0;
+    cursor: nwse-resize;
+}
+
+.pk-fp-aisle {
+    position: absolute;
+    top: calc(var(--pk-fp-y) * var(--pk-fp-z));
+    left: calc(var(--pk-fp-x) * var(--pk-fp-z));
+    padding-bottom: 3px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    white-space: nowrap;
+    transform: translateY(-100%);
+    pointer-events: none;
+    /* far out there is no room for it between the rows */
+    opacity: clamp(0, calc(var(--pk-fp-zn) - 6.6), 1);
+}
+
+.pk-fp-rubber {
+    border: 1.5px dashed var(--fb-accent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--fb-accent) 12%, transparent);
+    pointer-events: none;
+}
+
+.pk-fp-empty {
+    position: absolute;
+    inset: 0;
+    cursor: default;
+}
+
+.pk-fp-scale {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    padding: 3px 5px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--fb-surface) 82%, transparent);
+    color: var(--fb-muted);
+    font-size: 10px;
+    pointer-events: none;
+}
+
+.pk-fp-scale > i {
+    height: 5px;
+    border: 1px solid var(--fb-muted);
+    border-top: 0;
+}
+
+.pk-fp-bar,
+.pk-fp-says {
+    flex: none;
+    min-width: 0;
+}
+
+.pk-fp-bar > .pk-btn {
+    flex: none;
+}
+
+.pk-fp-sides {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.pk-fp-sides .pk-in {
+    width: 100%;
+    min-width: 0;
+}
+
+.pk-fp-rows {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    max-height: 232px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+@media (max-width: 900px) {
+    .pk-fp-main {
+        flex: none;
+    }
+
+    .pk-fp-stage {
+        height: 420px;
+    }
+}
+
+.pk-fp-zoom {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 4;
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background: var(--fb-surface);
+    cursor: default;
+}
+
+/* ── Label printers and recall notices (pk-lpr-, pk-rcl-) ──────────────── */
+.pk .pk-lpr-manage {
+    margin-left: 8px;
+    font-size: 11.5px;
+}
+.pk-lpr-do {
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+.pk-lpr > .pk-callout {
+    margin-top: 4px;
+}
+.pk-lpr-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+.pk-lpr-wide {
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+.pk-lpr-name,
+.pk-rcl-name {
+    display: inline-block;
+    width: max-content;
+    max-width: 260px;
+    vertical-align: bottom;
+}
+.pk-lpr-acts {
+    white-space: nowrap;
+}
+.pk-lpr-acts > * + * {
+    margin-left: 4px;
+}
+.pk-rcl-tick {
+    width: 34px;
+}
+.pk .pk-rcl-text {
+    min-height: 180px;
+    line-height: 1.5;
+    resize: vertical;
+}
+.pk-rcl-body {
+    padding: 14px;
+    border-top: 1px solid var(--fb-border);
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.pk-rcl-told {
+    border-top: 1px solid var(--fb-border);
+}
+
+/* ── Lists: the first column and the row's actions stay put while the rest scrolls sideways ── */
+.pk-list-body > table.pk-t thead th {
+    z-index: 2;
+}
+
+.pk-list-body > table.pk-t :is(th, td).pk-pickcell {
+    min-width: 34px;
+    max-width: 34px;
+}
+
+.pk-list-body > table.pk-t tr > :is(th, td).pk-pickcell,
+.pk-list-body > table.pk-t tr > :is(th, td).pk-pickcell + :is(th, td):not([colspan]),
+.pk-list-body > table.pk-t tr > :is(th, td):first-child:not([colspan]),
+.pk-list-body > table.pk-t :is(th, td).pk-nextcell,
+.pk-list-body > table.pk-t:has(thead th:last-child > [class~='sr-only']:only-child) :is(thead th, tbody td):last-child:not([colspan]) {
+    position: sticky;
+}
+
+.pk-list-body > table.pk-t tr > :is(th, td).pk-pickcell,
+.pk-list-body > table.pk-t tr > :is(th, td):first-child:not([colspan]) {
+    left: 0;
+}
+
+.pk-list-body > table.pk-t tr > :is(th, td).pk-pickcell + :is(th, td):not([colspan]) {
+    left: 34px;
+}
+
+.pk-list-body > table.pk-t:has(thead th:last-child > [class~='sr-only']:only-child) :is(thead th, tbody td):last-child:not([colspan]) {
+    right: 0;
+    width: 44px;
+    min-width: 44px;
+}
+
+.pk-list-body > table.pk-t :is(th, td).pk-nextcell {
+    right: 0;
+}
+
+.pk-list-body > table.pk-t:has(thead th:last-child > [class~='sr-only']:only-child) :is(th, td).pk-nextcell {
+    right: 44px;
+}
+
+.pk-list-body > table.pk-t thead th:is(.pk-pickcell, .pk-pickcell + th, :first-child, .pk-nextcell),
+.pk-list-body > table.pk-t:has(thead th:last-child > [class~='sr-only']:only-child) thead th:last-child {
+    z-index: 3;
+}
+
+/* a pinned cell covers what passes under it: the row's own tint over the surface */
+.pk-list-body > table.pk-t tbody td:is(.pk-pickcell, .pk-pickcell + td, :first-child, .pk-nextcell):not([colspan]),
+.pk-list-body > table.pk-t:has(thead th:last-child > [class~='sr-only']:only-child) tbody td:last-child:not([colspan]) {
+    z-index: 1;
+    background: linear-gradient(var(--pk-row-tint, transparent), var(--pk-row-tint, transparent)), var(--fb-surface);
+}
+
+.pk-list-body > table.pk-t tbody tr.pk-click:hover {
+    --pk-row-tint: var(--fb-subtle);
+}
+
+.pk-list-body > table.pk-t tbody tr.pk-er {
+    --pk-row-tint: color-mix(in srgb, var(--fb-critical-dot) 7%, transparent);
+}
+
+.pk-list-body > table.pk-t tbody tr.pk-wn {
+    --pk-row-tint: color-mix(in srgb, var(--fb-warn-dot) 8%, transparent);
+}
+
+.pk-list-body > table.pk-t tbody tr.pk-okr {
+    --pk-row-tint: color-mix(in srgb, var(--fb-ok-dot) 8%, transparent);
+}
+
+.pk-list-body > table.pk-t tbody tr.pk-add {
+    --pk-row-tint: color-mix(in srgb, var(--fb-ok-dot) 10%, transparent);
+}
+
+.pk-list-body > table.pk-t tbody tr.pk-sel {
+    --pk-row-tint: var(--fb-unread-row);
+}
+
+/* the edge shows only while columns are hidden behind it */
+.pk-list-body[data-pk-left] > table.pk-t tr > :is(th, td).pk-pickcell + :is(th, td):not([colspan]),
+.pk-list-body[data-pk-left] > table.pk-t tr > :is(th, td):first-child:not(.pk-pickcell):not([colspan]) {
+    box-shadow: inset -1px 0 0 var(--fb-border);
+}
+
+.pk-list-body[data-pk-right] > table.pk-t :is(th, td).pk-nextcell,
+.pk-list-body[data-pk-right] > table.pk-t:has(thead th:last-child > [class~='sr-only']:only-child) :is(thead th, tbody td):not(.pk-nextcell) + :is(th, td):last-child:not([colspan]) {
+    box-shadow: inset 1px 0 0 var(--fb-border);
+}
+
+/* group rows keep their own shade under the pinned cells */
+.pk-list-body > table.pk-t tbody tr:is(.pk-grp, .pk-stk-group):not(:hover) {
+    --pk-row-tint: var(--fb-subtle);
+}
+
+/* ── Product media: every picture fills its tile; the primary one wears the accent ── */
+.pk-media-fig {
+    position: relative;
+    margin: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--fb-subtle);
+}
+
+.pk-media-fig.pk-media-first,
+.pk-pedit-file.pk-media-first {
+    border: 2px solid var(--fb-accent);
+}
+
+.pk-media-fig.pk-media-main {
+    display: block;
+}
+
+.pk-media-fig.pk-media-main > a {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.pk-media-fig > .pk-media-tile {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+}
+
+.pk-media-fig > .pk-media-pic {
+    display: block;
+    padding: 0;
+    cursor: pointer;
+}
+
+.pk-media-fig img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pk-media-mark {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+}
+
+.pk-media-x {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 20px;
+    height: 20px;
+    background: var(--fb-surface);
+    opacity: 0;
+}
+
+.pk-media-fig:hover > .pk-media-x,
+.pk-media-x:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .pk-media-x {
+        opacity: 1;
+    }
+}
+
+/* an audit event's own menu sits at the end of its line */
+.pk-stk-trail .pk-tl > .pk-col {
+    position: relative;
+}
+
+.pk-stk-trail .pk-stk-event {
+    padding-right: 34px;
+}
+
+.pk-stk-eventmenu {
+    position: absolute;
+    top: -3px;
+    right: 0;
+}

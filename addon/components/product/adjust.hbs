@@ -19,7 +19,7 @@
             <div class="pk-callout pk-warn"><PkIcon @name="shield" /><span><b>{{t "pallet.ui.productflows.needs-approval-2"}}</b> {{this.preview.approval.reason}} {{t "pallet.ui.productflows.someone-else-approves-it-before-the"}}</span></div>
             <div class="pk-fields">
                 <div class="pk-fld"><span>{{t "pallet.ui.productflows.approver"}}</span><PkPick @endpoint="products/{{this.product.uuid}}/people" @params={{hash may="approve stock-adjustment"}} @value={{this.approval.person}} @onPick={{this.setPerson}} @allowClear={{true}} @clearLabel={{t "pallet.ui.productflows.anyone-who-can-approve"}} @placeholder={{t "pallet.ui.productflows.anyone-who-can-approve"}} @name={{t "pallet.ui.productflows.approver"}} /></div>
-                <label class="pk-fld"><span>{{t "pallet.ui.productflows.note-to-approver"}}</span><input class="pk-in" value={{this.approval.note}} {{on "input" (this.bind "approval" "note")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.productflows.note-to-approver"}}</span><input placeholder={{t "pallet.ui.hints.why-this-needs-to-go-through"}} class="pk-in" value={{this.approval.note}} {{on "input" (this.bind "approval" "note")}} /></label>
             </div>
             <span class="pk-hint">{{t "pallet.ui.productflows.until-approved-the-adjustment-shows-pending"}}</span>
         {{else}}
@@ -77,7 +77,7 @@
         </div>
         <div class="pk-fields pk-3">
             <label class="pk-fld"><span>{{if (eq this.draft.type "correction") (t "pallet.ui.productflows.counted") (t "pallet.ui.productflows.quantity")}}</span>
-                <span class="pk-in {{if this.isOver 'pk-bad'}}"><input type="number" min="0" step="1" data-autofocus value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity")}} /><span class="pk-u">{{t "pallet.ui.productflows.units"}}</span></span>
+                <span class="pk-in {{if this.isOver 'pk-bad'}}"><input placeholder="0" type="number" min="0" step="1" data-autofocus value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity")}} /><span class="pk-u">{{t "pallet.ui.productflows.units"}}</span></span>
                 {{#if this.isOver}}<span class="pk-err"><PkIcon @name="warning" @size={{12}} />{{t "pallet.ui.productflows.only-count-on-hand-in-this" count=(this.f.num this.before)}}</span>{{else if (not-eq this.after null)}}<span class="pk-hint">{{this.f.num this.before}} → <b>{{this.f.num this.after}}</b> {{t "pallet.ui.productflows.on-hand-2"}}</span>{{/if}}
             </label>
             <label class="pk-fld"><span>{{t "pallet.ui.productflows.reason"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "reason")}}><option value="" selected={{not this.draft.reason}}>—</option>{{#each this.reasonPicks as |reason|}}<option value={{reason}} selected={{eq reason this.draft.reason}}>{{reason}}</option>{{/each}}</select></label>
@@ -85,7 +85,7 @@
         </div>
         {{#if this.isOver}}<div class="pk-callout pk-warn"><PkIcon @name="info" /><span>{{t "pallet.ui.productflows.a-row-cannot-go-below-zero"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.setToCount}}>{{t "pallet.ui.productflows.use-set-to-count"}}</button></div>{{/if}}
         <div class="pk-fields">
-            <label class="pk-fld"><span>{{t "pallet.ui.productflows.note"}}</span><input class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.productflows.note"}}</span><input placeholder={{t "pallet.ui.hints.optional"}} class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
             <label class="pk-fld"><span>{{t "pallet.ui.productflows.reference"}}</span><input class="pk-in" value={{this.draft.reference}} placeholder={{t "pallet.ui.productflows.incident-or-delivery-note"}} {{on "input" (this.bind "draft" "reference")}} /></label>
         </div>
         {{#if this.asks}}<span class="pk-hint pk-t-warn">{{this.asks}}</span>{{/if}}

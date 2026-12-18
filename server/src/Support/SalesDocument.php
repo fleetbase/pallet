@@ -501,7 +501,7 @@ class SalesDocument
         $places = DB::table('places')->whereNull('deleted_at')->where(fn ($where) => $where->where('owner_uuid', $contact->uuid)->orWhere('uuid', $contact->place_uuid ?? ''))->orderBy('id')->limit(20)->get();
 
         return [
-            'uuid'   => $contact->uuid, 'id' => $contact->public_id, 'name' => $contact->name, 'email' => $contact->email, 'phone' => $contact->phone,
+            'uuid'   => $contact->uuid, 'id' => $contact->public_id, 'name' => $contact->name, 'email' => $contact->email, 'phone' => $contact->phone, 'note' => $contact->notes ?? null,
             'places' => $places->map(fn ($place) => array_filter(['uuid' => $place->uuid, 'name' => $place->name, 'line' => $place->street1, 'line2' => $place->street2, 'city' => $place->city, 'postcode' => $place->postal_code, 'country' => $place->country]))->filter(fn ($place) => isset($place['line']) || isset($place['city']) || isset($place['name']))->values()->all(),
             'terms'  => $terms ? ['price_list' => $terms->price_list, 'credit_limit' => $terms->credit_limit, 'currency' => $terms->currency, 'min_shelf_days' => $terms->min_shelf_days, 'allow_partial' => $terms->allow_partial, 'delivery_method' => $terms->delivery_method] : null,
         ];

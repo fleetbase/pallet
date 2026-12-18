@@ -34,6 +34,16 @@ class SettingsController extends Controller
             return response()->error('Count tolerance is a percentage between 0 and 100.', 422);
         }
 
+        $zone = data_get($request->input('settings'), 'general.timezone');
+        if ($zone !== null && $zone !== '' && !in_array($zone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) {
+            return response()->error('Choose a time zone from the list.', 422);
+        }
+        foreach ((array) data_get($request->input('settings'), 'numbers', []) as $pattern) {
+            if (!is_string($pattern) || trim($pattern) === '' || mb_strlen($pattern) > 60) {
+                return response()->error('A number pattern cannot be empty or longer than 60 characters.', 422);
+            }
+        }
+
         PalletSettings::save((array) $request->input('settings', []));
 
         return response()->json($this->payload($request));
@@ -66,6 +76,8 @@ class SettingsController extends Controller
             'company_currency' => PalletSettings::companyCurrency(),
             'applied'  => PalletSettings::APPLIED,
             'can_edit' => $this->canEdit($request),
+            // what to tell somebody who may only read them
+            'refusal'  => Access::refusal('update setting'),
             'counts'   => ['open_holds_without_expiry' => $openWithoutExpiry],
         ];
     }

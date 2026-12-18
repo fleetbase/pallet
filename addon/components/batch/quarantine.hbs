@@ -8,10 +8,10 @@
         <div><span>{{t "pallet.ui.lots.free"}}</span><span>{{this.f.num this.row.available}}</span></div>
     </div></section>
     <div class="pk-fields">
-        <label class="pk-fld"><span>{{t "pallet.ui.lots.units"}} <b class="pk-t-crit">*</b></span><input type="number" min="1" max={{this.row.available}} class="pk-in pk-num-in" value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity" "int")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.lots.units"}} <b class="pk-t-crit">*</b></span><input placeholder="0" type="number" min="1" max={{this.row.available}} class="pk-in pk-num-in" value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity" "int")}} /></label>
         <label class="pk-fld"><span>{{t "pallet.ui.lots.where-they-wait"}}</span><select class="pk-in" disabled={{not this.apart}} {{on "change" (this.bind "draft" "to")}}><option value="">{{t "pallet.ui.lots.stay-in-place" place=this.place}}</option>{{#if this.apart}}<option value={{this.apart.uuid}} selected={{eq this.apart.uuid this.draft.to}}>{{t "pallet.ui.lots.move-to-place" place=this.apart.name}}</option>{{/if}}</select></label>
     </div>
-    <label class="pk-fld"><span>{{t "pallet.ui.lots.why"}} <b class="pk-t-crit">*</b></span><textarea class="pk-in" rows="3" data-autofocus value={{this.draft.reason}} {{on "input" (this.bind "draft" "reason")}}></textarea></label>
+    <label class="pk-fld"><span>{{t "pallet.ui.lots.why"}} <b class="pk-t-crit">*</b></span><textarea placeholder={{t "pallet.ui.hints.what-is-wrong-with-it"}} class="pk-in" rows="3" data-autofocus value={{this.draft.reason}} {{on "input" (this.bind "draft" "reason")}}></textarea></label>
     <span class="pk-hint">{{t "pallet.ui.lots.they-leave-available-until-somebody-inspects"}}</span>
     {{#if this.row.lot_id}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.lots.is-the-whole-lot-in-doubt"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.wholeLot}}>{{t "pallet.ui.lots.quarantine-the-lot"}}</button></div>{{/if}}
 </form>

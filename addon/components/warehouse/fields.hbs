@@ -5,9 +5,9 @@
         <tbody>{{#each this.fields key="uuid" as |field|}}<tr><td class="pk-strong">{{field.label}}</td><td class="pk-fill">{{this.typeName field.type}}{{#if field.options.length}} · {{join ", " field.options}}{{/if}}</td><td>{{if field.required (t "pallet.ui.warehouseform.yes") (t "pallet.ui.warehouseform.no")}}</td><td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.warehouseform.delete-name" name=field.label}} {{on "click" (fn this.remove field)}}><PkIcon @name="trash" @size={{13}} /></button></td></tr>{{/each}}</tbody></table>
     {{else}}<p class="pk-para pk-meta">{{t "pallet.ui.warehouseform.no-custom-fields-yet"}}</p>{{/if}}
     <div class="pk-fields">
-        <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.name"}}</span><input type="text" class="pk-in" data-autofocus value={{this.draft.label}} {{on "input" (this.bind "draft" "label")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.name"}}</span><input placeholder={{t "pallet.ui.hints.dock-height"}} type="text" class="pk-in" data-autofocus value={{this.draft.label}} {{on "input" (this.bind "draft" "label")}} /></label>
         <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.holds"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "type")}}>{{#each this.types key="id" as |type|}}<option value={{type.id}} selected={{eq type.id this.draft.type}}>{{type.name}}</option>{{/each}}</select></label>
-        {{#if (eq this.draft.type "select")}}<label class="pk-fld pk-wide"><span>{{t "pallet.ui.warehouseform.choices-separated-by-commas"}}</span><input type="text" class="pk-in" value={{this.draft.options}} {{on "input" (this.bind "draft" "options")}} /></label>{{/if}}
+        {{#if (eq this.draft.type "select")}}<label class="pk-fld pk-wide"><span>{{t "pallet.ui.warehouseform.choices-separated-by-commas"}}</span><input placeholder={{t "pallet.ui.hints.low-medium-high"}} type="text" class="pk-in" value={{this.draft.options}} {{on "input" (this.bind "draft" "options")}} /></label>{{/if}}
         <label class="pk-row pk-g8 pk-wide"><input type="checkbox" class="pk-cb" checked={{this.draft.required}} {{on "change" (this.bind "draft" "required")}} />{{t "pallet.ui.warehouseform.a-warehouse-cannot-be-saved-without"}}</label>
     </div>
 </div>

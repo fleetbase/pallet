@@ -55,7 +55,7 @@
             <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.dock-rules"}}</b></div>
             <div class="pk-pad pk-col pk-g12">
                 {{#each this.rules key="id" as |rule|}}<div class="pk-col"><span class="pk-row pk-g8"><button type="button" role="switch" aria-checked={{if rule.isOn "true" "false"}} aria-label={{rule.label}} class="pk-tg {{if rule.isOn 'pk-on'}}" disabled={{this.busy}} {{on "click" (fn this.toggle rule)}}></button><span>{{rule.label}}</span></span>{{#if rule.note}}<span class="pk-hint">{{rule.note}}</span>{{/if}}</div>{{/each}}
-                <label class="pk-row pk-g8">{{t "pallet.ui.warehousedoc.flag-staged-stock-after"}}<span class="pk-sp"></span><span class="pk-in pk-wh-short"><input type="number" min="0" step="0.5" value={{this.wait}} aria-label={{t "pallet.ui.warehousedoc.hours-staged-stock-may-wait"}} {{on "change" this.saveWait}} /><span class="pk-u">{{t "pallet.ui.warehousedoc.h"}}</span></span></label>
+                <label class="pk-row pk-g8">{{t "pallet.ui.warehousedoc.flag-staged-stock-after"}}<span class="pk-sp"></span><span class="pk-in pk-wh-short"><input placeholder="0" type="number" min="0" step="0.5" value={{this.wait}} aria-label={{t "pallet.ui.warehousedoc.hours-staged-stock-may-wait"}} {{on "change" this.saveWait}} /><span class="pk-u">{{t "pallet.ui.warehousedoc.h"}}</span></span></label>
             </div>
         </div>
     </div>
