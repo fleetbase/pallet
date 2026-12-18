@@ -10,6 +10,7 @@ import PkComponent, { tracked } from '../../utils/pk-component';
  * - `@stamp` any text that changes when the answer would: the rates are dropped when it does
  * - `@chosen` the id of the rate that is chosen, `@onChoose(rate | null)`
  * - `@other` true where a carrier can also be typed by hand; `@auto` asks at once
+ * - `@abroad` true when it leaves the country: who pays the duties and why it is exported are asked, and go with every request
  */
 export default class SalesOrderCarrierRatesComponent extends PkComponent {
     @tracked quotes = [];
@@ -18,6 +19,8 @@ export default class SalesOrderCarrierRatesComponent extends PkComponent {
     @tracked isAsked = false;
     @tracked order = 'price';
     @tracked only = '';
+    @tracked incoterm = 'DAP';
+    @tracked reason = 'sale';
 
     run = 0;
 
@@ -75,6 +78,27 @@ export default class SalesOrderCarrierRatesComponent extends PkComponent {
         return !this.args.chosen;
     }
 
+    get incoterms() {
+        const named = { DAP: this.intl.t('pallet.ui.carriers.the-receiver-pays-them-dap'), DDP: this.intl.t('pallet.ui.carriers.you-pay-them-ddp') };
+        return ['DAP', 'DDP', 'EXW', 'FCA', 'CPT', 'CIP', 'DPU'].map((id) => ({ id, name: named[id] ?? id }));
+    }
+
+    get reasons() {
+        const named = { sale: this.intl.t('pallet.ui.carriers.sale'), gift: this.intl.t('pallet.ui.carriers.gift'), sample: this.intl.t('pallet.ui.carriers.sample'), return: this.intl.t('pallet.ui.carriers.return'), repair: this.intl.t('pallet.ui.carriers.repair'), personal: this.intl.t('pallet.ui.carriers.personal-belongings'), other: this.intl.t('pallet.ui.carriers.other') };
+        return Object.keys(named).map((id) => ({ id, name: named[id] }));
+    }
+
+    /** A price depends on who pays the duties: the rates that were given are not for the new choice. */
+    setIncoterm = (event) => {
+        this.incoterm = event.target.value;
+        this.clear();
+    };
+
+    setReason = (event) => {
+        this.reason = event.target.value;
+        this.clear();
+    };
+
     setOrder = (event) => (this.order = event.target.value);
     setOnly = (event) => (this.only = event.target.value);
     choose = (rate) => this.args.onChoose?.(rate);
@@ -107,7 +131,8 @@ export default class SalesOrderCarrierRatesComponent extends PkComponent {
         await Promise.all(
             asked.map(async (account) => {
                 try {
-                    const body = await this.api.post(path, { ...this.args.body(), ...(account ? { account: account.id } : {}) });
+                    const customs = this.args.abroad ? { incoterm: this.incoterm, export_reason: this.reason } : {};
+                    const body = await this.api.post(path, { ...this.args.body(), ...customs, ...(account ? { account: account.id } : {}) });
                     if (run === this.run && !this.isDestroying) {
                         this.quotes = [...this.quotes, ...body.rates];
                         this.failures = [...this.failures, ...body.failures];

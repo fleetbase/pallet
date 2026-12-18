@@ -118,6 +118,10 @@ class Shipping
         if ($shipment->carrier_state === 'booking') {
             try {
                 $shipment = CarrierShipping::book($shipment);
+            } catch (CarrierUnanswered $unanswered) {
+                // the carrier may have it: the shipment stays, waiting, to be booked again under the same reference
+                Selling::log($order, 'Carrier did not answer', 'status', ['shipment' => $shipment->number, 'carrier' => $shipment->carrier], $unanswered->getMessage());
+                throw $unanswered;
             } catch (\RuntimeException $refused) {
                 DB::transaction(fn () => self::loose($shipment->fill(['carrier_state' => 'failed'])));
                 Selling::log($order, 'Carrier booking failed', 'status', ['shipment' => $shipment->number, 'carrier' => $shipment->carrier], $refused->getMessage());
@@ -507,7 +511,7 @@ class Shipping
         $order    = $shipment->salesOrder;
 
         return [
-            'uuid'         => $shipment->uuid, 'id' => $shipment->public_id, 'number' => $shipment->number, 'status' => $shipment->status, 'method' => $shipment->method, 'post_at' => $shipment->post_at, 'carrier' => $shipment->carrier, 'service' => $shipment->service, 'tracking_number' => $shipment->tracking_number, 'tracking_url' => $shipment->tracking_url, 'booking' => CarrierShipping::shown($shipment), 'book_refusal' => $shipment->method === 'carrier' ? CarrierShipping::bookRefusal($shipment) : null,
+            'uuid'         => $shipment->uuid, 'id' => $shipment->public_id, 'number' => $shipment->number, 'status' => $shipment->status, 'method' => $shipment->method, 'post_at' => $shipment->post_at, 'carrier' => $shipment->carrier, 'service' => $shipment->service, 'tracking_number' => $shipment->tracking_number, 'tracking_url' => $shipment->tracking_url, 'booking' => CarrierShipping::shown($shipment), 'book_refusal' => $shipment->method === 'carrier' ? CarrierShipping::bookRefusal($shipment) : null, 'is_abroad' => $shipment->method === 'carrier' && CarrierShipping::isAbroad($order),
             'price'        => $shipment->price === null ? null : (float) $shipment->price, 'insured' => $shipment->insured === null ? null : (float) $shipment->insured, 'currency' => $shipment->currency, 'ship_on' => StockControl::at($shipment->ship_on), 'expected_at' => StockControl::at($shipment->expected_at), 'window' => [StockControl::at($shipment->window_start), StockControl::at($shipment->window_end)], 'dock' => $shipment->dock, 'units' => (int) $shipment->units,
             'created_at'   => StockControl::at($shipment->created_at), 'posted_at' => StockControl::at($shipment->posted_at), 'posted_by' => StockControl::person($shipment->posted_by_uuid)['name'] ?? null, 'delivered_at' => StockControl::at($shipment->delivered_at), 'problem' => $shipment->problem, 'approval' => $shipment->approval, 'count' => data_get($shipment->meta, 'count'), 'order' => Fulfilment::order($order),
             'packages'     => $packages->map(fn ($package) => Packing::package($package, $order))->all(), 'weight' => $packages->contains(fn ($package) => $package->weight === null) ? null : round((float) $packages->sum('weight'), 3), 'fleet' => $shipment->fleetops_order_uuid && Delivery::isOn() ? Delivery::shown($shipment) : null,

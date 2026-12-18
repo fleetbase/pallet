@@ -13,6 +13,7 @@ final class Requirement
     /** Every parcel has a length, a width and a height. */
     public const PARCEL_DIMENSIONS = 'parcel.dimensions';
     public const FROM_POSTCODE     = 'from.postcode';
+    public const FROM_CITY         = 'from.city';
     public const FROM_PHONE        = 'from.phone';
     /** The warehouse's address is on the map. A courier that sends a driver needs both points. */
     public const FROM_POINT  = 'from.point';
@@ -22,5 +23,5 @@ final class Requirement
     public const TO_EMAIL    = 'to.email';
     public const TO_POINT    = 'to.point';
 
-    public const ALL = [self::PARCEL_WEIGHT, self::PARCEL_DIMENSIONS, self::FROM_POSTCODE, self::FROM_PHONE, self::FROM_POINT, self::TO_CITY, self::TO_POSTCODE, self::TO_PHONE, self::TO_EMAIL, self::TO_POINT];
+    public const ALL = [self::PARCEL_WEIGHT, self::PARCEL_DIMENSIONS, self::FROM_POSTCODE, self::FROM_CITY, self::FROM_PHONE, self::FROM_POINT, self::TO_CITY, self::TO_POSTCODE, self::TO_PHONE, self::TO_EMAIL, self::TO_POINT];
 }

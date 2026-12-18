@@ -104,7 +104,7 @@ class CarrierAccounts
 
         return [
             'id'         => $account->public_id, 'uuid' => $account->uuid, 'carrier' => $account->carrier, 'carrier_name' => $profile?->name ?? data_get($account->meta, 'carrier_name') ?? $account->carrier, 'kind' => $profile?->kind ?? data_get($account->meta, 'kind'), 'logo' => $profile?->logo, 'name' => $account->name,
-            'is_enabled' => (bool) $account->is_enabled, 'is_default' => (bool) $account->is_default, 'is_sandbox' => (bool) $account->is_sandbox, 'status' => $account->status ?: 'untested', 'status_message' => $account->status_message, 'tested_at' => StockControl::at($account->tested_at),
+            'is_enabled' => (bool) $account->is_enabled, 'is_default' => (bool) $account->is_default, 'is_sandbox' => (bool) $account->is_sandbox, 'status' => $account->status ?: 'untested', 'status_message' => $account->status_message, 'note' => data_get($account->meta, 'note'), 'tested_at' => StockControl::at($account->tested_at),
             'warehouses' => array_values((array) $account->warehouses), 'options' => (object) (array) $account->options, 'values' => (object) $values, 'secrets' => (object) $secrets, 'credentials_source' => $account->credentials_source,
             // the extension that brought the carrier is not installed any more: the account is kept, and nothing can use it
             'is_missing' => $driver === null, 'webhook_url' => $profile?->can(Capability::WEBHOOKS) ? self::webhookUrl($account) : null,
@@ -143,6 +143,18 @@ class CarrierAccounts
         }
 
         return new Account($account->public_id, $account->carrier, (string) $account->company_uuid, (string) $account->name, $values, $isSandbox, (array) $account->options, $profile->can(Capability::WEBHOOKS) ? self::webhookUrl($account) : null, max(1, $profile->timeout));
+    }
+
+    /**
+     * For a carrier's extension that takes the carrier's calls at an address of its own: the account of that id as
+     * a driver gets it, with its keys, to check a signature with. Null when there is none, when it is turned off,
+     * or when its keys cannot be read. The id is the one in `Account::$id` and in the account's webhook address.
+     */
+    public static function account(string $carrier, string $publicId): ?Account
+    {
+        $account = self::ready() && Carriers::get($carrier) ? CarrierAccount::where('carrier', $carrier)->where('public_id', $publicId)->first() : null;
+
+        return $account && $account->is_enabled ? rescue(fn () => self::context($account), null, false) : null;
     }
 
     /**
@@ -211,12 +223,37 @@ class CarrierAccounts
             CarrierAccount::where('company_uuid', $account->company_uuid)->where('uuid', '!=', $account->uuid)->where('is_default', true)->update(['is_default' => false]);
         }
         if ($account->is_enabled) {
-            self::test($account, false) && rescue(fn () => $driver->connected(self::context($account, $profile)), fn (\Throwable $failed) => self::mark($account, 'failed', $failed instanceof CarrierException ? $failed->getMessage() : "{$profile->name} could not be told about this account."), true);
+            self::test($account, false) && self::tell($account, $driver, $profile);
         } else {
             rescue(fn () => $driver->disconnected(self::context($account, $profile)), null, false);
         }
 
         return $account->refresh();
+    }
+
+    /**
+     * Tells the carrier about an account that works. "Connected, but" (a notice) is kept as a note beside the
+     * account; anything else the driver throws marks the account as failing.
+     */
+    private static function tell(CarrierAccount $account, CarrierDriver $driver, CarrierProfile $profile): void
+    {
+        $note = null;
+        try {
+            $driver->connected(self::context($account, $profile));
+        } catch (CarrierException $said) {
+            if ($said->kind !== CarrierException::NOTICE) {
+                self::mark($account, 'failed', $said->getMessage());
+
+                return;
+            }
+            $note = mb_substr($said->getMessage(), 0, 500);
+        } catch (\Throwable $failed) {
+            report($failed);
+            self::mark($account, 'failed', "{$profile->name} could not be told about this account.");
+
+            return;
+        }
+        $account->forceFill(['meta' => array_filter(['note' => $note] + array_diff_key((array) $account->meta, ['note' => 1]), fn ($value) => $value !== null)])->save();
     }
 
     /** The connection form as it is kept: only the profile's fields, a select only with one of its choices. */
@@ -254,7 +291,7 @@ class CarrierAccounts
     {
         $one = fn (string $key, array $allowed) => in_array($typed[$key] ?? null, $allowed, true) ? $typed[$key] : null;
 
-        return array_filter(['default_service' => $one('default_service', array_column($profile->services, 'code')), 'label_format' => $one('label_format', $profile->labelFormats), 'label_size' => $one('label_size', $profile->labelSizes)]);
+        return array_filter(['default_service' => $one('default_service', array_column($profile->services, 'code')), 'label_format' => $one('label_format', $profile->labelFormats), 'label_size' => $one('label_size', $profile->sizeCodes())]);
     }
 
     /** Asks the carrier whether the keys work, and keeps the answer on the account. */

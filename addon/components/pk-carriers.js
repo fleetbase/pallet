@@ -79,7 +79,8 @@ export default class PkCarriersComponent extends PkComponent {
                 },
                 kindName: this.kind(account.kind),
                 where: account.warehouses.length ? account.warehouses.map((uuid) => houses.get(uuid) ?? '—').join(', ') : this.intl.t('pallet.ui.carriers.all-warehouses'),
-                said: account.status_message ?? '',
+                said: [account.status_message, account.note].filter(Boolean).join(' · '),
+                note: account.note ?? '',
             };
         });
     }

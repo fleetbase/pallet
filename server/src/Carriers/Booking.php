@@ -18,8 +18,10 @@ final class Booking
      * @param ?int                 $amount         what it really cost, in minor units, when that differs from the rate
      * @param ?Carbon              $arrivesAt      when the carrier says it is there
      * @param string               $status         of {@see TrackingStatus}
-     * @param ?array{name?: ?string, phone?: ?string, vehicle?: ?string, plate?: ?string, photo?: ?string} $driver a courier's driver, once there is one
+     * @param ?array{name?: ?string, phone?: ?string, vehicle?: ?string, plate?: ?string, photo_url?: ?string} $driver a courier's driver, once there is one
      * @param array<string, mixed> $meta           whatever the driver needs later. It stays on the server.
+     * @param array<string, string> $parcels       a tracking number per parcel, by the parcel's `reference` (`['CTN-1' => '…']`), for a carrier whose label is one file for all of them
+     * @param ?ShipmentRequest     $request        not for a driver to give: Pallet fills it when it hands a booking to `schedulePickup()` and `cancelPickup()`
      */
     public function __construct(
         public readonly string $reference,
@@ -33,12 +35,14 @@ final class Booking
         public readonly string $status = TrackingStatus::PENDING,
         public readonly ?array $driver = null,
         public readonly array $meta = [],
+        public readonly array $parcels = [],
+        public readonly ?ShipmentRequest $request = null,
     ) {
     }
 
     /** Every tracking number of the booking: its own, then its parcels'. */
     public function trackingNumbers(): array
     {
-        return array_values(array_unique(array_filter([$this->trackingNumber, ...array_map(fn (Label $label) => $label->trackingNumber, $this->labels)])));
+        return array_values(array_unique(array_filter([$this->trackingNumber, ...array_values($this->parcels), ...array_map(fn (Label $label) => $label->trackingNumber, $this->labels)])));
     }
 }

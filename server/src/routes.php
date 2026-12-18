@@ -767,6 +767,7 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                             $router->post('{id}/void', 'ShipmentController@void');
                             $router->post('{id}/track', 'ShipmentController@track');
                             $router->post('{id}/pickup', 'ShipmentController@pickup');
+                            $router->delete('{id}/pickup', 'ShipmentController@cancelPickup');
                             $router->get('{id}/labels/{paper}', 'ShipmentController@label');
                             $router->post('{id}/labels/{paper}/print', 'ShipmentController@printLabel');
                         });

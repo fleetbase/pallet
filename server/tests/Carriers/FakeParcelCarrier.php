@@ -42,6 +42,10 @@ class FakeParcelCarrier extends BaseCarrier
     public static ?Tracking $tracking = null;
     /** Credentials another product keeps, by company. */
     public static array $shared = [];
+    /** True: `find()` answers a booking it keeps under the reference, as a carrier that can be asked by it. */
+    public static bool $finds = false;
+    /** What `connected()` throws: a notice for "connected, but". */
+    public static ?\Throwable $says = null;
 
     protected string $key  = 'test-parcel';
     protected string $name = 'Test Parcel';
@@ -49,7 +53,8 @@ class FakeParcelCarrier extends BaseCarrier
     public static function reset(): void
     {
         static::$calls = static::$bookings = static::$fails = static::$shared = [];
-        static::$tracking = null;
+        static::$tracking = static::$says = null;
+        static::$finds    = false;
     }
 
     public function profile(): CarrierProfile
@@ -58,7 +63,7 @@ class FakeParcelCarrier extends BaseCarrier
             key: $this->key,
             name: $this->name,
             kind: CarrierProfile::PARCEL,
-            capabilities: [Capability::RATES, Capability::BOOK, Capability::LABELS, Capability::CANCEL, Capability::TRACK, Capability::WEBHOOKS, Capability::RETURNS, Capability::PICKUP, Capability::ADDRESS, Capability::CUSTOMS, Capability::MULTI_PARCEL],
+            capabilities: [Capability::RATES, Capability::BOOK, Capability::LABELS, Capability::CANCEL, Capability::TRACK, Capability::WEBHOOKS, Capability::RETURNS, Capability::PICKUP, Capability::PICKUP_CANCEL, Capability::ADDRESS, Capability::CUSTOMS, Capability::MULTI_PARCEL],
             fields: [
                 Field::text('account_number', 'Account number')->required()->placeholder('123456789'),
                 Field::secret('api_secret', 'API secret')->required(),
@@ -68,7 +73,7 @@ class FakeParcelCarrier extends BaseCarrier
             services: [['code' => 'express', 'name' => 'Express'], ['code' => 'economy', 'name' => 'Economy']],
             requires: [Requirement::PARCEL_WEIGHT, Requirement::TO_POSTCODE],
             labelFormats: [Label::PDF, Label::ZPL],
-            labelSizes: ['4x6', 'A4'],
+            labelSizes: ['4x6', ['code' => 'A4', 'name' => 'A4 sheet']],
             hasSandbox: true,
             description: 'A carrier for tests.',
         );
@@ -95,6 +100,16 @@ class FakeParcelCarrier extends BaseCarrier
     public function connected(Account $account): void
     {
         $this->called('connected', $account, $account->webhookUrl);
+        if (static::$says) {
+            throw static::$says;
+        }
+    }
+
+    public function find(Account $account, string $reference): ?Booking
+    {
+        $this->called('find', $account, $reference);
+
+        return static::$finds ? (static::$bookings[$reference] ?? null) : null;
     }
 
     public function disconnected(Account $account): void
@@ -173,9 +188,14 @@ class FakeParcelCarrier extends BaseCarrier
 
     public function schedulePickup(Account $account, Address $from, array $bookings, Carbon $readyFrom, Carbon $readyUntil, ?string $note = null): Pickup
     {
-        $this->called('schedulePickup', $account, count($bookings));
+        $this->called('schedulePickup', $account, count($bookings), $bookings[0]->request ?? null);
 
         return new Pickup('PU-1', $readyFrom, $readyUntil);
+    }
+
+    public function cancelPickup(Account $account, Pickup $pickup, Booking $booking): void
+    {
+        $this->called('cancelPickup', $account, $pickup->reference, $booking->reference);
     }
 
     public function validateAddress(Account $account, Address $address): AddressCheck

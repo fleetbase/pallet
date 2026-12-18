@@ -48,7 +48,7 @@
         {{#if (eq this.method "carrier")}}
             {{#if this.accounts.length}}
                 {{#each this.carrierKeys key="key" as |one|}}<PkCarrierSlot @carrier={{one.key}} @name="ship" @subject={{this.order}} @with={{one.with}} />{{/each}}
-                <SalesOrder::CarrierRates @title={{this.ratesTitle}} @path={{this.ratesPath}} @accounts={{this.accounts}} @body={{this.ratesBody}} @stamp={{this.ratesStamp}} @chosen={{this.chosen.id}} @onChoose={{this.choose}} @other={{true}} @disabled={{unless this.going.length (t "pallet.ui.fulfil.choose-at-least-one-carton")}} />
+                <SalesOrder::CarrierRates @title={{this.ratesTitle}} @path={{this.ratesPath}} @accounts={{this.accounts}} @body={{this.ratesBody}} @stamp={{this.ratesStamp}} @chosen={{this.chosen.id}} @onChoose={{this.choose}} @other={{true}} @abroad={{this.sheet.carriers.is_abroad}} @disabled={{unless this.going.length (t "pallet.ui.fulfil.choose-at-least-one-carton")}} />
             {{/if}}
             {{#if this.isOwnCarrier}}
                 {{#unless this.accounts.length}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.fulfil.no-carrier-is-connected-so-there"}}</span></div>{{/unless}}

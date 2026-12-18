@@ -16,6 +16,12 @@ final class Label
     public const LABEL    = 'label';
     public const CUSTOMS  = 'customs';
     public const MANIFEST = 'manifest';
+    /** A signed proof of delivery, which a carrier has once it is there: give it in `Tracking::$documents`. */
+    public const PROOF    = 'proof';
+    /** A copy of the waybill for the sender's own files. */
+    public const WAYBILL  = 'waybill';
+
+    public const KINDS = [self::LABEL, self::CUSTOMS, self::MANIFEST, self::PROOF, self::WAYBILL];
 
     /**
      * @param ?string $parcel         the `reference` of the parcel it is for; null: the whole booking

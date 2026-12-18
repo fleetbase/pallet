@@ -42,6 +42,16 @@ abstract class BaseCarrier implements CarrierDriver
         throw CarrierException::unsupported('take bookings from here');
     }
 
+    public function find(Account $account, string $reference): ?Booking
+    {
+        return null;
+    }
+
+    public function cancelPickup(Account $account, Pickup $pickup, Booking $booking): void
+    {
+        throw CarrierException::unsupported('cancel a collection from here');
+    }
+
     public function cancel(Account $account, Booking $booking): void
     {
         throw CarrierException::unsupported('cancel a booking from here');

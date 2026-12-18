@@ -22,6 +22,9 @@ class CarrierException extends \RuntimeException
     /** A webhook that is not from the carrier. */
     public const SIGNATURE = 'signature';
 
+    /** Only from `connected()`: the account works, and there is something its owner should know. */
+    public const NOTICE = 'notice';
+
     /** @param array<string, mixed> $context */
     public function __construct(string $message, public readonly string $kind = self::REFUSED, public readonly array $context = [], ?\Throwable $previous = null)
     {
@@ -51,6 +54,11 @@ class CarrierException extends \RuntimeException
     public static function signature(string $message = 'The signature does not match.'): static
     {
         return new static($message, self::SIGNATURE);
+    }
+
+    public static function notice(string $message): static
+    {
+        return new static($message, self::NOTICE);
     }
 
     public function isRetriable(): bool

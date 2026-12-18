@@ -67,7 +67,7 @@ class ShipmentController extends Controller
 
     /* ── With a carrier an extension brought ─────────────────────────── */
 
-    private const ASKED = ['account', 'ship_on', 'insured', 'window_start', 'window_end', 'pod', 'options'];
+    private const ASKED = ['account', 'ship_on', 'insured', 'window_start', 'window_end', 'pod', 'options', 'incoterm', 'export_reason'];
 
     /** POST shipments/order/{order}/rates { packages, account?, … }: what connected carriers charge for these cartons */
     public function rates(Request $request, string $order)
@@ -107,7 +107,7 @@ class ShipmentController extends Controller
         return StockControl::attempt(function () use ($request, $id) {
             $did = CarrierShipping::void(Shipping::find($id), $request->boolean('done'));
 
-            return Shipping::show(Shipping::find($id)) + ['then' => $did['then']];
+            return Shipping::show(Shipping::find($id)) + ['then' => $did['then'], 'pickup_left' => $did['pickup_left'] ?? null];
         });
     }
 
@@ -121,6 +121,12 @@ class ShipmentController extends Controller
     public function pickup(Request $request, string $id)
     {
         return $this->step($id, fn ($shipment) => CarrierShipping::pickup($shipment, $request->only(['from', 'until', 'note'])));
+    }
+
+    /** DELETE shipments/{id}/pickup: takes the collection back with the carrier */
+    public function cancelPickup(string $id)
+    {
+        return $this->step($id, fn ($shipment) => CarrierShipping::cancelPickup($shipment));
     }
 
     /** GET shipments/{id}/labels/{paper}: the file as the carrier made it */

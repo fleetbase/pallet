@@ -10,10 +10,13 @@
                 <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.carriers.booking"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default>
                     {{#if this.hasZpl}}{{#each this.printers key="id" as |printer|}}<button type="button" class="pk-mi" disabled={{this.busy}} {{on "click" (fn this.print printer)}}>{{t "pallet.ui.carriers.send-the-labels-to-name" name=printer.name}}</button>{{/each}}{{/if}}
                     {{#if this.booking.can_pickup}}<button type="button" class="pk-mi" {{on "click" this.pickup}}>{{t "pallet.ui.carriers.ask-for-a-pickup"}}</button>{{/if}}
+                    {{#if this.booking.can_cancel_pickup}}<button type="button" class="pk-mi" disabled={{this.busy}} {{on "click" this.cancelPickup}}>{{t "pallet.ui.carriers.cancel-the-pickup"}}</button>{{/if}}
                     {{#if this.booking.can_void}}<button type="button" class="pk-mi pk-crit" disabled={{this.booking.void_refusal}} title={{this.booking.void_refusal}} {{on "click" (fn this.void false)}}>{{t "pallet.ui.carriers.void-the-booking"}}</button>{{else}}<button type="button" class="pk-mi pk-crit" disabled={{this.booking.void_refusal}} title={{this.booking.void_refusal}} {{on "click" (fn this.void true)}}>{{t "pallet.ui.carriers.it-was-cancelled-with-the-carrier"}}</button>{{/if}}
                 </:default></PkMenu>
             {{/if}}
         </div>
+        {{#if this.booking.is_unanswered}}<div class="pk-callout pk-warn" role="status"><PkIcon @name="warning" /><span>{{t "pallet.ui.carriers.carrier-did-not-answer-when-number" carrier=this.booking.name number=this.shipment.number}}</span></div>{{/if}}
+        {{#if this.booking.pickup_left}}<div class="pk-callout pk-warn" role="status"><PkIcon @name="warning" /><span>{{t "pallet.ui.carriers.the-collection-reference-is-still-booked" reference=this.booking.pickup_left carrier=this.booking.name}}</span></div>{{/if}}
         {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
         {{#if this.facts.length}}<div class="pk-kv pk-ful-kv">{{#each this.facts key="id" as |fact|}}<div><span>{{fact.name}}</span><span class="{{if fact.mono 'pk-mono'}}">{{#if fact.href}}<a class="pk-lk" href={{fact.href}} target="_blank" rel="noopener noreferrer">{{fact.text}}</a>{{else}}{{fact.text}}{{/if}}</span></div>{{/each}}</div>{{/if}}
         {{#if this.events.length}}

@@ -221,6 +221,7 @@ abstract class TestCase extends TestbenchTestCase
                 $table->string('type')->nullable();
                 $table->string('street1')->nullable();
                 $table->string('street2')->nullable();
+                $table->string('phone')->nullable();
                 $table->string('city')->nullable();
                 $table->string('province')->nullable();
                 $table->string('postal_code')->nullable();

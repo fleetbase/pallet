@@ -35,7 +35,9 @@ interface CarrierDriver
 
     /**
      * Called after an account was saved and tested, and again when it changes: the place to tell the carrier the
-     * account's webhook address (`$account->webhookUrl`). Throwing here fails the save with the message.
+     * account's webhook address (`$account->webhookUrl`). Throwing here marks the account as failing, with the
+     * message. For "connected, but" (the keys work and the carrier could not reach this server, so it will be asked
+     * instead of telling) throw {@see CarrierException::notice()}: the account stays connected and shows the note.
      */
     public function connected(Account $account): void;
 
@@ -66,6 +68,16 @@ interface CarrierDriver
      */
     public function book(Account $account, ShipmentRequest $request, Rate $rate): Booking;
 
+    /**
+     * The booking the carrier keeps under a reference of Pallet's, or null when it keeps none or cannot be asked.
+     *
+     * Pallet asks this before it books again a shipment whose first `book()` was never answered (the carrier timed
+     * out, and may have taken it all the same). A carrier that can be asked by the sender's own reference answers
+     * the booking here, and nothing is booked twice. The default answers null: then `book()` is called again with
+     * the same `$request->reference`, and telling the two apart is the driver's own business.
+     */
+    public function find(Account $account, string $reference): ?Booking;
+
     /** Capability::CANCEL. Calls the booking off, or voids its labels. Throws when the carrier will not any more. */
     public function cancel(Account $account, Booking $booking): void;
 
@@ -81,8 +93,19 @@ interface CarrierDriver
     /** Capability::RETURNS. A label for goods coming back: `$request->from` is the customer, `$request->isReturn` is true. */
     public function returnLabel(Account $account, ShipmentRequest $request, ?string $service = null): Booking;
 
-    /** Capability::PICKUP. Asks the carrier to collect the parcels of these bookings at `$from`. */
+    /**
+     * Capability::PICKUP. Asks the carrier to collect the parcels of these bookings at `$from`. Each booking comes
+     * with its `request` (the parcels with their weights and sizes, the addresses), as it would be asked today.
+     *
+     * @param Booking[] $bookings
+     */
     public function schedulePickup(Account $account, Address $from, array $bookings, Carbon $readyFrom, Carbon $readyUntil, ?string $note = null): Pickup;
+
+    /**
+     * Capability::PICKUP_CANCEL. Takes a collection back. Pallet calls it when the booking the collection was for is
+     * voided, and when somebody cancels the collection alone. `$booking` is the booking it was asked for.
+     */
+    public function cancelPickup(Account $account, Pickup $pickup, Booking $booking): void;
 
     /** Capability::ADDRESS. */
     public function validateAddress(Account $account, Address $address): AddressCheck;

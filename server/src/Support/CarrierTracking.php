@@ -169,12 +169,21 @@ class CarrierTracking
         }
     }
 
-    /** The shipment an update is about: by the booking's reference, else by a tracking number of it. */
+    /**
+     * The shipment an update is about: by the booking's reference, else by a tracking number of it. An update that
+     * replaces a booking (`newReference`) also finds one the carrier itself cancelled, to bring it back.
+     */
     private static function match(string $companyUuid, string $carrier, Tracking $update): ?Shipment
     {
         $mine = fn () => Shipment::where('company_uuid', $companyUuid)->where('carrier_key', $carrier)->where('carrier_state', 'booked');
         if ($update->reference && ($found = $mine()->where('carrier_reference', $update->reference)->orderByDesc('id')->first())) {
             return $found;
+        }
+        if ($update->reference && $update->newReference) {
+            $gone = Shipment::where('company_uuid', $companyUuid)->where('carrier_key', $carrier)->where('carrier_state', 'voided')->where('status', '!=', 'cancelled')->where('carrier_reference', $update->reference)->orderByDesc('id')->first();
+            if ($gone && self::isReplaceable($gone)) {
+                return $gone;
+            }
         }
         if (!$update->trackingNumber) {
             return null;
@@ -186,28 +195,70 @@ class CarrierTracking
 
     /* ── What it changes ──────────────────────────────────────────────── */
 
+    /** A moment as the database keeps one: in the application's zone, whatever zone the carrier gave it in. */
+    public static function local(?Carbon $at): ?Carbon
+    {
+        return $at?->copy()->setTimezone(config('app.timezone') ?: 'UTC');
+    }
+
+    /** A driver as it is kept: with `photo_url`, whichever of `photo` and `photo_url` the carrier's driver gave. */
+    public static function person(?array $driver): ?array
+    {
+        if (!$driver) {
+            return null;
+        }
+        $kept = ['photo_url' => $driver['photo_url'] ?? $driver['photo'] ?? null] + array_diff_key($driver, ['photo' => 1]);
+
+        return array_filter($kept, fn ($value) => $value !== null && $value !== '') ?: null;
+    }
+
+    /** A booking the carrier called off itself and nobody has dealt with since: the carrier may still replace it. */
+    private static function isReplaceable(Shipment $shipment): bool
+    {
+        return $shipment->carrier_state === 'voided' && $shipment->status !== 'cancelled' && data_get($shipment->carrier_data, 'voided_by') === 'carrier';
+    }
+
     /** Keeps what is new of an answer and lets the shipment follow it. */
     public static function apply(Shipment $shipment, Tracking $tracking, string $source): Shipment
     {
+        $isBack = $tracking->newReference && self::isReplaceable($shipment);
+        if ($shipment->carrier_state !== 'booked' && !$isBack) {
+            return $shipment;
+        }
         $was   = $shipment->carrier_status;
         $known = CarrierEvent::where('shipment_uuid', $shipment->uuid)->pluck('fingerprint')->flip();
         $last  = null;
-        foreach (collect($tracking->events)->filter(fn ($event) => $event instanceof TrackingEvent)->sortBy(fn (TrackingEvent $event) => $event->occurredAt->timestamp) as $event) {
+        foreach (collect($tracking->events)->filter(fn ($event) => $event instanceof TrackingEvent)->sortBy(fn (TrackingEvent $event) => $event->occurredAt->timestamp)->values() as $event) {
             $print = sha1($shipment->uuid . '|' . ($event->id ?? implode('|', [$event->occurredAt->timestamp, $event->code, $event->status, $event->description, $event->trackingNumber])));
             $last  = $event;
             if (isset($known[$print])) {
                 continue;
             }
             $known[$print] = true;
-            CarrierEvent::create(['company_uuid' => $shipment->company_uuid, 'shipment_uuid' => $shipment->uuid, 'carrier' => $shipment->carrier_key, 'status' => $event->status, 'code' => $event->code, 'description' => mb_substr($event->description, 0, 1000), 'location' => $event->location, 'tracking_number' => $event->trackingNumber, 'occurred_at' => $event->occurredAt, 'source' => $source, 'fingerprint' => $print]);
+            CarrierEvent::create(['company_uuid' => $shipment->company_uuid, 'shipment_uuid' => $shipment->uuid, 'carrier' => $shipment->carrier_key, 'status' => $event->status, 'code' => $event->code, 'description' => mb_substr($event->description, 0, 1000), 'location' => $event->location, 'tracking_number' => $event->trackingNumber, 'occurred_at' => self::local($event->occurredAt), 'source' => $source, 'fingerprint' => $print]);
         }
-        // nothing comes after delivered, returned or cancelled: a late scan is kept and changes nothing
-        $status = TrackingStatus::isFinal($was) ? $was : $tracking->status;
-        $data   = (array) $shipment->carrier_data;
-        $shipment->fill(array_filter([
-            'carrier_status' => $status, 'carrier_status_at' => $status !== $was ? ($last?->status === $status ? $last->occurredAt : now()) : null, 'expected_at' => $tracking->arrivesAt, 'tracking_url' => $tracking->trackingUrl,
+        $data = (array) $shipment->carrier_data;
+        // calls arrive in any order: what the carrier said earlier than the status it has now changes nothing
+        $seen   = data_get($data, 'status_event_at');
+        $isLate = !$isBack && $last && $seen && $last->occurredAt->lt(Carbon::parse($seen));
+        // nothing comes after delivered, returned or cancelled: a late scan is kept and changes nothing. Only a
+        // booking the carrier cancelled to replace it comes back, under the new reference.
+        $status = !$isBack && (TrackingStatus::isFinal($was) || $isLate) ? $was : $tracking->status;
+        $new    = $isLate ? [] : array_filter(['driver' => self::person($tracking->driver), 'proof' => $tracking->proof]);
+        if ($last && !$isLate && ($status !== $was || $last->status === $status)) {
+            $new['status_event_at'] = self::local($last->occurredAt)->toIso8601String();
+        }
+        $shipment->fill(array_filter($isLate ? [] : [
+            'carrier_status' => $status, 'carrier_status_at' => $status !== $was ? ($last?->status === $status ? self::local($last->occurredAt) : now()) : null, 'expected_at' => self::local($tracking->arrivesAt), 'tracking_url' => $tracking->trackingUrl,
             'carrier_reference' => $tracking->newReference, 'price' => $tracking->amount, 'currency' => $tracking->amount !== null && $tracking->currency ? strtoupper($tracking->currency) : null,
-        ], fn ($value) => $value !== null) + ['carrier_data' => array_merge($data, array_filter(['driver' => $tracking->driver, 'proof' => $tracking->proof]))])->save();
+        ], fn ($value) => $value !== null) + ($isBack ? ['carrier_state' => 'booked', 'meta' => array_merge((array) $shipment->meta, ['is_bought' => true])] : []) + ['carrier_data' => array_merge(array_diff_key($data, $isBack ? ['voided_by' => 1] : []), $new)])->save();
+        $tracking->documents && CarrierShipping::keepNew($tracking->documents, $shipment);
+        if ($isBack) {
+            self::note($shipment, $status, "{$shipment->carrier} replaced the booking: it is now {$tracking->newReference}", $source);
+            Selling::log($shipment->salesOrder, 'Carrier replaced the booking', 'status', ['shipment' => $shipment->number, 'carrier' => $shipment->carrier, 'reference' => $tracking->newReference, 'status' => $status]);
+
+            return self::follow($shipment, $status);
+        }
         if ($status === $was) {
             return $shipment;
         }
@@ -233,7 +284,7 @@ class CarrierTracking
             }
             if ($status === TrackingStatus::CANCELLED) {
                 // the carrier called it off itself: it can be booked again, or cancelled here
-                $shipment->fill(['carrier_state' => 'voided', 'meta' => array_merge((array) $shipment->meta, ['is_bought' => false])])->save();
+                $shipment->fill(['carrier_state' => 'voided', 'meta' => array_merge((array) $shipment->meta, ['is_bought' => false]), 'carrier_data' => array_merge((array) $shipment->carrier_data, ['voided_by' => 'carrier'])])->save();
             }
         } catch (\RuntimeException $stopped) {
             report($stopped);

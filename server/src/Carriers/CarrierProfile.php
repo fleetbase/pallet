@@ -25,7 +25,7 @@ final class CarrierProfile
      * @param string[]                                $countries    ISO 3166-1 alpha-2 codes it collects in; empty: anywhere
      * @param string[]                                $requires     of {@see Requirement}
      * @param string[]                                $labelFormats `pdf`, `zpl`, `png`: the first is the default
-     * @param string[]                                $labelSizes   as the carrier names them (`4x6`, `A4`): the first is the default
+     * @param array<int, string|array{code: string, name?: string}> $labelSizes as the carrier names them (`4x6`, `A4`), or with a name to show (`['code' => 'ECOM26_84_001', 'name' => '100 × 150 mm']`): the first is the default
      * @param bool                                    $hasSandbox   the carrier has a test system, so an account can be in test mode
      * @param ?string                                 $logo         an address or a data URI of a square image
      * @param ?string                                 $description  one plain sentence
@@ -79,6 +79,22 @@ final class CarrierProfile
         return collect($this->fields)->first(fn (Field $field) => $field->key === $key);
     }
 
+    /**
+     * The label sizes with a code and a name each, however the driver listed them.
+     *
+     * @return array<int, array{code: string, name: string}>
+     */
+    public function sizes(): array
+    {
+        return array_values(array_filter(array_map(fn ($size) => is_array($size) ? (isset($size['code']) ? ['code' => (string) $size['code'], 'name' => (string) ($size['name'] ?? $size['code'])] : null) : ['code' => (string) $size, 'name' => (string) $size], $this->labelSizes)));
+    }
+
+    /** @return string[] */
+    public function sizeCodes(): array
+    {
+        return array_column($this->sizes(), 'code');
+    }
+
     public function serviceName(?string $code): ?string
     {
         return $code === null ? null : (collect($this->services)->firstWhere('code', $code)['name'] ?? null);
@@ -89,7 +105,7 @@ final class CarrierProfile
     {
         return [
             'key'    => $this->key, 'name' => $this->name, 'kind' => $this->kind, 'logo' => $this->logo, 'description' => $this->description, 'help' => $this->help, 'help_url' => $this->helpUrl, 'countries' => array_values($this->countries), 'capabilities' => array_values($this->capabilities), 'requires' => array_values($this->requires),
-            'fields' => array_map(fn (Field $field) => $field->toArray(), $this->fields), 'services' => array_values($this->services), 'label_formats' => array_values($this->labelFormats), 'label_sizes' => array_values($this->labelSizes), 'has_sandbox' => $this->hasSandbox,
+            'fields' => array_map(fn (Field $field) => $field->toArray(), $this->fields), 'services' => array_values($this->services), 'label_formats' => array_values($this->labelFormats), 'label_sizes' => $this->sizes(), 'has_sandbox' => $this->hasSandbox,
         ];
     }
 }

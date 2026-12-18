@@ -4,6 +4,12 @@
         {{#if (gt this.quotes.length 1)}}<select class="pk-in pk-car-pick" aria-label={{t "pallet.ui.carriers.sort-by"}} {{on "change" this.setOrder}}><option value="price" selected={{eq this.order "price"}}>{{t "pallet.ui.carriers.cheapest-first"}}</option><option value="arrival" selected={{eq this.order "arrival"}}>{{t "pallet.ui.carriers.soonest-first"}}</option></select>{{/if}}
         <button type="button" class="pk-btn pk-sm {{unless this.isAsked 'pk-p'}}" disabled={{or this.pending @disabled}} title={{@disabled}} {{on "click" this.ask}}><PkIcon @name="refresh" />{{if this.isAsked (t "pallet.ui.carriers.get-rates-again") (t "pallet.ui.carriers.get-rates")}}</button>
     </div>
+    {{#if @abroad}}
+        <div class="pk-pad pk-row pk-g8 pk-car-customs">
+            <label class="pk-fld pk-grow"><span>{{t "pallet.ui.carriers.duties-and-taxes"}}</span><select class="pk-in" {{on "change" this.setIncoterm}}>{{#each this.incoterms key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.incoterm}}>{{one.name}}</option>{{/each}}</select></label>
+            <label class="pk-fld pk-grow"><span>{{t "pallet.ui.carriers.reason-for-export"}}</span><select class="pk-in" {{on "change" this.setReason}}>{{#each this.reasons key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.reason}}>{{one.name}}</option>{{/each}}</select></label>
+        </div>
+    {{/if}}
     {{#if this.pending}}<div class="pk-pad pk-meta" role="status">{{t "pallet.ui.carriers.asking-n-carrier-accounts" n=this.pending}}</div>{{/if}}
     {{#if (or this.rates.length @other)}}
         <table class="pk-t pk-c">

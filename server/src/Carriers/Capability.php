@@ -22,6 +22,8 @@ final class Capability
     public const WEBHOOKS = 'webhooks';
     /** `schedulePickup()`: somebody comes to the warehouse for the parcels of a booking. */
     public const PICKUP = 'pickup';
+    /** `cancelPickup()`: a collection can be taken back. */
+    public const PICKUP_CANCEL = 'pickup_cancel';
     /** `returnLabel()`: a label for goods that come back. */
     public const RETURNS = 'returns';
     /** `validateAddress()`. */
@@ -33,5 +35,5 @@ final class Capability
     /** Several parcels in one booking. Without it Pallet does not offer the carrier for more than one. */
     public const MULTI_PARCEL = 'multi_parcel';
 
-    public const ALL = [self::RATES, self::BOOK, self::LABELS, self::CANCEL, self::TRACK, self::WEBHOOKS, self::PICKUP, self::RETURNS, self::ADDRESS, self::PROOF, self::CUSTOMS, self::MULTI_PARCEL];
+    public const ALL = [self::RATES, self::BOOK, self::LABELS, self::CANCEL, self::TRACK, self::WEBHOOKS, self::PICKUP, self::PICKUP_CANCEL, self::RETURNS, self::ADDRESS, self::PROOF, self::CUSTOMS, self::MULTI_PARCEL];
 }
