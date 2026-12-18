@@ -8716,7 +8716,8 @@ button.pk-wh-cell:hover {
     cursor: pointer;
 }
 
-.pk-ch + .pk-ctl-answer {
+.pk-ch + .pk-ctl-answer,
+.pk-ch + [role='radiogroup'] > .pk-ctl-answer:first-child {
     border-top: 0;
 }
 
@@ -9928,8 +9929,44 @@ button.pk-wh-cell:hover {
     }
 }
 
-.pk .pk-btn.pk-ctl-act {
-    justify-content: flex-start;
+/* A card's actions as rows from edge to edge */
+.pk-ctl-acts {
+    display: flex;
+    flex-direction: column;
+}
+
+.pk-ctl-act {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    border-top: 1px solid var(--fb-border);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.pk-ctl-act:first-child {
+    border-top: 0;
+}
+
+.pk-ctl-act:last-child {
+    border-radius: 0 0 11px 11px;
+}
+
+.pk-ctl-act:hover:not(:disabled) {
+    background: var(--fb-subtle);
+}
+
+.pk-ctl-act:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Below both columns of a document, as wide as the sheet */
+.pk-ctl-across {
+    grid-column: 1 / -1;
 }
 
 /* ── Receiving, landed costs, returns and closing ────────────────────────── */
