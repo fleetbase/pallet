@@ -36,7 +36,7 @@ class Shipping
     /* ── The sheet ────────────────────────────────────────────────────── */
 
     /** Cartons of an order that are packed and on no shipment. */
-    private static function ready(SalesOrder $order): Collection
+    public static function ready(SalesOrder $order): Collection
     {
         return PackingRecord::where('sales_order_uuid', $order->uuid)->value('status') === 'finished' ? Packing::packages($order)->where('status', 'closed')->values() : collect();
     }
@@ -63,7 +63,7 @@ class Shipping
         return [
             'order'    => Fulfilment::order($order) + ['ship_to' => ['name' => $address['name'] ?? $order->customer?->name, 'line' => Fulfilment::place($address), 'phone' => $address['phone'] ?? $contact['phone'] ?? null, 'point' => self::point($address)], 'contact' => $contact, 'warehouse' => Fulfilment::warehouse($order->warehouse), 'currency' => $order->currency ?: PalletSettings::currency(), 'shipping' => $order->shipping],
             'packages' => $packages->map(fn ($package) => Packing::package($package, $order))->all(), 'units' => (int) $units->sum('quantity'), 'weight' => round((float) $packages->sum('weight'), 3), 'volume' => $sizes->contains(null) ? null : round($sizes->sum(), 3),
-            'methods'  => Delivery::isOn() ? Selling::METHODS : array_values(array_diff(Selling::METHODS, ['own_fleet'])), 'carriers' => count(Extensions::all(Extensions::CARRIERS)), 'rates' => self::rates($order, $packages), 'docks' => self::docks($order->warehouse), 'stock_leaves' => PalletSettings::get('fulfilment.stock_leaves', 'collection'),
+            'methods'  => Delivery::isOn() ? Selling::METHODS : array_values(array_diff(Selling::METHODS, ['own_fleet'])), 'carriers' => CarrierShipping::forSheet($order), 'docks' => self::docks($order->warehouse), 'stock_leaves' => PalletSettings::get('fulfilment.stock_leaves', 'collection'),
             'movements' => $units->groupBy(fn ($item) => $item->variant?->sku ?: $item->product?->sku ?: $item->product?->name)->map(fn ($same, $sku) => ['sku' => $sku, 'units' => (int) $same->sum('quantity')])->values()->all(), 'holds' => $units->pluck('reservation_uuid')->filter()->unique()->count(),
             'writes'   => Extensions::collect(Extensions::SHIPPING_WRITES, $order, null)->values()->all(), 'near' => Delivery::isOn() ? self::near($order) : [], 'fleet_refusal' => Delivery::isOn() ? Delivery::refusal($order) : null, 'fleet' => Delivery::isOn() ? Delivery::preview($order) : null, 'refusal' => self::refusal($order),
             'left'     => (int) $order->items->sum(fn ($item) => OrderAllocation::outstanding($item)) - (int) $units->sum('quantity'),
@@ -79,19 +79,6 @@ class Shipping
     private static function docks(?Warehouse $warehouse): array
     {
         return $warehouse ? $warehouse->docks()->orderBy('dock_number')->pluck('dock_number')->filter()->values()->all() : [];
-    }
-
-    private static function rates(SalesOrder $order, Collection $packages): array
-    {
-        return $packages->isEmpty() ? [] : collect(Extensions::all(Extensions::CARRIERS))->flatMap(function ($carrier, $key) use ($order, $packages) {
-            try {
-                return collect($carrier['rates']($order, $packages))->map(fn ($rate) => ['carrier_key' => $key, 'carrier' => $carrier['label'], 'is_late' => !empty($rate['arrives_at']) && $order->expected_delivery_at && Carbon::parse($rate['arrives_at'])->startOfDay()->gt(Carbon::parse($order->expected_delivery_at)->startOfDay())] + $rate)->all();
-            } catch (\Throwable $failed) {
-                report($failed);
-
-                return [];
-            }
-        })->values()->all();
     }
 
     /** Other packed orders that go out with our own drivers to the same part of town. */
@@ -112,9 +99,11 @@ class Shipping
     /* ── Shipping ─────────────────────────────────────────────────────── */
 
     /**
-     * Makes the shipment and posts it, unless our own driver still has to collect it.
+     * Makes the shipment and posts it, unless our own driver still has to collect it. With `rate` (one that
+     * CarrierShipping::rates() gave) the carrier is booked first, outside any transaction: when it refuses, the
+     * shipment is taken back, the cartons wait packed, and nothing has left stock.
      *
-     * @param array{method: string, rate?: ?array, carrier?: ?string, service?: ?string, price?: ?float, tracking_number?: ?string, tracking_url?: ?string, insured?: ?float, ship_on?: ?string, expected_at?: ?string, window_start?: ?string, window_end?: ?string, dock?: ?string, post_at?: ?string, pod?: ?string, with?: string[], packages?: string[]} $data
+     * @param array{method: string, rate?: ?string, carrier?: ?string, service?: ?string, price?: ?float, tracking_number?: ?string, tracking_url?: ?string, insured?: ?float, ship_on?: ?string, expected_at?: ?string, window_start?: ?string, window_end?: ?string, dock?: ?string, post_at?: ?string, pod?: ?string, with?: string[], packages?: string[]} $data
      */
     public static function ship(SalesOrder $order, array $data): Shipment
     {
@@ -126,6 +115,15 @@ class Shipping
             throw new \RuntimeException('Choose how it goes out.');
         }
         $shipment = DB::transaction(fn () => self::make($order, $data));
+        if ($shipment->carrier_state === 'booking') {
+            try {
+                $shipment = CarrierShipping::book($shipment);
+            } catch (\RuntimeException $refused) {
+                DB::transaction(fn () => self::loose($shipment->fill(['carrier_state' => 'failed'])));
+                Selling::log($order, 'Carrier booking failed', 'status', ['shipment' => $shipment->number, 'carrier' => $shipment->carrier], $refused->getMessage());
+                throw $refused;
+            }
+        }
         foreach ($method === 'own_fleet' ? (array) ($data['with'] ?? []) : [] as $id) {
             $other = Selling::find($id);
             self::refusal($other) === null && self::leave(DB::transaction(fn () => self::make($other, array_diff_key($data, ['packages' => 1]))));
@@ -158,26 +156,26 @@ class Shipping
         $number   = fn ($key) => is_numeric($data[$key] ?? null) ? (float) $data[$key] : null;
         $date     = fn ($key) => $text($key) ? Carbon::parse($data[$key]) : null;
         $method   = $data['method'];
-        $rate     = $method === 'carrier' && !empty($data['rate']['carrier_key']) ? $data['rate'] : null;
-        $carrier  = $rate ? Extensions::get(Extensions::CARRIERS, $rate['carrier_key']) : null;
-        if ($method === 'carrier' && !$carrier && !$text('carrier')) {
+        // a rate of a connected carrier, as it was quoted; without one the carrier is typed
+        $booked   = $method === 'carrier' && is_string($data['rate'] ?? null) && $data['rate'] !== '' ? CarrierShipping::chosen($data['rate'], $order, $packages) : null;
+        $carrier  = $booked ? CarrierShipping::fields($booked) : [];
+        // a courier comes for it: until then it waits, unless stock is set to leave at once
+        $waits    = $method === 'own_fleet' ? ($data['post_at'] ?? null) !== 'now' : ($booked && $booked['profile']->isCourier() && PalletSettings::get('fulfilment.stock_leaves', 'collection') !== 'now');
+        if ($method === 'carrier' && !$booked && !$text('carrier')) {
             throw new \RuntimeException('Say which carrier takes it.');
         }
         $shipment = Shipment::create([
-            'company_uuid' => $order->company_uuid, 'number' => Fulfilment::next('SHP-', 'pallet_shipments'), 'sales_order_uuid' => $order->uuid, 'warehouse_uuid' => $order->warehouse_uuid, 'customer_uuid' => $order->customer_uuid, 'status' => 'waiting', 'method' => $method, 'post_at' => $method === 'own_fleet' && ($data['post_at'] ?? null) !== 'now' ? 'collection' : 'now',
-            'carrier'      => $method === 'carrier' ? ($carrier['label'] ?? $text('carrier')) : null, 'service' => $method === 'carrier' ? ($rate['service'] ?? $text('service')) : null, 'price' => $method === 'carrier' ? ($rate['price'] ?? $number('price')) : null, 'currency' => $order->currency ?: PalletSettings::currency(), 'insured' => $number('insured'), 'tracking_number' => $text('tracking_number'), 'tracking_url' => $text('tracking_url'),
-            'ship_on'      => $date('ship_on') ?? now(), 'expected_at' => ($rate['arrives_at'] ?? null) ? Carbon::parse($rate['arrives_at']) : $date('expected_at'), 'window_start' => $date('window_start'), 'window_end' => $date('window_end'), 'dock' => $text('dock'), 'units' => (int) $packages->flatMap->items->sum('quantity'), 'created_by_uuid' => session('user'),
-            'meta'         => array_filter(['rate' => $rate['id'] ?? null, 'carrier_key' => $rate['carrier_key'] ?? null, 'pod' => $text('pod')]),
-        ]);
+            'company_uuid' => $order->company_uuid, 'number' => Fulfilment::next('SHP-', 'pallet_shipments'), 'sales_order_uuid' => $order->uuid, 'warehouse_uuid' => $order->warehouse_uuid, 'customer_uuid' => $order->customer_uuid, 'status' => 'waiting', 'method' => $method, 'post_at' => $waits ? 'collection' : 'now',
+            'carrier'      => $method === 'carrier' ? ($booked ? $carrier['carrier'] : $text('carrier')) : null, 'service' => $method === 'carrier' ? ($booked ? $carrier['service'] : $text('service')) : null, 'price' => $method === 'carrier' ? ($booked ? $carrier['price'] : $number('price')) : null, 'currency' => $booked ? $carrier['currency'] : ($order->currency ?: PalletSettings::currency()), 'insured' => $number('insured'),
+            'tracking_number' => $booked ? null : $text('tracking_number'), 'tracking_url' => $booked ? null : $text('tracking_url'),
+            'ship_on'      => $date('ship_on') ?? now(), 'expected_at' => ($booked['arrives_at'] ?? null) ? Carbon::parse($booked['arrives_at']) : $date('expected_at'), 'window_start' => $date('window_start'), 'window_end' => $date('window_end'), 'dock' => $text('dock'), 'units' => (int) $packages->flatMap->items->sum('quantity'), 'created_by_uuid' => session('user'),
+            'meta'         => array_filter(['pod' => $text('pod')]),
+        ] + ($booked ? array_diff_key($carrier, ['carrier' => 1, 'service' => 1, 'price' => 1, 'currency' => 1]) : []));
         Package::whereIn('uuid', $packages->pluck('uuid'))->update(['shipment_uuid' => $shipment->uuid]);
-        if ($carrier) {
-            $label = $carrier['buy']($shipment, (string) $rate['id']);
-            $shipment->fill(['tracking_number' => $label['tracking_number'] ?? null, 'tracking_url' => $label['tracking_url'] ?? null, 'meta' => array_merge((array) $shipment->meta, ['label_url' => $label['label_url'] ?? null, 'is_bought' => true])])->save();
-        }
         if ($method === 'own_fleet') {
             $shipment->update(['fleetops_order_uuid' => Delivery::create($order, $shipment, $packages)->uuid]);
         }
-        if ($shipment->post_at === 'collection') {
+        if ($shipment->post_at === 'collection' && !$booked) {
             Selling::log($order, 'Handed over', 'status', ['shipment' => $shipment->number, 'units' => $shipment->units]);
         }
 
@@ -330,7 +328,8 @@ class Shipping
         }
     }
 
-    private static function tell(Shipment $shipment, string $event): void
+    /** Tells other extensions: `shipped`, `delivered` or `undone` after stock was written; `booked`, `voided` and `tracking` when a carrier's booking changed. */
+    public static function tell(Shipment $shipment, string $event): void
     {
         foreach (Extensions::all(Extensions::SHIPMENT_EVENTS) as $listener) {
             try {
@@ -424,7 +423,7 @@ class Shipping
         return match (true) {
             !$shipment->posted_at                                                           => "{$shipment->number} has not posted.",
             $shipment->delivered_at !== null                                                => "{$shipment->number} was delivered.",
-            (bool) data_get($shipment->meta, 'is_bought')                                   => 'Its label was bought from the carrier. Cancel it there first.',
+            CarrierShipping::isBooked($shipment)                                            => "It is booked with {$shipment->carrier}. Void that booking first.",
             $shipment->posted_at->lt(now()->subMinutes(self::UNDO_MINUTES))                 => 'It is too late to undo this. Units that come back are a return.',
             $shipment->fleetops_order_uuid && Delivery::isMoving($shipment)                 => 'Its Fleet-Ops order is under way.',
             default                                                                         => Fulfilment::refusal('ship sales-order'),
@@ -490,6 +489,9 @@ class Shipping
             if ($shipment->fleetops_order_uuid && Delivery::isMoving($shipment)) {
                 throw new \RuntimeException('A driver is on the way for it. Cancel the order in Fleet-Ops first.');
             }
+            if (CarrierShipping::isBooked($shipment)) {
+                throw new \RuntimeException("It is booked with {$shipment->carrier}. Void that booking first.");
+            }
             self::loose($shipment);
             Selling::log($shipment->salesOrder, 'Shipment cancelled', 'status', ['shipment' => $shipment->number]);
 
@@ -505,7 +507,7 @@ class Shipping
         $order    = $shipment->salesOrder;
 
         return [
-            'uuid'         => $shipment->uuid, 'id' => $shipment->public_id, 'number' => $shipment->number, 'status' => $shipment->status, 'method' => $shipment->method, 'post_at' => $shipment->post_at, 'carrier' => $shipment->carrier, 'service' => $shipment->service, 'tracking_number' => $shipment->tracking_number, 'tracking_url' => $shipment->tracking_url, 'label_url' => data_get($shipment->meta, 'label_url'),
+            'uuid'         => $shipment->uuid, 'id' => $shipment->public_id, 'number' => $shipment->number, 'status' => $shipment->status, 'method' => $shipment->method, 'post_at' => $shipment->post_at, 'carrier' => $shipment->carrier, 'service' => $shipment->service, 'tracking_number' => $shipment->tracking_number, 'tracking_url' => $shipment->tracking_url, 'booking' => CarrierShipping::shown($shipment), 'book_refusal' => $shipment->method === 'carrier' ? CarrierShipping::bookRefusal($shipment) : null,
             'price'        => $shipment->price === null ? null : (float) $shipment->price, 'insured' => $shipment->insured === null ? null : (float) $shipment->insured, 'currency' => $shipment->currency, 'ship_on' => StockControl::at($shipment->ship_on), 'expected_at' => StockControl::at($shipment->expected_at), 'window' => [StockControl::at($shipment->window_start), StockControl::at($shipment->window_end)], 'dock' => $shipment->dock, 'units' => (int) $shipment->units,
             'created_at'   => StockControl::at($shipment->created_at), 'posted_at' => StockControl::at($shipment->posted_at), 'posted_by' => StockControl::person($shipment->posted_by_uuid)['name'] ?? null, 'delivered_at' => StockControl::at($shipment->delivered_at), 'problem' => $shipment->problem, 'approval' => $shipment->approval, 'count' => data_get($shipment->meta, 'count'), 'order' => Fulfilment::order($order),
             'packages'     => $packages->map(fn ($package) => Packing::package($package, $order))->all(), 'weight' => $packages->contains(fn ($package) => $package->weight === null) ? null : round((float) $packages->sum('weight'), 3), 'fleet' => $shipment->fleetops_order_uuid && Delivery::isOn() ? Delivery::shown($shipment) : null,
@@ -528,6 +530,7 @@ class Shipping
 
         return [
             'stage'     => $now, 'steps' => ['created' => true, 'allocated' => $now['stage'] !== null || OrderAllocation::holdsOf($order)->isNotEmpty() || $now['shipped'] > 0, 'picked' => $now['picked'] > 0 && !$now['lists'] || $now['shipped'] > 0, 'packed' => $now['is_packed'] || $now['shipped'] > 0, 'shipped' => $now['shipped'] > 0 && $now['shipped'] >= $now['ordered'], 'delivered' => $now['stage'] === 'delivered'],
+            'carrier_accounts' => CarrierAccounts::usable($order->warehouse_uuid, \Fleetbase\Pallet\Carriers\Capability::BOOK)->count(),
             'shipments' => $ships->map(fn ($shipment) => self::show($shipment))->values()->all(), 'ledger' => self::movements($order), 'ship_refusal' => $now['stage'] === 'packed' ? self::refusal($order) : null, 'fleetops' => Delivery::isOn(), 'is_open' => $posted->isEmpty() || $now['stage'] !== 'delivered',
         ];
     }

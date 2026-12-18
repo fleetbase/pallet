@@ -1,0 +1,69 @@
+<Settings::Page @title={{t "pallet.ui.carriers.carriers"}} @isLoading={{not (or this.page this.loadError)}} @wide={{true}} class="pk-set pk-car" ...attributes>
+    {{#if (or this.error this.loadError)}}
+        <div class="fb-settings-notice is-danger" role="alert"><FaIcon @icon="circle-exclamation" /><span class="fb-settings-notice-text">{{or this.error this.loadError}}</span></div>
+    {{/if}}
+    {{#if this.denied}}
+        <div class="fb-settings-notice"><FaIcon @icon="lock" /><span class="fb-settings-notice-text">{{this.denied}}</span></div>
+    {{/if}}
+    {{#if this.tested}}
+        <div class="fb-settings-notice {{unless this.tested.isGood 'is-danger'}}" role="status"><FaIcon @icon={{if this.tested.isGood "circle-check" "circle-exclamation"}} /><span class="fb-settings-notice-text"><b>{{this.tested.name}}</b> {{if this.tested.isGood (t "pallet.ui.carriers.works") (t "pallet.ui.carriers.does-not-work")}} {{this.tested.text}}</span></div>
+    {{/if}}
+    {{#if this.page}}
+        {{#if this.isEmpty}}
+            <Settings::Section>
+                <div class="fb-settings-empty"><span class="fb-settings-empty-title">{{t "pallet.ui.carriers.no-carrier-extension-is-installed"}}</span>{{t "pallet.ui.carriers.pallet-has-no-carrier-of-its"}}</div>
+            </Settings::Section>
+        {{else}}
+            {{#unless this.page.is_ready}}
+                <div class="fb-settings-notice is-warning"><FaIcon @icon="database" /><span class="fb-settings-notice-text">{{t "pallet.ui.carriers.pallets-carrier-tables-are-not-there"}}</span></div>
+            {{/unless}}
+            <Settings::Section @title={{t "pallet.ui.carriers.connected-accounts"}} @count={{this.accounts.length}} @bare={{true}}>
+                {{#if this.accounts.length}}
+                    <div class="pk fb-settings-card pk-car-wide">
+                        <table class="pk-t pk-c pk-tight">
+                            <thead><tr><th scope="col">{{t "pallet.ui.carriers.account"}}</th><th scope="col">{{t "pallet.ui.carriers.carrier"}}</th><th scope="col">{{t "pallet.ui.carriers.status"}}</th><th scope="col">{{t "pallet.ui.carriers.ships-from"}}</th><th scope="col">{{t "pallet.ui.carriers.what-the-carrier-said"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.carriers.actions"}}</span></th></tr></thead>
+                            <tbody>
+                                {{#each this.accounts key="id" as |account|}}
+                                    <tr class={{unless account.is_enabled "pk-dim"}}>
+                                        <td class="pk-strong"><span class="pk-row pk-g8">{{#if account.logo}}<img class="pk-car-logo" src={{account.logo}} alt="" />{{/if}}<span class="pk-ell pk-car-name" title={{account.name}}>{{account.name}}</span>{{#if account.is_default}}<span class="pk-b pk-info">{{t "pallet.ui.carriers.default"}}</span>{{/if}}{{#if account.is_sandbox}}<span class="pk-b pk-warn">{{t "pallet.ui.carriers.test-mode"}}</span>{{/if}}</span></td>
+                                        <td>{{account.carrier_name}}</td>
+                                        <td><PkCell @cell={{account.state}} /></td>
+                                        <td><span class="pk-ell pk-car-name" title={{account.where}}>{{account.where}}</span></td>
+                                        <td class="pk-fill pk-muted"><span class="pk-ell" title={{account.said}}>{{or account.said "—"}}</span></td>
+                                        <td class="pk-r">
+                                            <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.carriers.actions-for-name" name=account.name}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default>
+                                                {{#unless account.is_missing}}
+                                                    <button type="button" class="pk-mi" disabled={{or this.isLocked this.busy}} {{on "click" (fn this.test account)}}>{{t "pallet.ui.carriers.test-connection"}}</button>
+                                                    <button type="button" class="pk-mi" disabled={{this.isLocked}} {{on "click" (fn this.edit account)}}>{{t "pallet.ui.carriers.change"}}</button>
+                                                    {{#unless account.is_default}}<button type="button" class="pk-mi" disabled={{or this.isLocked (not account.is_enabled)}} {{on "click" (fn this.makeDefault account)}}>{{t "pallet.ui.carriers.make-default"}}</button>{{/unless}}
+                                                    <button type="button" class="pk-mi" disabled={{this.isLocked}} {{on "click" (fn this.turn account)}}>{{if account.is_enabled (t "pallet.ui.carriers.turn-off") (t "pallet.ui.carriers.turn-on")}}</button>
+                                                {{/unless}}
+                                                <button type="button" class="pk-mi pk-crit" disabled={{this.isLocked}} {{on "click" (fn this.remove account)}}>{{t "pallet.ui.carriers.remove"}}</button>
+                                            </:default></PkMenu>
+                                        </td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                {{else}}
+                    <div class="fb-settings-card"><div class="fb-settings-empty"><span class="fb-settings-empty-title">{{t "pallet.ui.carriers.no-account-is-connected"}}</span>{{t "pallet.ui.carriers.connect-an-account-of-a-carrier"}}</div></div>
+                {{/if}}
+            </Settings::Section>
+            <Settings::Section @title={{t "pallet.ui.carriers.carriers"}} @count={{this.carriers.length}}>
+                {{#each this.carriers key="key" as |carrier|}}
+                    <Settings::Row @sub={{carrier.description}}>
+                        <:label><span class="pk-row pk-g8">{{#if carrier.logo}}<img class="pk-car-logo" src={{carrier.logo}} alt="" />{{/if}}{{carrier.name}}<span class="fb-settings-tag">{{carrier.kindName}}</span></span></:label>
+                        <:default>
+                            <span class="fb-settings-muted pk-car-does" title="{{carrier.does}} · {{carrier.where}}">{{carrier.count}} · {{carrier.does}}</span>
+                            <Button @size="xs" @icon="plus" @text={{if carrier.accounts (t "pallet.ui.carriers.connect-another") (t "pallet.ui.carriers.connect")}} @disabled={{this.isLocked}} @onClick={{fn this.connect carrier}} />
+                        </:default>
+                    </Settings::Row>
+                {{else}}
+                    <div class="fb-settings-empty">{{t "pallet.ui.carriers.the-extensions-these-accounts-came-with"}}</div>
+                {{/each}}
+            </Settings::Section>
+            <span class="fb-settings-muted pk-set-note">{{t "pallet.ui.carriers.keys-are-kept-encrypted-and-are"}}</span>
+        {{/if}}
+    {{/if}}
+</Settings::Page>

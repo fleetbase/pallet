@@ -33,6 +33,21 @@ import Service, { inject as service } from '@ember/service';
  * `@with` = `{ settings, canEdit, refusal, reload }`; what it keeps is registered on the server as `Extensions::SETTINGS`. A whole page of
  * its own goes in the menu instead: a MenuItem in `engine:pallet` with `section: 'settings'`.
  *
+ * A shipping carrier (`pallet:carrier`) is brought by an extension whose server half registers a driver (`Carriers::register()`, see
+ * docs/carriers.md). Everything Pallet draws for it comes from the driver's profile, so the front end needs nothing. What a carrier wants
+ * to draw itself is registered under the key of its driver, and only drawn for that carrier (`<PkCarrierSlot>`):
+ * ```js
+ * registryService.register('pallet:carrier', 'contribution', 'my-carrier', {
+ *     key: 'my-carrier',                                          // the key of its CarrierProfile
+ *     slots: {
+ *         account: ExtensionComponent,   // in the connect form; `@subject` the carrier's profile, `@with` { account }
+ *         ship: ExtensionComponent,      // above the rates when an order ships; `@subject` the order, `@with` { options, set(name, value) }:
+ *                                        // what it sets reaches its driver as `ShipmentRequest::$options`, and the rates are asked again
+ *         booking: ExtensionComponent,   // under a booked shipment's tracking; `@subject` the shipment with its `booking`
+ *     },
+ * });
+ * ```
+ *
  * The server's half is registered in `Support/Extensions.php`: SALES_CHANNELS names a channel, SALES_ROWS and SALES_DOCUMENT put `ext.{key}` on
  * the list's rows and the document, SALES_VIEWS and SALES_FILTERS answer the list, SALES_TIMELINE adds events and their group to Activity,
  * SALES_LOCKS keeps fields from being edited, SALES_EXPORT adds columns to the export.

@@ -14,7 +14,10 @@ export default class SalesOrderShipComponent extends PkComponent {
 
     @tracked sheet = null;
     @tracked method = null;
-    @tracked rateKey = null;
+    /** The rate of a connected carrier that is chosen; none when the carrier is typed by hand. */
+    @tracked chosen = null;
+    /** What carriers' own forms asked, by carrier key. */
+    @tracked options = {};
     @tracked picked = null;
     @tracked with = [];
     @tracked draft = null;
@@ -34,8 +37,7 @@ export default class SalesOrderShipComponent extends PkComponent {
         const wanted = sheet.order.delivery;
         this.method =
             sheet.methods.includes(wanted) && !(wanted === 'own_fleet' && sheet.fleet_refusal) ? wanted : (sheet.methods.find((one) => one !== 'own_fleet' || !sheet.fleet_refusal) ?? null);
-        this.sheet = { ...sheet, rates: sheet.rates.map((rate) => ({ ...rate, key: `${rate.carrier_key}:${rate.id}` })) };
-        this.rateKey = [...this.sheet.rates].filter((rate) => !rate.is_late).sort((one, other) => one.price - other.price)[0]?.key ?? this.sheet.rates[0]?.key ?? null;
+        this.sheet = sheet;
         this.picked = sheet.packages.map((carton) => carton.uuid);
         this.draft = {
             carrier: '',
@@ -83,7 +85,7 @@ export default class SalesOrderShipComponent extends PkComponent {
             boxName: carton.box.name ?? this.intl.t('pallet.ui.fulfil.own-packaging'),
             size: words.size(carton.box) ?? '—',
             weightText: words.weight(carton.weight),
-            paper: this.rate ? this.intl.t('pallet.ui.fulfil.on-buy') : carton.label_printed_at ? this.intl.t('pallet.ui.fulfil.printed') : '—',
+            paper: this.rate ? (this.rate.has_labels ? this.intl.t('pallet.ui.fulfil.on-buy') : '—') : carton.label_printed_at ? this.intl.t('pallet.ui.fulfil.printed') : '—',
         }));
     }
 
@@ -116,16 +118,13 @@ export default class SalesOrderShipComponent extends PkComponent {
     /* ── How it goes ────────────────────────────────────────────────────── */
 
     get methods() {
-        const { sheet, f } = this;
-        const prices = sheet.rates.map((rate) => rate.price);
+        const { sheet } = this;
         const about = {
             own_fleet: { text: this.intl.t('pallet.ui.fulfil.fleet-ops-creates-the-delivery-dispatch'), cost: sheet.fleet_refusal ?? this.intl.t('pallet.ui.fulfil.free') },
-            carrier: prices.length
-                ? {
-                      text: this.intl.t('pallet.ui.fulfil.buy-a-label-from-a-connected'),
-                      cost: this.intl.t('pallet.ui.fulfil.from-price', { price: f.money(Math.min(...prices), sheet.order.currency) }),
-                  }
-                : { text: this.intl.t('pallet.ui.fulfil.a-carrier-takes-it-you-fill'), cost: this.intl.t('pallet.ui.fulfil.what-they-charge') },
+            carrier: {
+                text: this.accounts.length ? this.intl.t('pallet.ui.carriers.get-rates-from-your-connected-carriers') : this.intl.t('pallet.ui.fulfil.a-carrier-takes-it-you-fill'),
+                cost: this.intl.t('pallet.ui.fulfil.what-they-charge'),
+            },
             pickup: {
                 text: this.intl.t('pallet.ui.fulfil.customer-collects-at-place', { place: sheet.order.warehouse?.name ?? this.intl.t('pallet.ui.fulfil.the-warehouse') }),
                 cost: this.intl.t('pallet.ui.fulfil.free'),
@@ -146,12 +145,45 @@ export default class SalesOrderShipComponent extends PkComponent {
         this.error = null;
     };
 
-    get rates() {
-        return this.sheet.rates.map((rate) => ({ ...rate, isOn: rate.key === this.rateKey, at: this.f.date(rate.arrives_at), cost: this.f.money(rate.price, rate.currency) }));
+    /** The connected carrier accounts this warehouse can ship with. */
+    get accounts() {
+        return this.sheet.carriers?.accounts ?? [];
     }
 
+    /** The carriers among them, for what their own extensions ask before rates are given. */
+    get carrierKeys() {
+        return [...new Set(this.accounts.map((account) => account.carrier_key))].map((key) => ({ key, with: { options: this.options[key] ?? {}, set: (name, value) => this.setOption(key, name, value) } }));
+    }
+
+    get ratesPath() {
+        return `shipments/order/${this.order.id}/rates`;
+    }
+
+    get ratesTitle() {
+        return this.intl.t('pallet.ui.fulfil.rates-for-load', { load: this.loadText });
+    }
+
+    /** Changes when other rates would come back: they are dropped then. */
+    get ratesStamp() {
+        return JSON.stringify([this.picked, this.draft.ship_on, this.draft.insured ?? null, this.options]);
+    }
+
+    ratesBody = () => ({ packages: this.picked, ship_on: this.draft.ship_on, insured: this.draft.insured ?? null, options: this.options });
+
+    choose = (rate) => {
+        this.chosen = rate;
+        this.error = null;
+    };
+
+    setOption = (carrier, name, value) => (this.options = { ...this.options, [carrier]: { ...(this.options[carrier] ?? {}), [name]: value } });
+
     get rate() {
-        return this.method === 'carrier' ? this.rates.find((rate) => rate.isOn) : undefined;
+        return this.method === 'carrier' ? (this.chosen ?? undefined) : undefined;
+    }
+
+    /** A courier's driver takes the stock when he has it, unless stock is set to leave at once. */
+    get isLater() {
+        return this.rate?.kind === 'courier' && this.sheet.stock_leaves !== 'now';
     }
 
     get isOwnCarrier() {
@@ -220,6 +252,13 @@ export default class SalesOrderShipComponent extends PkComponent {
         ];
         const status = isLast ? this.intl.t('pallet.ui.fulfil.shipped') : this.intl.t('pallet.ui.fulfil.partly-shipped');
         const others = (sheet.writes ?? []).map((one) => ({ ...one, tone: 'pk-sky' }));
+        if (this.isLater) {
+            return [
+                { name: this.rate.carrier, tone: 'pk-neu', text: this.intl.t('pallet.ui.carriers.a-driver-is-booked-for-n', { n: this.going.length }) },
+                { plain: this.intl.t('pallet.ui.carriers.stock-leaves-when-the-driver-has', { units }) + (sheet.holds ? ` · ${this.intl.t('pallet.ui.fulfil.holds-fulfilled')}` : '') },
+                ...others,
+            ];
+        }
         if (method !== 'own_fleet') {
             return [...stock, { name: this.intl.t('pallet.ui.fulfil.order'), tone: 'pk-neu', text: `→ ${status}` }, ...others];
         }
@@ -243,7 +282,7 @@ export default class SalesOrderShipComponent extends PkComponent {
             return { name: this.intl.t('pallet.ui.fulfil.customer-pickup'), price: this.intl.t('pallet.ui.fulfil.free-2') };
         }
         return rate
-            ? { name: `${rate.carrier} ${rate.service}`, price: rate.cost }
+            ? { name: `${rate.carrier} ${rate.service_name}`, price: rate.price === null ? this.intl.t('pallet.ui.carriers.charged-afterwards') : f.money(rate.price, rate.currency) }
             : {
                   name: draft.carrier || this.intl.t('pallet.ui.fulfil.carrier'),
                   price: draft.price === null || draft.price === undefined ? this.intl.t('pallet.ui.fulfil.no-price') : f.money(draft.price, this.order.currency),
@@ -254,7 +293,7 @@ export default class SalesOrderShipComponent extends PkComponent {
         return (
             {
                 own_fleet: this.intl.t('pallet.ui.fulfil.hand-to-fleet-ops'),
-                carrier: this.rate ? this.intl.t('pallet.ui.fulfil.buy-label-and-ship') : this.intl.t('pallet.ui.fulfil.ship'),
+                carrier: this.rate ? (this.rate.kind === 'courier' ? this.intl.t('pallet.ui.carriers.book-the-driver') : this.intl.t('pallet.ui.fulfil.buy-label-and-ship')) : this.intl.t('pallet.ui.fulfil.ship'),
                 pickup: this.intl.t('pallet.ui.fulfil.customer-has-it'),
             }[this.method] ?? this.intl.t('pallet.ui.fulfil.ship')
         );
@@ -288,7 +327,7 @@ export default class SalesOrderShipComponent extends PkComponent {
                 method,
                 packages: this.picked,
                 ship_on: method === 'own_fleet' ? draft.day : draft.ship_on,
-                ...(rate ? { rate: { id: rate.id, carrier_key: rate.carrier_key, service: rate.service, price: rate.price, arrives_at: rate.arrives_at } } : {}),
+                ...(rate ? { rate: rate.id } : {}),
                 ...(own
                     ? {
                           carrier: text(draft.carrier),
@@ -328,6 +367,10 @@ export default class SalesOrderShipComponent extends PkComponent {
         const { api, flow } = this;
         const { number } = shipment.order;
         const fleet = shipment.fleet?.tracking ?? shipment.fleet?.id;
+        if (!shipment.posted_at && shipment.booking) {
+            flow.toast({ text: this.intl.t('pallet.ui.carriers.number-is-booked-with-carrier-stock', { number, carrier: shipment.carrier }) });
+            return;
+        }
         if (!shipment.posted_at) {
             flow.toast({ text: this.intl.t('pallet.ui.fulfil.number-handed-to-fleet-opsorder', { number, order: fleet ? ` · ${fleet}` : '' }) });
             return;

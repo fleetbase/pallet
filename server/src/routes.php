@@ -161,6 +161,12 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
             $router->post('sales-substitutes/{token}', 'SalesPublicController@answer');
         });
 
+        // Where a carrier tells Pallet what happened to a booking. Nobody is signed in: the account is in the address and its
+        // driver checks the carrier's signature (see docs/carriers.md).
+        $router->group(['middleware' => ['throttle:240,1']], function ($router) {
+            $router->match(['get', 'post', 'put', 'patch'], 'carriers/{carrier}/webhook/{account}', 'CarrierController@webhook');
+        });
+
         /*
         |--------------------------------------------------------------------------
         | Internal API Routes
@@ -224,6 +230,12 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                         $router->get('settings', 'SettingsController@show');
                         $router->put('settings', 'SettingsController@update');
                         $router->post('settings/apply-hold-expiry', 'SettingsController@applyHoldExpiry');
+                        // carriers that extensions brought, and the organization's accounts with them
+                        $router->get('carriers', 'CarrierController@index');
+                        $router->post('carriers/accounts', 'CarrierController@store');
+                        $router->put('carriers/accounts/{id}', 'CarrierController@update');
+                        $router->delete('carriers/accounts/{id}', 'CarrierController@destroy');
+                        $router->post('carriers/accounts/{id}/test', 'CarrierController@check');
                         $router->get('printers', 'PrinterController@index');
                         $router->post('printers', 'PrinterController@store');
                         $router->post('printers/zpl', 'PrinterController@zpl');
@@ -748,6 +760,15 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                             $router->post('{id}/delivered', 'ShipmentController@delivered');
                             $router->post('{id}/undo', 'ShipmentController@undo');
                             $router->post('{id}/cancel', 'ShipmentController@cancel');
+                            // with a carrier an extension brought (see docs/carriers.md)
+                            $router->post('order/{order}/rates', 'ShipmentController@rates');
+                            $router->post('{id}/rates', 'ShipmentController@ratesFor');
+                            $router->post('{id}/book', 'ShipmentController@book');
+                            $router->post('{id}/void', 'ShipmentController@void');
+                            $router->post('{id}/track', 'ShipmentController@track');
+                            $router->post('{id}/pickup', 'ShipmentController@pickup');
+                            $router->get('{id}/labels/{paper}', 'ShipmentController@label');
+                            $router->post('{id}/labels/{paper}/print', 'ShipmentController@printLabel');
                         });
                         $router->group(['prefix' => 'sales-returns'], function ($router) {
                             $router->get('/', 'SalesReturnController@index');
@@ -764,6 +785,9 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
                             $router->post('{id}/figures', 'SalesReturnController@figures');
                             $router->post('{id}/credit', 'SalesReturnController@credit');
                             $router->post('{id}/cancel', 'SalesReturnController@cancel');
+                            $router->post('{id}/label', 'SalesReturnController@label');
+                            $router->post('{id}/label/void', 'SalesReturnController@voidLabel');
+                            $router->get('{id}/label/{paper}', 'SalesReturnController@labelFile');
                         });
 
                         $router->fleetbaseRoutes('waves', function ($router, $controller) {

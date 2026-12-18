@@ -13097,3 +13097,68 @@ button.pk-wh-cell:hover {
 .pk-ch:not(.pk-sub) + .pk-wh-gap {
     border-top: 0;
 }
+
+/* ── Carriers that extensions bring: the settings page, rates and bookings (pk-car-) ── */
+.pk-car-wide {
+    padding: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.pk-car-name {
+    display: inline-block;
+    width: max-content;
+    max-width: 220px;
+    vertical-align: bottom;
+}
+
+.pk-car-logo {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    object-fit: contain;
+}
+
+.pk-car-does {
+    max-width: 340px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pk-car-rates .pk-ch .pk-car-pick {
+    width: auto;
+    height: 26px;
+    font-size: 12.5px;
+}
+
+.pk-car-rates td .pk-b {
+    margin-left: 4px;
+}
+
+/* what the carrier has of a shipment or a return, under the card's facts */
+.pk-car-booking {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.pk-car-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.pk-car-booking > .pk-kv,
+.pk-car-booking > .pk-car-feed {
+    padding: 0;
+}
+
+.pk-car-booking > .pk-lk {
+    align-self: flex-start;
+}

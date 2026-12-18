@@ -1,0 +1,45 @@
+<form {{on "submit" this.save}}>
+    <PkHead @icon="send" @title={{this.title}} @sub={{this.carrier.help}} @onClose={{@cancel}} />
+    <div class="pk-flow-body pk-col pk-g14">
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        {{#if this.failed}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.carriers.saved-but-carrier-did-not-accept" carrier=this.carrier.name}}</b> {{this.failed}}</span></div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.carriers.account-name"}}</span><input type="text" class="pk-in" maxlength="80" placeholder={{this.carrier.name}} value={{this.draft.name}} data-autofocus {{on "input" (this.bind "draft" "name")}} /><span class="pk-hint">{{t "pallet.ui.carriers.shown-beside-its-rates-when-there"}}</span></label>
+        {{#if this.carrier.shared.length}}
+            <fieldset class="pk-ful-asks"><legend class="pk-strong">{{t "pallet.ui.carriers.keys"}}</legend>
+                {{#each this.carrier.shared key="id" as |shared|}}<label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="pk-car-source" checked={{eq this.draft.source shared.id}} {{on "change" (fn this.setSource shared.id)}} /><span>{{t "pallet.ui.carriers.use-name" name=shared.label}}</span>{{#if shared.is_sandbox}}<span class="pk-b pk-warn">{{t "pallet.ui.carriers.test-mode"}}</span>{{/if}}</label>{{/each}}
+                <label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="pk-car-source" checked={{not this.draft.source}} {{on "change" (fn this.setSource "")}} /><span>{{t "pallet.ui.carriers.type-them-in"}}</span></label>
+            </fieldset>
+        {{/if}}
+        {{#unless this.isShared}}
+            <div class="pk-fields pk-2">
+                {{#each this.fields key="key" as |field|}}
+                    {{#if (eq field.type "toggle")}}
+                        <label class="pk-fld"><span>{{field.label}}</span><span class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{field.value}} {{on "change" (fn this.type field)}} /><span class="pk-meta">{{field.help}}</span></span></label>
+                    {{else if (eq field.type "select")}}
+                        <label class="pk-fld"><span>{{field.label}}{{#if field.isNeeded}} <em>*</em>{{/if}}</span><select class="pk-in" {{on "change" (fn this.type field)}}>{{#unless field.required}}<option value="" selected={{not field.value}}>—</option>{{/unless}}{{#each field.options key="value" as |choice|}}<option value={{choice.value}} selected={{eq choice.value field.value}}>{{choice.label}}</option>{{/each}}</select>{{#if field.help}}<span class="pk-hint">{{field.help}}</span>{{/if}}</label>
+                    {{else}}
+                        <label class="pk-fld"><span>{{field.label}}{{#if field.isNeeded}} <em>*</em>{{/if}}</span><input type={{if (eq field.type "secret") "password" (if (eq field.type "number") "number" "text")}} class="pk-in pk-mono" maxlength="4000" placeholder={{field.hint}} value={{field.value}} autocomplete={{if (eq field.type "secret") "new-password" "off"}} spellcheck="false" {{on "input" (fn this.type field)}} />{{#if field.help}}<span class="pk-hint">{{field.help}}</span>{{/if}}</label>
+                    {{/if}}
+                {{/each}}
+            </div>
+            {{#if this.carrier.has_sandbox}}<label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.draft.is_sandbox}} {{on "change" (this.bind "draft" "is_sandbox")}} /><span>{{t "pallet.ui.carriers.test-mode"}}</span><span class="pk-meta">{{t "pallet.ui.carriers.uses-the-carriers-test-system-no"}}</span></label>{{/if}}
+        {{/unless}}
+        <PkCarrierSlot @carrier={{this.carrier.key}} @name="account" @subject={{this.carrier}} @with={{hash account=this.account}} />
+        {{#if (or this.carrier.services.length this.carrier.label_formats.length this.carrier.label_sizes.length)}}
+            <div class="pk-fields pk-3">
+                {{#if this.carrier.services.length}}<label class="pk-fld"><span>{{t "pallet.ui.carriers.usual-service"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "default_service")}}><option value="" selected={{not this.draft.default_service}}>{{t "pallet.ui.carriers.none"}}</option>{{#each this.carrier.services key="code" as |one|}}<option value={{one.code}} selected={{eq one.code this.draft.default_service}}>{{one.name}}</option>{{/each}}</select></label>{{/if}}
+                {{#if this.carrier.label_formats.length}}<label class="pk-fld"><span>{{t "pallet.ui.carriers.label-format"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "label_format")}}><option value="" selected={{not this.draft.label_format}}>{{t "pallet.ui.carriers.the-carriers-usual"}}</option>{{#each this.formats key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.draft.label_format}}>{{one.name}}</option>{{/each}}</select></label>{{/if}}
+                {{#if this.carrier.label_sizes.length}}<label class="pk-fld"><span>{{t "pallet.ui.carriers.label-size"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "label_size")}}><option value="" selected={{not this.draft.label_size}}>{{t "pallet.ui.carriers.the-carriers-usual"}}</option>{{#each this.carrier.label_sizes as |one|}}<option value={{one}} selected={{eq one this.draft.label_size}}>{{one}}</option>{{/each}}</select></label>{{/if}}
+            </div>
+        {{/if}}
+        {{#if (gt this.houses.length 1)}}
+            <div class="pk-fld"><span>{{t "pallet.ui.carriers.ships-from"}}</span><div class="pk-row pk-wrap pk-g14">{{#each this.houses key="uuid" as |house|}}<label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{house.isOn}} {{on "change" (fn this.house house)}} />{{house.name}}</label>{{/each}}</div><span class="pk-hint">{{t "pallet.ui.carriers.tick-none-and-every-warehouse-can"}}</span></div>
+        {{/if}}
+        <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.draft.is_default}} {{on "change" (this.bind "draft" "is_default")}} /><span>{{t "pallet.ui.carriers.default-account"}}</span><span class="pk-meta">{{t "pallet.ui.carriers.listed-first-when-rates-are-shown"}}</span></label>
+        {{#if this.account.webhook_url}}
+            <div class="pk-fld"><span>{{t "pallet.ui.carriers.address-for-the-carriers-updates"}}</span><span class="pk-row pk-g8"><input type="text" class="pk-in pk-mono pk-grow" readonly placeholder="https://" value={{this.account.webhook_url}} aria-label={{t "pallet.ui.carriers.address-for-the-carriers-updates"}} /><button type="button" class="pk-btn pk-sm" {{on "click" this.copy}}><PkIcon @name="copy" />{{if this.isCopied (t "pallet.ui.carriers.copied") (t "pallet.ui.carriers.copy")}}</button></span><span class="pk-hint">{{t "pallet.ui.carriers.where-carrier-sends-tracking-updates-for" carrier=this.carrier.name}}</span></div>
+        {{/if}}
+        {{#if this.carrier.help_url}}<a class="pk-lk" href={{this.carrier.help_url}} target="_blank" rel="noopener noreferrer">{{t "pallet.ui.carriers.where-to-find-these-keys"}}</a>{{/if}}
+    </div>
+    <footer class="pk-foot"><span class="pk-meta">{{t "pallet.ui.carriers.the-connection-is-tested-when-it"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.carriers.cancel"}}</button><button type="submit" class="pk-btn pk-p" title={{this.needs}} disabled={{or this.busy this.needs}}>{{if (eq this.busy "save") (t "pallet.ui.carriers.testing") (if this.account (t "pallet.ui.carriers.save-and-test") (t "pallet.ui.carriers.connect-and-test"))}}</button></footer>
+</form>

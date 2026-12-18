@@ -1,0 +1,27 @@
+{{#if this.booking}}
+    <div class="pk-car-booking" ...attributes>
+        <div class="pk-car-bar">
+            {{#if this.booking.logo}}<img class="pk-car-logo" src={{this.booking.logo}} alt="" />{{/if}}<b>{{this.booking.name}}</b><PkCell @cell={{this.state}} />{{#if this.booking.status_at}}<span class="pk-meta">{{this.f.when this.booking.status_at}}</span>{{/if}}
+            <span class="pk-sp"></span>
+            {{#each this.papers key="id" as |paper|}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.open paper)}}><PkIcon @name="download" />{{paper.name}}</button>{{/each}}
+            {{#if this.booking.can_track}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} title={{t "pallet.ui.carriers.asks-the-carrier-where-it-is"}} {{on "click" this.track}}><PkIcon @name="refresh" />{{if (eq this.busy "track") (t "pallet.ui.carriers.asking") (t "pallet.ui.carriers.ask-the-carrier")}}</button>{{/if}}
+            {{#if this.canBook}}<button type="button" class="pk-btn pk-sm pk-p" {{on "click" this.book}}><PkIcon @name="send" />{{t "pallet.ui.carriers.book-again"}}</button>{{/if}}
+            {{#if this.isBooked}}
+                <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.carriers.booking"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default>
+                    {{#if this.hasZpl}}{{#each this.printers key="id" as |printer|}}<button type="button" class="pk-mi" disabled={{this.busy}} {{on "click" (fn this.print printer)}}>{{t "pallet.ui.carriers.send-the-labels-to-name" name=printer.name}}</button>{{/each}}{{/if}}
+                    {{#if this.booking.can_pickup}}<button type="button" class="pk-mi" {{on "click" this.pickup}}>{{t "pallet.ui.carriers.ask-for-a-pickup"}}</button>{{/if}}
+                    {{#if this.booking.can_void}}<button type="button" class="pk-mi pk-crit" disabled={{this.booking.void_refusal}} title={{this.booking.void_refusal}} {{on "click" (fn this.void false)}}>{{t "pallet.ui.carriers.void-the-booking"}}</button>{{else}}<button type="button" class="pk-mi pk-crit" disabled={{this.booking.void_refusal}} title={{this.booking.void_refusal}} {{on "click" (fn this.void true)}}>{{t "pallet.ui.carriers.it-was-cancelled-with-the-carrier"}}</button>{{/if}}
+                </:default></PkMenu>
+            {{/if}}
+        </div>
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        {{#if this.facts.length}}<div class="pk-kv pk-ful-kv">{{#each this.facts key="id" as |fact|}}<div><span>{{fact.name}}</span><span class="{{if fact.mono 'pk-mono'}}">{{#if fact.href}}<a class="pk-lk" href={{fact.href}} target="_blank" rel="noopener noreferrer">{{fact.text}}</a>{{else}}{{fact.text}}{{/if}}</span></div>{{/each}}</div>{{/if}}
+        {{#if this.events.length}}
+            <div class="pk-ful-feed pk-car-feed">{{#each this.events key="id" as |event|}}<div class="pk-tl"><span class="pk-tli pk-ful-tone {{event.tone}}"><PkIcon @name={{event.icon}} @size={{12}} /></span><div class="pk-col pk-grow"><span class="pk-strong">{{event.text}}</span><span class="pk-meta">{{event.note}}</span></div></div>{{/each}}</div>
+            {{#if (and this.more (not this.isLong))}}<button type="button" class="pk-lk" {{on "click" this.showAll}}>{{t "pallet.ui.carriers.n-earlier-updates" n=this.more}}</button>{{/if}}
+        {{/if}}
+        <PkCarrierSlot @carrier={{this.booking.key}} @name="booking" @subject={{this.shipment}} />
+    </div>
+{{else if this.canBook}}
+    <div class="pk-car-booking" ...attributes><div class="pk-car-bar"><span class="pk-meta">{{t "pallet.ui.carriers.the-carrier-was-typed-by-hand"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.book}}><PkIcon @name="send" />{{t "pallet.ui.carriers.book-with-a-carrier"}}</button></div></div>
+{{/if}}

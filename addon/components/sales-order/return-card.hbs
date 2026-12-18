@@ -5,4 +5,5 @@
         <tbody>{{#each this.rows key="id" as |row|}}<tr><td class="pk-fill" title={{row.name}}><PkCell @cell={{hash text=row.name photo=row.photo icon="box" strong=true}} /></td><td class="pk-mono">{{or row.sku "—"}}</td><td class="pk-r">{{row.units}}</td><td><PkCell @cell={{row.grade}} /></td><td><PkCell @cell={{row.went}} /></td><td class="pk-r">{{row.credit}}</td></tr>{{/each}}</tbody>
     </table>
     <div class="pk-kv pk-pad pk-ful-kv pk-ful-kv-top">{{#each this.facts key="id" as |fact|}}<div><span>{{fact.name}}</span><span>{{#if fact.number}}<button type="button" class="pk-lk" {{on "click" (fn this.pdf fact.number)}}>{{fact.number}}</button> · {{/if}}{{#if fact.order}}<button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openReplacement fact.order)}}>{{fact.order.number}}</button>{{/if}}{{fact.text}}</span></div>{{/each}}</div>
+    <SalesOrder::ReturnLabel @record={{this.record}} />
 </section>

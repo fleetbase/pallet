@@ -7,7 +7,6 @@
             <div class="pk-ch"><b>{{t "pallet.ui.fulfil.shipment"}} <span class="pk-mono">{{one.number}}</span></b><PkCell @cell={{one.state}} /><span class="pk-sp"></span>
                 <button type="button" class="pk-btn pk-sm" {{on "click" this.openPacking}}><PkIcon @name="printer" />{{t "pallet.ui.fulfil.packing-slip"}}</button>
                 {{#if one.fleet}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.openFleet one)}}><PkIcon @name="external" />{{t "pallet.ui.fulfil.open-in-fleet-ops"}}</button>{{/if}}
-                {{#if one.label_url}}<a class="pk-btn pk-sm" href={{one.label_url}} target="_blank" rel="noopener noreferrer">{{t "pallet.ui.fulfil.carrier-label"}}</a>{{/if}}
                 <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.fulfil.more"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default>
                     {{#if one.canCollect}}<button type="button" class="pk-mi" disabled={{one.refusal}} {{on "click" (fn this.collected one)}}>{{t "pallet.ui.fulfil.mark-as-collected"}}</button>{{/if}}
                     {{#if one.canDeliver}}<button type="button" class="pk-mi" disabled={{one.refusal}} {{on "click" (fn this.delivered one)}}>{{t "pallet.ui.fulfil.mark-as-delivered"}}</button>{{/if}}
@@ -20,6 +19,7 @@
                 <tbody>{{#each one.rows key="id" as |row|}}<tr><td class="pk-mono">{{row.carton}}</td><td class="pk-fill"><PkCell @cell={{hash text=row.name icon="box" strong=true}} /></td><td class="pk-mono">{{or row.sku "—"}}</td><td class="pk-mono">{{or row.lot "—"}}</td><td class="pk-r">{{this.f.num row.quantity}}</td><td class="pk-r">{{row.weight}}</td></tr>{{/each}}</tbody>
             </table>
             <div class="pk-kv pk-pad pk-ful-kv pk-ful-kv-top">{{#each one.facts key="name" as |fact|}}<div><span>{{fact.name}}</span><span class="{{if fact.mono 'pk-mono'}}">{{#if fact.href}}<a class="pk-lk" href={{fact.href}} target="_blank" rel="noopener noreferrer">{{fact.text}}</a>{{else}}{{fact.text}}{{/if}}{{#if fact.fleet}} · Fleet-Ops <button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openFleet one)}}>{{one.fleetName}}</button>{{/if}}</span></div>{{/each}}</div>
+            <SalesOrder::CarrierBooking @shipment={{one}} @accounts={{this.tab.carrier_accounts}} />
         </section>
         {{#if one.wrote.length}}
             <section class="pk-card">

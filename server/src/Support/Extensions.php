@@ -11,6 +11,9 @@ use Illuminate\Support\Collection;
  *     Extensions::add(Extensions::PRODUCT_GROUPS, 'my-group', fn (Builder $query) => $query->whereNull('…'));
  *
  * Adding under a key that is taken replaces it, so a provider that boots twice registers once.
+ *
+ * A shipping carrier is not a place here: it is a driver with a contract of its own, registered with
+ * Carriers\Carriers::register() (see docs/carriers.md).
  */
 class Extensions
 {
@@ -41,16 +44,14 @@ class Extensions
     /** key → fn (Warehouse $next, ?Warehouse $now): [['name' => string, 'now' => string, 'after' => string]], what another default warehouse changes for an extension. */
     public const WAREHOUSE_DEFAULT = 'warehouse.default';
 
-    /**
-     * key → a carrier that sells labels: ['label' => string, 'rates' => fn (SalesOrder $order, Collection $packages): array of
-     * ['id', 'service', 'arrives_at', 'price', 'currency', 'tracked'], 'buy' => fn (Shipment $shipment, string $rate): ['tracking_number', 'tracking_url', 'label_url']].
-     */
-    public const CARRIERS = 'sales.carriers';
-
     /** key → fn (SalesOrder $order, ?Shipment $shipment): [['name' => string, 'text' => string]], what shipping an order writes elsewhere; with a shipment, what it wrote. */
     public const SHIPPING_WRITES = 'sales.shipping_writes';
 
-    /** key → fn (Shipment $shipment, string $event): void, told after stock was written: `shipped`, `delivered` or `undone`. */
+    /**
+     * key → fn (Shipment $shipment, string $event): void, told after stock was written: `shipped`, `delivered` or `undone`; and when a
+     * carrier's booking changed: `booked` (the shipment then has its cost in `price` and `currency`, its `tracking_number` and
+     * `tracking_url`), `voided`, and `tracking` (`carrier_status` moved). Ignore the events you do not know: more may come.
+     */
     public const SHIPMENT_EVENTS = 'sales.shipment_events';
 
     /**

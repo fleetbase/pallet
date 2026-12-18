@@ -1,0 +1,6 @@
+<PkHead @icon="send" @title={{t "pallet.ui.carriers.book-number-with-a-carrier" number=this.shipment.number}} @sub={{t "pallet.ui.carriers.its-cartons-stay-as-they-are"}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+    <SalesOrder::CarrierRates @path={{this.path}} @body={{this.body}} @chosen={{this.rate.id}} @onChoose={{this.choose}} @auto={{true}} />
+</div>
+<footer class="pk-foot"><span class="pk-ell">{{this.total}}</span><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.carriers.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.rate)}} {{on "click" this.book}}><PkIcon @name="check" />{{this.yes}}</button></footer>

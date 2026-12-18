@@ -92,6 +92,7 @@ export const PALLET_PAGE_SECTIONS = [
             ['settings-receiving', 'dolly', 'settings.receiving', ['over-receipt', 'damage reasons', 'landed costs', 'quarantine'], 'orders'],
             ['settings-sales', 'cash-register', 'settings.sales', ['short stock', 'price lists', 'reserve limit', 'shelf life'], 'orders'],
             ['settings-fulfilment', 'box', 'settings.fulfilment', ['pack stations', 'boxes', 'returns', 'restocking fee'], 'orders'],
+            ['settings-carriers', 'truck-fast', 'settings.carriers', ['shipping carriers', 'carrier accounts', 'labels', 'rates', 'tracking'], 'orders'],
             ['settings-extensions', 'puzzle-piece', 'settings.extensions', ['integrations', 'storefront'], 'more'],
         ],
     },

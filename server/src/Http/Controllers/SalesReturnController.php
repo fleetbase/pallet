@@ -120,6 +120,31 @@ class SalesReturnController extends Controller
         }
     }
 
+    /** POST sales-returns/{id}/label { account, service, parcels }: a return label from a connected carrier */
+    public function label(Request $request, string $id)
+    {
+        return $this->step($id, fn ($return) => \Fleetbase\Pallet\Support\CarrierShipping::returnLabel($return, $request->only(['account', 'service', 'parcels'])));
+    }
+
+    /** POST sales-returns/{id}/label/void */
+    public function voidLabel(string $id)
+    {
+        return $this->step($id, fn ($return) => \Fleetbase\Pallet\Support\CarrierShipping::voidReturnLabel($return));
+    }
+
+    /** GET sales-returns/{id}/label/{paper} */
+    public function labelFile(string $id, string $paper)
+    {
+        try {
+            $return = SalesReturns::find($id);
+            $file   = \Fleetbase\Pallet\Support\CarrierShipping::file(\Fleetbase\Pallet\Support\CarrierShipping::document($paper, null, $return), $return->number);
+
+            return response($file['content'], 200, ['Content-Type' => $file['type'], 'Content-Disposition' => 'inline; filename="' . $file['name'] . '"']);
+        } catch (\RuntimeException $refused) {
+            return response()->error($refused->getMessage(), 422);
+        }
+    }
+
     private function step(string $id, callable $do)
     {
         return StockControl::attempt(function () use ($id, $do) {

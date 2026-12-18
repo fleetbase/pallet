@@ -1,1 +1,1 @@
-<PkSettings @page={{this.page}} @store={{this}} />
+{{#if (eq this.page "carriers")}}<PkCarriers />{{else}}<PkSettings @page={{this.page}} @store={{this}} />{{/if}}

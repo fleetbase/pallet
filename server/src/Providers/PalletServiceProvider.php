@@ -36,6 +36,7 @@ class PalletServiceProvider extends CoreServiceProvider
         \Fleetbase\Pallet\Console\Commands\SeedStarterReports::class,
         \Fleetbase\Pallet\Console\Commands\CloseReceivedOrders::class,
         \Fleetbase\Pallet\Console\Commands\StartPriceLists::class,
+        \Fleetbase\Pallet\Console\Commands\TrackShipments::class,
     ];
 
     /**
@@ -78,6 +79,8 @@ class PalletServiceProvider extends CoreServiceProvider
             $schedule->command('pallet:plan-stock-work')->dailyAt('00:10')->storeOutputInDb();
             $schedule->command('pallet:close-received-orders')->dailyAt('00:20')->storeOutputInDb();
             $schedule->command('pallet:start-price-lists')->dailyAt('00:05')->storeOutputInDb();
+            // asks carriers where booked shipments are: a few at a time, and nothing at all without a carrier extension
+            $schedule->command('pallet:track-shipments')->everyFiveMinutes()->withoutOverlapping()->storeOutputInDb();
         });
         $this->registerObservers();
         \Fleetbase\Support\NotificationRegistry::register([

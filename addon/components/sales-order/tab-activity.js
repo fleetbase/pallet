@@ -238,6 +238,28 @@ export default class SalesOrderTabActivityComponent extends PkComponent {
             'Could not post': () => row('warning', this.intl.t('pallet.ui.selling.stock-did-not-match-when-it'), [meta.shipment], 'pk-crit'),
             'Shipment undone': () => row('undo', this.intl.t('pallet.ui.selling.shipment-undone'), [meta.shipment]),
             'Shipment cancelled': () => row('x', this.intl.t('pallet.ui.selling.shipment-cancelled'), [meta.shipment]),
+            'Carrier booked': () =>
+                row('send', this.intl.t('pallet.ui.carriers.booked-with-carrier', { carrier: meta.carrier }), [meta.shipment, meta.service, meta.tracking, meta.price !== undefined && f.money(meta.price, meta.currency)], 'pk-ok'),
+            'Carrier booking failed': () => row('warning', this.intl.t('pallet.ui.carriers.carrier-did-not-take-the-booking', { carrier: meta.carrier }), [meta.shipment, why], 'pk-crit'),
+            'Carrier booking voided': () => row('x', this.intl.t('pallet.ui.carriers.booking-with-carrier-voided', { carrier: meta.carrier }), [meta.shipment, meta.tracking]),
+            'Carrier pickup booked': () => row('truck', this.intl.t('pallet.ui.carriers.carrier-comes-to-collect', { carrier: meta.carrier }), [meta.shipment, meta.reference]),
+            'Carrier update': () =>
+                row(
+                    { delivered: 'check', exception: 'warning', returned: 'return', cancelled: 'ban' }[meta.status] ?? 'truck',
+                    {
+                        pending: this.intl.t('pallet.ui.carriers.carrier-booked', { carrier: meta.carrier }),
+                        in_transit: this.intl.t('pallet.ui.carriers.carrier-has-it', { carrier: meta.carrier }),
+                        out_for_delivery: this.intl.t('pallet.ui.carriers.carrier-out-for-delivery', { carrier: meta.carrier }),
+                        delivered: this.intl.t('pallet.ui.carriers.carrier-delivered', { carrier: meta.carrier }),
+                        exception: this.intl.t('pallet.ui.carriers.carrier-reports-a-problem', { carrier: meta.carrier }),
+                        returned: this.intl.t('pallet.ui.carriers.carrier-on-its-way-back', { carrier: meta.carrier }),
+                        cancelled: this.intl.t('pallet.ui.carriers.carrier-cancelled-the-booking', { carrier: meta.carrier }),
+                    }[meta.status] ?? meta.carrier,
+                    [meta.shipment, meta.text, meta.location],
+                    { delivered: 'pk-ok', exception: 'pk-crit', returned: 'pk-warn', cancelled: 'pk-warn' }[meta.status] ?? 'pk-info'
+                ),
+            'Return label made': () => row('return', this.intl.t('pallet.ui.carriers.return-label-made-for-number', { number: meta.return }), [meta.carrier, meta.tracking, meta.price !== undefined && f.money(meta.price, meta.currency)]),
+            'Return label voided': () => row('x', this.intl.t('pallet.ui.carriers.return-label-of-number-voided', { number: meta.return }), [meta.carrier]),
             'Return created': () => row('undo', this.intl.t('pallet.ui.selling.return-number-created', { number: meta.return }), [this.intl.t('pallet.ui.selling.units-units', { units })]),
             'Return received': () =>
                 row('inbox', this.intl.t('pallet.ui.selling.return-number-received', { number: meta.return }), [this.intl.t('pallet.ui.selling.units-units', { units })]),
