@@ -9,7 +9,7 @@ Where things are:
 | What | Where |
 |---|---|
 | The contract (interface, value objects) | `server/src/Carriers/` |
-| The registry | `Fleetbase\Pallet\Carriers\Carriers` |
+| The registry | `Fleetbase\Carriers\Carriers` |
 | Accounts (credentials, test, default) | `server/src/Support/CarrierAccounts.php` |
 | Rates, booking, labels, void, pickup, return labels | `server/src/Support/CarrierShipping.php` |
 | Tracking by poll and by webhook | `server/src/Support/CarrierTracking.php` |
@@ -36,7 +36,7 @@ Nothing else differs: the same interface, the same flow, the same screens.
 In your extension's service provider, guarded so the extension still boots without Pallet:
 
 ```php
-use Fleetbase\Pallet\Carriers\Carriers;
+use Fleetbase\Carriers\Carriers;
 
 public function boot()
 {
@@ -77,7 +77,7 @@ What `ship` sets with `set('vehicle', 'van')` reaches your driver as `ShipmentRe
 
 ## 3. The driver
 
-Implement `Fleetbase\Pallet\Carriers\CarrierDriver`. Extend `BaseCarrier`, which refuses everything optional politely, and write only what your carrier can do.
+Implement `Fleetbase\Carriers\CarrierDriver`. Extend `BaseCarrier`, which refuses everything optional politely, and write only what your carrier can do.
 
 ```php
 interface CarrierDriver
@@ -495,8 +495,8 @@ swift/
 ```php
 public function boot()
 {
-    if (class_exists(\Fleetbase\Pallet\Carriers\Carriers::class)) {
-        \Fleetbase\Pallet\Carriers\Carriers::register(Pallet\SwiftCarrier::class);
+    if (class_exists(\Fleetbase\Carriers\Carriers::class)) {
+        \Fleetbase\Carriers\Carriers::register(Pallet\SwiftCarrier::class);
     }
     if (class_exists(\Fleetbase\FleetOps\Support\IntegratedVendors::class)) {
         // register with Fleet-Ops (see the note on Fleet-Ops below)
@@ -551,7 +551,7 @@ swift/
 namespace Acme\Swift\Providers;
 
 use Acme\Swift\Pallet\SwiftCarrier;
-use Fleetbase\Pallet\Carriers\Carriers;
+use Fleetbase\Carriers\Carriers;
 use Illuminate\Support\ServiceProvider;
 
 class SwiftServiceProvider extends ServiceProvider
@@ -572,21 +572,21 @@ class SwiftServiceProvider extends ServiceProvider
 
 namespace Acme\Swift\Pallet;
 
-use Fleetbase\Pallet\Carriers\Account;
-use Fleetbase\Pallet\Carriers\BaseCarrier;
-use Fleetbase\Pallet\Carriers\Booking;
-use Fleetbase\Pallet\Carriers\Capability;
-use Fleetbase\Pallet\Carriers\CarrierException;
-use Fleetbase\Pallet\Carriers\CarrierProfile;
-use Fleetbase\Pallet\Carriers\Field;
-use Fleetbase\Pallet\Carriers\Label;
-use Fleetbase\Pallet\Carriers\Parcel;
-use Fleetbase\Pallet\Carriers\Rate;
-use Fleetbase\Pallet\Carriers\Requirement;
-use Fleetbase\Pallet\Carriers\ShipmentRequest;
-use Fleetbase\Pallet\Carriers\Tracking;
-use Fleetbase\Pallet\Carriers\TrackingEvent;
-use Fleetbase\Pallet\Carriers\TrackingStatus;
+use Fleetbase\Carriers\Account;
+use Fleetbase\Carriers\BaseCarrier;
+use Fleetbase\Carriers\Booking;
+use Fleetbase\Carriers\Capability;
+use Fleetbase\Carriers\CarrierException;
+use Fleetbase\Carriers\CarrierProfile;
+use Fleetbase\Carriers\Field;
+use Fleetbase\Carriers\Label;
+use Fleetbase\Carriers\Parcel;
+use Fleetbase\Carriers\Rate;
+use Fleetbase\Carriers\Requirement;
+use Fleetbase\Carriers\ShipmentRequest;
+use Fleetbase\Carriers\Tracking;
+use Fleetbase\Carriers\TrackingEvent;
+use Fleetbase\Carriers\TrackingStatus;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;

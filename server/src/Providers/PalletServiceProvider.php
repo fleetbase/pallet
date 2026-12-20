@@ -83,6 +83,8 @@ class PalletServiceProvider extends CoreServiceProvider
             $schedule->command('pallet:track-shipments')->everyFiveMinutes()->withoutOverlapping()->storeOutputInDb();
         });
         $this->registerObservers();
+        // what a carrier says about a booking reaches the shipment it is for
+        \Fleetbase\Carriers\Carriers::listen('pallet', fn (string $carrier, string $companyUuid, \Fleetbase\Carriers\Tracking $update) => \Fleetbase\Pallet\Support\CarrierTracking::push($carrier, $companyUuid, $update) !== null);
         \Fleetbase\Support\NotificationRegistry::register([
             \Fleetbase\Pallet\Notifications\TransferReceivedShort::class,
             \Fleetbase\Pallet\Notifications\CountAssigned::class,

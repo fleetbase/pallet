@@ -534,7 +534,7 @@ class Shipping
 
         return [
             'stage'     => $now, 'steps' => ['created' => true, 'allocated' => $now['stage'] !== null || OrderAllocation::holdsOf($order)->isNotEmpty() || $now['shipped'] > 0, 'picked' => $now['picked'] > 0 && !$now['lists'] || $now['shipped'] > 0, 'packed' => $now['is_packed'] || $now['shipped'] > 0, 'shipped' => $now['shipped'] > 0 && $now['shipped'] >= $now['ordered'], 'delivered' => $now['stage'] === 'delivered'],
-            'carrier_accounts' => CarrierAccounts::usable($order->warehouse_uuid, \Fleetbase\Pallet\Carriers\Capability::BOOK)->count(),
+            'carrier_accounts' => CarrierAccounts::usable($order->warehouse_uuid, \Fleetbase\Carriers\Capability::BOOK)->count(),
             'shipments' => $ships->map(fn ($shipment) => self::show($shipment))->values()->all(), 'ledger' => self::movements($order), 'ship_refusal' => $now['stage'] === 'packed' ? self::refusal($order) : null, 'fleetops' => Delivery::isOn(), 'is_open' => $posted->isEmpty() || $now['stage'] !== 'delivered',
         ];
     }

@@ -3,9 +3,7 @@
 namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
-use Fleetbase\Pallet\Carriers\WebhookRequest;
 use Fleetbase\Pallet\Support\CarrierAccounts;
-use Fleetbase\Pallet\Support\CarrierTracking;
 use Fleetbase\Pallet\Support\StockControl;
 use Illuminate\Http\Request;
 
@@ -59,17 +57,5 @@ class CarrierController extends Controller
     private function saved(callable $do)
     {
         return StockControl::attempt(fn () => ['account' => CarrierAccounts::shape($do()->refresh())] + CarrierAccounts::page());
-    }
-
-    /**
-     * ANY pallet/carriers/{carrier}/webhook/{account}: where a carrier tells Pallet what happened. Nobody is signed
-     * in: the account's driver checks the carrier's signature, and without one that matches nothing is changed.
-     */
-    public function webhook(Request $request, string $carrier, string $account)
-    {
-        $headers = collect($request->headers->all())->mapWithKeys(fn ($values, $name) => [strtolower($name) => implode(', ', (array) $values)])->all();
-        [$status, $body] = CarrierTracking::webhook($carrier, $account, new WebhookRequest($request->method(), $headers, (string) $request->getContent(), $request->query(), $request->ip()));
-
-        return is_array($body) ? response()->json($body, $status) : response((string) $body, $status);
     }
 }

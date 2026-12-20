@@ -2,35 +2,36 @@
 
 namespace Fleetbase\Pallet\Support;
 
-use Fleetbase\Pallet\Carriers\Account;
-use Fleetbase\Pallet\Carriers\Capability;
-use Fleetbase\Pallet\Carriers\CarrierDriver;
-use Fleetbase\Pallet\Carriers\CarrierException;
-use Fleetbase\Pallet\Carriers\CarrierProfile;
-use Fleetbase\Pallet\Carriers\Carriers;
-use Fleetbase\Pallet\Carriers\Field;
-use Fleetbase\Pallet\Models\CarrierAccount;
+use Fleetbase\Carriers\Account;
+use Fleetbase\Carriers\Accounts;
+use Fleetbase\Carriers\CarrierDriver;
+use Fleetbase\Carriers\CarrierProfile;
+use Fleetbase\Models\CarrierAccount;
 use Fleetbase\Pallet\Models\Warehouse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * An organization's accounts with the carriers that extensions brought: connecting one, testing it, and handing it
- * to a driver. What the connection form holds is kept encrypted and is never sent back: a secret is answered
- * with whether there is one, and a field left empty when an account is changed keeps what it had.
+ * The organization's carrier accounts as Pallet uses them. The accounts themselves, their keys and their test
+ * belong to Fleetbase ({@see Accounts}) and are shared with every module that books with carriers. What is Pallet's
+ * own about an account is kept under `pallet` in the account's `modules`: whether Pallet uses it (`is_on`), whether
+ * it is Pallet's default (`is_default`), and the warehouses that ship with it (`warehouses`; none: all of them).
  *
- * Connecting a carrier is changing Pallet's settings (`update setting`); everybody may see which are connected.
+ * Connecting a carrier from Pallet's settings is changing Pallet's settings (`update setting`); everybody may see
+ * which are connected.
  */
 class CarrierAccounts
 {
+    public const MODULE = 'pallet';
+
     protected static ?bool $ready = null;
 
-    /** Whether the tables are there. Until the migration has run there are no accounts, and nothing else changes. */
+    /** Whether the tables are there. Until the migrations have run there are no accounts, and nothing else changes. */
     public static function ready(): bool
     {
         if (static::$ready === null) {
             try {
-                static::$ready = Schema::hasTable('pallet_carrier_accounts') && Schema::hasColumn('pallet_shipments', 'carrier_key');
+                static::$ready = Accounts::ready() && Schema::hasColumn('pallet_shipments', 'carrier_key');
             } catch (\Throwable) {
                 return false;
             }
@@ -42,6 +43,7 @@ class CarrierAccounts
     public static function flush(): void
     {
         static::$ready = null;
+        Accounts::flush();
     }
 
     public static function refusal(): ?string
@@ -56,128 +58,98 @@ class CarrierAccounts
         }
     }
 
+    public static function isDefault(CarrierAccount $account): bool
+    {
+        return (bool) $account->setting(self::MODULE, 'is_default', false);
+    }
+
+    /** @return string[] uuids of the warehouses that ship with it; empty: all of them */
+    public static function warehouses(CarrierAccount $account): array
+    {
+        return array_values(array_filter((array) $account->setting(self::MODULE, 'warehouses', []), 'is_string'));
+    }
+
     /* ── Reading ──────────────────────────────────────────────────────── */
 
-    /** @return Collection<int, CarrierAccount> */
+    /** @return Collection<int, CarrierAccount> Pallet's default first */
     public static function all(): Collection
     {
-        return self::ready() ? CarrierAccount::where('company_uuid', session('company'))->orderByDesc('is_default')->orderBy('name')->orderBy('id')->get() : collect();
+        return self::ready() ? Accounts::all()->sortByDesc(fn (CarrierAccount $account) => self::isDefault($account))->values() : collect();
     }
 
     public static function find(string $id): CarrierAccount
     {
-        return CarrierAccount::where('company_uuid', session('company'))->where(fn ($where) => $where->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
+        return Accounts::find($id);
     }
 
-    /** The Carriers page of the settings. */
+    /** The Carriers page of Pallet's settings. */
     public static function page(): array
     {
-        $accounts = self::all();
-        $company  = (string) session('company');
+        $page    = Accounts::page();
+        $company = (string) session('company');
 
         return [
-            'carriers' => collect(Carriers::all())->map(fn (CarrierDriver $driver) => $driver->profile()->toArray() + [
-                'accounts' => $accounts->where('carrier', $driver->profile()->key)->count(),
-                'shared'   => collect(rescue(fn () => $driver->sharedCredentials($company), [], true))->map(fn ($shared) => ['id' => $shared->id, 'label' => $shared->label, 'is_sandbox' => $shared->isSandbox])->values()->all(),
-            ])->values()->all(),
-            'accounts'   => $accounts->map(fn (CarrierAccount $account) => self::shape($account))->values()->all(),
+            'accounts'   => self::all()->map(fn (CarrierAccount $account) => self::shape($account))->values()->all(),
             'warehouses' => Warehouse::where('company_uuid', $company)->orderBy('name')->get(['uuid', 'name'])->map(fn ($warehouse) => ['uuid' => $warehouse->uuid, 'name' => $warehouse->name])->all(),
             'is_ready'   => self::ready(), 'refusal' => self::refusal(),
-        ];
+        ] + $page;
     }
 
     /** An account as the browser may have it: no secret, only whether one is kept. */
     public static function shape(CarrierAccount $account): array
     {
-        $driver  = Carriers::get($account->carrier);
-        $profile = $driver?->profile();
-        $kept    = $account->secrets();
-        $values  = [];
-        $secrets = [];
-        foreach ($profile?->fields ?? [] as $field) {
-            if ($field->isSecret()) {
-                $secrets[$field->key] = isset($kept[$field->key]) && $kept[$field->key] !== '';
-            } else {
-                $values[$field->key] = $kept[$field->key] ?? $field->default;
-            }
-        }
-
-        return [
-            'id'         => $account->public_id, 'uuid' => $account->uuid, 'carrier' => $account->carrier, 'carrier_name' => $profile?->name ?? data_get($account->meta, 'carrier_name') ?? $account->carrier, 'kind' => $profile?->kind ?? data_get($account->meta, 'kind'), 'logo' => $profile?->logo, 'name' => $account->name,
-            'is_enabled' => (bool) $account->is_enabled, 'is_default' => (bool) $account->is_default, 'is_sandbox' => (bool) $account->is_sandbox, 'status' => $account->status ?: 'untested', 'status_message' => $account->status_message, 'note' => data_get($account->meta, 'note'), 'tested_at' => StockControl::at($account->tested_at),
-            'warehouses' => array_values((array) $account->warehouses), 'options' => (object) (array) $account->options, 'values' => (object) $values, 'secrets' => (object) $secrets, 'credentials_source' => $account->credentials_source,
-            // the extension that brought the carrier is not installed any more: the account is kept, and nothing can use it
-            'is_missing' => $driver === null, 'webhook_url' => $profile?->can(Capability::WEBHOOKS) ? self::webhookUrl($account) : null,
-        ];
+        return ['is_enabled' => $account->isOnFor(self::MODULE), 'is_default' => self::isDefault($account), 'warehouses' => self::warehouses($account)] + Accounts::shape($account);
     }
 
-    /** Where this account's carrier may call Pallet. The account is in the address, so the driver knows whose signature to check. */
     public static function webhookUrl(CarrierAccount $account): string
     {
-        return url(trim(config('pallet.api.routing.prefix', 'pallet'), '/') . "/carriers/{$account->carrier}/webhook/{$account->public_id}");
+        return Accounts::webhookUrl($account);
     }
 
     /* ── For a driver ─────────────────────────────────────────────────── */
 
     public static function driver(CarrierAccount $account): CarrierDriver
     {
-        return Carriers::get($account->carrier) ?? throw new \RuntimeException(($account->name ?: 'This account') . ' is for a carrier whose extension is not installed any more.');
+        return Accounts::driver($account);
     }
 
-    /** The account as a driver gets it, with its keys in the clear. They never leave this request. */
     public static function context(CarrierAccount $account, ?CarrierProfile $profile = null): Account
     {
-        $profile ??= self::driver($account)->profile();
-        $values    = $account->secrets();
-        $isSandbox = (bool) $account->is_sandbox;
-        if ($account->credentials_source) {
-            $shared = collect(self::driver($account)->sharedCredentials((string) $account->company_uuid))->firstWhere('id', $account->credentials_source);
-            if (!$shared) {
-                throw CarrierException::credentials("{$account->name} uses credentials that are kept elsewhere, and they are gone. Connect it again in Pallet’s settings.");
-            }
-            $values    = $shared->credentials + $values;
-            $isSandbox = $shared->isSandbox;
-        }
-        foreach ($profile->fields as $field) {
-            $values[$field->key] ??= $field->default;
-        }
-
-        return new Account($account->public_id, $account->carrier, (string) $account->company_uuid, (string) $account->name, $values, $isSandbox, (array) $account->options, $profile->can(Capability::WEBHOOKS) ? self::webhookUrl($account) : null, max(1, $profile->timeout));
+        return Accounts::context($account, $profile);
     }
 
-    /**
-     * For a carrier's extension that takes the carrier's calls at an address of its own: the account of that id as
-     * a driver gets it, with its keys, to check a signature with. Null when there is none, when it is turned off,
-     * or when its keys cannot be read. The id is the one in `Account::$id` and in the account's webhook address.
-     */
+    /** The account of that id as a driver gets it, when Pallet uses it; null when it is off, gone or unreadable. */
     public static function account(string $carrier, string $publicId): ?Account
     {
-        $account = self::ready() && Carriers::get($carrier) ? CarrierAccount::where('carrier', $carrier)->where('public_id', $publicId)->first() : null;
+        $account = self::ready() ? CarrierAccount::where('carrier', $carrier)->where('public_id', $publicId)->first() : null;
 
-        return $account && $account->is_enabled ? rescue(fn () => self::context($account), null, false) : null;
+        return $account && $account->isOnFor(self::MODULE) ? Accounts::account($carrier, $publicId) : null;
     }
 
     /**
-     * Accounts a warehouse may ship with: turned on, their carrier installed, and not kept to other warehouses.
-     * The default comes first.
+     * Accounts a warehouse may ship with: turned on for Pallet, their carrier installed, and not kept to other
+     * warehouses. The default comes first.
      *
      * @return Collection<int, CarrierAccount>
      */
     public static function usable(?string $warehouseUuid = null, ?string $capability = null): Collection
     {
-        return self::all()->filter(function (CarrierAccount $account) use ($warehouseUuid, $capability) {
-            $profile = Carriers::get($account->carrier)?->profile();
-            $only    = array_filter((array) $account->warehouses);
+        if (!self::ready()) {
+            return collect();
+        }
 
-            return $account->is_enabled && $profile && (!$capability || $profile->can($capability)) && (!$only || !$warehouseUuid || in_array($warehouseUuid, $only, true));
-        })->values();
+        return Accounts::usable(self::MODULE, $capability)->filter(function (CarrierAccount $account) use ($warehouseUuid) {
+            $only = self::warehouses($account);
+
+            return !$only || !$warehouseUuid || in_array($warehouseUuid, $only, true);
+        })->sortByDesc(fn (CarrierAccount $account) => self::isDefault($account))->values();
     }
 
     /* ── Writing ──────────────────────────────────────────────────────── */
 
     /**
      * @param array{carrier?: string, name?: ?string, values?: array, credentials_source?: ?string, is_sandbox?: bool, is_enabled?: bool, is_default?: bool, warehouses?: string[], options?: array} $data
-     *                                                                                                                                                                                                      `values`: the connection form by field key. An empty secret keeps the one there is.
+     *                                                                                                                                                                                                      `is_enabled`, `is_default` and `warehouses` are Pallet's own: turning an account off here leaves it on for the other modules.
      */
     public static function save(array $data, ?string $id = null): CarrierAccount
     {
@@ -185,150 +157,44 @@ class CarrierAccounts
         if (!self::ready()) {
             throw new \RuntimeException('Pallet’s carrier tables are not there yet. An administrator has to run the migrations first.');
         }
-        $account = $id ? self::find($id) : new CarrierAccount(['company_uuid' => session('company'), 'carrier' => (string) ($data['carrier'] ?? ''), 'is_enabled' => true, 'status' => 'untested', 'created_by_uuid' => session('user')]);
-        $driver  = Carriers::get($account->carrier) ?? throw new \RuntimeException($id ? 'The extension that brought this carrier is not installed any more. The account can only be removed.' : 'Choose a carrier that is installed.');
-        $profile = $driver->profile();
-        $name    = trim((string) ($data['name'] ?? $account->name ?? ''));
-        if ($name === '') {
-            $taken = self::all()->where('carrier', $profile->key)->count();
-            $name  = $taken ? "{$profile->name} " . ($taken + 1) : $profile->name;
+        $own = [];
+        if (array_key_exists('is_enabled', $data)) {
+            $own['is_on'] = (bool) $data['is_enabled'];
         }
-        if (mb_strlen($name) > 80) {
-            throw new \RuntimeException('Keep the account’s name under 80 characters.');
-        }
-        if (self::all()->contains(fn ($other) => $other->uuid !== $account->uuid && mb_strtolower((string) $other->name) === mb_strtolower($name))) {
-            throw new \RuntimeException("There is an account called {$name} already. Give this one another name.");
-        }
-        $source = array_key_exists('credentials_source', $data) ? (trim((string) $data['credentials_source']) ?: null) : $account->credentials_source;
-        if ($source && !collect($driver->sharedCredentials((string) session('company')))->contains('id', $source)) {
-            throw new \RuntimeException('Those credentials are not there any more. Choose others, or type them in.');
-        }
-        $account->fill(['name' => $name, 'credentials_source' => $source]);
-        $account->keep(self::values($profile, (array) ($data['values'] ?? []), $account->secrets(), (bool) $source));
-        foreach (['is_enabled', 'is_default'] as $flag) {
-            array_key_exists($flag, $data) && $account->{$flag} = (bool) $data[$flag];
-        }
-        if (array_key_exists('is_sandbox', $data)) {
-            $account->is_sandbox = $profile->hasSandbox && (bool) $data['is_sandbox'];
+        if (array_key_exists('is_default', $data)) {
+            $own['is_default'] = (bool) $data['is_default'] ?: null;
         }
         if (array_key_exists('warehouses', $data)) {
-            $account->warehouses = Warehouse::where('company_uuid', session('company'))->whereIn('uuid', array_filter((array) $data['warehouses'], 'is_string'))->pluck('uuid')->all();
+            $own['warehouses'] = Warehouse::where('company_uuid', session('company'))->whereIn('uuid', array_filter((array) $data['warehouses'], 'is_string'))->pluck('uuid')->all() ?: null;
         }
-        if (array_key_exists('options', $data)) {
-            $account->options = self::options($profile, (array) $data['options']);
-        }
-        $account->meta = array_merge((array) $account->meta, ['carrier_name' => $profile->name, 'kind' => $profile->kind]);
-        $account->save();
-        if ($account->is_default) {
-            CarrierAccount::where('company_uuid', $account->company_uuid)->where('uuid', '!=', $account->uuid)->where('is_default', true)->update(['is_default' => false]);
-        }
-        if ($account->is_enabled) {
-            self::test($account, false) && self::tell($account, $driver, $profile);
-        } else {
-            rescue(fn () => $driver->disconnected(self::context($account, $profile)), null, false);
+        // an account that is new is on; one Pallet turns off stays connected for the others
+        $account = Accounts::save(array_diff_key($data, ['is_enabled' => 1, 'is_default' => 1, 'warehouses' => 1]) + ($id ? [] : ['is_enabled' => true]) + ['modules' => [self::MODULE => $own]], $id);
+        if (self::isDefault($account)) {
+            foreach (Accounts::all() as $other) {
+                $other->uuid !== $account->uuid && self::isDefault($other) && $other->configure(self::MODULE, ['is_default' => null])->save();
+            }
         }
 
         return $account->refresh();
-    }
-
-    /**
-     * Tells the carrier about an account that works. "Connected, but" (a notice) is kept as a note beside the
-     * account; anything else the driver throws marks the account as failing.
-     */
-    private static function tell(CarrierAccount $account, CarrierDriver $driver, CarrierProfile $profile): void
-    {
-        $note = null;
-        try {
-            $driver->connected(self::context($account, $profile));
-        } catch (CarrierException $said) {
-            if ($said->kind !== CarrierException::NOTICE) {
-                self::mark($account, 'failed', $said->getMessage());
-
-                return;
-            }
-            $note = mb_substr($said->getMessage(), 0, 500);
-        } catch (\Throwable $failed) {
-            report($failed);
-            self::mark($account, 'failed', "{$profile->name} could not be told about this account.");
-
-            return;
-        }
-        $account->forceFill(['meta' => array_filter(['note' => $note] + array_diff_key((array) $account->meta, ['note' => 1]), fn ($value) => $value !== null)])->save();
-    }
-
-    /** The connection form as it is kept: only the profile's fields, a select only with one of its choices. */
-    private static function values(CarrierProfile $profile, array $typed, array $kept, bool $isShared): array
-    {
-        $values = [];
-        foreach ($profile->fields as $field) {
-            $has   = array_key_exists($field->key, $typed);
-            $value = $has ? $typed[$field->key] : ($kept[$field->key] ?? $field->default);
-            $value = match ($field->type) {
-                Field::TOGGLE => (bool) $value,
-                Field::NUMBER => is_numeric($value) ? $value + 0 : null,
-                default       => is_scalar($value) ? trim((string) $value) : '',
-            };
-            // an empty secret was not typed again: the one that is kept stays
-            if ($field->isSecret() && $value === '') {
-                $value = (string) ($kept[$field->key] ?? '');
-            }
-            if ($field->type === Field::SELECT && $value !== '' && !array_key_exists($value, $field->options)) {
-                throw new \RuntimeException("Choose {$field->label} from the list.");
-            }
-            if ($field->isRequired && !$isShared && ($value === '' || $value === null)) {
-                throw new \RuntimeException("{$field->label} is needed to connect {$profile->name}.");
-            }
-            if (is_string($value) && mb_strlen($value) > 4000) {
-                throw new \RuntimeException("{$field->label} is too long.");
-            }
-            $values[$field->key] = $value;
-        }
-
-        return $values;
-    }
-
-    private static function options(CarrierProfile $profile, array $typed): array
-    {
-        $one = fn (string $key, array $allowed) => in_array($typed[$key] ?? null, $allowed, true) ? $typed[$key] : null;
-
-        return array_filter(['default_service' => $one('default_service', array_column($profile->services, 'code')), 'label_format' => $one('label_format', $profile->labelFormats), 'label_size' => $one('label_size', $profile->sizeCodes())]);
     }
 
     /** Asks the carrier whether the keys work, and keeps the answer on the account. */
     public static function test(CarrierAccount $account, bool $isAsked = true): bool
     {
         $isAsked && self::allow();
-        $driver = self::driver($account);
-        try {
-            $line = $driver->test(self::context($account));
-            self::mark($account, 'connected', $line);
 
-            return true;
-        } catch (CarrierException $refused) {
-            self::mark($account, 'failed', $refused->getMessage());
-        } catch (\Throwable $failed) {
-            report($failed);
-            self::mark($account, 'failed', "{$driver->profile()->name} could not be reached.");
-        }
-
-        return false;
+        return Accounts::test($account);
     }
 
     public static function mark(CarrierAccount $account, string $status, ?string $message = null): void
     {
-        $account->forceFill(['status' => $status, 'status_message' => $message ? mb_substr($message, 0, 500) : null, 'tested_at' => now()])->save();
+        Accounts::mark($account, $status, $message);
     }
 
     /** Shipments it booked keep their carrier, tracking and labels; they cannot be asked about or voided any more. */
     public static function remove(string $id): void
     {
         self::allow();
-        $account = self::find($id);
-        if ($driver = Carriers::get($account->carrier)) {
-            rescue(fn () => $driver->disconnected(self::context($account)), null, false);
-        }
-        // the keys go at once; the row stays for the shipments that name it
-        $account->forceFill(['credentials' => null, 'is_enabled' => false, 'is_default' => false])->save();
-        $account->delete();
+        Accounts::remove($id);
     }
 }

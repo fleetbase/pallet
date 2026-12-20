@@ -2,14 +2,15 @@
 
 namespace Fleetbase\Pallet\Support;
 
-use Fleetbase\Pallet\Carriers\Capability;
-use Fleetbase\Pallet\Carriers\CarrierException;
-use Fleetbase\Pallet\Carriers\Carriers;
-use Fleetbase\Pallet\Carriers\Tracking;
-use Fleetbase\Pallet\Carriers\TrackingEvent;
-use Fleetbase\Pallet\Carriers\TrackingStatus;
-use Fleetbase\Pallet\Carriers\WebhookRequest;
-use Fleetbase\Pallet\Models\CarrierAccount;
+use Fleetbase\Carriers\Capability;
+use Fleetbase\Carriers\CarrierException;
+use Fleetbase\Carriers\Carriers;
+use Fleetbase\Carriers\Tracking;
+use Fleetbase\Carriers\TrackingEvent;
+use Fleetbase\Carriers\TrackingStatus;
+use Fleetbase\Carriers\WebhookRequest;
+use Fleetbase\Carriers\Webhooks;
+use Fleetbase\Models\CarrierAccount;
 use Fleetbase\Pallet\Models\CarrierEvent;
 use Fleetbase\Pallet\Models\Shipment;
 use Illuminate\Support\Carbon;
@@ -114,46 +115,20 @@ class CarrierTracking
     /* ── Told ─────────────────────────────────────────────────────────── */
 
     /**
-     * A carrier called an account's address. Its driver checks the signature and says which bookings it is about.
+     * A carrier called an account's address. Fleetbase takes the call ({@see Webhooks}), has the account's driver
+     * check the signature, and hands each update to the modules; Pallet's part is {@see self::push()}.
      *
      * @return array{0: int, 1: array|string} the status to answer with, and the body
      */
     public static function webhook(string $carrier, string $accountId, WebhookRequest $request): array
     {
-        $driver  = Carriers::get($carrier);
-        $account = CarrierAccounts::ready() ? CarrierAccount::where('carrier', $carrier)->where('public_id', $accountId)->first() : null;
-        if (!$driver || !$account || !$account->is_enabled || !$driver->profile()->can(Capability::WEBHOOKS)) {
-            return [404, ['error' => 'There is no such carrier account.']];
-        }
-        $before = session('company');
-        session(['company' => $account->company_uuid]);
-        try {
-            $result = $driver->webhook(CarrierAccounts::context($account), $request);
-            $done   = 0;
-            foreach ($result->updates as $update) {
-                $shipment = $update instanceof Tracking ? self::match((string) $account->company_uuid, $carrier, $update) : null;
-                if ($shipment) {
-                    self::apply($shipment, $update, 'webhook');
-                    $done++;
-                }
-            }
-
-            return [$result->status, $result->body ?? ['status' => 'ok', 'updated' => $done]];
-        } catch (CarrierException $refused) {
-            return [$refused->kind === CarrierException::SIGNATURE ? 401 : 400, ['error' => $refused->getMessage()]];
-        } catch (\Throwable $failed) {
-            report($failed);
-
-            return [500, ['error' => 'The update could not be taken.']];
-        } finally {
-            session(['company' => $before]);
-        }
+        return Webhooks::handle($carrier, $accountId, $request);
     }
 
     /**
-     * For a carrier's extension that takes the carrier's calls at an address of its own (one address for several
-     * products, say) and has checked the signature itself: hands Pallet an update for one organization's booking.
-     * Null when Pallet has no such booking, which is not an error: it may be another product's.
+     * An update for one organization's booking, from Fleetbase's carrier webhook or from a carrier's extension that
+     * takes the carrier's calls itself: Pallet takes it when the booking is a shipment of its own.
+     * Null when Pallet has no such booking, which is not an error: it may be another module's.
      */
     public static function push(string $carrier, string $companyUuid, Tracking $update): ?Shipment
     {
