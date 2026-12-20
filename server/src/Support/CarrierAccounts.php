@@ -167,8 +167,8 @@ class CarrierAccounts
         if (array_key_exists('warehouses', $data)) {
             $own['warehouses'] = Warehouse::where('company_uuid', session('company'))->whereIn('uuid', array_filter((array) $data['warehouses'], 'is_string'))->pluck('uuid')->all() ?: null;
         }
-        // an account that is new is on; one Pallet turns off stays connected for the others
-        $account = Accounts::save(array_diff_key($data, ['is_enabled' => 1, 'is_default' => 1, 'warehouses' => 1]) + ($id ? [] : ['is_enabled' => true]) + ['modules' => [self::MODULE => $own]], $id);
+        // an account that is new, or that Pallet turns on, is on; one Pallet turns off stays connected for the others
+        $account = Accounts::save(array_diff_key($data, ['is_enabled' => 1, 'is_default' => 1, 'warehouses' => 1]) + (!$id || !empty($own['is_on']) ? ['is_enabled' => true] : []) + ['modules' => [self::MODULE => $own]], $id);
         if (self::isDefault($account)) {
             foreach (Accounts::all() as $other) {
                 $other->uuid !== $account->uuid && self::isDefault($other) && $other->configure(self::MODULE, ['is_default' => null])->save();
