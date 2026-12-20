@@ -4,13 +4,16 @@ Pallet ships with no carrier. A carrier (a parcel network that prints labels, or
 
 This document is the contract. With it and nothing else you can write a carrier extension.
 
+The contract itself is not Pallet's: it is Fleetbase's carrier framework, in `fleetbase/core-api` under `Fleetbase\Carriers`, so that one driver and one connected account serve every module that books with carriers. A driver registers with `Fleetbase\Carriers\Carriers` and never names Pallet. What this document says "Pallet" does with a driver is what Pallet, as one of those modules, does: ship sales orders. Two things were added to the contract for modules that dispatch rather than ship, and Pallet ignores both: a request may name several drop-offs (`ShipmentRequest::$stops`, capability `MULTI_STOP`), and tracking may say where the driver is (`Tracking::$position`, capability `LIVE_POSITION`).
+
 Where things are:
 
 | What | Where |
 |---|---|
-| The contract (interface, value objects) | `server/src/Carriers/` |
+| The contract (interface, value objects) | `fleetbase/core-api`: `src/Carriers/` |
+| Accounts and their keys, the webhook address | `fleetbase/core-api`: `Fleetbase\Carriers\Accounts`, `Webhooks`, table `carrier_accounts` |
 | The registry | `Fleetbase\Carriers\Carriers` |
-| Accounts (credentials, test, default) | `server/src/Support/CarrierAccounts.php` |
+| What Pallet keeps about an account (on or off, default, warehouses) | `server/src/Support/CarrierAccounts.php` |
 | Rates, booking, labels, void, pickup, return labels | `server/src/Support/CarrierShipping.php` |
 | Tracking by poll and by webhook | `server/src/Support/CarrierTracking.php` |
 | Scheduled poll | `pallet:track-shipments` (every 5 minutes) |
@@ -203,7 +206,7 @@ Do not add a "sandbox" field: set `hasSandbox: true` and read `$account->isSandb
 
 ### What Pallet does with them
 
-- All values of an account (secret or not) are stored as one JSON document encrypted with the application key (`Crypt`), in `pallet_carrier_accounts.credentials`. The model hides the column.
+- All values of an account (secret or not) are stored as one JSON document encrypted with the application key (`Crypt`), in `carrier_accounts.credentials`. The model hides the column.
 - After saving, a secret is never returned. The browser gets `secrets: { api_secret: true }`, only whether one is kept. Saving the form with an empty secret keeps the stored one.
 - Saving an enabled account calls `test()` and stores the answer (`status` `connected` or `failed`, with the carrier's own sentence). A failed account is saved and shown as not working; it is still asked for rates, where it will say the same.
 - A `CarrierException::credentials()` from any call marks the account as not working.
@@ -385,7 +388,7 @@ On `pallet_shipments`: `carrier_key`, `carrier_account_uuid`, `carrier_kind`, `c
 Each account of a carrier with `WEBHOOKS` has its own address:
 
 ```
-https://<api host>/pallet/carriers/<carrier key>/webhook/<account public id>
+https://<api host>/carriers/<carrier key>/webhook/<account public id>
 ```
 
 It is shown in the account's form and given to you as `Account::$webhookUrl` (register it in `connected()` if the carrier has an API for that). The account is in the address, so you know whose secret to check **before** trusting the body. GET, POST, PUT and PATCH are accepted, nobody is signed in, and the route is throttled.
@@ -411,10 +414,10 @@ Pallet finds the shipment by `Tracking::$reference` (your booking reference) or,
 
 ### A listener of your own
 
-Some carriers take one webhook address for a whole API key, while several accounts, or several products, want the updates. Then give the carrier a route of **your extension**, verify the signature there, and hand Pallet each update yourself:
+Some carriers take one webhook address for a whole API key, while several accounts, or several products, want the updates. Then give the carrier a route of **your extension**, verify the signature there, and hand Fleetbase each update yourself:
 
 ```php
-CarrierTracking::push('acme-swift', $companyUuid, new Tracking($status, $events, reference: $orderId));   // the shipment, or null when Pallet has no such booking
+Webhooks::push('acme-swift', $companyUuid, new Tracking($status, $events, reference: $orderId));   // how many modules took it; 0 when nobody has such a booking
 ```
 
 It does what the account's address does after `webhook()`: matches the booking of that organization and carrier, keeps the new events, lets the shipment follow. Leave `WEBHOOKS` out of the profile if the account's own address is never used, and Pallet will not show it.
@@ -422,7 +425,7 @@ It does what the account's address does after `webhook()`: matches the booking o
 To check the signature you need the account's keys. Ask for the account by the id that is in `Account::$id` (put it in the address you give the carrier):
 
 ```php
-$account = CarrierAccounts::account('acme-swift', $accountId);   // ?Account, with credentials; null when there is none or it is turned off
+$account = Accounts::account('acme-swift', $accountId);   // Fleetbase\Carriers\Accounts: ?Account, with credentials; null when there is none or it is turned off
 ```
 
 ### For other extensions
