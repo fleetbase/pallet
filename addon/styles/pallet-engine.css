@@ -13162,3 +13162,26 @@ button.pk-wh-cell:hover {
 .pk-car-booking > .pk-lk {
     align-self: flex-start;
 }
+
+/* The carrier account form: the same sections and rows as the settings pages, inside a flow sheet. */
+.pk-car-form .fb-settings-section {
+    margin: 0;
+}
+
+.pk-car-form .form-input {
+    width: 100%;
+    min-width: 220px;
+}
+
+.pk-car-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+}
+
+.pk-car-unit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}

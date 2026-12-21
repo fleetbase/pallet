@@ -12,7 +12,17 @@ export default class PkCarrierAccountComponent extends PkComponent {
 
     constructor() {
         super(...arguments);
-        this.args.guard?.(() => this.isDirty && this.intl.t('pallet.ui.kit.leave-without-saving'));
+        this.args.guard?.(() =>
+            this.isDirty
+                ? {
+                      title: this.intl.t('pallet.ui.carriers.leave-without-saving'),
+                      body: this.intl.t('pallet.ui.carriers.what-you-typed-is-not-kept'),
+                      accept: this.intl.t('pallet.ui.carriers.leave'),
+                      cancel: this.intl.t('pallet.ui.carriers.keep-editing'),
+                      icon: 'warning',
+                  }
+                : null
+        );
     }
 
     fresh() {
@@ -34,6 +44,11 @@ export default class PkCarrierAccountComponent extends PkComponent {
 
     isDirty = false;
 
+    /** Anything typed through `bind` or `setter` counts as a change. */
+    didPut() {
+        this.isDirty = true;
+    }
+
     get carrier() {
         return this.args.args.carrier;
     }
@@ -54,6 +69,11 @@ export default class PkCarrierAccountComponent extends PkComponent {
         const kept = this.account?.secrets ?? {};
         return this.carrier.fields.map((field) => ({
             ...field,
+            id: `pk-car-field-${field.key}`,
+            isToggle: field.type === 'toggle',
+            isSelect: field.type === 'select',
+            isSecret: field.type === 'secret',
+            inputType: field.type === 'secret' ? 'password' : field.type === 'number' ? 'number' : 'text',
             value: this.draft.values[field.key],
             isKept: field.type === 'secret' && Boolean(kept[field.key]),
             hint: field.type === 'secret' && kept[field.key] ? this.intl.t('pallet.ui.carriers.saved-type-a-new-one-to') : field.placeholder || field.label,
@@ -85,6 +105,13 @@ export default class PkCarrierAccountComponent extends PkComponent {
         const { target } = event;
         const value = field.type === 'toggle' ? target.checked : target.value;
         this.draft = { ...this.draft, values: { ...this.draft.values, [field.key]: value } };
+        this.isDirty = true;
+        this.error = null;
+    };
+
+    /** A switch hands over its value, not an event. */
+    setField = (field, value) => {
+        this.draft = { ...this.draft, values: { ...this.draft.values, [field.key]: Boolean(value) } };
         this.isDirty = true;
         this.error = null;
     };
