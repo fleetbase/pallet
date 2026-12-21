@@ -161,12 +161,6 @@ Route::prefix(config('pallet.api.routing.prefix', 'pallet'))->namespace('Fleetba
             $router->post('sales-substitutes/{token}', 'SalesPublicController@answer');
         });
 
-        // Where a carrier tells Pallet what happened to a booking. Nobody is signed in: the account is in the address and its
-        // driver checks the carrier's signature (see docs/carriers.md).
-        $router->group(['middleware' => ['throttle:240,1']], function ($router) {
-            $router->match(['get', 'post', 'put', 'patch'], 'carriers/{carrier}/webhook/{account}', 'CarrierController@webhook');
-        });
-
         /*
         |--------------------------------------------------------------------------
         | Internal API Routes

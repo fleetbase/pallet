@@ -2,7 +2,7 @@
 
 namespace Fleetbase\Pallet\Console\Commands;
 
-use Fleetbase\Pallet\Carriers\Carriers;
+use Fleetbase\Carriers\Carriers;
 use Fleetbase\Pallet\Support\CarrierTracking;
 use Illuminate\Console\Command;
 

@@ -88,6 +88,14 @@ abstract class TestCase extends TestbenchTestCase
         self::registerCoreExpansions();
 
         require __DIR__ . '/../src/routes.php';
+        // where carriers call: Fleetbase's own route, which the core provider loads in the console
+        require self::corePath('src/Carriers/routes.php');
+    }
+
+    /** A file of fleetbase/core-api, wherever it is installed. */
+    protected static function corePath(string $file): string
+    {
+        return dirname((new \ReflectionClass(\Fleetbase\Carriers\Carriers::class))->getFileName(), 3) . '/' . $file;
     }
 
     protected function setUp(): void
@@ -102,6 +110,8 @@ abstract class TestCase extends TestbenchTestCase
         foreach ((new PalletServiceProvider($this->app))->commands as $command) {
             $kernel->registerCommand($this->app->make($command));
         }
+        // as the provider does: what a carrier says about a booking reaches the shipment it is for
+        \Fleetbase\Carriers\Carriers::listen('pallet', fn (string $carrier, string $companyUuid, \Fleetbase\Carriers\Tracking $update) => \Fleetbase\Pallet\Support\CarrierTracking::push($carrier, $companyUuid, $update) !== null);
     }
 
     protected function defineDatabaseMigrations(): void
@@ -110,6 +120,8 @@ abstract class TestCase extends TestbenchTestCase
         $this->mapSpatialTypesForSqlite();
         $this->createCoreTableShims();
 
+        // carrier accounts are Fleetbase's own: the one core migration that runs on SQLite
+        $this->loadMigrationsFrom(self::corePath('migrations/2026_12_21_000001_create_carrier_accounts_table.php'));
         $this->loadMigrationsFrom(__DIR__ . '/../migrations');
     }
 

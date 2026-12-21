@@ -3,20 +3,20 @@
 namespace Fleetbase\Pallet\Support;
 
 use Fleetbase\Models\Company;
-use Fleetbase\Pallet\Carriers\Address;
-use Fleetbase\Pallet\Carriers\Booking;
-use Fleetbase\Pallet\Carriers\Capability;
-use Fleetbase\Pallet\Carriers\CarrierException;
-use Fleetbase\Pallet\Carriers\CarrierProfile;
-use Fleetbase\Pallet\Carriers\Carriers;
-use Fleetbase\Pallet\Carriers\Label;
-use Fleetbase\Pallet\Carriers\Parcel;
-use Fleetbase\Pallet\Carriers\ParcelItem;
-use Fleetbase\Pallet\Carriers\Rate;
-use Fleetbase\Pallet\Carriers\Requirement;
-use Fleetbase\Pallet\Carriers\ShipmentRequest;
-use Fleetbase\Pallet\Carriers\TrackingStatus;
-use Fleetbase\Pallet\Models\CarrierAccount;
+use Fleetbase\Carriers\Address;
+use Fleetbase\Carriers\Booking;
+use Fleetbase\Carriers\Capability;
+use Fleetbase\Carriers\CarrierException;
+use Fleetbase\Carriers\CarrierProfile;
+use Fleetbase\Carriers\Carriers;
+use Fleetbase\Carriers\Label;
+use Fleetbase\Carriers\Parcel;
+use Fleetbase\Carriers\ParcelItem;
+use Fleetbase\Carriers\Rate;
+use Fleetbase\Carriers\Requirement;
+use Fleetbase\Carriers\ShipmentRequest;
+use Fleetbase\Carriers\TrackingStatus;
+use Fleetbase\Models\CarrierAccount;
 use Fleetbase\Pallet\Models\CarrierDocument;
 use Fleetbase\Pallet\Models\CarrierEvent;
 use Fleetbase\Pallet\Models\Package;
@@ -306,7 +306,7 @@ class CarrierShipping
         if ($rate->expiresAt?->isPast()) {
             throw new \RuntimeException('This rate has run out. Get rates again.');
         }
-        $account = CarrierAccount::where('company_uuid', $order->company_uuid)->where('uuid', $kept['account'])->where('is_enabled', true)->first() ?? throw new \RuntimeException('The carrier account of this rate is not connected any more. Get rates again.');
+        $account = CarrierAccount::where('company_uuid', $order->company_uuid)->where('uuid', $kept['account'])->where('is_enabled', true)->get()->first(fn (CarrierAccount $one) => $one->isOnFor(CarrierAccounts::MODULE)) ?? throw new \RuntimeException('The carrier account of this rate is not connected any more. Get rates again.');
         $profile = CarrierAccounts::driver($account)->profile();
 
         return ['account' => $account, 'profile' => $profile, 'rate' => $rate, 'arrives_at' => $kept['arrives_at'] ?? null, 'asked' => (array) ($kept['asked'] ?? [])];
@@ -346,7 +346,7 @@ class CarrierShipping
     /**
      * What a shipment's carrier is asked: the request, and the rate it keeps.
      *
-     * @return array{0: ShipmentRequest, 1: Rate, 2: CarrierAccount, 3: \Fleetbase\Pallet\Carriers\CarrierDriver, 4: CarrierProfile}
+     * @return array{0: ShipmentRequest, 1: Rate, 2: CarrierAccount, 3: \Fleetbase\Carriers\CarrierDriver, 4: CarrierProfile}
      */
     private static function asked(Shipment $shipment): array
     {
@@ -618,11 +618,11 @@ class CarrierShipping
     }
 
     /** The collection a shipment keeps, as its driver gave it. */
-    private static function kept(Shipment $shipment): ?\Fleetbase\Pallet\Carriers\Pickup
+    private static function kept(Shipment $shipment): ?\Fleetbase\Carriers\Pickup
     {
         $pickup = (array) data_get($shipment->carrier_data, 'pickup');
 
-        return empty($pickup['reference']) ? null : new \Fleetbase\Pallet\Carriers\Pickup((string) $pickup['reference'], empty($pickup['from']) ? null : Carbon::parse($pickup['from']), empty($pickup['until']) ? null : Carbon::parse($pickup['until']), $pickup['note'] ?? null);
+        return empty($pickup['reference']) ? null : new \Fleetbase\Carriers\Pickup((string) $pickup['reference'], empty($pickup['from']) ? null : Carbon::parse($pickup['from']), empty($pickup['until']) ? null : Carbon::parse($pickup['until']), $pickup['note'] ?? null);
     }
 
     public static function pickupRefusal(Shipment $shipment): ?string

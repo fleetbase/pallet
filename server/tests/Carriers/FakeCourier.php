@@ -2,15 +2,15 @@
 
 namespace Fleetbase\Pallet\Tests\Carriers;
 
-use Fleetbase\Pallet\Carriers\Account;
-use Fleetbase\Pallet\Carriers\Booking;
-use Fleetbase\Pallet\Carriers\Capability;
-use Fleetbase\Pallet\Carriers\CarrierProfile;
-use Fleetbase\Pallet\Carriers\Field;
-use Fleetbase\Pallet\Carriers\Rate;
-use Fleetbase\Pallet\Carriers\Requirement;
-use Fleetbase\Pallet\Carriers\ShipmentRequest;
-use Fleetbase\Pallet\Carriers\TrackingStatus;
+use Fleetbase\Carriers\Account;
+use Fleetbase\Carriers\Booking;
+use Fleetbase\Carriers\Capability;
+use Fleetbase\Carriers\CarrierProfile;
+use Fleetbase\Carriers\Field;
+use Fleetbase\Carriers\Rate;
+use Fleetbase\Carriers\Requirement;
+use Fleetbase\Carriers\ShipmentRequest;
+use Fleetbase\Carriers\TrackingStatus;
 
 /**
  * A courier that exists only in tests: it sends a driver from the warehouse to the customer. No label; the booking

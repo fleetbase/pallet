@@ -1,14 +1,14 @@
 <?php
 
-use Fleetbase\Pallet\Carriers\CarrierException;
-use Fleetbase\Pallet\Carriers\Carriers;
-use Fleetbase\Pallet\Carriers\Tracking;
-use Fleetbase\Pallet\Carriers\TrackingEvent;
-use Fleetbase\Pallet\Carriers\TrackingStatus;
-use Fleetbase\Pallet\Carriers\WebhookRequest;
+use Fleetbase\Carriers\CarrierException;
+use Fleetbase\Carriers\Carriers;
+use Fleetbase\Carriers\Tracking;
+use Fleetbase\Carriers\TrackingEvent;
+use Fleetbase\Carriers\TrackingStatus;
+use Fleetbase\Carriers\WebhookRequest;
 use Fleetbase\Pallet\Http\Controllers\CarrierController;
 use Fleetbase\Pallet\Models\BinLocation;
-use Fleetbase\Pallet\Models\CarrierAccount;
+use Fleetbase\Models\CarrierAccount;
 use Fleetbase\Pallet\Models\CarrierDocument;
 use Fleetbase\Pallet\Models\CarrierEvent;
 use Fleetbase\Pallet\Models\Inventory;
@@ -139,7 +139,7 @@ test('carriers: an extension registers a driver once, by object or by class, and
 test('carriers: an account keeps its keys encrypted, never gives a secret back, is tested, and one is the default', function () {
     Carriers::register(FakeParcelCarrier::class);
     $account = ($this->connect)('test-parcel', ['name' => 'Main', 'is_default' => true, 'is_sandbox' => true, 'options' => ['default_service' => 'economy', 'label_format' => 'zpl', 'label_size' => 'nope'], 'warehouses' => [$this->warehouse->uuid, 'not-one']]);
-    $raw     = DB::table('pallet_carrier_accounts')->where('uuid', $account->uuid)->value('credentials');
+    $raw     = DB::table('carrier_accounts')->where('uuid', $account->uuid)->value('credentials');
     $shape   = CarrierAccounts::shape($account);
     expect($raw)->not->toContain('right')->not->toContain('123456789')->and($account->secrets())->toMatchArray(['account_number' => '123456789', 'api_secret' => 'right', 'region' => 'eu'])
         ->and($account->toArray())->not->toHaveKey('credentials')
@@ -160,7 +160,7 @@ test('carriers: an account keeps its keys encrypted, never gives a secret back, 
 
     // a second account of the same carrier; there is one default, and names are not shared
     $second = ($this->connect)('test-parcel', ['is_default' => true]);
-    expect($second->name)->toBe('Test Parcel 2')->and($second->is_default)->toBeTrue()->and($account->fresh()->is_default)->toBeFalse()
+    expect($second->name)->toBe('Test Parcel 2')->and(CarrierAccounts::isDefault($second))->toBeTrue()->and(CarrierAccounts::isDefault($account->fresh()))->toBeFalse()
         ->and(fn () => ($this->connect)('test-parcel', ['name' => 'main']))->toThrow(RuntimeException::class, 'already')
         ->and(fn () => CarrierAccounts::save(['carrier' => 'test-parcel', 'values' => ['account_number' => '1']]))->toThrow(RuntimeException::class, 'API secret is needed')
         ->and(fn () => ($this->connect)('test-parcel', ['values' => ['account_number' => '1', 'api_secret' => 'right', 'region' => 'mars']]))->toThrow(RuntimeException::class, 'Region');
@@ -169,7 +169,7 @@ test('carriers: an account keeps its keys encrypted, never gives a secret back, 
     CarrierAccounts::save(['is_enabled' => false], $second->public_id);
     expect(CarrierAccounts::usable($this->warehouse->uuid)->pluck('uuid')->all())->toBe([$account->uuid])->and(CarrierAccounts::usable((string) Str::uuid()))->toHaveCount(0);
     CarrierAccounts::remove($account->public_id);
-    expect(CarrierAccounts::all()->pluck('uuid')->all())->toBe([$second->uuid])->and(DB::table('pallet_carrier_accounts')->where('uuid', $account->uuid)->value('credentials'))->toBeNull()->and(($this->calls)('disconnected'))->not->toBeEmpty();
+    expect(CarrierAccounts::all()->pluck('uuid')->all())->toBe([$second->uuid])->and(DB::table('carrier_accounts')->where('uuid', $account->uuid)->value('credentials'))->toBeNull()->and(($this->calls)('disconnected'))->not->toBeEmpty();
 });
 
 test('carriers: an account can use credentials another product keeps, without a copy of them', function () {
@@ -331,7 +331,7 @@ test('carriers: a carrier that does not answer may have taken it: the shipment w
     // it had taken it the first time: asked by the reference it says so, and it is not booked again
     FakeParcelCarrier::$fails = [];
     FakeParcelCarrier::$finds = true;
-    FakeParcelCarrier::$bookings[$waiting->uuid] = new Fleetbase\Pallet\Carriers\Booking('BK-FIRST', 'TRKFIRST', null, [new Fleetbase\Pallet\Carriers\Label('pdf', 'the first label', null, 'CTN-1', 'TRK-CTN-1')], 2600, 'EUR', 'express');
+    FakeParcelCarrier::$bookings[$waiting->uuid] = new Fleetbase\Carriers\Booking('BK-FIRST', 'TRKFIRST', null, [new Fleetbase\Carriers\Label('pdf', 'the first label', null, 'CTN-1', 'TRK-CTN-1')], 2600, 'EUR', 'express');
     $booked = CarrierShipping::bookAgain($waiting->fresh());
     expect(($this->calls)('book'))->toHaveCount(2)->and($booked->carrier_reference)->toBe('BK-FIRST')->and($booked->carrier_state)->toBe('booked')->and($booked->status)->toBe('shipped')->and((int) $row->fresh()->quantity)->toBe(3)
         ->and(data_get($booked->carrier_data, 'unanswered_at'))->toBeNull()->and(Shipping::show($booked)['booking']['is_unanswered'])->toBeFalse()->and(CarrierDocument::where('shipment_uuid', $booked->uuid)->count())->toBe(1);
@@ -348,7 +348,7 @@ test('carriers: a carrier that cannot be asked by reference is booked again with
     FakeParcelCarrier::$fails = [];
     // somebody chooses another rate: the first carrier had taken it, so that booking stands and no second one is made
     FakeParcelCarrier::$finds = true;
-    FakeParcelCarrier::$bookings[$waiting->uuid] = new Fleetbase\Pallet\Carriers\Booking('BK-FIRST', 'TRKFIRST');
+    FakeParcelCarrier::$bookings[$waiting->uuid] = new Fleetbase\Carriers\Booking('BK-FIRST', 'TRKFIRST');
     $other  = collect(CarrierShipping::rates($order->fresh(), Package::where('shipment_uuid', $waiting->uuid)->get())['rates'])->firstWhere('service', $rates[0]['service'] === 'express' ? 'economy' : 'express');
     $booked = CarrierShipping::bookAgain($waiting->fresh(), ['rate' => $other['id']]);
     expect($booked->carrier_reference)->toBe('BK-FIRST')->and(($this->calls)('book'))->toHaveCount(1)->and($booked->service)->not->toBe($other['service_name']);
@@ -418,7 +418,7 @@ test('carriers: a pickup gets the parcels of its booking and can be taken back, 
     $window   = ['from' => now()->addHour()->toIso8601String(), 'until' => now()->addHours(4)->toIso8601String()];
     $with     = CarrierShipping::pickup($shipment, $window);
     $asked    = ($this->calls)('schedulePickup')[0][3];
-    expect($asked)->toBeInstanceOf(Fleetbase\Pallet\Carriers\ShipmentRequest::class)->and($asked->parcels)->toHaveCount(1)->and($asked->parcels[0]->weight)->toBeGreaterThan(0)->and($asked->reference)->toBe($shipment->uuid)
+    expect($asked)->toBeInstanceOf(Fleetbase\Carriers\ShipmentRequest::class)->and($asked->parcels)->toHaveCount(1)->and($asked->parcels[0]->weight)->toBeGreaterThan(0)->and($asked->reference)->toBe($shipment->uuid)
         ->and(Shipping::show($with->fresh())['booking'])->can_cancel_pickup->toBeTrue()->can_pickup->toBeFalse();
     $without = CarrierShipping::cancelPickup($with->fresh());
     expect(($this->calls)('cancelPickup')[0])->toBe(['cancelPickup', CarrierAccount::first()->public_id, 'PU-1', $shipment->carrier_reference])->and(data_get($without->fresh()->carrier_data, 'pickup'))->toBeNull()
@@ -442,18 +442,18 @@ test('carriers: tracking numbers a parcel, papers that come later, customs choic
     Carriers::register($driver = new class() extends FakeParcelCarrier {
         public static array $needs = [];
 
-        public function profile(): Fleetbase\Pallet\Carriers\CarrierProfile
+        public function profile(): Fleetbase\Carriers\CarrierProfile
         {
             $usual = parent::profile();
 
-            return new Fleetbase\Pallet\Carriers\CarrierProfile($usual->key, $usual->name, $usual->kind, $usual->capabilities, $usual->fields, $usual->services, [], [...$usual->requires, ...static::$needs], $usual->labelFormats, $usual->labelSizes, true);
+            return new Fleetbase\Carriers\CarrierProfile($usual->key, $usual->name, $usual->kind, $usual->capabilities, $usual->fields, $usual->services, [], [...$usual->requires, ...static::$needs], $usual->labelFormats, $usual->labelSizes, true);
         }
 
-        public function book(Fleetbase\Pallet\Carriers\Account $account, Fleetbase\Pallet\Carriers\ShipmentRequest $request, Fleetbase\Pallet\Carriers\Rate $rate): Fleetbase\Pallet\Carriers\Booking
+        public function book(Fleetbase\Carriers\Account $account, Fleetbase\Carriers\ShipmentRequest $request, Fleetbase\Carriers\Rate $rate): Fleetbase\Carriers\Booking
         {
             $this->called('book', $account, $request, $rate);
             // one file for every parcel: their numbers come beside it
-            return new Fleetbase\Pallet\Carriers\Booking('BK-ONE', 'WAYBILL1', null, [new Fleetbase\Pallet\Carriers\Label('pdf', 'every label')], parcels: array_combine(array_map(fn ($parcel) => $parcel->reference, $request->parcels), array_map(fn ($parcel) => 'PIECE-' . $parcel->reference, $request->parcels)));
+            return new Fleetbase\Carriers\Booking('BK-ONE', 'WAYBILL1', null, [new Fleetbase\Carriers\Label('pdf', 'every label')], parcels: array_combine(array_map(fn ($parcel) => $parcel->reference, $request->parcels), array_map(fn ($parcel) => 'PIECE-' . $parcel->reference, $request->parcels)));
         }
     });
     $account = ($this->connect)('test-parcel', ['options' => ['label_size' => 'A4']]);
@@ -477,17 +477,17 @@ test('carriers: tracking numbers a parcel, papers that come later, customs choic
     expect($booked->incoterm)->toBe('DDP')->and($booked->exportReason)->toBe('sample')->and(Shipping::show($shipment))->is_abroad->toBeTrue()->and(Shipping::show($shipment)['booking'])->incoterm->toBe('DDP')->tracking_numbers->toBe(['WAYBILL1', "PIECE-CTN-{$carton->number}"])
         ->and(data_get($carton->meta, 'tracking_number'))->toBe("PIECE-CTN-{$carton->number}")->and($shipment->tracking_number)->toBe('WAYBILL1');
     // a tracking number of one piece finds the shipment
-    $proof = new Fleetbase\Pallet\Carriers\Label('pdf', 'signed by A. Tan', null, null, null, Fleetbase\Pallet\Carriers\Label::PROOF);
+    $proof = new Fleetbase\Carriers\Label('pdf', 'signed by A. Tan', null, null, null, Fleetbase\Carriers\Label::PROOF);
     $found = CarrierTracking::push('test-parcel', $this->company, new Tracking(TrackingStatus::DELIVERED, [new TrackingEvent(TrackingStatus::DELIVERED, 'Delivered', now())], trackingNumber: "PIECE-CTN-{$carton->number}", documents: [$proof]));
     expect($found?->uuid)->toBe($shipment->uuid)->and(array_column(Shipping::show($found)['booking']['documents'], 'kind'))->toBe(['label', 'proof']);
     // the same paper with the next answer is not kept again
-    FakeParcelCarrier::$tracking = new Tracking(TrackingStatus::DELIVERED, [], documents: [$proof, new Fleetbase\Pallet\Carriers\Label('pdf', null, 'https://carrier.test/waybill.pdf', null, null, Fleetbase\Pallet\Carriers\Label::WAYBILL)]);
+    FakeParcelCarrier::$tracking = new Tracking(TrackingStatus::DELIVERED, [], documents: [$proof, new Fleetbase\Carriers\Label('pdf', null, 'https://carrier.test/waybill.pdf', null, null, Fleetbase\Carriers\Label::WAYBILL)]);
     CarrierTracking::apply($found->fresh(), FakeParcelCarrier::$tracking, 'poll');
     CarrierTracking::apply($found->fresh(), FakeParcelCarrier::$tracking, 'poll');
     expect(CarrierDocument::where('shipment_uuid', $shipment->uuid)->pluck('kind')->all())->toBe(['label', 'proof', 'waybill']);
 
     // what a carrier needs of the sender is asked for in words
-    $driver::$needs = [Fleetbase\Pallet\Carriers\Requirement::FROM_CITY, Fleetbase\Pallet\Carriers\Requirement::FROM_PHONE];
+    $driver::$needs = [Fleetbase\Carriers\Requirement::FROM_CITY, Fleetbase\Carriers\Requirement::FROM_PHONE];
     [$next] = ($this->packed)();
     DB::table('places')->where('company_uuid', $this->company)->update(['city' => null]);
     expect(($this->rates)(SalesOrder::where('uuid', $next->uuid)->first())['failures'][0]['message'])->toContain('Ship DC’s address has no city. Add it to the warehouse.')->toContain('has no phone number');
@@ -510,7 +510,7 @@ test('carriers: an account can be connected with a note, and an extension with i
     CarrierAccounts::save(['name' => 'Main'], $account->public_id);
 
     $given = CarrierAccounts::account('test-parcel', $account->public_id);
-    expect($given)->toBeInstanceOf(Fleetbase\Pallet\Carriers\Account::class)->and($given->credential('api_secret'))->toBe('right')->and($given->companyUuid)->toBe($this->company)
+    expect($given)->toBeInstanceOf(Fleetbase\Carriers\Account::class)->and($given->credential('api_secret'))->toBe('right')->and($given->companyUuid)->toBe($this->company)
         ->and(CarrierAccounts::account('test-parcel', 'nobody'))->toBeNull()->and(CarrierAccounts::account('test-courier', $account->public_id))->toBeNull();
     CarrierAccounts::save(['is_enabled' => false], $account->public_id);
     expect(CarrierAccounts::account('test-parcel', $account->public_id))->toBeNull();
@@ -609,13 +609,16 @@ test('carriers: a webhook is taken only with the carrier’s signature, and move
 
     // by tracking number, through the address itself; a carrier's challenge is answered as it asks
     $done     = ['events' => [['tracking_number' => $shipment->tracking_number, 'status' => 'delivered', 'text' => 'Delivered', 'at' => now()->toIso8601String(), 'id' => 'evt-2']]];
-    $request  = Request::create("/pallet/carriers/test-parcel/webhook/{$account->public_id}", 'POST', [], [], [], ['HTTP_X_TEST_SIGNATURE' => hash_hmac('sha256', json_encode($done), 'right'), 'CONTENT_TYPE' => 'application/json'], json_encode($done));
-    $response = app(CarrierController::class)->webhook($request, 'test-parcel', $account->public_id);
+    $request  = Request::create("/carriers/test-parcel/webhook/{$account->public_id}", 'POST', [], [], [], ['HTTP_X_TEST_SIGNATURE' => hash_hmac('sha256', json_encode($done), 'right'), 'CONTENT_TYPE' => 'application/json'], json_encode($done));
+    $response = app(\Fleetbase\Http\Controllers\CarrierWebhookController::class)->handle($request, 'test-parcel', $account->public_id);
     expect($response->getStatusCode())->toBe(200)->and($shipment->fresh())->status->toBe('delivered')->carrier_status->toBe('delivered');
     expect(CarrierTracking::webhook('test-parcel', $account->public_id, ($this->signed)($account, ['challenge' => 'abc'])))->toBe([200, ['challenge' => 'abc']]);
-    // an account that is turned off takes nothing
+    // Pallet not using an account any more does not stop what it booked from being followed; an account that is
+    // turned off for everybody takes nothing
     session(['company' => $this->company]);
     CarrierAccounts::save(['is_enabled' => false], $account->public_id);
+    expect(CarrierTracking::webhook('test-parcel', $account->public_id, ($this->signed)($account, $body))[0])->toBe(200)->and($account->fresh()->is_enabled)->toBeTrue();
+    \Fleetbase\Carriers\Accounts::save(['is_enabled' => false], $account->public_id);
     expect(CarrierTracking::webhook('test-parcel', $account->public_id, ($this->signed)($account, $body))[0])->toBe(404);
     expect(collect(app('router')->getRoutes()->getRoutes())->contains(fn ($route) => str_contains($route->uri(), 'carriers/{carrier}/webhook/{account}')))->toBeTrue();
 });
@@ -748,9 +751,9 @@ test('carriers: a carrier without rates is booked at what it charges afterwards'
         protected string $key  = 'test-flat';
         protected string $name = 'Test Flat';
 
-        public function profile(): Fleetbase\Pallet\Carriers\CarrierProfile
+        public function profile(): Fleetbase\Carriers\CarrierProfile
         {
-            return new Fleetbase\Pallet\Carriers\CarrierProfile('test-flat', 'Test Flat', 'parcel', ['book', 'labels'], [Fleetbase\Pallet\Carriers\Field::secret('api_secret', 'Key')->required()], [['code' => 'std', 'name' => 'Standard']]);
+            return new Fleetbase\Carriers\CarrierProfile('test-flat', 'Test Flat', 'parcel', ['book', 'labels'], [Fleetbase\Carriers\Field::secret('api_secret', 'Key')->required()], [['code' => 'std', 'name' => 'Standard']]);
         }
     });
     CarrierAccounts::save(['carrier' => 'test-flat', 'values' => ['api_secret' => 'right']]);

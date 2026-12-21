@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
- * Carriers that other extensions bring: an organization's accounts with them (the keys are kept encrypted),
+ * Carriers that other extensions bring (their accounts are Fleetbase's own, table `carrier_accounts`):
  * what a carrier booked for a shipment, the papers it gave (labels), and what it said happened on the way.
  * Money is kept in minor units, weights in kilograms, sizes in centimetres.
  */
@@ -24,10 +24,6 @@ return new class extends Migration {
     ];
 
     private const TABLES = [
-        'pallet_carrier_accounts' => [
-            'carrier' => 'key', 'name' => 'string', 'credentials' => 'text', 'credentials_source' => 'string', 'options' => 'json', 'warehouses' => 'json', 'is_sandbox' => 'yes', 'is_enabled' => 'yes', 'is_default' => 'yes',
-            'status'  => 'string', 'status_message' => 'text', 'tested_at' => 'timestamp', 'created_by_uuid' => 'string', 'meta' => 'json',
-        ],
         // a label or another paper of a booking, kept here so it is there when the carrier's link is gone
         'pallet_carrier_documents' => [
             'shipment_uuid' => 'key', 'sales_return_uuid' => 'key', 'package_uuid' => 'key', 'carrier' => 'string', 'kind' => 'string', 'format' => 'string', 'parcel' => 'string', 'tracking_number' => 'string', 'url' => 'text', 'content' => 'longText',

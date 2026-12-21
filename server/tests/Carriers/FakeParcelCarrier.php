@@ -2,26 +2,26 @@
 
 namespace Fleetbase\Pallet\Tests\Carriers;
 
-use Fleetbase\Pallet\Carriers\Account;
-use Fleetbase\Pallet\Carriers\Address;
-use Fleetbase\Pallet\Carriers\AddressCheck;
-use Fleetbase\Pallet\Carriers\BaseCarrier;
-use Fleetbase\Pallet\Carriers\Booking;
-use Fleetbase\Pallet\Carriers\Capability;
-use Fleetbase\Pallet\Carriers\CarrierException;
-use Fleetbase\Pallet\Carriers\CarrierProfile;
-use Fleetbase\Pallet\Carriers\Field;
-use Fleetbase\Pallet\Carriers\Label;
-use Fleetbase\Pallet\Carriers\Pickup;
-use Fleetbase\Pallet\Carriers\Rate;
-use Fleetbase\Pallet\Carriers\Requirement;
-use Fleetbase\Pallet\Carriers\SharedCredentials;
-use Fleetbase\Pallet\Carriers\ShipmentRequest;
-use Fleetbase\Pallet\Carriers\Tracking;
-use Fleetbase\Pallet\Carriers\TrackingEvent;
-use Fleetbase\Pallet\Carriers\TrackingStatus;
-use Fleetbase\Pallet\Carriers\WebhookRequest;
-use Fleetbase\Pallet\Carriers\WebhookResult;
+use Fleetbase\Carriers\Account;
+use Fleetbase\Carriers\Address;
+use Fleetbase\Carriers\AddressCheck;
+use Fleetbase\Carriers\BaseCarrier;
+use Fleetbase\Carriers\Booking;
+use Fleetbase\Carriers\Capability;
+use Fleetbase\Carriers\CarrierException;
+use Fleetbase\Carriers\CarrierProfile;
+use Fleetbase\Carriers\Field;
+use Fleetbase\Carriers\Label;
+use Fleetbase\Carriers\Pickup;
+use Fleetbase\Carriers\Rate;
+use Fleetbase\Carriers\Requirement;
+use Fleetbase\Carriers\SharedCredentials;
+use Fleetbase\Carriers\ShipmentRequest;
+use Fleetbase\Carriers\Tracking;
+use Fleetbase\Carriers\TrackingEvent;
+use Fleetbase\Carriers\TrackingStatus;
+use Fleetbase\Carriers\WebhookRequest;
+use Fleetbase\Carriers\WebhookResult;
 use Illuminate\Support\Carbon;
 
 /**
