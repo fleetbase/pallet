@@ -152,7 +152,10 @@ export default class SalesOrderShipComponent extends PkComponent {
 
     /** The carriers among them, for what their own extensions ask before rates are given. */
     get carrierKeys() {
-        return [...new Set(this.accounts.map((account) => account.carrier_key))].map((key) => ({ key, with: { options: this.options[key] ?? {}, set: (name, value) => this.setOption(key, name, value) } }));
+        return [...new Set(this.accounts.map((account) => account.carrier_key))].map((key) => ({
+            key,
+            with: { options: this.options[key] ?? {}, set: (name, value) => this.setOption(key, name, value) },
+        }));
     }
 
     get ratesPath() {
@@ -293,7 +296,11 @@ export default class SalesOrderShipComponent extends PkComponent {
         return (
             {
                 own_fleet: this.intl.t('pallet.ui.fulfil.hand-to-fleet-ops'),
-                carrier: this.rate ? (this.rate.kind === 'courier' ? this.intl.t('pallet.ui.carriers.book-the-driver') : this.intl.t('pallet.ui.fulfil.buy-label-and-ship')) : this.intl.t('pallet.ui.fulfil.ship'),
+                carrier: this.rate
+                    ? this.rate.kind === 'courier'
+                        ? this.intl.t('pallet.ui.carriers.book-the-driver')
+                        : this.intl.t('pallet.ui.fulfil.buy-label-and-ship')
+                    : this.intl.t('pallet.ui.fulfil.ship'),
                 pickup: this.intl.t('pallet.ui.fulfil.customer-has-it'),
             }[this.method] ?? this.intl.t('pallet.ui.fulfil.ship')
         );

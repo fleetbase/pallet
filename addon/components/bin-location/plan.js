@@ -73,7 +73,9 @@ export function layOut(structure, only = null, at = { x: 0, y: 0 }) {
         if (block.drawsZone) {
             boxes[block.zone.key] = { x: middleX, y, w: wide, h: block.height };
         }
-        block.placed.forEach((row) => row.racks.forEach((rack, index) => (boxes[rack.key] = { x: middleX + PAD + index * (RACK.wide + RACK.gap), y: y + row.top, w: RACK.wide, h: row.tall })));
+        block.placed.forEach((row) =>
+            row.racks.forEach((rack, index) => (boxes[rack.key] = { x: middleX + PAD + index * (RACK.wide + RACK.gap), y: y + row.top, w: RACK.wide, h: row.tall }))
+        );
         y += block.height + 2;
     });
     const middleTall = Math.max(0, y - 2);
@@ -308,7 +310,11 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
                 style: this.boxStyle(boxes[thing.key]),
                 name: this.zoneCode(thing.zone.isNone ? null : thing.zone),
                 tone: thing.type ?? 'none',
-                note: [thing.type ? this.f.label(thing.type) : null, thing.racks.length ? this.intl.t('pallet.ui.floorplan.count-racks', { count: thing.racks.length }) : null, this.f.num(thing.loose.length + thing.racks.reduce((sum, rack) => sum + rack.rows.length, 0))]
+                note: [
+                    thing.type ? this.f.label(thing.type) : null,
+                    thing.racks.length ? this.intl.t('pallet.ui.floorplan.count-racks', { count: thing.racks.length }) : null,
+                    this.f.num(thing.loose.length + thing.racks.reduce((sum, rack) => sum + rack.rows.length, 0)),
+                ]
                     .filter((part) => part !== null)
                     .join(' · '),
                 cells: thing.loose.map((row) => this.cellOf(row)),
@@ -323,7 +329,12 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
             })
         );
         const docks = this.structure.docks.map((thing) =>
-            shape(thing, { style: this.boxStyle(boxes[thing.key]), name: thing.dock.number, note: this.directionOf(thing.dock.direction), isOff: !['available', 'active', 'occupied'].includes(thing.dock.status) })
+            shape(thing, {
+                style: this.boxStyle(boxes[thing.key]),
+                name: thing.dock.number,
+                note: this.directionOf(thing.dock.direction),
+                isOff: !['available', 'active', 'occupied'].includes(thing.dock.status),
+            })
         );
         // an aisle is named over the first of its racks
         const aisles = new Map();
@@ -338,7 +349,13 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
         const labels = [...aisles].map(([id, at]) => {
             const zone = this.structure.byKey.get(`zone:${at.rack.zoneRef}`);
             const type = zone?.type ? this.f.label(zone.type).toLowerCase() : null;
-            return { id, style: htmlSafe(`--pk-fp-x: ${at.x}; --pk-fp-y: ${at.y}`), text: [at.rack.aisle ? this.intl.t('pallet.ui.floorplan.aisle-aisle', { aisle: at.rack.aisle }) : this.intl.t('pallet.ui.floorplan.no-aisle'), type].filter(Boolean).join(' · ') };
+            return {
+                id,
+                style: htmlSafe(`--pk-fp-x: ${at.x}; --pk-fp-y: ${at.y}`),
+                text: [at.rack.aisle ? this.intl.t('pallet.ui.floorplan.aisle-aisle', { aisle: at.rack.aisle }) : this.intl.t('pallet.ui.floorplan.no-aisle'), type]
+                    .filter(Boolean)
+                    .join(' · '),
+            };
         });
         return { shapes: [...zones, ...racks, ...docks], labels };
     }
@@ -347,7 +364,14 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
 
     get counts() {
         const { zones, racks, docks, byKey } = this.structure;
-        return { zones: zones.filter((zone) => !zone.zone.isNone).length, racks: racks.length, docks: docks.length, locations: this.body.locations.length, shapes: byKey.size, drawn: byKey.size - this.loose.size };
+        return {
+            zones: zones.filter((zone) => !zone.zone.isNone).length,
+            racks: racks.length,
+            docks: docks.length,
+            locations: this.body.locations.length,
+            shapes: byKey.size,
+            drawn: byKey.size - this.loose.size,
+        };
     }
 
     /** One line under the canvas that says what the plan is. */
@@ -357,7 +381,12 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
             return this.intl.t('pallet.ui.floorplan.laid-out-automatically-from-zone-aisle');
         }
         const when = plan.saved_at ? this.f.when(plan.saved_at) : null;
-        const drawn = plan.saved_by && when ? this.intl.t('pallet.ui.floorplan.drawn-plan-saved-when-by-name', { when, name: plan.saved_by }) : when ? this.intl.t('pallet.ui.floorplan.drawn-plan-saved-when', { when }) : this.intl.t('pallet.ui.floorplan.drawn-plan-2');
+        const drawn =
+            plan.saved_by && when
+                ? this.intl.t('pallet.ui.floorplan.drawn-plan-saved-when-by-name', { when, name: plan.saved_by })
+                : when
+                  ? this.intl.t('pallet.ui.floorplan.drawn-plan-saved-when', { when })
+                  : this.intl.t('pallet.ui.floorplan.drawn-plan-2');
         return this.loose.size ? `${drawn} ${this.intl.t('pallet.ui.floorplan.count-shapes-are-not-drawn-yet', { count: this.loose.size })}` : drawn;
     }
 
@@ -458,8 +487,13 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
             box,
             isLoose,
             title: thing.kind === 'zone' ? this.zoneCode(thing.zone.isNone ? null : thing.zone) : thing.kind === 'rack' ? thing.name : thing.dock.number,
-            shape: isLoose ? this.intl.t('pallet.ui.floorplan.placed-automatically') : this.intl.t('pallet.ui.floorplan.rectangle-wide-deep-m', { wide: this.f.num(box.w), deep: this.f.num(box.h) }),
-            racks: thing.kind === 'zone' && thing.racks.length ? this.intl.t('pallet.ui.floorplan.drawn-of-count', { drawn: thing.racks.filter((rack) => !this.loose.has(rack.key)).length, count: thing.racks.length }) : null,
+            shape: isLoose
+                ? this.intl.t('pallet.ui.floorplan.placed-automatically')
+                : this.intl.t('pallet.ui.floorplan.rectangle-wide-deep-m', { wide: this.f.num(box.w), deep: this.f.num(box.h) }),
+            racks:
+                thing.kind === 'zone' && thing.racks.length
+                    ? this.intl.t('pallet.ui.floorplan.drawn-of-count', { drawn: thing.racks.filter((rack) => !this.loose.has(rack.key)).length, count: thing.racks.length })
+                    : null,
             count: rows.length,
             level,
             tone: this.levelTone(level),
@@ -468,7 +502,15 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
             zoneName: thing.kind === 'rack' ? this.zoneCode(zone?.zone && !zone.zone.isNone ? zone.zone : null) : null,
             zoneKey: thing.kind === 'rack' ? zone?.key : null,
             shelves: thing.kind === 'rack' ? new Set(thing.rows.map((row) => row.shelf)).size : null,
-            rows: thing.kind === 'rack' ? thing.rows.map((row) => ({ row, name: row.name, text: row.state === 'blocked' ? this.stateName('blocked') : row.level === null ? this.f.num(row.on_hand) : this.f.pct(Math.round(row.level)), tone: row.state === 'blocked' || row.level > 100 ? 'pk-t-crit' : '' })) : [],
+            rows:
+                thing.kind === 'rack'
+                    ? thing.rows.map((row) => ({
+                          row,
+                          name: row.name,
+                          text: row.state === 'blocked' ? this.stateName('blocked') : row.level === null ? this.f.num(row.on_hand) : this.f.pct(Math.round(row.level)),
+                          tone: row.state === 'blocked' || row.level > 100 ? 'pk-t-crit' : '',
+                      }))
+                    : [],
             direction: thing.kind === 'dock' ? this.directionOf(thing.dock.direction) : null,
         };
     }
@@ -476,7 +518,9 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
     /** The rack or zone the picked location stands in. */
     get home() {
         const thing = this.one ? this.structure.byKey.get(this.keyOf(this.one)) : null;
-        return thing ? { key: thing.key, name: thing.kind === 'rack' ? this.intl.t('pallet.ui.floorplan.rack-name', { name: thing.name }) : this.zoneCode(thing.zone.isNone ? null : thing.zone) } : null;
+        return thing
+            ? { key: thing.key, name: thing.kind === 'rack' ? this.intl.t('pallet.ui.floorplan.rack-name', { name: thing.name }) : this.zoneCode(thing.zone.isNone ? null : thing.zone) }
+            : null;
     }
 
     openZone = () => this.list.openZone(this.about.zone);
@@ -489,15 +533,26 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
         if (!query) {
             return [];
         }
-        const fits = (...words) => words.some((word) => String(word ?? '').toLowerCase().includes(query));
+        const fits = (...words) =>
+            words.some((word) =>
+                String(word ?? '')
+                    .toLowerCase()
+                    .includes(query)
+            );
         const { zones, racks, docks } = this.structure;
         return [
-            ...zones.filter((zone) => fits(zone.zone.code, zone.zone.name)).map((zone) => ({ id: zone.key, key: zone.key, name: this.zoneCode(zone.zone.isNone ? null : zone.zone), note: this.intl.t('pallet.ui.floorplan.zone') })),
+            ...zones
+                .filter((zone) => fits(zone.zone.code, zone.zone.name))
+                .map((zone) => ({ id: zone.key, key: zone.key, name: this.zoneCode(zone.zone.isNone ? null : zone.zone), note: this.intl.t('pallet.ui.floorplan.zone') })),
             ...racks.filter((rack) => fits(rack.name)).map((rack) => ({ id: rack.key, key: rack.key, name: rack.name, note: this.intl.t('pallet.ui.floorplan.rack') })),
             ...docks.filter((dock) => fits(dock.dock.number)).map((dock) => ({ id: dock.key, key: dock.key, name: dock.dock.number, note: this.intl.t('pallet.ui.floorplan.dock') })),
             ...this.body.locations.filter((row) => fits(row.name, row.barcode)).map((row) => ({ id: row.uuid, row, name: row.name, note: this.intl.t('pallet.ui.floorplan.location') })),
         ]
-            .sort((one, other) => Number(other.name.toLowerCase() === query) - Number(one.name.toLowerCase() === query) || Number(other.name.toLowerCase().startsWith(query)) - Number(one.name.toLowerCase().startsWith(query)))
+            .sort(
+                (one, other) =>
+                    Number(other.name.toLowerCase() === query) - Number(one.name.toLowerCase() === query) ||
+                    Number(other.name.toLowerCase().startsWith(query)) - Number(one.name.toLowerCase().startsWith(query))
+            )
             .slice(0, 8);
     }
 
@@ -555,7 +610,15 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
             }
             this.plan = 'edit';
             this.refit();
-        } else if (!this.isDirty || (await this.flow.confirm({ title: this.intl.t('pallet.ui.floorplan.leave-without-saving-the-plan'), body: this.intl.t('pallet.ui.floorplan.what-you-moved-since-the-last'), accept: this.intl.t('pallet.ui.floorplan.leave'), danger: true }))) {
+        } else if (
+            !this.isDirty ||
+            (await this.flow.confirm({
+                title: this.intl.t('pallet.ui.floorplan.leave-without-saving-the-plan'),
+                body: this.intl.t('pallet.ui.floorplan.what-you-moved-since-the-last'),
+                accept: this.intl.t('pallet.ui.floorplan.leave'),
+                danger: true,
+            }))
+        ) {
             this.leave();
             this.refit();
         }
@@ -623,20 +686,30 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
     };
 
     layOutAgain = async () => {
-        if (await this.flow.confirm({ title: this.intl.t('pallet.ui.floorplan.lay-the-whole-plan-out-again'), body: this.intl.t('pallet.ui.floorplan.every-shape-goes-back-to-where'), accept: this.intl.t('pallet.ui.floorplan.lay-out-again') })) {
+        if (
+            await this.flow.confirm({
+                title: this.intl.t('pallet.ui.floorplan.lay-the-whole-plan-out-again'),
+                body: this.intl.t('pallet.ui.floorplan.every-shape-goes-back-to-where'),
+                accept: this.intl.t('pallet.ui.floorplan.lay-out-again'),
+            })
+        ) {
             this.commit(layOut(this.structure), []);
             requestAnimationFrame(() => !this.isDestroying && this.fit());
         }
     };
 
     save = async () => {
-        const shapes = [...this.structure.byKey.values()].filter((thing) => this.draft[thing.key] && !this.undrawn.includes(thing.key)).map((thing) => ({ kind: thing.kind, ref: thing.ref, ...this.draft[thing.key] }));
+        const shapes = [...this.structure.byKey.values()]
+            .filter((thing) => this.draft[thing.key] && !this.undrawn.includes(thing.key))
+            .map((thing) => ({ kind: thing.kind, ref: thing.ref, ...this.draft[thing.key] }));
         const saved = await this.act('save', () => this.api.put(`warehouses/${this.body.warehouse.uuid}/floor-plan`, { shapes }));
         if (saved && !this.isDestroying) {
             this.leave();
             await this.load();
             this.refit();
-            this.flow.toast({ text: saved.dropped ? this.intl.t('pallet.ui.floorplan.floor-plan-saved-count-shapes-left', { count: saved.dropped }) : this.intl.t('pallet.ui.floorplan.floor-plan-saved') });
+            this.flow.toast({
+                text: saved.dropped ? this.intl.t('pallet.ui.floorplan.floor-plan-saved-count-shapes-left', { count: saved.dropped }) : this.intl.t('pallet.ui.floorplan.floor-plan-saved'),
+            });
         }
     };
 
@@ -697,9 +770,16 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
                 const box = this.boxes[key];
                 const thing = this.structure.byKey.get(key);
                 // a zone takes the racks standing in it along
-                const inside = (other) => other.x + other.w / 2 >= box.x && other.x + other.w / 2 <= box.x + box.w && other.y + other.h / 2 >= box.y && other.y + other.h / 2 <= box.y + box.h;
+                const inside = (other) =>
+                    other.x + other.w / 2 >= box.x && other.x + other.w / 2 <= box.x + box.w && other.y + other.h / 2 >= box.y && other.y + other.h / 2 <= box.y + box.h;
                 const along = !handle && thing.kind === 'zone' ? thing.racks.filter((rack) => inside(this.boxes[rack.key])).map((rack) => rack.key) : [];
-                Object.assign(gesture, { kind: handle ? 'size' : 'move', handle, keys: [key, ...along], boxes: Object.fromEntries([key, ...along].map((one) => [one, this.boxes[one]])), now: null });
+                Object.assign(gesture, {
+                    kind: handle ? 'size' : 'move',
+                    handle,
+                    keys: [key, ...along],
+                    boxes: Object.fromEntries([key, ...along].map((one) => [one, this.boxes[one]])),
+                    now: null,
+                });
             }
         }
         this.gesture = gesture;
@@ -732,7 +812,14 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
             this.rubber = { x, y, w: Math.max(SMALLEST, snap(Math.max(gesture.from.x, to.x)) - x), h: Math.max(SMALLEST, snap(Math.max(gesture.from.y, to.y)) - y) };
         } else {
             const [mx, my] = [snap(dx / this.zoom), snap(dy / this.zoom)];
-            gesture.now = Object.fromEntries(gesture.keys.map((key) => [key, gesture.kind === 'move' ? { ...gesture.boxes[key], x: round(gesture.boxes[key].x + mx), y: round(gesture.boxes[key].y + my) } : this.sized(gesture.boxes[key], gesture.handle, mx, my)]));
+            gesture.now = Object.fromEntries(
+                gesture.keys.map((key) => [
+                    key,
+                    gesture.kind === 'move'
+                        ? { ...gesture.boxes[key], x: round(gesture.boxes[key].x + mx), y: round(gesture.boxes[key].y + my) }
+                        : this.sized(gesture.boxes[key], gesture.handle, mx, my),
+                ])
+            );
             // the shapes follow the pointer themselves; the drawing takes them when it lets go
             Object.entries(gesture.now).forEach(([key, box]) => {
                 const element = this.elementOf(key);
@@ -845,7 +932,15 @@ export default class BinLocationPlanComponent extends BinLocationFloorComponent 
 
     /** The shapes that are not in the drawing, to pick and draw. */
     get waiting() {
-        return this.undrawn.map((key) => this.structure.byKey.get(key)).filter(Boolean).map((thing) => ({ key: thing.key, isOn: thing.key === this.pickedKey, name: thing.kind === 'zone' ? this.zoneCode(thing.zone.isNone ? null : thing.zone) : thing.kind === 'rack' ? thing.name : thing.dock.number, note: { zone: this.intl.t('pallet.ui.floorplan.zone'), rack: this.intl.t('pallet.ui.floorplan.rack'), dock: this.intl.t('pallet.ui.floorplan.dock') }[thing.kind] }));
+        return this.undrawn
+            .map((key) => this.structure.byKey.get(key))
+            .filter(Boolean)
+            .map((thing) => ({
+                key: thing.key,
+                isOn: thing.key === this.pickedKey,
+                name: thing.kind === 'zone' ? this.zoneCode(thing.zone.isNone ? null : thing.zone) : thing.kind === 'rack' ? thing.name : thing.dock.number,
+                note: { zone: this.intl.t('pallet.ui.floorplan.zone'), rack: this.intl.t('pallet.ui.floorplan.rack'), dock: this.intl.t('pallet.ui.floorplan.dock') }[thing.kind],
+            }));
     }
 
     goView = (view) => this.list.goMode(view);

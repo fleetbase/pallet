@@ -86,7 +86,10 @@ export default class WarehousePrintToComponent extends PkComponent {
     download = async () => {
         const body = await this.act('zpl', () => this.api.post('printers/zpl', { ...this.payload, printer: this.isNetwork ? this.chosen : null }));
         if (body) {
-            const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([body.zpl], { type: 'text/plain' })), download: `${this.args.fileName ?? `${this.args.kind}-labels`}.zpl` });
+            const link = Object.assign(document.createElement('a'), {
+                href: URL.createObjectURL(new Blob([body.zpl], { type: 'text/plain' })),
+                download: `${this.args.fileName ?? `${this.args.kind}-labels`}.zpl`,
+            });
             link.click();
             setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         }

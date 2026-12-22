@@ -187,9 +187,7 @@ export default class PurchaseOrderReorderComponent extends PkComponent {
                 money: (amount) => this.f.money(amount, card.currency),
                 rows: card.lines.map((line) => ({ ...line, total: line.unit_cost === null ? null : Math.round(line.quantity * line.unit_cost) })),
                 expected: card.lead_days ? `${this.f.date(card.expected_at)} · ${this.intl.t('pallet.ui.purchasing.days-d', { days: card.lead_days })}` : this.f.date(card.expected_at),
-                approval: first
-                    ? this.intl.t('pallet.ui.purchasing.reason-has-to-be-approved', { reason: this.buying.ruleReason(first.rule) })
-                    : null,
+                approval: first ? this.intl.t('pallet.ui.purchasing.reason-has-to-be-approved', { reason: this.buying.ruleReason(first.rule) }) : null,
                 noCost: card.lines.some((line) => line.unit_cost === null),
             };
         });

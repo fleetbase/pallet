@@ -26,7 +26,9 @@ export default class SalesOrderCarrierPickupComponent extends PkComponent {
             return;
         }
         const { from, until } = this.window;
-        const done = await this.act('pickup', () => this.api.post(`shipments/${this.shipment.id}/pickup`, { from: from.toISOString(), until: until.toISOString(), note: this.draft.note.trim() || null }));
+        const done = await this.act('pickup', () =>
+            this.api.post(`shipments/${this.shipment.id}/pickup`, { from: from.toISOString(), until: until.toISOString(), note: this.draft.note.trim() || null })
+        );
         if (done) {
             this.api.changed('sales-orders');
             this.args.close(done);

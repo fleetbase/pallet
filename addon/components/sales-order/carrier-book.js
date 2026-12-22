@@ -18,7 +18,9 @@ export default class SalesOrderCarrierBookComponent extends PkComponent {
 
     get total() {
         const { rate } = this;
-        return rate ? `${rate.carrier} ${rate.service_name} · ${rate.price === null ? this.intl.t('pallet.ui.carriers.charged-afterwards') : this.f.money(rate.price, rate.currency)}` : this.intl.t('pallet.ui.carriers.choose-a-rate');
+        return rate
+            ? `${rate.carrier} ${rate.service_name} · ${rate.price === null ? this.intl.t('pallet.ui.carriers.charged-afterwards') : this.f.money(rate.price, rate.currency)}`
+            : this.intl.t('pallet.ui.carriers.choose-a-rate');
     }
 
     body = () => ({});

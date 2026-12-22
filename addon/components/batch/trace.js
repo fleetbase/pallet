@@ -228,7 +228,10 @@ export default class BatchTraceComponent extends PkDocBase {
             ...notice,
             key: `${notice.email}-${notice.at}`,
             who: notice.name ?? notice.email,
-            state: notice.status === 'sent' ? { text: this.intl.t('pallet.ui.lots.sent'), tone: 'pk-ok' } : { text: this.intl.t('pallet.ui.lots.did-not-go-out'), tone: 'pk-crit', note: notice.error },
+            state:
+                notice.status === 'sent'
+                    ? { text: this.intl.t('pallet.ui.lots.sent'), tone: 'pk-ok' }
+                    : { text: this.intl.t('pallet.ui.lots.did-not-go-out'), tone: 'pk-crit', note: notice.error },
         }));
     }
 

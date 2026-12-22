@@ -60,9 +60,24 @@ export default class SalesOrderCarrierRatesComponent extends PkComponent {
             .map((rate) => ({
                 ...rate,
                 isOn: rate.id === this.args.chosen,
-                at: rate.arrives_at ? (rate.kind === 'courier' ? f.when(rate.arrives_at) : f.date(rate.arrives_at)) : rate.transit_days === null ? '—' : this.intl.t('pallet.ui.carriers.n-days', { n: rate.transit_days }),
+                at: rate.arrives_at
+                    ? rate.kind === 'courier'
+                        ? f.when(rate.arrives_at)
+                        : f.date(rate.arrives_at)
+                    : rate.transit_days === null
+                      ? '—'
+                      : this.intl.t('pallet.ui.carriers.n-days', { n: rate.transit_days }),
                 cost: rate.price === null ? this.intl.t('pallet.ui.carriers.charged-afterwards') : f.money(rate.price, rate.currency),
-                gives: rate.kind === 'courier' ? this.intl.t('pallet.ui.carriers.driver-live-tracking') : rate.has_labels ? (rate.is_tracked ? this.intl.t('pallet.ui.carriers.label-tracking') : this.intl.t('pallet.ui.carriers.label')) : rate.is_tracked ? this.intl.t('pallet.ui.carriers.tracking-2') : '—',
+                gives:
+                    rate.kind === 'courier'
+                        ? this.intl.t('pallet.ui.carriers.driver-live-tracking')
+                        : rate.has_labels
+                          ? rate.is_tracked
+                              ? this.intl.t('pallet.ui.carriers.label-tracking')
+                              : this.intl.t('pallet.ui.carriers.label')
+                          : rate.is_tracked
+                            ? this.intl.t('pallet.ui.carriers.tracking-2')
+                            : '—',
             }))
             .sort((one, other) => {
                 const [a, b] = [rank(one), rank(other)];
@@ -71,7 +86,11 @@ export default class SalesOrderCarrierRatesComponent extends PkComponent {
     }
 
     get problems() {
-        return this.failures.map((failure, id) => ({ id, name: [failure.account?.carrier, failure.account?.name].filter((part, index, all) => part && all.indexOf(part) === index).join(' · '), text: failure.message }));
+        return this.failures.map((failure, id) => ({
+            id,
+            name: [failure.account?.carrier, failure.account?.name].filter((part, index, all) => part && all.indexOf(part) === index).join(' · '),
+            text: failure.message,
+        }));
     }
 
     get isOther() {
@@ -84,7 +103,15 @@ export default class SalesOrderCarrierRatesComponent extends PkComponent {
     }
 
     get reasons() {
-        const named = { sale: this.intl.t('pallet.ui.carriers.sale'), gift: this.intl.t('pallet.ui.carriers.gift'), sample: this.intl.t('pallet.ui.carriers.sample'), return: this.intl.t('pallet.ui.carriers.return'), repair: this.intl.t('pallet.ui.carriers.repair'), personal: this.intl.t('pallet.ui.carriers.personal-belongings'), other: this.intl.t('pallet.ui.carriers.other') };
+        const named = {
+            sale: this.intl.t('pallet.ui.carriers.sale'),
+            gift: this.intl.t('pallet.ui.carriers.gift'),
+            sample: this.intl.t('pallet.ui.carriers.sample'),
+            return: this.intl.t('pallet.ui.carriers.return'),
+            repair: this.intl.t('pallet.ui.carriers.repair'),
+            personal: this.intl.t('pallet.ui.carriers.personal-belongings'),
+            other: this.intl.t('pallet.ui.carriers.other'),
+        };
         return Object.keys(named).map((id) => ({ id, name: named[id] }));
     }
 

@@ -52,7 +52,11 @@ export default class WarehousePrintersComponent extends PkComponent {
     }
 
     get title() {
-        return this.draft ? (this.draft.id ? this.intl.t('pallet.ui.printers.change-name', { name: this.draft.was }) : this.intl.t('pallet.ui.printers.add-a-printer')) : this.intl.t('pallet.ui.printers.label-printers');
+        return this.draft
+            ? this.draft.id
+                ? this.intl.t('pallet.ui.printers.change-name', { name: this.draft.was })
+                : this.intl.t('pallet.ui.printers.add-a-printer')
+            : this.intl.t('pallet.ui.printers.label-printers');
     }
 
     add = () => {
@@ -64,7 +68,15 @@ export default class WarehousePrintersComponent extends PkComponent {
     edit = (printer) => {
         this.error = null;
         this.tested = null;
-        this.draft = { ...EMPTY, ...printer, was: printer.name, port: printer.port ?? this.list?.port ?? 9100, host: printer.host ?? '', warehouse_uuid: printer.warehouse_uuid ?? '', default_for: [...printer.default_for] };
+        this.draft = {
+            ...EMPTY,
+            ...printer,
+            was: printer.name,
+            port: printer.port ?? this.list?.port ?? 9100,
+            host: printer.host ?? '',
+            warehouse_uuid: printer.warehouse_uuid ?? '',
+            default_for: [...printer.default_for],
+        };
     };
 
     back = () => {

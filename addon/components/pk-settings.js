@@ -6,8 +6,23 @@ import { setHomeCurrency } from '../utils/pk-format';
 import { fulfilSettings, makeDefaultWarehouse } from '../utils/pk-open';
 
 /** The sections Pallet keeps itself; any other section of the stored settings belongs to an extension. */
-const OWN = ['general', 'warehouses', 'reservations', 'counts', 'adjustments', 'reorder', 'numbers', 'purchasing', 'sales', 'receiving', 'fulfilment', 'labels', 'catalog', 'scanner', 'notifications'];
-const EVENTS = ['low_stock', 'po_late', 'lot_expiring', 'transfer_short', 'adjustment_pending', 'purchase_approval'];
+const OWN = [
+    'general',
+    'warehouses',
+    'reservations',
+    'counts',
+    'adjustments',
+    'reorder',
+    'numbers',
+    'purchasing',
+    'sales',
+    'receiving',
+    'fulfilment',
+    'labels',
+    'catalog',
+    'scanner',
+    'notifications',
+];
 const DATE_FORMATS = ['MMM d, yyyy HH:mm', 'd MMM yyyy HH:mm', 'dd/MM/yyyy HH:mm', 'MM/dd/yyyy hh:mm a', 'yyyy-MM-dd HH:mm'];
 const UNITS = ['each', 'box', 'case', 'pack', 'pair', 'pallet', 'roll', 'kg', 'm', 'litre'];
 
@@ -109,7 +124,9 @@ export default class PkSettingsComponent extends PkComponent {
             case 'chips':
                 return [...new Set((value ?? []).map((text) => String(text).trim()).filter(Boolean))];
             case 'lists':
-                return (value ?? []).map(({ name, discount }) => ({ name: String(name ?? '').trim(), discount: Math.min(100, Math.max(0, Number(discount) || 0)) })).filter((list) => list.name);
+                return (value ?? [])
+                    .map(({ name, discount }) => ({ name: String(name ?? '').trim(), discount: Math.min(100, Math.max(0, Number(discount) || 0)) }))
+                    .filter((list) => list.name);
             default:
                 return value ?? null;
         }
@@ -144,7 +161,12 @@ export default class PkSettingsComponent extends PkComponent {
         const select = (key, label, sub, options, rest = {}) => ({ kind: 'select', key, label, sub, options, ...rest });
         const text = (key, label, sub, rest = {}) => ({ kind: 'text', key, label, sub, maxlength: 60, ...rest });
         const link = (id, label, sub, action, run, value = null) => ({ kind: 'link', id, label, sub, action, run, value });
-        const pattern = (key, label) => text(key, label, this.intl.t('pallet.ui.settings.like-example', { example: this.example(at(this.draft, key)) }), { isMono: true, isRequired: true, placeholder: this.body.defaults.numbers[key.split('.')[1]] });
+        const pattern = (key, label) =>
+            text(key, label, this.intl.t('pallet.ui.settings.like-example', { example: this.example(at(this.draft, key)) }), {
+                isMono: true,
+                isRequired: true,
+                placeholder: this.body.defaults.numbers[key.split('.')[1]],
+            });
         const settings = this.body.settings;
         const organization = this.body.company_currency;
         const zone = settings.general.timezone;
@@ -168,12 +190,10 @@ export default class PkSettingsComponent extends PkComponent {
                                 this.changeDefault,
                                 settings.general.default_warehouse_uuid ? (defaultWarehouse?.name ?? '…') : this.intl.t('pallet.ui.settings.none-asks-each-time')
                             ),
-                            select(
-                                'general.own_currency',
-                                this.intl.t('pallet.ui.settings.currency'),
-                                this.intl.t('pallet.ui.settings.for-amounts-on-a-record-that'),
-                                [{ id: '', label: this.intl.t('pallet.ui.settings.same-as-the-organization-code', { code: organization }) }, ...this.codes.filter((code) => code !== organization).map((code) => ({ id: code, label: code }))]
-                            ),
+                            select('general.own_currency', this.intl.t('pallet.ui.settings.currency'), this.intl.t('pallet.ui.settings.for-amounts-on-a-record-that'), [
+                                { id: '', label: this.intl.t('pallet.ui.settings.same-as-the-organization-code', { code: organization }) },
+                                ...this.codes.filter((code) => code !== organization).map((code) => ({ id: code, label: code })),
+                            ]),
                             select(
                                 'general.unit_of_measure',
                                 this.intl.t('pallet.ui.settings.unit-of-measure'),
@@ -192,12 +212,10 @@ export default class PkSettingsComponent extends PkComponent {
                                 this.intl.t('pallet.ui.settings.how-a-date-and-a-time'),
                                 [...new Set([...DATE_FORMATS, settings.general.date_format].filter(Boolean))].map((id) => ({ id, label: format(new Date(), id) }))
                             ),
-                            select(
-                                'general.timezone',
-                                this.intl.t('pallet.ui.settings.time-zone'),
-                                this.intl.t('pallet.ui.settings.the-day-it-is-at-a'),
-                                [{ id: '', label: this.intl.t('pallet.ui.settings.the-one-at-the-warehouses-address') }, ...[...new Set([...this.zones, zone].filter(Boolean))].map((id) => ({ id, label: id.replace(/_/g, ' ') }))]
-                            ),
+                            select('general.timezone', this.intl.t('pallet.ui.settings.time-zone'), this.intl.t('pallet.ui.settings.the-day-it-is-at-a'), [
+                                { id: '', label: this.intl.t('pallet.ui.settings.the-one-at-the-warehouses-address') },
+                                ...[...new Set([...this.zones, zone].filter(Boolean))].map((id) => ({ id, label: id.replace(/_/g, ' ') })),
+                            ]),
                         ],
                     },
                 ],
@@ -210,7 +228,14 @@ export default class PkSettingsComponent extends PkComponent {
                         title: this.intl.t('pallet.ui.settings.document-numbers'),
                         tip: this.intl.t('pallet.ui.settings.year-short-month-and-day-are', { year: '{yyyy}', short: '{yy}', month: '{mm}', day: '{dd}', counter: '{seq:4}' }),
                         rows: [
-                            link('numbers.purchase_order', this.intl.t('pallet.ui.settings.purchase-orders'), this.intl.t('pallet.ui.settings.set-with-the-other-purchasing-settings'), this.intl.t('pallet.ui.settings.open'), () => this.openRoute('orders.purchasing', { queryParams: { page: 'numbering' } }), settings.numbers.purchase_order),
+                            link(
+                                'numbers.purchase_order',
+                                this.intl.t('pallet.ui.settings.purchase-orders'),
+                                this.intl.t('pallet.ui.settings.set-with-the-other-purchasing-settings'),
+                                this.intl.t('pallet.ui.settings.open'),
+                                () => this.openRoute('orders.purchasing', { queryParams: { page: 'numbering' } }),
+                                settings.numbers.purchase_order
+                            ),
                             pattern('numbers.sales_order', this.intl.t('pallet.ui.settings.sales-orders')),
                             pattern('numbers.transfer', this.intl.t('pallet.ui.settings.transfers')),
                             pattern('numbers.cycle_count', this.intl.t('pallet.ui.settings.cycle-counts')),
@@ -279,7 +304,11 @@ export default class PkSettingsComponent extends PkComponent {
                                     ['block', this.intl.t('pallet.ui.settings.do-not-allow')],
                                 ])
                             ),
-                            text('warehouses.location_naming', this.intl.t('pallet.ui.settings.location-names'), this.intl.t('pallet.ui.settings.how-a-generated-location-is-named'), { isMono: true, isRequired: true, placeholder: this.body.defaults.warehouses.location_naming }),
+                            text('warehouses.location_naming', this.intl.t('pallet.ui.settings.location-names'), this.intl.t('pallet.ui.settings.how-a-generated-location-is-named'), {
+                                isMono: true,
+                                isRequired: true,
+                                placeholder: this.body.defaults.warehouses.location_naming,
+                            }),
                             select(
                                 'warehouses.capacity_unit',
                                 this.intl.t('pallet.ui.settings.capacity-counted-in'),
@@ -297,9 +326,23 @@ export default class PkSettingsComponent extends PkComponent {
                         id: 'holds',
                         title: this.intl.t('pallet.ui.settings.holds'),
                         rows: [
-                            number('reservations.hold_expiry_hours', this.intl.t('pallet.ui.settings.hold-expiry'), this.intl.t('pallet.ui.settings.a-new-hold-is-released-after'), { unit: hours, min: 1, max: 2160, isNullable: true, placeholder: this.intl.t('pallet.ui.settings.never') }),
+                            number('reservations.hold_expiry_hours', this.intl.t('pallet.ui.settings.hold-expiry'), this.intl.t('pallet.ui.settings.a-new-hold-is-released-after'), {
+                                unit: hours,
+                                min: 1,
+                                max: 2160,
+                                isNullable: true,
+                                placeholder: this.intl.t('pallet.ui.settings.never'),
+                            }),
                             ...(this.openHolds && settings.reservations.hold_expiry_hours
-                                ? [link('holds', this.intl.t('pallet.ui.settings.count-open-holds-have-no-expiry', { count: this.openHolds }), this.intl.t('pallet.ui.settings.made-before-an-expiry-was-set'), this.intl.t('pallet.ui.settings.give-them-this-expiry'), this.applyExpiry)]
+                                ? [
+                                      link(
+                                          'holds',
+                                          this.intl.t('pallet.ui.settings.count-open-holds-have-no-expiry', { count: this.openHolds }),
+                                          this.intl.t('pallet.ui.settings.made-before-an-expiry-was-set'),
+                                          this.intl.t('pallet.ui.settings.give-them-this-expiry'),
+                                          this.applyExpiry
+                                      ),
+                                  ]
                                 : []),
                             select(
                                 'reservations.allocate',
@@ -320,7 +363,11 @@ export default class PkSettingsComponent extends PkComponent {
                                     ['keep', this.intl.t('pallet.ui.settings.keep-it-until-delivery')],
                                 ])
                             ),
-                            toggle('reservations.release_stale', this.intl.t('pallet.ui.settings.release-stale-holds'), this.intl.t('pallet.ui.settings.holds-past-their-expiry-are-released')),
+                            toggle(
+                                'reservations.release_stale',
+                                this.intl.t('pallet.ui.settings.release-stale-holds'),
+                                this.intl.t('pallet.ui.settings.holds-past-their-expiry-are-released')
+                            ),
                         ],
                     },
                 ],
@@ -332,8 +379,18 @@ export default class PkSettingsComponent extends PkComponent {
                         id: 'counting',
                         title: this.intl.t('pallet.ui.settings.counting'),
                         rows: [
-                            number('counts.every_days', this.intl.t('pallet.ui.settings.count-every'), this.intl.t('pallet.ui.settings.how-long-a-location-may-go'), { unit: days, min: 1, max: 3650, placeholder: '30' }),
-                            number('counts.tolerance', this.intl.t('pallet.ui.settings.tolerance'), this.intl.t('pallet.ui.settings.a-difference-within-this-needs-no'), { unit: '%', max: 100, step: 'any', placeholder: '2' }),
+                            number('counts.every_days', this.intl.t('pallet.ui.settings.count-every'), this.intl.t('pallet.ui.settings.how-long-a-location-may-go'), {
+                                unit: days,
+                                min: 1,
+                                max: 3650,
+                                placeholder: '30',
+                            }),
+                            number('counts.tolerance', this.intl.t('pallet.ui.settings.tolerance'), this.intl.t('pallet.ui.settings.a-difference-within-this-needs-no'), {
+                                unit: '%',
+                                max: 100,
+                                step: 'any',
+                                placeholder: '2',
+                            }),
                             toggle('counts.blind', this.intl.t('pallet.ui.settings.blind-counts'), this.intl.t('pallet.ui.settings.counters-do-not-see-how-many')),
                             select(
                                 'counts.who_counts',
@@ -345,13 +402,26 @@ export default class PkSettingsComponent extends PkComponent {
                                     ['anyone', this.intl.t('pallet.ui.settings.anyone')],
                                 ])
                             ),
-                            toggle('counts.count_unbinned', this.intl.t('pallet.ui.settings.count-stock-without-a-location'), this.intl.t('pallet.ui.settings.a-count-also-lists-stock-that')),
+                            toggle(
+                                'counts.count_unbinned',
+                                this.intl.t('pallet.ui.settings.count-stock-without-a-location'),
+                                this.intl.t('pallet.ui.settings.a-count-also-lists-stock-that')
+                            ),
                         ],
                     },
                     {
                         id: 'programme',
                         title: this.intl.t('pallet.ui.settings.programme'),
-                        rows: [link('counts.programme', this.intl.t('pallet.ui.settings.count-programme'), this.intl.t('pallet.ui.settings.how-often-each-class-of-product'), this.intl.t('pallet.ui.settings.open'), this.openProgramme, settings.counts.programme?.on ? this.intl.t('pallet.ui.settings.on') : this.intl.t('pallet.ui.settings.off'))],
+                        rows: [
+                            link(
+                                'counts.programme',
+                                this.intl.t('pallet.ui.settings.count-programme'),
+                                this.intl.t('pallet.ui.settings.how-often-each-class-of-product'),
+                                this.intl.t('pallet.ui.settings.open'),
+                                this.openProgramme,
+                                settings.counts.programme?.on ? this.intl.t('pallet.ui.settings.on') : this.intl.t('pallet.ui.settings.off')
+                            ),
+                        ],
                     },
                 ],
             },
@@ -362,7 +432,13 @@ export default class PkSettingsComponent extends PkComponent {
                         id: 'rules',
                         title: this.intl.t('pallet.ui.settings.rules'),
                         rows: [
-                            link('adjustments.rules', this.intl.t('pallet.ui.settings.approval-and-reasons'), this.intl.t('pallet.ui.settings.limits-holds-while-waiting-and-what'), this.intl.t('pallet.ui.settings.open'), () => this.openRoute('inventory.adjustment-settings')),
+                            link(
+                                'adjustments.rules',
+                                this.intl.t('pallet.ui.settings.approval-and-reasons'),
+                                this.intl.t('pallet.ui.settings.limits-holds-while-waiting-and-what'),
+                                this.intl.t('pallet.ui.settings.open'),
+                                () => this.openRoute('inventory.adjustment-settings')
+                            ),
                             toggle('adjustments.lock_direct', this.intl.t('pallet.ui.settings.only-through-adjustments'), this.intl.t('pallet.ui.settings.a-quantity-cannot-be-typed-over')),
                         ],
                     },
@@ -375,8 +451,16 @@ export default class PkSettingsComponent extends PkComponent {
                         id: 'reorder',
                         title: this.intl.t('pallet.ui.settings.reordering'),
                         rows: [
-                            number('reorder.reorder_point', this.intl.t('pallet.ui.settings.reorder-point'), this.intl.t('pallet.ui.settings.for-a-product-that-has-none'), { unit: units, isNullable: true, placeholder: this.intl.t('pallet.ui.settings.none') }),
-                            number('reorder.reorder_quantity', this.intl.t('pallet.ui.settings.reorder-quantity'), this.intl.t('pallet.ui.settings.how-many-to-suggest-for-such'), { unit: units, isNullable: true, placeholder: this.intl.t('pallet.ui.settings.none') }),
+                            number('reorder.reorder_point', this.intl.t('pallet.ui.settings.reorder-point'), this.intl.t('pallet.ui.settings.for-a-product-that-has-none'), {
+                                unit: units,
+                                isNullable: true,
+                                placeholder: this.intl.t('pallet.ui.settings.none'),
+                            }),
+                            number('reorder.reorder_quantity', this.intl.t('pallet.ui.settings.reorder-quantity'), this.intl.t('pallet.ui.settings.how-many-to-suggest-for-such'), {
+                                unit: units,
+                                isNullable: true,
+                                placeholder: this.intl.t('pallet.ui.settings.none'),
+                            }),
                             select(
                                 'reorder.suggest_from',
                                 this.intl.t('pallet.ui.settings.suggest-from'),
@@ -407,7 +491,11 @@ export default class PkSettingsComponent extends PkComponent {
                                     ['draft', this.intl.t('pallet.ui.settings.draft')],
                                 ])
                             ),
-                            text('catalog.sku_pattern', this.intl.t('pallet.ui.settings.sku-pattern'), this.intl.t('pallet.ui.settings.how-a-sku-is-made-up'), { isMono: true, isRequired: true, placeholder: this.body.defaults.catalog.sku_pattern }),
+                            text('catalog.sku_pattern', this.intl.t('pallet.ui.settings.sku-pattern'), this.intl.t('pallet.ui.settings.how-a-sku-is-made-up'), {
+                                isMono: true,
+                                isRequired: true,
+                                placeholder: this.body.defaults.catalog.sku_pattern,
+                            }),
                         ],
                     },
                 ],
@@ -419,8 +507,18 @@ export default class PkSettingsComponent extends PkComponent {
                         id: 'labels',
                         title: this.intl.t('pallet.ui.settings.labels-and-barcodes'),
                         rows: [
-                            select('labels.product_label', this.intl.t('pallet.ui.settings.product-label'), this.intl.t('pallet.ui.settings.the-size-a-products-label-starts'), this.labelSizes(settings.labels.product_label)),
-                            select('labels.location_label', this.intl.t('pallet.ui.settings.location-label'), this.intl.t('pallet.ui.settings.the-size-a-locations-label-starts'), this.labelSizes(settings.labels.location_label)),
+                            select(
+                                'labels.product_label',
+                                this.intl.t('pallet.ui.settings.product-label'),
+                                this.intl.t('pallet.ui.settings.the-size-a-products-label-starts'),
+                                this.labelSizes(settings.labels.product_label)
+                            ),
+                            select(
+                                'labels.location_label',
+                                this.intl.t('pallet.ui.settings.location-label'),
+                                this.intl.t('pallet.ui.settings.the-size-a-locations-label-starts'),
+                                this.labelSizes(settings.labels.location_label)
+                            ),
                             select(
                                 'labels.barcode',
                                 this.intl.t('pallet.ui.settings.barcode'),
@@ -431,7 +529,11 @@ export default class PkSettingsComponent extends PkComponent {
                                     ['qr', this.intl.t('pallet.ui.settings.qr-code')],
                                 ])
                             ),
-                            text('labels.barcode_prefix', this.intl.t('pallet.ui.settings.barcode-prefix'), this.intl.t('pallet.ui.settings.the-first-digits-of-a-barcode'), { isMono: true, maxlength: 11, placeholder: '200' }),
+                            text('labels.barcode_prefix', this.intl.t('pallet.ui.settings.barcode-prefix'), this.intl.t('pallet.ui.settings.the-first-digits-of-a-barcode'), {
+                                isMono: true,
+                                maxlength: 11,
+                                placeholder: '200',
+                            }),
                         ],
                     },
                 ],
@@ -456,9 +558,27 @@ export default class PkSettingsComponent extends PkComponent {
                         id: 'purchasing',
                         title: this.intl.t('pallet.ui.settings.purchasing'),
                         rows: [
-                            link('purchasing.approval', this.intl.t('pallet.ui.settings.approvals'), this.intl.t('pallet.ui.settings.who-approves-an-order-from-what'), this.intl.t('pallet.ui.settings.open'), () => this.openRoute('orders.purchasing', { queryParams: { page: 'approvals' } })),
-                            link('purchasing.number', this.intl.t('pallet.ui.settings.numbering-and-taxes'), this.intl.t('pallet.ui.settings.the-order-number-pattern-and-the'), this.intl.t('pallet.ui.settings.open'), () => this.openRoute('orders.purchasing', { queryParams: { page: 'numbering' } })),
-                            link('purchasing.paper', this.intl.t('pallet.ui.settings.pdf-and-email'), this.intl.t('pallet.ui.settings.what-a-supplier-reads-on-the'), this.intl.t('pallet.ui.settings.open'), () => this.openRoute('orders.purchasing', { queryParams: { page: 'paper' } })),
+                            link(
+                                'purchasing.approval',
+                                this.intl.t('pallet.ui.settings.approvals'),
+                                this.intl.t('pallet.ui.settings.who-approves-an-order-from-what'),
+                                this.intl.t('pallet.ui.settings.open'),
+                                () => this.openRoute('orders.purchasing', { queryParams: { page: 'approvals' } })
+                            ),
+                            link(
+                                'purchasing.number',
+                                this.intl.t('pallet.ui.settings.numbering-and-taxes'),
+                                this.intl.t('pallet.ui.settings.the-order-number-pattern-and-the'),
+                                this.intl.t('pallet.ui.settings.open'),
+                                () => this.openRoute('orders.purchasing', { queryParams: { page: 'numbering' } })
+                            ),
+                            link(
+                                'purchasing.paper',
+                                this.intl.t('pallet.ui.settings.pdf-and-email'),
+                                this.intl.t('pallet.ui.settings.what-a-supplier-reads-on-the'),
+                                this.intl.t('pallet.ui.settings.open'),
+                                () => this.openRoute('orders.purchasing', { queryParams: { page: 'paper' } })
+                            ),
                         ],
                     },
                 ],
@@ -479,7 +599,12 @@ export default class PkSettingsComponent extends PkComponent {
                                     ['close_short', this.intl.t('pallet.ui.settings.close-the-line-short')],
                                 ])
                             ),
-                            number('receiving.over_tolerance', this.intl.t('pallet.ui.settings.over-receipt'), this.intl.t('pallet.ui.settings.how-far-over-the-order-a'), { unit: '%', max: 100, step: 'any', placeholder: '5' }),
+                            number('receiving.over_tolerance', this.intl.t('pallet.ui.settings.over-receipt'), this.intl.t('pallet.ui.settings.how-far-over-the-order-a'), {
+                                unit: '%',
+                                max: 100,
+                                step: 'any',
+                                placeholder: '5',
+                            }),
                             select(
                                 'receiving.default_putaway',
                                 this.intl.t('pallet.ui.settings.received-stock-goes-to'),
@@ -490,15 +615,29 @@ export default class PkSettingsComponent extends PkComponent {
                                 ])
                             ),
                             toggle('receiving.blind', this.intl.t('pallet.ui.settings.blind-receiving'), this.intl.t('pallet.ui.settings.receivers-do-not-see-how-many')),
-                            number('receiving.auto_close_days', this.intl.t('pallet.ui.settings.close-orders-after'), this.intl.t('pallet.ui.settings.days-after-everything-came-with-nothing'), { unit: days, min: 1, max: 365, isNullable: true, placeholder: this.intl.t('pallet.ui.settings.never') }),
+                            number(
+                                'receiving.auto_close_days',
+                                this.intl.t('pallet.ui.settings.close-orders-after'),
+                                this.intl.t('pallet.ui.settings.days-after-everything-came-with-nothing'),
+                                { unit: days, min: 1, max: 365, isNullable: true, placeholder: this.intl.t('pallet.ui.settings.never') }
+                            ),
                         ],
                     },
                     {
                         id: 'quality',
                         title: this.intl.t('pallet.ui.settings.quality-and-cost'),
                         rows: [
-                            toggle('receiving.qc_quarantine', this.intl.t('pallet.ui.settings.quarantine-new-stock'), this.intl.t('pallet.ui.settings.received-stock-waits-in-quarantine-until')),
-                            number('receiving.min_shelf_days', this.intl.t('pallet.ui.settings.shelf-life-on-arrival'), this.intl.t('pallet.ui.settings.days-a-lot-must-still-have'), { unit: days, max: 3650, isNullable: true, placeholder: this.intl.t('pallet.ui.settings.any') }),
+                            toggle(
+                                'receiving.qc_quarantine',
+                                this.intl.t('pallet.ui.settings.quarantine-new-stock'),
+                                this.intl.t('pallet.ui.settings.received-stock-waits-in-quarantine-until')
+                            ),
+                            number('receiving.min_shelf_days', this.intl.t('pallet.ui.settings.shelf-life-on-arrival'), this.intl.t('pallet.ui.settings.days-a-lot-must-still-have'), {
+                                unit: days,
+                                max: 3650,
+                                isNullable: true,
+                                placeholder: this.intl.t('pallet.ui.settings.any'),
+                            }),
                             select(
                                 'receiving.landed_by',
                                 this.intl.t('pallet.ui.settings.landed-costs-shared-by'),
@@ -511,7 +650,14 @@ export default class PkSettingsComponent extends PkComponent {
                                     ['manual', this.intl.t('pallet.ui.settings.by-hand')],
                                 ])
                             ),
-                            { kind: 'chips', key: 'receiving.damage_reasons', label: this.intl.t('pallet.ui.settings.damage-reasons'), sub: this.intl.t('pallet.ui.settings.what-a-receiver-can-pick-for'), placeholder: this.intl.t('pallet.ui.settings.add-a-reason'), isStacked: true },
+                            {
+                                kind: 'chips',
+                                key: 'receiving.damage_reasons',
+                                label: this.intl.t('pallet.ui.settings.damage-reasons'),
+                                sub: this.intl.t('pallet.ui.settings.what-a-receiver-can-pick-for'),
+                                placeholder: this.intl.t('pallet.ui.settings.add-a-reason'),
+                                isStacked: true,
+                            },
                         ],
                     },
                 ],
@@ -533,12 +679,33 @@ export default class PkSettingsComponent extends PkComponent {
                                     ['cancel', this.intl.t('pallet.ui.settings.cancel-them')],
                                 ])
                             ),
-                            number('sales.min_shelf_days', this.intl.t('pallet.ui.settings.shelf-life-when-shipped'), this.intl.t('pallet.ui.settings.days-a-lot-must-have-left'), { unit: days, max: 3650, placeholder: '30' }),
-                            number('sales.reserve_limit', this.intl.t('pallet.ui.settings.reserve-limit'), this.intl.t('pallet.ui.settings.units-one-person-may-reserve-for'), { unit: units, isNullable: true, placeholder: this.intl.t('pallet.ui.settings.no-limit') }),
-                            number('sales.reply_hours', this.intl.t('pallet.ui.settings.substitute-reply-time'), this.intl.t('pallet.ui.settings.how-long-a-customer-has-to'), { unit: hours, min: 1, max: 720, placeholder: '48' }),
+                            number('sales.min_shelf_days', this.intl.t('pallet.ui.settings.shelf-life-when-shipped'), this.intl.t('pallet.ui.settings.days-a-lot-must-have-left'), {
+                                unit: days,
+                                max: 3650,
+                                placeholder: '30',
+                            }),
+                            number('sales.reserve_limit', this.intl.t('pallet.ui.settings.reserve-limit'), this.intl.t('pallet.ui.settings.units-one-person-may-reserve-for'), {
+                                unit: units,
+                                isNullable: true,
+                                placeholder: this.intl.t('pallet.ui.settings.no-limit'),
+                            }),
+                            number('sales.reply_hours', this.intl.t('pallet.ui.settings.substitute-reply-time'), this.intl.t('pallet.ui.settings.how-long-a-customer-has-to'), {
+                                unit: hours,
+                                min: 1,
+                                max: 720,
+                                placeholder: '48',
+                            }),
                         ],
                     },
-                    { id: 'price-lists', kind: 'lists', key: 'sales.price_lists', title: this.intl.t('pallet.ui.settings.price-lists'), tip: this.intl.t('pallet.ui.settings.a-price-list-takes-a-percentage'), label: this.intl.t('pallet.ui.settings.price-lists'), rows: [] },
+                    {
+                        id: 'price-lists',
+                        kind: 'lists',
+                        key: 'sales.price_lists',
+                        title: this.intl.t('pallet.ui.settings.price-lists'),
+                        tip: this.intl.t('pallet.ui.settings.a-price-list-takes-a-percentage'),
+                        label: this.intl.t('pallet.ui.settings.price-lists'),
+                        rows: [],
+                    },
                 ],
             },
             fulfilment: {
@@ -620,7 +787,12 @@ export default class PkSettingsComponent extends PkComponent {
         }
         const show = (row) => {
             const value = row.key && row.kind !== 'link' ? at(this.draft, row.key) : row.value;
-            return { ...row, id: row.key ?? row.id, value: row.kind === 'toggle' ? Boolean(value) : (value ?? (row.kind === 'chips' || row.kind === 'lists' ? [] : '')), isUnused: Boolean(row.key) && row.kind !== 'link' && !this.isUsed(row.key) };
+            return {
+                ...row,
+                id: row.key ?? row.id,
+                value: row.kind === 'toggle' ? Boolean(value) : (value ?? (row.kind === 'chips' || row.kind === 'lists' ? [] : '')),
+                isUnused: Boolean(row.key) && row.kind !== 'link' && !this.isUsed(row.key),
+            };
         };
         return page.sections.map((part) => ({
             ...show(part),
@@ -688,10 +860,18 @@ export default class PkSettingsComponent extends PkComponent {
             this.adding = { ...this.adding, [row.key]: '' };
         }
     };
-    dropChip = (row, index) => this.write(row.key, (at(this.draft, row.key) ?? []).filter((_, place) => place !== index));
+    dropChip = (row, index) =>
+        this.write(
+            row.key,
+            (at(this.draft, row.key) ?? []).filter((_, place) => place !== index)
+        );
 
     addList = (part) => this.write(part.key, [...(at(this.draft, part.key) ?? []), { name: '', discount: 0 }]);
-    dropList = (part, index) => this.write(part.key, (at(this.draft, part.key) ?? []).filter((_, place) => place !== index));
+    dropList = (part, index) =>
+        this.write(
+            part.key,
+            (at(this.draft, part.key) ?? []).filter((_, place) => place !== index)
+        );
     typeList = (part, index, field, event) =>
         this.write(
             part.key,
@@ -705,7 +885,11 @@ export default class PkSettingsComponent extends PkComponent {
     openProgramme = async () => {
         const programme = await this.act('open', () => this.api.get('counts/programme'));
         if (programme && !this.isDestroying) {
-            this.flow.sheet('cycle-count/programme', { programme }, { width: 640, label: this.intl.t('pallet.ui.settings.count-programme'), onClose: () => !this.isDestroying && this.refresh() });
+            this.flow.sheet(
+                'cycle-count/programme',
+                { programme },
+                { width: 640, label: this.intl.t('pallet.ui.settings.count-programme'), onClose: () => !this.isDestroying && this.refresh() }
+            );
         }
     };
 

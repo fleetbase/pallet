@@ -26,7 +26,9 @@ export default class SalesOrderReturnLabelComponent extends PkComponent {
 
     get text() {
         const { label, f } = this;
-        return [`${label.carrier}${label.service ? ` ${label.service}` : ''}`, label.price === null ? null : f.money(label.price, label.currency), f.when(label.made_at)].filter(Boolean).join(' · ');
+        return [`${label.carrier}${label.service ? ` ${label.service}` : ''}`, label.price === null ? null : f.money(label.price, label.currency), f.when(label.made_at)]
+            .filter(Boolean)
+            .join(' · ');
     }
 
     get papers() {
@@ -82,7 +84,9 @@ export default class SalesOrderReturnLabelComponent extends PkComponent {
     open = (paper) =>
         paper.url
             ? window.open(paper.url, '_blank', 'noopener')
-            : this.act('file', () => this.api.download(`sales-returns/${this.args.record.public_id}/label/${paper.id}`, {}, { fileName: `${this.args.record.number}-label.${paper.format}` }));
+            : this.act('file', () =>
+                  this.api.download(`sales-returns/${this.args.record.public_id}/label/${paper.id}`, {}, { fileName: `${this.args.record.number}-label.${paper.format}` })
+              );
 
     void = async () => {
         const names = { carrier: this.label.carrier, number: this.args.record.number };

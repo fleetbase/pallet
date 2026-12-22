@@ -32,7 +32,13 @@ export default class BatchNotifyComponent extends PkComponent {
     }
 
     get question() {
-        return { title: this.intl.t('pallet.ui.lots.leave-without-sending'), body: this.intl.t('pallet.ui.lots.the-message-you-wrote-is-not'), accept: this.intl.t('pallet.ui.lots.leave'), cancel: this.intl.t('pallet.ui.lots.keep-writing'), icon: 'warning' };
+        return {
+            title: this.intl.t('pallet.ui.lots.leave-without-sending'),
+            body: this.intl.t('pallet.ui.lots.the-message-you-wrote-is-not'),
+            accept: this.intl.t('pallet.ui.lots.leave'),
+            cancel: this.intl.t('pallet.ui.lots.keep-writing'),
+            icon: 'warning',
+        };
     }
 
     get isChanged() {

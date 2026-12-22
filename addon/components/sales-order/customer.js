@@ -22,7 +22,13 @@ export default class SalesOrderCustomerComponent extends PkComponent {
     }
 
     get question() {
-        return { title: this.intl.t('pallet.ui.selling.leave-without-saving'), body: this.intl.t('pallet.ui.selling.what-you-typed-is-not-kept'), accept: this.intl.t('pallet.ui.selling.leave'), cancel: this.intl.t('pallet.ui.selling.keep-editing'), icon: 'warning' };
+        return {
+            title: this.intl.t('pallet.ui.selling.leave-without-saving'),
+            body: this.intl.t('pallet.ui.selling.what-you-typed-is-not-kept'),
+            accept: this.intl.t('pallet.ui.selling.leave'),
+            cancel: this.intl.t('pallet.ui.selling.keep-editing'),
+            icon: 'warning',
+        };
     }
 
     get customer() {
@@ -35,11 +41,17 @@ export default class SalesOrderCustomerComponent extends PkComponent {
 
     get isChanged() {
         const { draft, customer } = this;
-        return ['name', 'email', 'phone', 'note'].some((key) => (draft[key] ?? '') !== (customer?.[key] ?? (key === 'name' ? (this.args.args.name ?? '') : ''))) || Boolean(this.address.line.trim());
+        return (
+            ['name', 'email', 'phone', 'note'].some((key) => (draft[key] ?? '') !== (customer?.[key] ?? (key === 'name' ? (this.args.args.name ?? '') : ''))) ||
+            Boolean(this.address.line.trim())
+        );
     }
 
     get places() {
-        return (this.customer?.places ?? []).map((place) => ({ id: place.uuid, text: [place.line ?? place.name, place.line2, place.city, place.postcode, place.country].filter(Boolean).join(', ') }));
+        return (this.customer?.places ?? []).map((place) => ({
+            id: place.uuid,
+            text: [place.line ?? place.name, place.line2, place.city, place.postcode, place.country].filter(Boolean).join(', '),
+        }));
     }
 
     save = async (event) => {
@@ -53,7 +65,9 @@ export default class SalesOrderCustomerComponent extends PkComponent {
         const customer = await this.act('save', () => (this.isNew ? this.api.post('sales-orders/customers', body) : this.api.put(`sales-orders/customers/${this.customer.uuid}`, body)));
         if (customer) {
             this.api.changed('sales-orders');
-            this.flow.toast({ text: this.isNew ? this.intl.t('pallet.ui.selling.name-added-as-a-customer', { name: customer.name }) : this.intl.t('pallet.ui.selling.name-saved', { name: customer.name }) });
+            this.flow.toast({
+                text: this.isNew ? this.intl.t('pallet.ui.selling.name-added-as-a-customer', { name: customer.name }) : this.intl.t('pallet.ui.selling.name-saved', { name: customer.name }),
+            });
             this.args.close(customer);
         }
     };

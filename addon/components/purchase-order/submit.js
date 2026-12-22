@@ -93,9 +93,7 @@ export default class PurchaseOrderSubmitComponent extends PkComponent {
         if (!this.body) {
             return this.intl.t('pallet.ui.purchasing.submit');
         }
-        return this.steps.length
-            ? this.intl.t('pallet.ui.purchasing.submit-to-name', { name: this.approver?.name ?? '—' })
-            : this.intl.t('pallet.ui.purchasing.approve-and-send');
+        return this.steps.length ? this.intl.t('pallet.ui.purchasing.submit-to-name', { name: this.approver?.name ?? '—' }) : this.intl.t('pallet.ui.purchasing.approve-and-send');
     }
 
     editFirst = () => {

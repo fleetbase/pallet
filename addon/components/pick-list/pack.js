@@ -93,7 +93,9 @@ export default class PickListPackComponent extends PkDocBase {
     }
 
     get isLocked() {
-        return Boolean(this.busy || this.record.refusal || this.record.stage === 'handed' || this.record.stage === 'stuck' || this.record.stage === 'shipped' || this.record.stage === 'delivered');
+        return Boolean(
+            this.busy || this.record.refusal || this.record.stage === 'handed' || this.record.stage === 'stuck' || this.record.stage === 'shipped' || this.record.stage === 'delivered'
+        );
     }
 
     get lines() {

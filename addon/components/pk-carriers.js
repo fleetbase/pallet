@@ -73,7 +73,13 @@ export default class PkCarriersComponent extends PkComponent {
             return {
                 ...account,
                 state: {
-                    text: { missing: this.intl.t('pallet.ui.carriers.extension-not-installed'), off: this.intl.t('pallet.ui.carriers.turned-off'), connected: this.intl.t('pallet.ui.carriers.connected'), failed: this.intl.t('pallet.ui.carriers.not-working'), untested: this.intl.t('pallet.ui.carriers.not-tested') }[state],
+                    text: {
+                        missing: this.intl.t('pallet.ui.carriers.extension-not-installed'),
+                        off: this.intl.t('pallet.ui.carriers.turned-off'),
+                        connected: this.intl.t('pallet.ui.carriers.connected'),
+                        failed: this.intl.t('pallet.ui.carriers.not-working'),
+                        untested: this.intl.t('pallet.ui.carriers.not-tested'),
+                    }[state],
                     tone: STATES[state] ?? (state === 'missing' ? 'pk-warn' : 'pk-neu'),
                     dot: true,
                 },
@@ -118,7 +124,12 @@ export default class PkCarriersComponent extends PkComponent {
     };
 
     makeDefault = (account) => this.put(account, { is_default: true }, this.intl.t('pallet.ui.carriers.name-is-the-default-account', { name: account.name }));
-    turn = (account) => this.put(account, { is_enabled: !account.is_enabled }, account.is_enabled ? this.intl.t('pallet.ui.carriers.name-is-turned-off', { name: account.name }) : this.intl.t('pallet.ui.carriers.name-is-turned-on', { name: account.name }));
+    turn = (account) =>
+        this.put(
+            account,
+            { is_enabled: !account.is_enabled },
+            account.is_enabled ? this.intl.t('pallet.ui.carriers.name-is-turned-off', { name: account.name }) : this.intl.t('pallet.ui.carriers.name-is-turned-on', { name: account.name })
+        );
 
     remove = async (account) => {
         const sure = await this.flow.confirm({

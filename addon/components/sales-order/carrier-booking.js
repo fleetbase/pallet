@@ -82,8 +82,15 @@ export default class SalesOrderCarrierBookingComponent extends PkComponent {
             booking.tracking_numbers.length > 1 && { name: this.intl.t('pallet.ui.carriers.parcels'), text: booking.tracking_numbers.join(', '), mono: true },
             driver && { name: this.intl.t('pallet.ui.carriers.driver'), text: [driver.name, driver.phone, driver.vehicle, driver.plate].filter(Boolean).join(' · ') },
             pickup && { name: this.intl.t('pallet.ui.carriers.pickup'), text: [f.when(pickup.from), f.time(pickup.until), pickup.reference].filter(Boolean).join(' – ') },
-            proof && { name: this.intl.t('pallet.ui.carriers.proof-of-delivery-2'), text: [proof.signed_by, proof.note].filter(Boolean).join(' · ') || this.intl.t('pallet.ui.carriers.received'), href: proof.photo_url ?? proof.signature_url ?? proof.url },
-            booking.incoterm && { name: this.intl.t('pallet.ui.carriers.duties-and-taxes'), text: { DAP: this.intl.t('pallet.ui.carriers.the-receiver-pays-them-dap'), DDP: this.intl.t('pallet.ui.carriers.you-pay-them-ddp') }[booking.incoterm] ?? booking.incoterm },
+            proof && {
+                name: this.intl.t('pallet.ui.carriers.proof-of-delivery-2'),
+                text: [proof.signed_by, proof.note].filter(Boolean).join(' · ') || this.intl.t('pallet.ui.carriers.received'),
+                href: proof.photo_url ?? proof.signature_url ?? proof.url,
+            },
+            booking.incoterm && {
+                name: this.intl.t('pallet.ui.carriers.duties-and-taxes'),
+                text: { DAP: this.intl.t('pallet.ui.carriers.the-receiver-pays-them-dap'), DDP: this.intl.t('pallet.ui.carriers.you-pay-them-ddp') }[booking.incoterm] ?? booking.incoterm,
+            },
             booking.tracked_at && this.isBooked && { name: this.intl.t('pallet.ui.carriers.asked'), text: f.when(booking.tracked_at) },
             !booking.is_installed && { name: this.intl.t('pallet.ui.carriers.extension'), text: this.intl.t('pallet.ui.carriers.not-installed-any-more-it-cannot') },
         ]
@@ -95,7 +102,20 @@ export default class SalesOrderCarrierBookingComponent extends PkComponent {
         return (this.booking?.documents ?? []).map((paper) => ({
             ...paper,
             isZpl: paper.format === 'zpl',
-            name: [paper.kind === 'label' ? this.intl.t('pallet.ui.carriers.label') : paper.kind === 'customs' ? this.intl.t('pallet.ui.carriers.customs-papers') : paper.kind === 'proof' ? this.intl.t('pallet.ui.carriers.proof-of-delivery-2') : paper.kind === 'waybill' ? this.intl.t('pallet.ui.carriers.waybill') : this.f.label(paper.kind), paper.parcel].filter(Boolean).join(' '),
+            name: [
+                paper.kind === 'label'
+                    ? this.intl.t('pallet.ui.carriers.label')
+                    : paper.kind === 'customs'
+                      ? this.intl.t('pallet.ui.carriers.customs-papers')
+                      : paper.kind === 'proof'
+                        ? this.intl.t('pallet.ui.carriers.proof-of-delivery-2')
+                        : paper.kind === 'waybill'
+                          ? this.intl.t('pallet.ui.carriers.waybill')
+                          : this.f.label(paper.kind),
+                paper.parcel,
+            ]
+                .filter(Boolean)
+                .join(' '),
         }));
     }
 
@@ -126,7 +146,9 @@ export default class SalesOrderCarrierBookingComponent extends PkComponent {
     open = (paper) =>
         paper.url
             ? window.open(paper.url, '_blank', 'noopener')
-            : this.act('file', () => this.api.download(`shipments/${this.shipment.id}/labels/${paper.id}`, {}, { fileName: `${this.shipment.number}-${paper.parcel ?? paper.kind}.${paper.format}` }));
+            : this.act('file', () =>
+                  this.api.download(`shipments/${this.shipment.id}/labels/${paper.id}`, {}, { fileName: `${this.shipment.number}-${paper.parcel ?? paper.kind}.${paper.format}` })
+              );
 
     print = async (printer) => {
         let sent = 0;
@@ -151,7 +173,13 @@ export default class SalesOrderCarrierBookingComponent extends PkComponent {
     cancelPickup = async () => {
         const { shipment, booking } = this;
         const names = { carrier: booking.name, reference: booking.pickup?.reference };
-        const sure = await this.flow.confirm({ title: this.intl.t('pallet.ui.carriers.cancel-the-pickup-with-carrier', names), body: this.intl.t('pallet.ui.carriers.carrier-is-told-not-to-come', names), accept: this.intl.t('pallet.ui.carriers.cancel-the-pickup'), cancel: this.intl.t('pallet.ui.carriers.keep-it'), danger: true });
+        const sure = await this.flow.confirm({
+            title: this.intl.t('pallet.ui.carriers.cancel-the-pickup-with-carrier', names),
+            body: this.intl.t('pallet.ui.carriers.carrier-is-told-not-to-come', names),
+            accept: this.intl.t('pallet.ui.carriers.cancel-the-pickup'),
+            cancel: this.intl.t('pallet.ui.carriers.keep-it'),
+            danger: true,
+        });
         if (sure && (await this.act('pickup', () => this.api.delete(`shipments/${shipment.id}/pickup`)))) {
             this.changed();
             this.flow.toast({ text: this.intl.t('pallet.ui.carriers.the-pickup-is-cancelled') });
@@ -161,7 +189,9 @@ export default class SalesOrderCarrierBookingComponent extends PkComponent {
     void = async (isDone) => {
         const { shipment, booking } = this;
         const names = { number: shipment.number, carrier: booking.name };
-        const after = shipment.posted_at ? this.intl.t('pallet.ui.carriers.if-number-can-still-be-undone', names) : this.intl.t('pallet.ui.carriers.number-is-cancelled-too-its-cartons', names);
+        const after = shipment.posted_at
+            ? this.intl.t('pallet.ui.carriers.if-number-can-still-be-undone', names)
+            : this.intl.t('pallet.ui.carriers.number-is-cancelled-too-its-cartons', names);
         const sure = await this.flow.confirm({
             title: isDone ? this.intl.t('pallet.ui.carriers.was-the-booking-cancelled-with-carrier', names) : this.intl.t('pallet.ui.carriers.void-the-booking-with-carrier', names),
             body: `${isDone ? this.intl.t('pallet.ui.carriers.pallet-only-writes-it-down-nothing', names) : this.intl.t('pallet.ui.carriers.carrier-is-told-to-cancel-it', names)} ${after}`,
@@ -178,7 +208,11 @@ export default class SalesOrderCarrierBookingComponent extends PkComponent {
             this.flow.toast({
                 text: done.pickup_left
                     ? this.intl.t('pallet.ui.carriers.booking-voided-the-collection-reference-is', { ...names, reference: done.pickup_left })
-                    : { cancelled: this.intl.t('pallet.ui.carriers.booking-voided-number-cancelled', names), undone: this.intl.t('pallet.ui.carriers.booking-voided-number-is-packed-again', names), kept: this.intl.t('pallet.ui.carriers.booking-voided-number-stays-shipped', names) }[done.then] ?? this.intl.t('pallet.ui.carriers.booking-voided'),
+                    : ({
+                          cancelled: this.intl.t('pallet.ui.carriers.booking-voided-number-cancelled', names),
+                          undone: this.intl.t('pallet.ui.carriers.booking-voided-number-is-packed-again', names),
+                          kept: this.intl.t('pallet.ui.carriers.booking-voided-number-stays-shipped', names),
+                      }[done.then] ?? this.intl.t('pallet.ui.carriers.booking-voided')),
             });
         }
     };

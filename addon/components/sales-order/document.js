@@ -203,7 +203,8 @@ export default class SalesOrderDocumentComponent extends PkDocBase {
                     primary: order.next.do !== 'return',
                     run: () => step.run(order),
                 },
-            order.next?.do === 'settle' && this.tab !== 'fulfilment' && { label: this.intl.t('pallet.ui.selling.see-what-is-missing'), icon: 'warning', primary: true, run: () => this.goTab('fulfilment') },
+            order.next?.do === 'settle' &&
+                this.tab !== 'fulfilment' && { label: this.intl.t('pallet.ui.selling.see-what-is-missing'), icon: 'warning', primary: true, run: () => this.goTab('fulfilment') },
             order.next?.do === 'track' && this.tab !== 'fulfilment' && { label: this.intl.t('pallet.ui.selling.track'), icon: 'pin', run: () => this.goTab('fulfilment') },
             !['shipped', 'out_for_delivery', 'delivered', 'cancelled'].includes(status) && edit,
             print,
