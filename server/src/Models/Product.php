@@ -76,6 +76,11 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property mixed                                                                 $reserved_stock
  * @property mixed                                                                 $is_out_of_stock
  * @property mixed                                                                 $variant_count
+ * @property ?string                                                               $uom
+ * @property ?int                                                                  $min_quantity
+ * @property ?int                                                                  $max_quantity
+ * @property ?string                                                               $label_template
+ * @property ?array                                                                $stocked_in
  */
 class Product extends Model
 {

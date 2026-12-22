@@ -38,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Database\Eloquent\Collection<int, BinLocation>    $binLocations
  * @property Warehouse|null                                                $warehouse
  * @property mixed                                                         $utilization_percentage
+ * @property mixed                                                         $used
  */
 class WarehouseZone extends Model
 {

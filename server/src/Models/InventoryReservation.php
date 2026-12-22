@@ -47,6 +47,7 @@ use Illuminate\Support\Facades\DB;
  * @property Warehouse|null              $warehouse
  * @property mixed                       $is_expired
  * @property mixed                       $is_active
+ * @property ?string                     $release_reason
  */
 class InventoryReservation extends Model
 {

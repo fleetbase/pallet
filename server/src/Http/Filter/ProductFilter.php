@@ -213,7 +213,7 @@ class ProductFilter extends PalletFilter
         }
         $outer = [$product];
         for ($depth = 0, $next = $outer; $next && $depth < 10; $depth++) {
-            $next  = ProductKitComponent::whereIn('component_product_uuid', $next)->pluck('kit_product_uuid')->diff($outer)->values()->all();
+            $next  = ProductKitComponent::whereIn('component_product_uuid', $next)->whereNotIn('kit_product_uuid', $outer)->pluck('kit_product_uuid')->all();
             $outer = array_merge($outer, $next);
         }
         $this->builder->whereNotIn('pallet_products.uuid', $outer);

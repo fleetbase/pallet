@@ -66,6 +66,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property WarehouseZone|null                                       $zone
  * @property mixed                                                    $utilization_percentage
  * @property mixed                                                    $available_capacity
+ * @property ?string                                                  $aisle_code
+ * @property ?string                                                  $rack_code
+ * @property ?string                                                  $level_code
+ * @property mixed                                                    $stock_quantity
+ * @property mixed                                                    $stock_rows
  */
 class BinLocation extends Model
 {

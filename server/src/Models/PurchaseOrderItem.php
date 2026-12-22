@@ -62,6 +62,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property PurchaseOrder|null          $purchaseOrder
  * @property ProductVariant|null         $variant
  * @property Warehouse|null              $warehouse
+ * @property ?int                        $closed_short
  */
 class PurchaseOrderItem extends Model
 {

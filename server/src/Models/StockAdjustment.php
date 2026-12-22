@@ -48,6 +48,13 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Fleetbase\Pallet\Models\User|null $user
  * @property ProductVariant|null                $variant
  * @property Warehouse|null                     $warehouse
+ * @property ?string                            $reason_code
+ * @property ?string                            $note
+ * @property ?\Illuminate\Support\Carbon        $effective_at
+ * @property ?\Illuminate\Support\Carbon        $approved_at
+ * @property ?string                            $approved_by_uuid
+ * @property ?string                            $reversal_of_uuid
+ * @property mixed                              $orphaned
  */
 class StockAdjustment extends Model
 {

@@ -105,7 +105,7 @@ class Receiving
      * location or splits [{location, quantity}], damaged, damage {reason, action, files}, missing, refused,
      * shelf (accept or quarantine), over (accept), close_short, note.
      *
-     * @return array{problems: array, movements: Collection, averages: array, discrepancies: array, closing: array, confirm: array}
+     * @return array{problems: array, movements: Collection, averages: array, discrepancies: array, closing: array, confirm: array, taken: array<string, int>}
      */
     public static function plan(PurchaseOrder $order, array $data): array
     {

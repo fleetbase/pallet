@@ -46,6 +46,7 @@ use Illuminate\Support\Facades\DB;
  * @property mixed                                                         $counted_items
  * @property mixed                                                         $discrepancies_count
  * @property mixed                                                         $accuracy_percentage
+ * @property ?array                                                        $rules
  */
 class CycleCount extends Model
 {

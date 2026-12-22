@@ -69,6 +69,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property mixed                                                           $total_zones
  * @property mixed                                                           $total_bins
  * @property mixed                                                           $address
+ * @property mixed                                                           $on_hand
+ * @property mixed                                                           $located
+ * @property mixed                                                           $unbinned
+ * @property mixed                                                           $zone_capacity
  */
 class Warehouse extends Model
 {

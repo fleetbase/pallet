@@ -24,6 +24,7 @@ use Fleetbase\Traits\HasUuid;
  * @property ?array                      $meta
  * @property ?\Illuminate\Support\Carbon $undo_until
  * @property ?\Illuminate\Support\Carbon $undone_at
+ * @property ?string                     $company_uuid
  */
 class ChangeSet extends Model
 {

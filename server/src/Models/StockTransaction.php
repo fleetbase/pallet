@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Product|null                   $product
  * @property ProductVariant|null            $variant
  * @property Warehouse|null                 $warehouse
+ * @property mixed                          $location_name
  */
 class StockTransaction extends Model
 {

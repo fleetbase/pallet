@@ -39,6 +39,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Product|null                          $product
  * @property ProductVariant|null                   $variant
  * @property mixed                                 $incrementing_id
+ * @property mixed                                 $on_hand
+ * @property mixed                                 $warehouses_count
+ * @property mixed                                 $quarantined_rows
  */
 class Batch extends Model
 {

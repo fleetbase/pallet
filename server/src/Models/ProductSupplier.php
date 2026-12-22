@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool          $is_preferred
  * @property Supplier|null $supplier
  * @property Product|null  $product
+ * @property ?array        $price_breaks
  */
 class ProductSupplier extends Model
 {
