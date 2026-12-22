@@ -1,0 +1,50 @@
+<div class="pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#each this.shipments key="uuid" as |one|}}
+        {{#if (eq one.status "held")}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.fulfil.number-could-not-post" number=one.number}}</b> {{if (eq one.approval.status "asked") (t "pallet.ui.fulfil.it-waits-for-somebody-with-permission") (t "pallet.ui.fulfil.some-of-its-units-are-missing")}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.settle one)}}>{{t "pallet.ui.fulfil.decide"}}</button></div>{{/if}}
+        {{#if (and one.canCollect one.fleet)}}<div class="pk-callout pk-info"><PkIcon @name="flag" /><span><b>{{t "pallet.ui.fulfil.next-2"}}</b> {{t "pallet.ui.fulfil.fleet-ops-order-order-is-with" order=one.fleetName}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.openFleet one)}}><PkIcon @name="external" />{{t "pallet.ui.fulfil.open-in-fleet-ops"}}</button></div>{{/if}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.fulfil.shipment"}} <span class="pk-mono">{{one.number}}</span></b><PkCell @cell={{one.state}} /><span class="pk-sp"></span>
+                <button type="button" class="pk-btn pk-sm" {{on "click" this.openPacking}}><PkIcon @name="printer" />{{t "pallet.ui.fulfil.packing-slip"}}</button>
+                {{#if one.fleet}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.openFleet one)}}><PkIcon @name="external" />{{t "pallet.ui.fulfil.open-in-fleet-ops"}}</button>{{/if}}
+                <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.fulfil.more"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default>
+                    {{#if one.canCollect}}<button type="button" class="pk-mi" disabled={{one.refusal}} {{on "click" (fn this.collected one)}}>{{t "pallet.ui.fulfil.mark-as-collected"}}</button>{{/if}}
+                    {{#if one.canDeliver}}<button type="button" class="pk-mi" disabled={{one.refusal}} {{on "click" (fn this.delivered one)}}>{{t "pallet.ui.fulfil.mark-as-delivered"}}</button>{{/if}}
+                    {{#if one.posted_at}}<button type="button" class="pk-mi pk-crit" disabled={{not one.canUndo}} title={{one.undo_refusal}} {{on "click" (fn this.undo one)}}>{{t "pallet.ui.fulfil.undo-the-shipment"}}</button>{{/if}}
+                    {{#if one.canCancel}}<button type="button" class="pk-mi pk-crit" disabled={{one.refusal}} {{on "click" (fn this.cancel one)}}>{{t "pallet.ui.fulfil.cancel-shipment"}}</button>{{/if}}
+                </:default></PkMenu>
+            </div>
+            <table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.fulfil.carton"}}</th><th>{{t "pallet.ui.fulfil.product"}}</th><th>{{t "pallet.ui.fulfil.sku"}}</th><th>{{t "pallet.ui.fulfil.lot"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.qty"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.weight-2"}}</th></tr></thead>
+                <tbody>{{#each one.rows key="id" as |row|}}<tr><td class="pk-mono">{{row.carton}}</td><td class="pk-fill"><PkCell @cell={{hash text=row.name icon="box" strong=true}} /></td><td class="pk-mono">{{or row.sku "—"}}</td><td class="pk-mono">{{or row.lot "—"}}</td><td class="pk-r">{{this.f.num row.quantity}}</td><td class="pk-r">{{row.weight}}</td></tr>{{/each}}</tbody>
+            </table>
+            <div class="pk-kv pk-pad pk-ful-kv pk-ful-kv-top">{{#each one.facts key="name" as |fact|}}<div><span>{{fact.name}}</span><span class="{{if fact.mono 'pk-mono'}}">{{#if fact.href}}<a class="pk-lk" href={{fact.href}} target="_blank" rel="noopener noreferrer">{{fact.text}}</a>{{else}}{{fact.text}}{{/if}}{{#if fact.fleet}} · Fleet-Ops <button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openFleet one)}}>{{one.fleetName}}</button>{{/if}}</span></div>{{/each}}</div>
+            <SalesOrder::CarrierBooking @shipment={{one}} @accounts={{this.tab.carrier_accounts}} />
+        </section>
+        {{#if one.wrote.length}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{one.postedTitle}}</b></div>
+                <div class="pk-kv pk-pad pk-ful-kv pk-ful-ticks">{{#each one.wrote key="name" as |line|}}<div><PkIcon @name="check" @size={{13}} /><b>{{line.name}}</b><span>{{line.text}}</span></div>{{/each}}</div>
+            </section>
+        {{/if}}
+    {{/each}}
+    {{#if this.tab}}
+        <SalesOrder::TabPacking @doc={{@doc}} />
+        <SalesOrder::TabPicking @doc={{@doc}} />
+        {{#if this.ledger.length}}
+            <section class="pk-card pk-ful-wide">
+                <div class="pk-ch"><b>{{t "pallet.ui.fulfil.ledger"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.openLedger}}>{{t "pallet.ui.fulfil.open-ledger"}}</button></div>
+                <table class="pk-t pk-c">
+                    <thead><tr><th>{{t "pallet.ui.fulfil.when"}}</th><th>{{t "pallet.ui.fulfil.type"}}</th><th>{{t "pallet.ui.fulfil.product"}}</th><th>{{t "pallet.ui.fulfil.sku"}}</th><th>{{t "pallet.ui.fulfil.lot"}}</th><th>{{t "pallet.ui.fulfil.location"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.qty"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.on-hand-after"}}</th></tr></thead>
+                    <tbody>{{#each this.ledger key="id" as |row|}}<tr><td>{{this.f.when row.at}}</td><td><span class="pk-b pk-neu">{{row.type}}</span></td><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-mono">{{or row.sku "—"}}</td><td class="pk-mono">{{or row.lot "—"}}</td><td class="pk-mono">{{or row.location "—"}}</td><td class="pk-r {{row.tone}}"><b>{{row.sign}}</b></td><td class="pk-r">{{this.f.num row.after}}</td></tr>{{/each}}</tbody>
+                </table>
+            </section>
+        {{/if}}
+        <div class="pk-so-aside pk-col pk-g14">
+            {{#if this.events.length}}
+                <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.fulfil.delivery-events"}}</b></div><div class="pk-pad pk-ful-feed">{{#each this.events key="id" as |event|}}<div class="pk-tl"><span class="pk-tli pk-ful-tone {{event.tone}}"><PkIcon @name={{event.icon}} @size={{12}} /></span><div class="pk-col pk-grow"><span class="pk-strong">{{event.title}}</span><span class="pk-meta">{{event.note}}</span></div></div>{{/each}}</div></section>
+            {{/if}}
+            <PkSlot @resource="sales-order" @name="invoice" @doc={{@doc}} @subject={{@doc.order}} />
+        </div>
+    {{else if (not this.loadError)}}<span class="pk-sk"></span>{{/if}}
+</div>

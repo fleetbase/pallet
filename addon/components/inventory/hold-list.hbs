@@ -1,0 +1,40 @@
+<PkList @list={{this}} @title={{t "pallet.ui.reservations.reservations"}} @searchPlaceholder={{t "pallet.ui.reservations.search-reservation-order-product"}} ...attributes>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.reservations.export"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.reservations.new-hold"}}</button>
+    </:actions>
+    <:bulk><button type="button" class="pk-btn pk-sm" disabled={{not this.livePicked}} {{on "click" this.releasePicked}}><PkIcon @name="check" />{{t "pallet.ui.reservations.release-n" n=this.livePicked}}</button></:bulk>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{if (this.isLive row) (t "pallet.ui.reservations.open-or-release") (t "pallet.ui.reservations.open")}}</button>
+        {{#if (this.canAllocate row)}}<button type="button" class="pk-mi" {{on "click" (fn this.allocate row)}}><PkIcon @name="list" @size={{13}} />{{t "pallet.ui.reservations.put-on-a-pick-list"}}</button>{{/if}}
+        {{#if row.against.id}}<button type="button" class="pk-mi" {{on "click" (fn this.openAgainst row)}}><PkIcon @name="external" @size={{13}} />{{t "pallet.ui.reservations.open-name" name=row.against.name}}</button>{{/if}}
+        {{#if row.pick_list}}<button type="button" class="pk-mi" {{on "click" (fn this.openList row)}}><PkIcon @name="list" @size={{13}} />{{t "pallet.ui.reservations.open-name" name=row.pick_list.number}}</button>{{/if}}
+        <button type="button" class="pk-mi" {{on "click" (fn this.copy row)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.reservations.copy-number"}}</button>
+    </:menu>
+    <:below>
+        <div class="pk-ctl-under">
+            {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+            <div class="pk-ctl-pair">
+                <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.reservations.states"}}</b></div>
+                    <div class="pk-pad pk-col pk-g12">
+                        <div class="pk-row pk-wrap pk-g8"><span class="pk-b pk-info pk-dot">{{t "pallet.ui.reservations.active"}}</span><span class="pk-muted">→</span><span class="pk-b pk-vio pk-dot">{{t "pallet.ui.reservations.allocated"}}</span><span class="pk-muted">→</span><span class="pk-b pk-ok pk-dot">{{t "pallet.ui.reservations.fulfilled"}}</span></div>
+                        <div class="pk-row pk-wrap pk-g8"><span class="pk-b pk-info pk-dot">{{t "pallet.ui.reservations.active"}}</span><span class="pk-muted">→</span><span class="pk-b pk-neu pk-dot">{{t "pallet.ui.reservations.released"}}</span><span class="pk-muted">{{t "pallet.ui.reservations.by-hand-or-when-it-expires"}}</span></div>
+                        <span class="pk-hint">{{t "pallet.ui.reservations.soft-holds-give-way-to-hard"}}</span>
+                    </div>
+                </section>
+                <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.reservations.reserved-now"}}</b></div>
+                    <table class="pk-t pk-c"><thead><tr><th>{{t "pallet.ui.reservations.warehouse"}}</th><th class="pk-r">{{t "pallet.ui.reservations.hard"}}</th><th class="pk-r">{{t "pallet.ui.reservations.soft"}}</th><th class="pk-r">{{t "pallet.ui.reservations.allocated"}}</th><th class="pk-r">{{t "pallet.ui.reservations.stale"}}</th></tr></thead>
+                        <tbody>{{#each this.reserved key="warehouse" as |row|}}<tr><td>{{this.f.text row.warehouse}}</td><td class="pk-r">{{this.f.num row.hard}}</td><td class="pk-r">{{this.f.num row.soft}}</td><td class="pk-r">{{this.f.num row.allocated}}</td><td class="pk-r {{if row.stale 'pk-strong pk-t-crit'}}">{{this.f.num row.stale}}</td></tr>{{else}}<tr><td colspan="5" class="pk-muted">{{t "pallet.ui.reservations.nothing-is-reserved"}}</td></tr>{{/each}}</tbody></table>
+                </section>
+            </div>
+        </div>
+    </:below>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="lock" @size={{20}} /></span>
+            <b>{{if this.isNarrowed (t "pallet.ui.reservations.no-reservations-match") (t "pallet.ui.reservations.nothing-is-reserved-2")}}</b>
+            <span>{{if this.isNarrowed (t "pallet.ui.reservations.try-another-search-or-clear-the") (t "pallet.ui.reservations.orders-reserve-stock-by-themselves-hold")}}</span>
+            {{#unless this.isNarrowed}}<button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.reservations.new-hold"}}</button>{{/unless}}
+        </div>
+    </:empty>
+</PkList>

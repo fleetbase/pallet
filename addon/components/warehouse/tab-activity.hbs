@@ -1,0 +1,32 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}<span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.load}}>{{t "pallet.ui.warehousedoc.try-again"}}</button></div>{{/if}}
+{{#if this.log}}
+    <div class="pk-row pk-g8 pk-wh-wrap">
+        <span class="pk-seg">{{#each this.kinds key="id" as |kind|}}<button type="button" class={{if (eq kind.id this.kind) "pk-on"}} {{on "click" (fn this.setKind kind.id)}}>{{kind.label}} {{kind.count}}</button>{{/each}}</span>
+        <span class="pk-sp"></span>
+        <select class="pk-in pk-wh-mid" aria-label={{t "pallet.ui.warehousedoc.who"}} {{on "change" this.setBy}}><option value="" selected={{not this.by}}>{{t "pallet.ui.warehousedoc.anyone"}}</option>{{#each this.log.people as |name|}}<option value={{name}} selected={{eq name this.by}}>{{name}}</option>{{/each}}</select>
+        <select class="pk-in pk-wh-mid" aria-label={{t "pallet.ui.warehousedoc.when"}} {{on "change" this.setDays}}><option value="" selected={{not this.days}}>{{t "pallet.ui.warehousedoc.any-time"}}</option>{{#each (array "1" "7" "30" "90") as |days|}}<option value={{days}} selected={{eq days this.days}}>{{t "pallet.ui.warehousedoc.last-days-days" days=days}}</option>{{/each}}</select>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="external" />{{t "pallet.ui.warehousedoc.export"}}</button>
+    </div>
+    <div class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.activity"}}</b><i class="pk-cnt">{{this.log.total}}</i></div>
+        <table class="pk-t pk-c pk-tight pk-wh-log">
+            <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.when"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.event"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.reference"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.change"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.by"}}</th></tr></thead>
+            <tbody>{{#each this.rows key="id" as |row|}}
+                <tr><td>{{this.f.when row.at}}</td><td class="pk-strong">{{row.title}}</td>
+                    <td class="pk-ell">{{#if row.link}}<button type="button" class="pk-lk pk-mono" {{on "click" (fn @doc.follow row.link)}}>{{row.reference}}</button>{{else}}<span class="pk-mono">{{this.f.text row.reference}}</span>{{/if}}</td>
+                    <td class="pk-fill" title={{row.change.tip}}>{{#if row.change.lead}}{{row.change.lead}} {{/if}}{{#if row.change.to}}<span class="pk-old">{{row.change.from}}</span> → <b>{{row.change.to}}</b> {{/if}}<span class={{if row.change.to "pk-muted"}}>{{row.change.text}}</span></td>
+                    <td>{{this.f.text row.by}}</td></tr>
+            {{else}}<tr><td colspan="5" class="pk-muted">{{t "pallet.ui.warehousedoc.nothing-fits-these-filters"}}</td></tr>{{/each}}</tbody>
+        </table>
+        <div class="pk-cardnote pk-row"><span class="pk-meta">{{t "pallet.ui.warehousedoc.showing-shown-of-count" shown=this.rows.length count=this.log.total}}</span><span class="pk-sp"></span>{{#if this.canMore}}<button type="button" class="pk-lk" {{on "click" this.more}}>{{t "pallet.ui.warehousedoc.load-more"}}</button>{{/if}}</div>
+    </div>
+    <form class="pk-row pk-g8" {{on "submit" this.post}}>
+        <div class="pk-grow pk-ptab-write">
+            <input type="text" class="pk-in" autocomplete="off" value={{this.comment}} placeholder={{t "pallet.ui.warehousedoc.comment-on-this-warehouse-to-mention"}} aria-label={{t "pallet.ui.warehousedoc.comment-on-this-warehouse"}} {{did-insert this.setField}} {{on "input" this.write}} {{on "keydown" this.onKeydown}} />
+            {{#if this.people.length}}<div class="pk-ptab-people">{{#each this.people key="uuid" as |person|}}<button type="button" class="pk-mi" {{on "click" (fn this.mention person)}}><PkIcon @name="user" />{{person.name}}</button>{{/each}}</div>{{/if}}
+        </div>
+        <button type="submit" class="pk-btn" disabled={{or this.busy (not this.comment)}}>{{t "pallet.ui.warehousedoc.post"}}</button>
+    </form>
+{{else}}
+    <div class="pk-card pk-pad"><span class="pk-sk"></span></div>
+{{/if}}

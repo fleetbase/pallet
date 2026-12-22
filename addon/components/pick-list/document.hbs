@@ -1,0 +1,54 @@
+<PkDoc @doc={{this}} @width="860px">
+    {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    <section class="pk-card pk-ful-doc">
+        <div class="pk-ch"><b>{{t "pallet.ui.fulfil.route"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.fulfil.sorted-by-aisle-then-bay"}}</span></div>
+        {{#if this.stops.length}}
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th>#</th><th>{{t "pallet.ui.fulfil.location"}}</th><th>{{t "pallet.ui.fulfil.product"}}</th><th>{{t "pallet.ui.fulfil.sku"}}</th><th>{{t "pallet.ui.fulfil.lot"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.qty"}}</th><th>{{t "pallet.ui.fulfil.for-order"}}</th><th></th></tr></thead>
+                <tbody>{{#each this.stops key="uuid" as |stop|}}<tr class={{if stop.is_done "pk-dim"}}>
+                    <td>{{stop.at}}</td><td class="pk-mono">{{this.f.text stop.location.name}}</td><td class="pk-fill" title={{stop.product.name}}>{{stop.product.name}}</td><td class="pk-mono">{{this.f.text stop.product.sku}}</td><td class="pk-mono">{{this.f.text stop.lot}}</td><td class="pk-r">{{stop.count}}</td>
+                    <td>{{#if stop.order}}<button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openOrder stop.order)}}>{{stop.order.number}}</button>{{else}}—{{/if}}</td>
+                    <td>{{#if stop.short}}<span class="pk-b pk-warn">{{t "pallet.ui.fulfil.short-n" n=stop.short}}</span>{{else if stop.is_done}}<PkIcon @name="check" @size={{13}} class="pk-t-ok" />{{else if stop.is_added}}<span class="pk-b pk-info">{{t "pallet.ui.fulfil.added"}}</span>{{/if}}</td>
+                </tr>{{/each}}</tbody>
+            </table>
+        {{else if this.record.route}}
+            <div class="pk-empty"><b>{{t "pallet.ui.fulfil.nothing-to-pick-on-this-list"}}</b><span>{{t "pallet.ui.fulfil.it-was-made-without-stops-cancel"}}</span></div>
+        {{/if}}
+    </section>
+    <div class="pk-ctl-pair">
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.fulfil.assignment"}}</b><span class="pk-sp"></span>{{#if this.canEdit}}<button type="button" class="pk-lk" {{on "click" this.assign}}>{{t "pallet.ui.fulfil.change"}}</button>{{/if}}</div>
+            <div class="pk-kv pk-pad">
+                <div><span>{{t "pallet.ui.fulfil.picker"}}</span><span class={{unless this.record.picker "pk-muted"}}>{{or this.record.picker.name (t "pallet.ui.fulfil.unassigned")}}</span></div>
+                <div><span>{{t "pallet.ui.fulfil.zone"}}</span><span>{{this.words.zone this.record.zone}}</span></div>
+                <div><span>{{t "pallet.ui.fulfil.type"}}</span><span>{{this.words.grouping this.record.grouping}}</span></div>
+                <div><span>{{t "pallet.ui.fulfil.priority"}}</span>{{#if this.canEdit}}<select class="pk-in pk-ful-inrow" aria-label={{t "pallet.ui.fulfil.priority"}} {{on "change" this.setPriority}}>{{#each this.priorities key="id" as |one|}}<option value={{one.id}} selected={{one.isOn}}>{{one.label}}</option>{{/each}}</select>{{else}}<span>{{this.words.priority this.record.priority}}</span>{{/if}}</div>
+            </div>
+        </section>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.fulfil.hand-off"}}</b><span class="pk-sp"></span>{{#if (and this.canEdit (not this.draft))}}<button type="button" class="pk-lk" {{on "click" this.startEdit}}>{{t "pallet.ui.fulfil.change"}}</button>{{/if}}</div>
+            {{#if this.draft}}
+                <form class="pk-pad pk-col pk-g10" {{on "submit" this.saveHandOff}}>
+                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.tote"}}</span><input type="text" class="pk-in" maxlength="60" placeholder={{t "pallet.ui.fulfil.scan-or-type-a-tote"}} value={{this.draft.tote}} {{on "input" (this.bind "draft" "tote")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.pack-station"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "station")}}><option value="">{{t "pallet.ui.fulfil.any"}}</option>{{#each this.record.stations key="@identity" as |station|}}<option value={{station}} selected={{eq station this.draft.station}}>{{station}}</option>{{/each}}</select></label>
+                    <div class="pk-row"><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.stopEdit}}>{{t "pallet.ui.fulfil.cancel"}}</button><button type="submit" class="pk-btn pk-p pk-sm" disabled={{this.busy}}>{{t "pallet.ui.fulfil.save"}}</button></div>
+                </form>
+            {{else}}
+                <div class="pk-kv pk-pad">
+                    <div><span>{{t "pallet.ui.fulfil.put-to"}}</span><span class={{unless this.record.tote "pk-muted"}}>{{if this.record.tote (t "pallet.ui.fulfil.tote-tote-2" tote=this.record.tote) (t "pallet.ui.fulfil.no-tote")}}</span></div>
+                    <div><span>{{t "pallet.ui.fulfil.then"}}</span><span>{{or this.record.station (t "pallet.ui.fulfil.any-pack-station")}}</span></div>
+                    <div><span>{{t "pallet.ui.fulfil.cut-off"}}</span><span>{{this.f.when this.record.wave.cut_off_at}}{{#if this.record.wave.note}} · {{this.record.wave.note}}{{/if}}</span></div>
+                </div>
+            {{/if}}
+        </section>
+    </div>
+    {{#if this.exceptions.length}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.fulfil.exceptions"}}</b></div><div class="pk-pad pk-ful-feed">{{#each this.exceptions key="id" as |line|}}<div class="pk-tl"><span class="pk-tli pk-ful-tone {{line.tone}}"><PkIcon @name={{line.icon}} @size={{12}} /></span><div class="pk-col pk-grow"><span class="pk-strong">{{line.title}}</span><span class="pk-meta">{{line.note}}</span></div></div>{{/each}}</div></section>
+    {{/if}}
+    {{#if this.stops.length}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.fulfil.walk"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.fulfil.in-order-not-to-scale"}}</span></div>
+            <div class="pk-ful-walk"><span class="pk-meta">{{t "pallet.ui.fulfil.start"}}</span>{{#each this.walk key="key" as |group|}}<div><i></i><div class="pk-ful-path">{{#each group.stops key="uuid" as |stop|}}<b class={{if stop.is_done "pk-ok"}} title={{stop.location.name}}>{{stop.at}}</b>{{/each}}</div><span class="pk-meta pk-ell">{{group.name}}</span></div>{{/each}}</div>
+        </section>
+    {{/if}}
+</PkDoc>

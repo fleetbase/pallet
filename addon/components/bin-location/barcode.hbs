@@ -1,0 +1,10 @@
+<PkHead @icon="barcode" @title={{t "pallet.ui.locationflows.barcode-of-name" name=@args.location.name}} @onClose={{@cancel}} />
+<form {{on "submit" this.save}}>
+    <div class="pk-flow-body pk-col pk-g14">
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.locationflows.barcode"}}</span><span class="pk-in"><PkIcon @name="scan" /><input placeholder={{t "pallet.ui.hints.scan-or-type-the-barcode"}} type="text" maxlength="190" value={{this.code}} data-autofocus {{on "input" (this.set "code")}} /></span></label>
+        <span class="pk-meta">{{t "pallet.ui.locationflows.scan-the-label-on-the-rack"}}</span>
+        <div class="pk-loc-paper"><Warehouse::Label @item={{this.label}} @width={{100}} @height={{40}} /></div>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.locationflows.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{this.busy}}>{{t "pallet.ui.locationflows.save"}}</button></footer>
+</form>

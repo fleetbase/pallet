@@ -1,0 +1,186 @@
+{{! template-lint-disable no-pointer-down-event-binding no-invalid-interactive }}
+{{! the canvas takes the pointer itself: a drag pans it or moves a shape, a press picks what is under it }}
+<div class="pk pk-loc-floor pk-fp" {{window-claim}} {{did-insert this.start}} {{did-update this.load @list.state.warehouse}} ...attributes>
+    <div class="pk-fp-main">
+        <div class="pk-row pk-wrap pk-g12">
+            <span class="pk-seg pk-loc-modes">{{#each @list.modes key="id" as |mode|}}<button type="button" class={{if (eq mode.id "floor") "pk-on"}} aria-pressed={{if (eq mode.id "floor") "true" "false"}} {{on "click" (fn @list.goMode mode.id)}}>{{mode.label}}</button>{{/each}}</span>
+            {{#if this.isEditing}}
+                <span class="pk-btn pk-sm pk-loc-chip" title={{t "pallet.ui.floorplan.save-or-cancel-the-plan-before"}}><PkIcon @name="warehouse" @size={{13}} /><span class="pk-ell">{{this.body.warehouse.name}}</span></span>
+            {{else}}
+                <PkMenu @class="pk-btn pk-sm pk-loc-chip">
+                    <:button><PkIcon @name="warehouse" @size={{13}} /><span class="pk-ell">{{or this.body.warehouse.name (t "pallet.ui.floorplan.warehouse")}}</span></:button>
+                    <:default>{{#each @list.tree.warehouses key="uuid" as |row|}}<button type="button" class="pk-mi {{if (eq row.uuid this.body.warehouse.uuid) 'pk-on'}}" {{on "click" (fn @list.goWarehouse row)}}>{{row.name}}<span class="pk-end pk-meta">{{row.count}}</span></button>{{/each}}</:default>
+                </PkMenu>
+            {{/if}}
+            <span class="pk-seg">{{#each this.views key="id" as |view|}}<button type="button" class={{if (eq view.id "plan") "pk-on"}} aria-pressed={{if (eq view.id "plan") "true" "false"}} disabled={{this.isEditing}} {{on "click" (fn this.goView view.id)}}>{{view.label}}</button>{{/each}}</span>
+            <span class="pk-row pk-g8"><span class="pk-meta">{{t "pallet.ui.floorplan.colour-by"}}</span><span class="pk-seg">{{#each this.ways key="id" as |way|}}<button type="button" class={{if (eq way.id this.by) "pk-on"}} aria-pressed={{if (eq way.id this.by) "true" "false"}} {{on "click" (fn (this.set "by") way.id)}}>{{way.label}}</button>{{/each}}</span></span>
+            <span class="pk-sp"></span>
+            <span class="pk-fp-find">
+                <span class="pk-in"><PkIcon @name="search" /><input type="search" value={{this.query}} placeholder={{t "pallet.ui.floorplan.find-a-location-rack-zone-or"}} aria-label={{t "pallet.ui.floorplan.find-a-location-rack-zone-or"}} disabled={{not this.body}} {{on "input" this.search}} {{on "keydown" this.searchKey}} {{on "blur" this.closeSearch}} /></span>
+                {{#if (and this.isFinding this.query)}}
+                    <span class="pk-fp-found" role="listbox" aria-label={{t "pallet.ui.floorplan.what-was-found"}}>
+                        {{#each this.matches key="id" as |match|}}
+                            <button type="button" class="pk-mi" role="option" aria-selected="false" {{on "mousedown" this.prevent}} {{on "click" (fn this.jump match)}}><span class="pk-mono pk-ell">{{match.name}}</span><span class="pk-end pk-meta">{{match.note}}</span></button>
+                        {{else}}
+                            <span class="pk-meta pk-fp-none">{{t "pallet.ui.floorplan.nothing-on-this-floor-has-that"}}</span>
+                        {{/each}}
+                    </span>
+                {{/if}}
+            </span>
+            <span class="pk-seg" title={{this.editNote}}>
+                <button type="button" class={{unless this.isEditing "pk-on"}} aria-pressed={{if this.isEditing "false" "true"}} {{on "click" (fn this.setPlan "view")}}>{{t "pallet.ui.floorplan.view"}}</button>
+                <button type="button" class={{if this.isEditing "pk-on"}} aria-pressed={{if this.isEditing "true" "false"}} disabled={{or (not this.body.warehouse) this.editNote}} {{on "click" (fn this.setPlan "edit")}}>{{t "pallet.ui.floorplan.edit-plan"}}</button>
+            </span>
+        </div>
+        {{#if this.loadError}}
+            <div class="pk-empty"><b>{{t "pallet.ui.floorplan.the-floor-could-not-be-read"}}</b><span>{{this.loadError}}</span><button type="button" class="pk-btn" {{on "click" this.load}}>{{t "pallet.ui.floorplan.try-again"}}</button></div>
+        {{else if this.body}}
+            <div class="pk-row pk-wrap pk-g12 pk-meta">
+                {{#each this.legend as |key|}}<span class="pk-row"><i class="pk-loc-key" data-kind={{key.kind}} style={{key.style}}></i>{{key.label}}</span>{{/each}}
+                {{#if this.showsLooseKey}}<span class="pk-row"><i class="pk-loc-key pk-fp-key-loose"></i>{{t "pallet.ui.floorplan.not-drawn-yet"}}</span>{{/if}}
+            </div>
+            {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+            <div class="pk-fp-stage">
+                {{#if this.isEditing}}
+                    <div class="pk-fp-tools" role="toolbar" aria-label={{t "pallet.ui.floorplan.shape-tools"}} aria-orientation="vertical">
+                        {{#each this.tools key="id" as |tool|}}<button type="button" class="pk-ib pk-bd {{if tool.isOn 'pk-on'}}" title={{tool.label}} aria-label={{tool.label}} aria-pressed={{if tool.isOn "true" "false"}} {{on "click" (fn this.setTool tool.id)}}><PkIcon @name={{tool.icon}} @size={{14}} /></button>{{/each}}
+                    </div>
+                {{/if}}
+                {{! template-lint-disable no-positive-tabindex require-presentational-children }}
+                <div class="pk-fp-canvas {{if this.isEditing 'is-edit'}}" data-tool={{this.tool}} tabindex="0" role="group" aria-label={{t "pallet.ui.floorplan.floor-plan-drag-to-move-around"}} style={{this.canvasStyle}} {{did-insert this.setCanvas}} {{on "wheel" this.wheel passive=false}} {{on "pointerdown" this.down}} {{on "pointermove" this.moved}} {{on "pointerup" this.up}} {{on "pointercancel" this.up}} {{on "click" this.clicked}} {{on "dblclick" this.opened}} {{on "keydown" this.pressed}}>
+                    <div class="pk-fp-world">
+                        {{#each this.drawn.shapes key="key" as |shape|}}
+                            <div class="pk-fp-shape is-{{shape.kind}} {{if shape.isOn 'pk-on'}} {{if shape.isLoose 'is-loose'}} {{if shape.isPulse 'is-pulse'}} {{if shape.isOff 'is-off'}}" data-key={{shape.key}} data-kind={{shape.kind}} data-tone={{shape.tone}} style={{shape.style}}>
+                                {{#if (eq shape.kind "rack")}}
+                                    <button type="button" class="pk-fp-head pk-mono" title={{shape.tip}} aria-label={{shape.tip}}>{{shape.name}}</button>
+                                    <span class="pk-fp-cells">{{#each shape.cells key="uuid" as |place|}}<button type="button" tabindex="-1" class="pk-fp-cell {{if place.isOn 'pk-on'}}" data-loc={{place.uuid}} data-kind={{place.heat}} style={{place.style}} title={{place.tip}} aria-label={{place.tip}}><span>{{place.text}}</span></button>{{/each}}</span>
+                                {{else}}
+                                    <button type="button" class="pk-fp-head"><b class="pk-mono">{{shape.name}}</b><span>{{shape.note}}</span></button>
+                                    {{#if shape.cells.length}}<span class="pk-fp-loose">{{#each shape.cells key="uuid" as |place|}}<button type="button" tabindex="-1" class="pk-fp-cell {{if place.isOn 'pk-on'}}" data-loc={{place.uuid}} data-kind={{place.heat}} style={{place.style}} title={{place.tip}} aria-label={{place.tip}}></button>{{/each}}</span>{{/if}}
+                                {{/if}}
+                                {{#if shape.hasHandles}}<i data-handle="nw"></i><i data-handle="ne"></i><i data-handle="sw"></i><i data-handle="se"></i>{{/if}}
+                            </div>
+                        {{/each}}
+                        {{#each this.drawn.labels key="id" as |aisle|}}<span class="pk-fp-aisle" style={{aisle.style}}>{{aisle.text}}</span>{{/each}}
+                        {{#if this.rubber}}<i class="pk-fp-rubber" style={{this.rubberStyle}}></i>{{/if}}
+                    </div>
+                    {{#unless this.drawn.shapes.length}}
+                        <div class="pk-empty pk-fp-empty" data-fp-ui><span class="pk-tile"><PkIcon @name="grid" @size={{20}} /></span><b>{{t "pallet.ui.floorplan.nothing-to-draw-yet"}}</b><span>{{t "pallet.ui.floorplan.the-plan-is-drawn-from-zones"}}</span><button type="button" class="pk-btn pk-p" {{on "click" @list.generate}}>{{t "pallet.ui.floorplan.bulk-create-locations"}}</button></div>
+                    {{/unless}}
+                    <span class="pk-fp-zoom" data-fp-ui><button type="button" class="pk-ib pk-bd" title={{t "pallet.ui.floorplan.zoom-out"}} aria-label={{t "pallet.ui.floorplan.zoom-out"}} {{on "click" (fn this.zoomBy 0.8)}}><PkIcon @name="minus" @size={{13}} /></button><button type="button" class="pk-btn pk-sm" title={{this.zoomText}} {{on "click" this.fit}}>{{t "pallet.ui.floorplan.fit"}}</button><button type="button" class="pk-ib pk-bd" title={{t "pallet.ui.floorplan.zoom-in"}} aria-label={{t "pallet.ui.floorplan.zoom-in"}} {{on "click" (fn this.zoomBy 1.25)}}><PkIcon @name="plus" @size={{13}} /></button></span>
+                    <span class="pk-fp-scale"><i style={{this.scale.style}}></i>{{this.scale.text}}</span>
+                </div>
+            </div>
+            {{#if this.isEditing}}
+                <div class="pk-row pk-g8 pk-fp-bar">
+                    <span class="pk-meta pk-ell pk-grow" title={{this.editSays}}>{{this.editSays}}</span>
+                    <PkMenu @class="pk-ib pk-bd" @align="end" @label={{t "pallet.ui.floorplan.more-for-the-whole-plan"}}>
+                        <:button><PkIcon @name="more" @size={{14}} /></:button>
+                        <:default>
+                            <button type="button" class="pk-mi" {{on "click" this.layOutAgain}}><PkIcon @name="wand" @size={{13}} />{{t "pallet.ui.floorplan.lay-out-again"}}</button>
+                            {{#if this.hasDrawing}}<hr /><button type="button" class="pk-mi pk-crit" disabled={{this.busy}} {{on "click" this.removeDrawing}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.floorplan.delete-the-drawing"}}</button>{{/if}}
+                        </:default>
+                    </PkMenu>
+                    <button type="button" class="pk-btn pk-sm" disabled={{not this.steps.length}} {{on "click" this.undo}}><PkIcon @name="undo" />{{t "pallet.ui.floorplan.undo"}}</button>
+                    <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.setPlan "view")}}>{{t "pallet.ui.floorplan.cancel"}}</button>
+                    <button type="button" class="pk-btn pk-p pk-sm" disabled={{or this.busy (not this.canSave)}} {{on "click" this.save}}><PkIcon @name="save" />{{t "pallet.ui.floorplan.save-plan"}}</button>
+                </div>
+            {{else}}
+                <span class="pk-meta pk-fp-says">{{this.says}}</span>
+            {{/if}}
+        {{else}}
+            <div class="pk-card pk-pad"><span class="pk-sk"></span></div>
+        {{/if}}
+    </div>
+    {{#if this.body}}
+        <aside class="pk-loc-side" aria-label={{t "pallet.ui.floorplan.what-is-picked-on-the-plan"}}>
+            {{#let this.one this.about as |one about|}}
+                {{#if one}}
+                    <div class="pk-row pk-g8"><b class="pk-mono pk-ell pk-loc-sidename">{{one.name}}</b><span class="pk-sp"></span><span class="pk-b {{this.stateTone one.state}}">{{this.stateName one.state}}</span><PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.floorplan.actions"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default><BinLocation::Menu @row={{one}} @list={{@list}} /></:default></PkMenu></div>
+                    <dl class="pk-loc-facts">
+                        <div><dt>{{t "pallet.ui.floorplan.on-hand"}}</dt><dd>{{this.f.num one.on_hand}}{{#if one.capacity}} / {{this.f.num one.capacity}}{{/if}}</dd></div>
+                        <div><dt>{{t "pallet.ui.floorplan.skus"}}</dt><dd>{{one.skus}}</dd></div>
+                        <div><dt>{{t "pallet.ui.floorplan.reserved"}}</dt><dd>{{this.f.num one.reserved}}</dd></div>
+                        <div><dt>{{t "pallet.ui.floorplan.last-counted"}}</dt><dd>{{this.f.date one.last_counted_at (t "pallet.ui.floorplan.never")}}</dd></div>
+                        {{#if this.home}}<div><dt>{{t "pallet.ui.floorplan.stands-in"}}</dt><dd><button type="button" class="pk-lk" {{on "click" (fn this.chooseKey this.home.key)}}>{{this.home.name}}</button></dd></div>{{/if}}
+                        {{#if one.reason}}<div><dt>{{t "pallet.ui.floorplan.blocked-for"}}</dt><dd class="pk-ell">{{this.f.label one.reason}}</dd></div>{{/if}}
+                    </dl>
+                    {{#if this.spill}}
+                        <hr />
+                        {{#if this.room.length}}
+                            <span class="pk-muted">{{t "pallet.ui.floorplan.nearest-room-for-count-places" count=(this.f.num this.spill) places=this.roomText}}</span>
+                            {{#let (get this.room "0") as |target|}}<button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.move}}><PkIcon @name="move" />{{t "pallet.ui.floorplan.move-count-to-name" count=(this.f.num this.spill) name=target.name}}</button>{{/let}}
+                        {{else if this.room}}
+                            <span class="pk-muted">{{t "pallet.ui.floorplan.no-single-location-here-has-room" count=(this.f.num this.spill)}}</span>
+                        {{/if}}
+                    {{/if}}
+                    <button type="button" class="pk-btn pk-sm" {{on "click" this.open}}>{{t "pallet.ui.floorplan.open-location"}}</button>
+                {{else if about}}
+                    <div class="pk-row pk-g8">
+                        <b class="pk-mono pk-ell pk-loc-sidename">{{about.title}}</b><span class="pk-sp"></span>
+                        {{#if (eq about.kind "zone")}}{{#if about.type}}<span class="pk-b {{this.typeTone about.type}}">{{this.f.label about.type}}</span>{{/if}}{{else if (eq about.kind "rack")}}<span class="pk-b pk-neu">{{t "pallet.ui.floorplan.rack"}}</span>{{else}}<span class="pk-b pk-neu">{{t "pallet.ui.floorplan.dock"}}</span>{{/if}}
+                    </div>
+                    <dl class="pk-loc-facts is-single">
+                        <div><dt>{{t "pallet.ui.floorplan.shape"}}</dt><dd>{{about.shape}}</dd></div>
+                        {{#if about.racks}}<div><dt>{{t "pallet.ui.floorplan.racks-drawn"}}</dt><dd>{{about.racks}}</dd></div>{{/if}}
+                        {{#if about.zoneKey}}<div><dt>{{t "pallet.ui.floorplan.zone"}}</dt><dd><button type="button" class="pk-lk pk-mono" {{on "click" (fn this.chooseKey about.zoneKey)}}>{{about.zoneName}}</button></dd></div>{{/if}}
+                        {{#if (eq about.kind "dock")}}
+                            <div><dt>{{t "pallet.ui.floorplan.direction"}}</dt><dd>{{about.direction}}</dd></div>
+                            {{#if about.dock.type}}<div><dt>{{t "pallet.ui.floorplan.type"}}</dt><dd>{{this.f.label about.dock.type}}</dd></div>{{/if}}
+                            <div><dt>{{t "pallet.ui.floorplan.status"}}</dt><dd>{{this.f.label about.dock.status}}</dd></div>
+                        {{else}}
+                            <div><dt>{{t "pallet.ui.floorplan.locations"}}</dt><dd>{{this.f.num about.count}}{{#if about.shelves}} · {{t "pallet.ui.floorplan.count-shelves" count=about.shelves}}{{/if}}</dd></div>
+                            <div><dt>{{t "pallet.ui.floorplan.utilisation"}}</dt><dd>{{#if (is-empty about.level)}}<span class="pk-muted">{{t "pallet.ui.floorplan.no-capacity-set"}}</span>{{else}}<PkBar @value={{about.level}} @tone={{about.tone}} class="pk-loc-bar" />{{about.text}}{{/if}}</dd></div>
+                            {{#if about.cold}}<div><dt>{{t "pallet.ui.floorplan.temperature"}}</dt><dd>{{about.cold}}</dd></div>{{/if}}
+                        {{/if}}
+                    </dl>
+                    {{#if this.isEditing}}
+                        {{#if about.isLoose}}
+                            <span class="pk-muted">{{t "pallet.ui.floorplan.not-in-the-drawing-move-it"}}</span>
+                        {{/if}}
+                        <div class="pk-fp-sides">
+                            <label class="pk-fld"><span>{{t "pallet.ui.floorplan.left-m"}}</span><input class="pk-in" type="number" step="0.5" placeholder="0" value={{about.box.x}} {{on "change" (fn this.setSide "x")}} /></label>
+                            <label class="pk-fld"><span>{{t "pallet.ui.floorplan.top-m"}}</span><input class="pk-in" type="number" step="0.5" placeholder="0" value={{about.box.y}} {{on "change" (fn this.setSide "y")}} /></label>
+                            <label class="pk-fld"><span>{{t "pallet.ui.floorplan.width-m"}}</span><input class="pk-in" type="number" step="0.5" min="0.5" placeholder="2" value={{about.box.w}} {{on "change" (fn this.setSide "w")}} /></label>
+                            <label class="pk-fld"><span>{{t "pallet.ui.floorplan.depth-m"}}</span><input class="pk-in" type="number" step="0.5" min="0.5" placeholder="6" value={{about.box.h}} {{on "change" (fn this.setSide "h")}} /></label>
+                        </div>
+                        <button type="button" class="pk-btn pk-sm" {{on "click" this.turn}}><PkIcon @name="refresh" />{{t "pallet.ui.floorplan.turn-a-quarter"}}</button>
+                        {{#unless about.isLoose}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.undraw about.key)}}><PkIcon @name="trash" />{{t "pallet.ui.floorplan.take-out-of-the-drawing"}}</button>{{/unless}}
+                    {{else}}
+                        {{#if about.rows.length}}
+                            <div class="pk-fp-rows">{{#each about.rows key="name" as |line|}}<button type="button" class="pk-mi" {{on "click" (fn this.chooseLocation line.row)}}><span class="pk-mono pk-ell">{{line.name}}</span><span class="pk-end pk-meta {{line.tone}}">{{line.text}}</span></button>{{/each}}</div>
+                        {{/if}}
+                        {{#if (eq about.kind "zone")}}{{#unless about.zone.isNone}}<button type="button" class="pk-btn pk-sm" {{on "click" this.openZone}}>{{t "pallet.ui.floorplan.open-zone"}}</button>{{/unless}}{{/if}}
+                        {{#if (eq about.kind "dock")}}<button type="button" class="pk-btn pk-sm" {{on "click" this.openDocks}}>{{t "pallet.ui.floorplan.open-docks"}}</button>{{/if}}
+                    {{/if}}
+                {{else}}
+                    <span class="pk-muted">{{#if this.isEditing}}{{#if (eq this.tool "draw")}}{{#if this.pickedKey}}{{t "pallet.ui.floorplan.drag-a-rectangle-where-the-picked"}}{{else}}{{t "pallet.ui.floorplan.pick-a-shape-first-on-the"}}{{/if}}{{else if (eq this.tool "remove")}}{{t "pallet.ui.floorplan.press-a-shape-to-take-it"}}{{else}}{{t "pallet.ui.floorplan.pick-a-shape-to-move-it"}} {{t "pallet.ui.floorplan.drag-a-shape-to-move-it"}}{{/if}}{{else}}{{t "pallet.ui.floorplan.pick-a-zone-a-rack-a"}}{{/if}}</span>
+                {{/if}}
+            {{/let}}
+            <hr />
+            {{#if this.isEditing}}
+                <b>{{t "pallet.ui.floorplan.not-drawn-yet"}}</b>
+                {{#if this.waiting.length}}
+                    <div class="pk-fp-rows">{{#each this.waiting key="key" as |line|}}<button type="button" class="pk-mi {{if line.isOn 'pk-on'}}" {{on "click" (fn this.chooseKey line.key)}}><span class="pk-mono pk-ell">{{line.name}}</span><span class="pk-end pk-meta">{{line.note}}</span></button>{{/each}}</div>
+                {{else}}
+                    <span class="pk-muted">{{t "pallet.ui.floorplan.every-zone-rack-and-dock-is"}}</span>
+                {{/if}}
+                <span class="pk-meta">{{t "pallet.ui.floorplan.drawing-is-optional-locations-work-without"}}</span>
+            {{else}}
+                <b>{{t "pallet.ui.floorplan.this-plan"}}</b>
+                <dl class="pk-loc-facts">
+                    <div><dt>{{t "pallet.ui.floorplan.drawn"}}</dt><dd>{{t "pallet.ui.floorplan.drawn-of-count" drawn=this.counts.drawn count=this.counts.shapes}}</dd></div>
+                    <div><dt>{{t "pallet.ui.floorplan.locations"}}</dt><dd>{{this.f.num this.counts.locations}}</dd></div>
+                    <div><dt>{{t "pallet.ui.floorplan.zones"}}</dt><dd>{{this.counts.zones}}</dd></div>
+                    <div><dt>{{t "pallet.ui.floorplan.racks"}}</dt><dd>{{this.counts.racks}}</dd></div>
+                    <div><dt>{{t "pallet.ui.floorplan.docks"}}</dt><dd>{{this.counts.docks}}</dd></div>
+                    <div><dt>{{t "pallet.ui.floorplan.empty"}}</dt><dd><button type="button" class="pk-lk" {{on "click" this.showEmpty}}>{{this.f.num this.view.empty}}</button></dd></div>
+                </dl>
+                <dl class="pk-loc-facts is-single">
+                    <div><dt>{{t "pallet.ui.floorplan.fullest-racks"}}</dt><dd>{{or this.view.hot (t "pallet.ui.floorplan.none-over-85")}}</dd></div>
+                    <div><dt>{{t "pallet.ui.floorplan.put-away-target"}}</dt><dd>{{or this.view.target "—"}}</dd></div>
+                </dl>
+            {{/if}}
+        </aside>
+    {{/if}}
+</div>

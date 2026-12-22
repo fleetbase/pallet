@@ -12,4 +12,9 @@ namespace Fleetbase\Pallet\Http\Filter;
  */
 class InventoryReservationFilter extends PalletFilter
 {
+    /** Holds on one sales order, for its document's rail. */
+    public function salesOrder(?string $salesOrderUuid)
+    {
+        $this->builder->where('sales_order_uuid', $salesOrderUuid);
+    }
 }

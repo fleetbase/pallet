@@ -1,0 +1,35 @@
+{{#let @doc as |doc|}}
+    <div class="pk pk-doc-head" ...attributes>
+        <span class="pk-thumb pk-doc-tile">{{#if doc.photo}}<img src={{doc.photo}} alt="" />{{else}}<PkIcon @name={{doc.icon}} @size={{20}} />{{/if}}</span>
+        <div class="pk-col pk-grow">
+            <h2 class="pk-doc-title pk-ell">{{doc.title}}</h2>
+            <div class="pk-row pk-wrap">
+                {{#each doc.badges as |badge|}}<span class="pk-b {{badge.tone}} {{if badge.dot 'pk-dot'}}">{{badge.text}}</span>{{/each}}
+            </div>
+            <div class="pk-row pk-wrap pk-facts">
+                {{#each doc.facts as |fact index|}}
+                    {{#if index}}<i aria-hidden="true">·</i>{{/if}}
+                    <span class={{if fact.mono "pk-mono"}}>{{fact.text}}</span>
+                    {{#if fact.copy}}<button type="button" class="pk-copy" aria-label={{t "pallet.ui.kit.copy-text" text=fact.text}} {{on "click" (fn doc.copy fact.text)}}><PkIcon @name="copy" @size={{11}} /></button>{{/if}}
+                {{/each}}
+            </div>
+        </div>
+        <div class="pk-row pk-doc-actions">
+            {{#each doc.actions as |action|}}
+                <button type="button" class="pk-btn pk-sm {{if action.primary 'pk-p'}}" disabled={{action.disabled}} title={{action.note}} {{on "click" action.run}}>{{#if action.icon}}<PkIcon @name={{action.icon}} />{{/if}}{{action.label}}</button>
+            {{/each}}
+            {{#if doc.menu.length}}
+                <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.kit.more-actions"}}>
+                    <:button><PkIcon @name="more" @size={{14}} /></:button>
+                    <:default>
+                        {{#each doc.menu as |item|}}
+                            {{#if item.rule}}<hr />{{else}}
+                                <button type="button" class="pk-mi {{if item.danger 'pk-crit'}}" disabled={{item.disabled}} {{on "click" item.run}}><PkIcon @name={{item.icon}} @size={{13}} />{{item.label}}{{#if item.note}}<span class="pk-end pk-meta">{{item.note}}</span>{{/if}}</button>
+                            {{/if}}
+                        {{/each}}
+                    </:default>
+                </PkMenu>
+            {{/if}}
+        </div>
+    </div>
+{{/let}}

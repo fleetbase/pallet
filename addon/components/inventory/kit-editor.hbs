@@ -1,0 +1,42 @@
+<PkHead @icon={{if this.isBreak "split" "kit"}} @title={{this.title}} @sub={{if this.isBreak (t "pallet.ui.kits.puts-the-components-of-finished-kits") (t "pallet.ui.kits.uses-up-components-and-adds-finished")}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    <div class="pk-fields">
+        <div class="pk-fld"><span>{{t "pallet.ui.kits.kit"}}</span><PkPick @endpoint="products" @params={{hash kit=1}} @value={{this.kit}} @onPick={{this.pickKit}} @placeholder={{t "pallet.ui.kits.choose-a-kit"}} @name={{t "pallet.ui.kits.kit"}} /></div>
+        <div class="pk-fld"><span>{{t "pallet.ui.kits.warehouse"}}</span><PkPick @endpoint="warehouses" @value={{this.warehouse}} @onPick={{this.pickHouse}} @placeholder={{t "pallet.ui.kits.choose"}} @name={{t "pallet.ui.kits.warehouse"}} /></div>
+        {{#if this.isBreak}}
+            <label class="pk-fld"><span>{{t "pallet.ui.kits.take-the-kits-from"}}</span><select class="pk-in" {{on "change" this.pickRow}}>{{#each this.plan.locations key="row" as |place|}}<option value={{place.row}} selected={{eq place.row this.row}}>{{or place.name (t "pallet.ui.kits.unbinned")}} · {{this.f.num place.available}}</option>{{else}}<option value="">{{t "pallet.ui.kits.none-on-hand"}}</option>{{/each}}</select></label>
+        {{else}}
+            <div class="pk-fld"><span>{{t "pallet.ui.kits.put-the-kits-in"}}</span><PkPick @endpoint="bin-locations" @params={{hash warehouse=this.warehouse.uuid}} @label={{this.binName}} @value={{this.place}} @onPick={{this.pickPlace}} @allowClear={{true}} @clearLabel={{t "pallet.ui.kits.unbinned"}} @placeholder={{t "pallet.ui.kits.unbinned"}} @disabled={{not this.warehouse}} @name={{t "pallet.ui.kits.put-the-kits-in"}} />{{#if this.lastPlace}}<button type="button" class="pk-lk pk-stk-left" {{on "click" this.useLast}}>{{t "pallet.ui.kits.use-name-where-this-kit-already" name=this.lastPlace.name}}</button>{{/if}}</div>
+        {{/if}}
+        <div class="pk-fld"><label for="pk-stk-howmany">{{if this.isBreak (t "pallet.ui.kits.kits-to-break") (t "pallet.ui.kits.kits-to-build")}}</label><input placeholder="0" id="pk-stk-howmany" type="number" min="1" step="1" class="pk-in" data-autofocus value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity")}} />{{#if this.plan}}<span class="pk-hint">{{if this.isBreak (t "pallet.ui.kits.count-free-here" count=(this.f.num this.most)) (t "pallet.ui.kits.count-can-be-built-now" count=(this.f.num this.most))}}{{#if (and this.most (gt this.quantity this.most))}} <button type="button" class="pk-lk" {{on "click" this.useMost}}>{{t "pallet.ui.kits.use-count" count=(this.f.num this.most)}}</button>{{/if}}</span>{{/if}}</div>
+        {{#if this.isBreak}}
+            <label class="pk-fld"><span>{{t "pallet.ui.kits.reason"}}</span><input placeholder={{t "pallet.ui.hints.why-the-kit-changes"}} class="pk-in" list="pk-stk-breakwhy" value={{this.draft.reason}} {{on "input" (this.bind "draft" "reason")}} /><datalist id="pk-stk-breakwhy">{{#each this.reasons as |reason|}}<option value={{reason}}></option>{{/each}}</datalist></label>
+        {{else}}
+            <label class="pk-fld"><span>{{t "pallet.ui.kits.labour-and-packaging-per-kit"}}</span><PkMoney @value={{this.draft.labour}} @currency={{this.kit.currency}} @onChange={{this.setter "draft" "labour"}} /><span class="pk-hint">{{t "pallet.ui.kits.added-to-what-each-kit-costs"}}</span></label>
+        {{/if}}
+        <label class="pk-fld pk-wide"><span>{{t "pallet.ui.kits.note"}}</span><input placeholder={{t "pallet.ui.hints.optional"}} class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
+    </div>
+    {{#if this.plan}}
+        {{#if this.isBreak}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.kits.components-that-come-back"}}</b></div>
+                <table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.kits.component"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.per-kit"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.back"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.damaged"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.good"}}</th><th scope="col">{{t "pallet.ui.kits.put-in"}}</th></tr></thead><tbody>{{#each this.returns key="product_uuid" as |line|}}<tr><td class="pk-fill"><span class="pk-strong pk-ell" title={{line.name}}>{{line.name}}</span></td><td class="pk-r">{{this.f.num line.per_kit}}</td><td class="pk-r">{{this.f.num line.units}}</td><td class="pk-r"><input placeholder="0" type="number" min="0" max={{line.units}} step="1" class="pk-in pk-stk-num" value={{line.damaged}} aria-label={{t "pallet.ui.kits.damaged-units-of-name" name=line.name}} {{on "change" (fn this.setPart line "damaged")}} /></td><td class="pk-r">{{this.f.num line.good}}</td><td><span class="pk-stk-to"><PkPick @endpoint="bin-locations" @params={{hash warehouse=this.warehouse.uuid}} @label={{this.binName}} @value={{line.place}} @onPick={{fn this.setPart line "place"}} @allowClear={{true}} @clearLabel={{t "pallet.ui.kits.unbinned"}} @placeholder={{t "pallet.ui.kits.unbinned"}} @name={{t "pallet.ui.kits.put-in"}} /></span></td></tr>{{else}}<tr><td colspan="6" class="pk-muted">{{t "pallet.ui.kits.this-kit-has-no-components-yet"}}</td></tr>{{/each}}</tbody></table>
+            </section>
+            <span class="pk-hint">{{t "pallet.ui.kits.components-come-back-at-what-they"}}</span>
+        {{else}}
+            <Inventory::KitParts @plan={{this.plan}} @quantity={{this.quantity}} />
+            {{#if this.plan.lines.length}}
+                <div class="pk-fields">
+                    <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.kits.after-building"}}</b></div><table class="pk-t pk-c pk-tight"><thead><tr><th></th><th scope="col" class="pk-r">{{t "pallet.ui.kits.before"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.after"}}</th></tr></thead><tbody>{{#each this.result as |line|}}<tr><td class="pk-fill"><span class="pk-ell {{if line.isKit 'pk-strong'}}" title={{line.name}}>{{line.name}}</span></td><td class="pk-r">{{this.f.num line.before}}</td><td class="pk-r {{if (lt line.after 0) 'pk-t-crit'}}"><b>{{this.f.num line.after}}</b></td></tr>{{/each}}</tbody></table></section>
+                    <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.kits.what-one-kit-costs"}}</b></div><dl class="pk-stk-facts is-wide"><div><dt>{{t "pallet.ui.kits.components"}}</dt><dd>{{this.f.money this.plan.parts_cost this.kit.currency}}</dd></div><div><dt>{{t "pallet.ui.kits.labour"}}</dt><dd>{{this.f.money this.labour this.kit.currency}}</dd></div><div><dt>{{t "pallet.ui.kits.one-kit"}}</dt><dd><b>{{this.f.money this.cost this.kit.currency}}</b></dd></div></dl>{{#if this.plan.unpriced.length}}<div class="pk-cardnote pk-meta">{{t "pallet.ui.kits.no-cost-is-set-for"}} {{join ", " this.plan.unpriced}}.</div>{{/if}}</section>
+                </div>
+            {{/if}}
+        {{/if}}
+    {{else if (and this.kit this.warehouse (not this.loadError))}}<span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}
+</div>
+<footer class="pk-foot">
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.kits.cancel"}}</button><span class="pk-sp"></span>
+    <button type="button" class="pk-btn" disabled={{or this.busy (not this.isReady)}} {{on "click" this.save}}><PkIcon @name="save" />{{t "pallet.ui.kits.save-draft"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canPost)}} {{on "click" this.post}}><PkIcon @name="check" />{{if this.isBreak (t "pallet.ui.kits.break-count-kits" count=this.quantity) (t "pallet.ui.kits.build-count-kits" count=this.quantity)}}</button>
+</footer>

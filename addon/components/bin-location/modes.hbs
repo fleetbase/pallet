@@ -1,0 +1,2 @@
+{{! Table, tree or floor: three views of the same locations. }}
+<span class="pk-seg pk-loc-modes" ...attributes>{{#each @list.modes key="id" as |mode|}}<button type="button" class={{if (eq mode.id @list.mode) "pk-on"}} aria-pressed={{if (eq mode.id @list.mode) "true" "false"}} {{on "click" (fn @list.goMode mode.id)}}>{{mode.label}}</button>{{/each}}</span>

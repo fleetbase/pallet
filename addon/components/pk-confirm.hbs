@@ -1,0 +1,9 @@
+<PkHead @icon={{or this.question.icon "warning"}} @title={{this.question.title}} @tone={{if this.question.danger "pk-crit pk-toned" "pk-warn pk-toned"}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    <p class="pk-para">{{this.question.body}}</p>
+</div>
+<footer class="pk-foot">
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{or this.question.cancel (t "common.cancel")}}</button>
+    <button type="button" class="pk-btn {{if this.question.danger 'pk-danger' 'pk-p'}}" data-autofocus {{on "click" this.yes}}>{{or this.question.accept (t "common.continue")}}</button>
+</footer>

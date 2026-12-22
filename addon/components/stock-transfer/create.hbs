@@ -1,0 +1,75 @@
+<PkHead @icon="truck" @title={{or this.number (t "pallet.ui.transfers.new-transfer")}} @sub={{this.sub}} @onClose={{@cancel}}>{{#let (this.words.state (hash state=this.state)) as |badge|}}<span class="pk-b pk-dot {{badge.tone}}">{{badge.text}}</span>{{/let}}</PkHead>
+<PkSteps @steps={{this.words.steps}} @at={{0}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if (eq this.isReady false)}}
+        {{#unless this.loadError}}{{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}{{/unless}}
+    {{else}}
+        <div class="pk-fields pk-4">
+            <div class="pk-fld"><span>{{t "pallet.ui.transfers.from"}} <b class="pk-t-crit">*</b></span><PkPick @endpoint="warehouses" @value={{this.draft.from}} @onPick={{this.setFrom}} @placeholder={{t "pallet.ui.transfers.choose"}} @name={{t "pallet.ui.transfers.from"}} /></div>
+            <div class="pk-fld"><span>{{t "pallet.ui.transfers.to"}} <b class="pk-t-crit">*</b></span><PkPick @endpoint="warehouses" @value={{this.draft.to}} @onPick={{this.setter "draft" "to"}} @placeholder={{t "pallet.ui.transfers.choose"}} @name={{t "pallet.ui.transfers.to"}} /></div>
+            <label class="pk-fld"><span>{{t "pallet.ui.transfers.type"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "type")}}>{{#each this.words.types key="id" as |type|}}<option value={{type.id}} selected={{eq type.id this.draft.type}}>{{type.name}}</option>{{/each}}</select></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.transfers.needed-by"}}</span><input type="date" class="pk-in" value={{this.draft.needed}} {{on "input" (this.bind "draft" "needed")}} /></label>
+        </div>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.transfers.lines"}}</b><i class="pk-cnt">{{this.lines.length}}</i><span class="pk-sp"></span>
+                <button type="button" class="pk-btn pk-sm" disabled={{or this.busy (not this.hasBoth)}} {{on "click" this.addLow}}><PkIcon @name="inbox" />{{t "pallet.ui.transfers.add-what-to-is-low-on" to=this.toName}}</button>
+                <button type="button" class="pk-btn pk-sm" disabled={{or this.busy (not this.draft.from)}} aria-expanded={{if (eq this.pasting null) "false" "true"}} {{on "click" this.togglePaste}}><PkIcon @name="clipboard" />{{t "pallet.ui.transfers.paste-lines"}}</button>
+            </div>
+            {{#if (not-eq this.pasting null)}}
+                <div class="pk-pad pk-ctl-paste">
+                    <label class="pk-fld"><span>{{t "pallet.ui.transfers.one-line-each-sku-or-barcode"}}</span><textarea class="pk-in pk-mono" rows="4" data-autofocus value={{this.pasting}} placeholder="SKU-001, 20" {{on "input" this.typePaste}}></textarea></label>
+                    {{#if this.unknown.length}}<span class="pk-err"><PkIcon @name="warning" @size={{12}} />{{t "pallet.ui.transfers.n-these-rows-match-no-product" n=this.unknown.length}}</span>{{/if}}
+                    <div class="pk-row pk-g8"><button type="button" class="pk-btn pk-sm pk-p" disabled={{or this.busy (not this.pasting)}} {{on "click" this.readPaste}}>{{t "pallet.ui.transfers.add-these-lines"}}</button><button type="button" class="pk-btn pk-sm" {{on "click" this.togglePaste}}>{{t "pallet.ui.transfers.close"}}</button></div>
+                </div>
+            {{/if}}
+            {{#if this.rows.length}}
+                <div class="pk-ctl-wide">
+                    <table class="pk-t pk-c">
+                        <thead><tr><th>#</th><th>{{t "pallet.ui.transfers.product"}}</th><th>{{t "pallet.ui.transfers.lot"}}</th><th>{{t "pallet.ui.transfers.from"}}</th><th class="pk-r">{{t "pallet.ui.transfers.free"}}</th><th class="pk-r">{{t "pallet.ui.transfers.quantity"}}</th><th class="pk-r">{{t "pallet.ui.transfers.at-to" to=this.toName}}</th><th><span class="sr-only">{{t "pallet.ui.transfers.remove"}}</span></th></tr></thead>
+                        <tbody>
+                            {{#each this.rows key="key" as |row|}}
+                                <tr class={{if row.error "pk-er"}}>
+                                    <td class="pk-muted">{{row.number}}</td>
+                                    <td class="pk-fill"><PkCell @cell={{hash text=row.product.name icon="box" photo=row.product.photo}} /></td>
+                                    <td>{{#if row.hasLots}}<select class="pk-in pk-ctl-lot pk-mono" aria-label={{t "pallet.ui.transfers.lot"}} {{on "change" (fn this.setLot row)}}><option value="" selected={{not row.inventory_uuid}}>{{or row.lot_number (t "pallet.ui.transfers.any-oldest-first")}}</option>{{#each row.choices key="inventory_uuid" as |choice|}}<option value={{choice.inventory_uuid}} selected={{eq choice.inventory_uuid row.inventory_uuid}}>{{this.choiceName choice}}</option>{{/each}}</select>{{else}}<span class="pk-muted">{{t "pallet.ui.transfers.not-tracked"}}</span>{{/if}}</td>
+                                    <td class="pk-mono pk-ell" title={{row.places}}>{{row.places}}</td>
+                                    <td class="pk-r {{if row.error 'pk-strong pk-t-crit'}}">{{row.free}}</td>
+                                    <td class="pk-r"><input placeholder="0" type="number" min="1" step="1" class="pk-in pk-num-in pk-ctl-qty {{if row.error 'pk-bad'}}" aria-label={{t "pallet.ui.transfers.quantity"}} value={{row.quantity}} {{on "input" (fn this.setQuantity row)}} /></td>
+                                    <td class="pk-r">{{row.there}}</td>
+                                    <td><button type="button" class="pk-ib" aria-label={{t "pallet.ui.transfers.remove"}} title={{t "pallet.ui.transfers.remove"}} {{on "click" (fn this.remove row)}}><PkIcon @name="trash" @size={{13}} /></button></td>
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </div>
+            {{/if}}
+            <div class="pk-pad pk-ctl-adder"><PkScan @warehouse={{this.draft.from.uuid}} @onFound={{this.found}} @label={{t "pallet.ui.transfers.scan-a-product-or-lot"}} /><PkPick @endpoint="products" @icon="search" @onPick={{this.pickProduct}} @placeholder={{t "pallet.ui.transfers.search-a-product"}} @name={{t "pallet.ui.transfers.search-a-product"}} /></div>
+        </section>
+        {{#each this.issues key="key" as |row|}}
+            <div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{t "pallet.ui.transfers.line-n-2" n=row.number}} {{row.error.message}}</span><span class="pk-sp"></span>{{#if row.error.free}}<button type="button" class="pk-lk" {{on "click" (fn this.setToFree row)}}>{{t "pallet.ui.transfers.set-to-n" n=row.error.free}}</button>{{/if}}<button type="button" class="pk-lk" {{on "click" (fn this.remove row)}}>{{t "pallet.ui.transfers.remove-line"}}</button></div>
+        {{/each}}
+        {{#each this.giving key="key" as |row|}}
+            <div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.transfers.line-n-units-of-these-are" n=row.number units=row.gives}}</span></div>
+        {{/each}}
+        <div class="pk-ctl-trio">
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.totals"}}</b></div><div class="pk-pad pk-ctl-facts">{{#each this.totals key="name" as |row|}}<div><span>{{row.name}}</span><b>{{row.value}}</b></div>{{#if row.note}}<span class="pk-hint">{{row.note}}</span>{{/if}}{{/each}}</div></section>
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.at-the-source-after-reserving"}}</b></div><div class="pk-pad pk-ctl-facts">{{#each this.preview.source key="name" as |row|}}<div><span class="pk-ell" title={{row.name}}>{{row.name}}</span><b>{{t "pallet.ui.transfers.from-to-free" from=(this.f.num row.before) to=(this.f.num row.after)}}</b></div>{{#if row.below}}<span class="pk-b pk-warn">{{t "pallet.ui.transfers.below-its-reorder-point"}}</span>{{/if}}{{else}}<span class="pk-hint">{{t "pallet.ui.transfers.add-a-line-to-see-what"}}</span>{{/each}}</div></section>
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.approval"}}</b></div><div class="pk-pad pk-col pk-g8">{{#if this.approval}}<span>{{this.approval.text}}</span>{{#if this.approval.required}}<span class="pk-row pk-g8"><PkIcon @name="user" @size={{13}} />{{#if this.approval.person}}<b>{{this.approval.person.name}}</b> <span class="pk-muted">· {{this.approval.warehouse}}</span>{{else}}<span class="pk-muted">{{t "pallet.ui.transfers.no-manager-is-set-on-warehouse" warehouse=this.approval.warehouse}}</span>{{/if}}</span>{{/if}}{{else}}<span class="pk-hint">{{t "pallet.ui.transfers.shown-once-there-is-a-source"}}</span>{{/if}}</div></section>
+        </div>
+        <div class="pk-fields">
+            <label class="pk-fld"><span>{{t "pallet.ui.transfers.notes-for-the-picker"}}</span><textarea placeholder={{t "pallet.ui.hints.what-to-pick-first-how-to"}} class="pk-in" rows="2" value={{this.draft.notes}} {{on "input" (this.bind "draft" "notes")}}></textarea></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.transfers.reference"}}</span><textarea placeholder={{t "pallet.ui.hints.optional"}} class="pk-in" rows="2" value={{this.draft.reference}} {{on "input" (this.bind "draft" "reference")}}></textarea></label>
+        </div>
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.transfers.cancel"}}</button>
+    <span class="pk-sp"></span>
+    {{#if (eq this.state "pending")}}
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canSubmit)}} {{on "click" (fn this.save false)}}><PkIcon @name="check" />{{t "pallet.ui.transfers.save-changes"}}</button>
+    {{else}}
+        <button type="button" class="pk-btn" disabled={{or this.busy (not this.canSave)}} {{on "click" (fn this.save false)}}>{{t "pallet.ui.transfers.save-draft"}}</button>
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canSubmit)}} {{on "click" (fn this.save true)}}><PkIcon @name="send" />{{t "pallet.ui.transfers.submit-for-approval"}}</button>
+    {{/if}}
+</footer>

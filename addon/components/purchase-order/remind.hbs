@@ -1,0 +1,16 @@
+<PkHead @icon="mail" @title={{if this.isOne (t "pallet.ui.purchasing.remind-the-supplier") (t "pallet.ui.purchasing.remind-suppliers")}} @sub={{this.sub}} @onClose={{@cancel}} />
+<form class="pk-po-flow" {{on "submit" this.send}}>
+    <div class="pk-flow-body">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+        {{#if this.draft}}
+            <div class="pk-fld"><span>{{t "pallet.ui.purchasing.to"}}</span><PurchaseOrder::Recipients @value={{this.draft.to}} @onChange={{this.setTo}} @label={{t "pallet.ui.purchasing.to"}} @placeholder={{t "pallet.ui.purchasing.email-address"}} /></div>
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.subject"}}</span><input placeholder={{t "pallet.ui.hints.reminder-purchase-order"}} type="text" class="pk-in" value={{this.draft.subject}} {{on "input" (this.bind "draft" "subject")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.message"}}</span><textarea placeholder={{t "pallet.ui.hints.what-you-are-waiting-for"}} class="pk-in" rows="5" value={{this.draft.message}} {{on "input" (this.bind "draft" "message")}}></textarea></label>
+        {{else if this.isOne}}{{#if this.body}}<div class="pk-callout pk-warn"><PkIcon @name="info" /><span>{{t "pallet.ui.purchasing.this-order-is-not-with-the"}}</span></div>{{else if (not this.loadError)}}<span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}
+        {{else}}
+            <p class="pk-para">{{t "pallet.ui.purchasing.each-supplier-gets-an-email-with"}}</p>
+            <table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.purchasing.order"}}</th><th scope="col">{{t "pallet.ui.purchasing.supplier"}}</th><th scope="col">{{t "pallet.ui.purchasing.expected"}}</th></tr></thead><tbody>{{#each this.orders key="uuid" as |order|}}<tr><td class="pk-mono">{{order.number}}</td><td class="pk-fill"><span class="pk-ell">{{or order.supplier.name "—"}}</span></td><td>{{this.f.date order.expected_at}}</td></tr>{{/each}}</tbody></table>
+        {{/if}}
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.purchasing.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy this.isBlocked}}><PkIcon @name="send" />{{if this.busy (t "pallet.ui.purchasing.sending") (t "pallet.ui.purchasing.send-reminder")}}</button></footer>
+</form>

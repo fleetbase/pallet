@@ -1,0 +1,49 @@
+<PkHead @icon="clipboard" @title={{t "pallet.ui.counts.plan-a-count"}} @sub={{this.sub}} @onClose={{@cancel}}><span class="pk-b pk-neu pk-dot">{{t "pallet.ui.counts.draft"}}</span></PkHead>
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    <div class="pk-fields pk-4">
+        <div class="pk-fld"><span>{{t "pallet.ui.counts.warehouse"}} <b class="pk-t-crit">*</b></span><PkPick @endpoint="warehouses" @value={{this.draft.warehouse}} @onPick={{this.setWarehouse}} @placeholder={{t "pallet.ui.counts.choose"}} @name={{t "pallet.ui.counts.warehouse"}} /></div>
+        <label class="pk-fld"><span>{{t "pallet.ui.counts.when"}}</span><input type="datetime-local" class="pk-in" value={{this.draft.scheduled}} {{on "input" (this.bind "draft" "scheduled")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.counts.due"}}</span><input type="datetime-local" class="pk-in" value={{this.draft.due}} {{on "input" (this.bind "draft" "due")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.counts.repeat"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "repeat")}}><option value="">{{t "pallet.ui.counts.once"}}</option><option value="7">{{t "pallet.ui.counts.every-7-days"}}</option><option value="30">{{t "pallet.ui.counts.every-30-days"}}</option><option value="90">{{t "pallet.ui.counts.every-90-days"}}</option></select></label>
+    </div>
+    <div class="pk-fld"><span>{{t "pallet.ui.counts.what-to-count"}}</span>
+        <div class="pk-seg pk-ctl-seg" role="group" aria-label={{t "pallet.ui.counts.what-to-count"}}>{{#each this.kinds key="id" as |kind|}}<button type="button" class={{if (eq kind.id this.kind) "pk-on"}} aria-pressed={{if (eq kind.id this.kind) "true" "false"}} {{on "click" (fn this.setKind kind.id)}}>{{kind.name}}</button>{{/each}}</div>
+        {{#if this.draft.warehouse}}
+            <div class="pk-row pk-wrap pk-g8">
+                {{#if (eq this.kind "zone")}}
+                    {{#each this.zones key="uuid" as |zone|}}<button type="button" class="pk-chip {{if zone.isOn 'pk-chip-on'}}" aria-pressed={{if zone.isOn "true" "false"}} {{on "click" (fn this.flip "zones" zone)}}>{{#if zone.isOn}}<PkIcon @name="check" @size={{11}} />{{/if}}{{zone.name}} <i>{{zone.locations}}</i></button>{{else}}<span class="pk-hint">{{t "pallet.ui.counts.this-warehouse-has-no-zones-count"}}</span>{{/each}}
+                {{else if (eq this.kind "class")}}
+                    {{#each this.classes key="class" as |row|}}<button type="button" class="pk-chip {{if row.isOn 'pk-chip-on'}}" aria-pressed={{if row.isOn "true" "false"}} {{on "click" (fn this.flip "classes" row.class)}}>{{#if row.isOn}}<PkIcon @name="check" @size={{11}} />{{/if}}{{t "pallet.ui.counts.class-name" name=row.class}} <i>{{row.products}}</i></button>{{/each}}
+                {{else if (eq this.kind "locations")}}
+                    {{#each this.chosen.locations key="uuid" as |one|}}<button type="button" class="pk-chip pk-chip-on pk-mono" title={{t "pallet.ui.counts.take-off"}} {{on "click" (fn this.flip "locations" one)}}>{{this.nameOf one}}<PkIcon @name="x" @size={{10}} /></button>{{/each}}
+                    <span class="pk-ctl-place"><PkPick @endpoint="bin-locations" @icon="search" @params={{hash warehouse=this.draft.warehouse.uuid}} @label={{this.nameOf}} @onPick={{fn this.add "locations"}} @placeholder={{t "pallet.ui.counts.add-a-location"}} @name={{t "pallet.ui.counts.add-a-location"}} /></span>
+                {{else if (eq this.kind "products")}}
+                    {{#each this.chosen.products key="uuid" as |one|}}<button type="button" class="pk-chip pk-chip-on" title={{t "pallet.ui.counts.take-off"}} {{on "click" (fn this.flip "products" one)}}>{{one.name}}<PkIcon @name="x" @size={{10}} /></button>{{/each}}
+                    <span class="pk-ctl-place"><PkPick @endpoint="products" @icon="search" @meta={{this.skuOf}} @onPick={{fn this.add "products"}} @placeholder={{t "pallet.ui.counts.add-a-product"}} @name={{t "pallet.ui.counts.add-a-product"}} /></span>
+                {{else if (eq this.kind "variance")}}<span class="pk-hint">{{t "pallet.ui.counts.n-lines-were-off-the-last" n=this.scopes.variance}}</span>
+                {{else if (eq this.kind "stale")}}<label class="pk-row pk-g8"><span>{{t "pallet.ui.counts.not-counted-in"}}</span><span class="pk-in pk-ctl-unit"><input placeholder="0" type="number" min="1" value={{this.days}} {{on "input" this.setDays}} /><span class="pk-u">{{t "pallet.ui.counts.days"}}</span></span></label>
+                {{else}}<span class="pk-hint">{{t "pallet.ui.counts.every-location-and-product-in-warehouse" warehouse=this.draft.warehouse.name}}</span>{{/if}}
+                {{#if this.total}}<span class="pk-meta">{{this.total}}</span>{{/if}}
+            </div>
+        {{else}}<span class="pk-hint">{{t "pallet.ui.counts.choose-a-warehouse-first"}}</span>{{/if}}
+    </div>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.counts.rules"}}</b></div>
+        {{#each this.toggles key="key" as |rule|}}<div class="pk-ctl-rule"><span class="pk-col"><b>{{rule.name}}</b><span class="pk-meta">{{rule.note}}</span></span><button type="button" class="pk-tg {{if rule.isOn 'pk-on'}}" role="switch" aria-checked={{if rule.isOn "true" "false"}} aria-label={{rule.name}} {{on "click" (fn this.flipRule rule.key)}}></button></div>{{/each}}
+        <div class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.counts.count-again-when-off-by-more"}}</b><span class="pk-meta">{{t "pallet.ui.counts.either-limit-is-enough-the-recount"}}</span></span>
+            <span class="pk-row pk-g8"><span class="pk-in pk-ctl-unit"><input placeholder="0" type="number" min="0" aria-label={{t "pallet.ui.counts.units"}} value={{this.rules.units}} {{on "input" (this.bind "rules" "units" "int")}} /><span class="pk-u">{{t "pallet.ui.counts.units-2"}}</span></span><span class="pk-in pk-ctl-unit"><input placeholder="0" type="number" min="0" step="0.5" aria-label={{t "pallet.ui.counts.percent"}} value={{this.rules.percent}} {{on "input" (this.bind "rules" "percent" "number")}} /><span class="pk-u">%</span></span></span>
+        </div>
+    </section>
+    {{#if this.picking}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.counts.lists-still-picks-from-here-the" lists=this.picking}}</span></div>{{/if}}
+    {{#if this.preview}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.counts.preview"}}</b><span class="pk-meta">{{t "pallet.ui.counts.n-lines" n=this.preview.total}}</span><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.counts.minutes-min-n-tasks" minutes=this.preview.minutes n=this.preview.tasks.length}}</span></div>
+            <div class="pk-ctl-wide"><table class="pk-t pk-c"><thead><tr><th>{{t "pallet.ui.counts.location"}}</th><th>{{t "pallet.ui.counts.product"}}</th><th>{{t "pallet.ui.counts.lot"}}</th><th class="pk-r">{{t "pallet.ui.counts.expected"}}</th></tr></thead>
+                <tbody>{{#each this.preview.lines as |line|}}<tr><td class="pk-mono">{{or line.location (t "pallet.ui.counts.unbinned")}}</td><td class="pk-fill">{{#if line.product}}{{line.product}}{{else}}<span class="pk-muted">{{t "pallet.ui.counts.empty-to-check"}}</span>{{/if}}</td><td class="pk-mono">{{this.f.text line.lot}}</td><td class="pk-r">{{#if (eq line.expected null)}}<span class="pk-muted">{{t "pallet.ui.counts.hidden"}}</span>{{else}}{{this.f.num line.expected}}{{/if}}</td></tr>{{else}}<tr><td colspan="4" class="pk-muted">{{t "pallet.ui.counts.nothing-to-count-in-this-scope"}}</td></tr>{{/each}}</tbody>
+            </table></div>
+        </section>
+    {{/if}}
+    <label class="pk-fld"><span>{{t "pallet.ui.counts.note"}}</span><input placeholder={{t "pallet.ui.hints.anything-the-counters-should-know"}} class="pk-in" value={{this.draft.notes}} {{on "input" (this.bind "draft" "notes")}} /></label>
+</div>
+<footer class="pk-foot"><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.counts.cancel"}}</button><span class="pk-sp"></span><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.preview.total)}} {{on "click" this.save}}><PkIcon @name="check" />{{t "pallet.ui.counts.plan-count"}}</button></footer>

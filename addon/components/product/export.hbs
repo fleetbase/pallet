@@ -1,0 +1,27 @@
+<PkHead @icon="arrow-up" @title={{t "pallet.ui.products.export-products"}} @sub={{t "pallet.ui.products.downloads-as-a-file-nothing-in"}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    <fieldset class="pk-fld"><span>{{t "pallet.ui.products.rows"}}</span><div class="pk-row pk-wrap pk-g16">
+        {{#each this.rowChoices key="id" as |choice|}}<label class="pk-row"><input type="radio" class="pk-rd" name="rows" checked={{eq this.draft.rows choice.id}} {{on "change" (fn this.choose "rows" choice.id)}} />{{choice.label}}</label>{{/each}}
+    </div></fieldset>
+    <fieldset class="pk-fld"><span>{{t "pallet.ui.products.format"}}</span><div class="pk-row pk-wrap pk-g16">
+        {{#each this.formats key="id" as |choice|}}<label class="pk-row"><input type="radio" class="pk-rd" name="format" checked={{eq this.draft.format choice.id}} {{on "change" (fn this.choose "format" choice.id)}} />{{choice.label}}</label>{{/each}}
+    </div></fieldset>
+    <fieldset class="pk-fld"><span class="pk-row">{{t "pallet.ui.products.columns"}}<span class="pk-sp"></span>{{#unless this.isTemplate}}<button type="button" class="pk-lk" {{on "click" this.onlyVisible}}>{{t "pallet.ui.products.visible-only"}}</button><button type="button" class="pk-lk" {{on "click" this.all}}>{{t "pallet.ui.products.all-count" count=this.choices.length}}</button>{{/unless}}</span>
+        <div class="pk-checks">
+            {{#each this.choices key="id" as |choice|}}<label class="pk-row"><input type="checkbox" class="pk-cb" checked={{choice.isOn}} disabled={{this.isTemplate}} {{on "change" (fn this.toggle choice.id)}} />{{choice.label}}</label>{{/each}}
+            {{#unless this.isTemplate}}<label class="pk-row"><input type="checkbox" class="pk-cb" checked={{this.draft.variants}} {{on "change" (this.bind "draft" "variants")}} />{{t "pallet.ui.products.variants-as-rows"}}</label>{{/unless}}
+        </div>
+    </fieldset>
+    {{#unless this.isTemplate}}
+        <fieldset class="pk-fld"><span>{{t "pallet.ui.products.stock"}}</span><div class="pk-row pk-wrap pk-g16">
+            {{#each this.stocks key="id" as |choice|}}<label class="pk-row"><input type="radio" class="pk-rd" name="stock" checked={{eq this.draft.stock choice.id}} {{on "change" (fn this.choose "stock" choice.id)}} />{{choice.label}}</label>{{/each}}
+        </div></fieldset>
+    {{/unless}}
+</div>
+<footer class="pk-foot">
+    <span class="pk-meta">{{t "pallet.ui.products.columns-columns-count-products" columns=this.expanded.length count=this.count}}</span>
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.products.cancel"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.expanded.length)}} {{on "click" this.save}}><PkIcon @name="arrow-up" />{{t "pallet.ui.products.export"}}</button>
+</footer>

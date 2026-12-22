@@ -1,0 +1,83 @@
+{{#if this.isMap}}
+    <Warehouse::Map @list={{this}} />
+{{else}}
+    <PkList @list={{this}} @title={{t "pallet.ui.warehouses.warehouses"}} @searchPlaceholder={{t "pallet.ui.warehouses.search-warehouses"}} ...attributes>
+        <:actions>
+            <Warehouse::ViewSwitch @list={{this}} />
+            <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.warehouses.export"}}</button>
+            <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.warehouses.new"}}</button>
+        </:actions>
+        <:above>
+            {{#if (and this.counts.views (not this.counts.default) this.counts.views.all)}}
+                <div class="pk-wh-notice">
+                    <div class="pk-callout pk-info"><PkIcon @name="info" /><span><b>{{t "pallet.ui.warehouses.no-warehouse-is-the-default"}}</b> {{t "pallet.ui.warehouses.receipts-sales-orders-and-adjustments-that"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.chooseDefault}}>{{t "pallet.ui.warehouses.choose-default"}}</button></div>
+                </div>
+            {{/if}}
+        </:above>
+        <:bulk>
+            <span class="pk-vr"></span>
+            <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.setAll "active")}}>{{t "pallet.ui.warehouses.set-active"}}</button>
+            <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.setAll "maintenance")}}>{{t "pallet.ui.warehouses.set-maintenance"}}</button>
+            <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.warehouses.export"}}</button>
+        </:bulk>
+        <:menu as |row|>
+            <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.warehouses.open"}}</button>
+            <button type="button" class="pk-mi" {{on "click" (fn this.edit row)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.warehouses.edit"}}</button>
+            <button type="button" class="pk-mi" {{on "click" (fn this.ownWindow row)}}><PkIcon @name="external" @size={{13}} />{{t "pallet.ui.warehouses.open-in-its-own-window"}}</button>
+            <hr />
+            <button type="button" class="pk-mi" disabled={{or row.is_default (not-eq row.status "active")}} {{on "click" (fn this.chooseDefault row)}}><PkIcon @name="star" @size={{13}} />{{t "pallet.ui.warehouses.set-as-default"}}{{#if row.is_default}}<span class="pk-end pk-meta">{{t "pallet.ui.warehouses.the-default-now"}}</span>{{else if (not-eq row.status "active")}}<span class="pk-end pk-meta">{{if (eq row.status "maintenance") (t "pallet.ui.warehouses.in-maintenance") (t "pallet.ui.warehouses.not-active")}}</span>{{/if}}</button>
+            <button type="button" class="pk-mi" disabled={{not row.point}} {{on "click" (fn this.onMap row)}}><PkIcon @name="map" @size={{13}} />{{t "pallet.ui.warehouses.view-on-map"}}{{#unless row.point}}<span class="pk-end pk-meta">{{if row.has_place (t "pallet.ui.warehouses.not-placed") (t "pallet.ui.warehouses.no-address")}}</span>{{/unless}}</button>
+            <button type="button" class="pk-mi" {{on "click" (fn this.openTab row "structure")}}><PkIcon @name="tree" @size={{13}} />{{t "pallet.ui.warehouses.zones-and-locations"}}</button>
+            <button type="button" class="pk-mi" disabled={{not row.locations}} {{on "click" (fn this.printLabels row)}}><PkIcon @name="printer" @size={{13}} />{{t "pallet.ui.warehouses.print-location-labels"}}{{#unless row.locations}}<span class="pk-end pk-meta">{{t "pallet.ui.warehouses.no-locations"}}</span>{{/unless}}</button>
+            <hr />
+            {{#if (eq row.status "active")}}
+                <button type="button" class="pk-mi" {{on "click" (fn this.setStatus row "maintenance")}}><PkIcon @name="ban" @size={{13}} />{{t "pallet.ui.warehouses.set-to-maintenance"}}</button>
+            {{else}}
+                <button type="button" class="pk-mi" {{on "click" (fn this.setStatus row "active")}}><PkIcon @name="play" @size={{13}} />{{t "pallet.ui.warehouses.set-active"}}</button>
+            {{/if}}
+            <button type="button" class="pk-mi pk-crit" {{on "click" (fn this.remove row)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.warehouses.delete"}}</button>
+        </:menu>
+        <:below>
+            {{#if this.setup.length}}
+                <div class="pk-wh-setup">
+                    <div class="pk-card">
+                        <div class="pk-ch"><b>{{t "pallet.ui.warehouses.setup-checklist"}}</b><i class="pk-cnt">{{this.setup.length}}</i><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" (fn this.go (hash view="needs_setup"))}}>{{t "pallet.ui.warehouses.the-needs-setup-view"}}</button></div>
+                        <table class="pk-t pk-c pk-tight">
+                            <thead><tr><th scope="col">{{t "pallet.ui.warehouses.warehouse"}}</th>{{#each this.checkNames as |name|}}<th scope="col">{{name}}</th>{{/each}}<th scope="col"><span class="sr-only">{{t "pallet.ui.warehouses.fix"}}</span></th></tr></thead>
+                            <tbody>
+                                {{#each this.setup key="uuid" as |row|}}
+                                    <tr>
+                                        <td class="pk-strong">{{row.name}}</td>
+                                        {{#each row.cells key="key" as |cell|}}
+                                            <td><span class="pk-row {{if cell.isDone 'pk-t-ok' 'pk-t-warn'}}"><PkIcon @name={{if cell.isDone "check" "x"}} @size={{13}} /><span class="sr-only">{{if cell.isDone (t "pallet.ui.warehouses.done") (t "pallet.ui.warehouses.missing")}}</span>{{#if cell.note}}<span class="pk-muted">{{cell.note}}</span>{{/if}}</span></td>
+                                        {{/each}}
+                                        <td class="pk-r"><button type="button" class="pk-lk" {{on "click" (fn this.finish row)}}>{{t "pallet.ui.warehouses.finish-setup"}}</button></td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {{/if}}
+        </:below>
+        <:foot>
+            {{#let this.counts.totals as |totals|}}
+                {{#if totals}}
+                    <span>{{t "pallet.ui.warehouses.count-warehouses" count=totals.warehouses}}</span>
+                    <span>{{t "pallet.ui.warehouses.count-zones" count=totals.zones}}</span>
+                    <span>{{t "pallet.ui.warehouses.count-locations" count=totals.locations}}</span>
+                    <span>{{t "pallet.ui.warehouses.units-units-on-hand" units=(this.f.num totals.on_hand)}}</span>
+                    {{#if totals.unbinned}}<span class="pk-t-warn">{{t "pallet.ui.warehouses.units-unbinned" units=(this.f.num totals.unbinned)}}</span>{{/if}}
+                {{/if}}
+            {{/let}}
+        </:foot>
+        <:empty>
+            <div class="pk-empty">
+                <span class="pk-tile"><PkIcon @name="warehouse" @size={{20}} /></span>
+                <b>{{t "pallet.ui.warehouses.no-warehouses-yet"}}</b>
+                <span>{{t "pallet.ui.warehouses.a-warehouse-is-where-stock-is"}}</span>
+                <button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.warehouses.new-warehouse"}}</button>
+            </div>
+        </:empty>
+    </PkList>
+{{/if}}

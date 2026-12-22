@@ -1,0 +1,13 @@
+<PkList @list={{this}} @title={{t "pallet.ui.kits.kits"}} @searchPlaceholder={{t "pallet.ui.kits.search-number-kit-sku"}} @note={{t "pallet.ui.kits.building-uses-up-components-and-adds"}} @openId={{@controller.open}} ...attributes>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.make "break")}}><PkIcon @name="split" />{{t "pallet.ui.kits.break-kits"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" (fn this.make "build")}}><PkIcon @name="kit" />{{t "pallet.ui.kits.build-kits"}}</button>
+    </:actions>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.kits.open"}}</button>
+        {{#if row.kit_id}}<button type="button" class="pk-mi" {{on "click" (fn this.openKit row)}}><PkIcon @name="kit" @size={{13}} />{{t "pallet.ui.kits.open-the-kit-product"}}</button>{{/if}}
+        <hr />
+        <button type="button" class="pk-mi" {{on "click" (fn this.copyText row.number)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.kits.copy-number"}}</button>
+    </:menu>
+    <:empty><div class="pk-empty"><span class="pk-tile"><PkIcon @name="kit" @size={{20}} /></span><b>{{t "pallet.ui.kits.no-kits-built-yet"}}</b><span>{{#if this.counts.kits}}{{t "pallet.ui.kits.pick-a-kit-and-how-many"}}{{else}}{{t "pallet.ui.kits.make-a-product-a-kit-first"}}{{/if}}</span>{{#if this.counts.kits}}<button type="button" class="pk-btn pk-p" {{on "click" (fn this.make "build")}}>{{t "pallet.ui.kits.build-kits"}}</button>{{/if}}</div></:empty>
+</PkList>

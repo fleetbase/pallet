@@ -1,0 +1,33 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+{{#if this.body}}
+    {{#let this.body as |body|}}
+        <div class="pk-strip">
+            <div><span>{{t "pallet.ui.receiving.order-total"}}</span><b>{{this.f.money body.order_total body.order_currency}}</b></div>
+            <div><span>{{t "pallet.ui.receiving.received-value"}}</span><b>{{this.f.money body.received_value body.currency}}</b></div>
+            <div><span>{{t "pallet.ui.receiving.landed-costs-2"}}</span><b>{{this.f.money body.landed body.currency}}</b><i class="pk-ell">{{this.types}}</i></div>
+            <div><span>{{t "pallet.ui.receiving.to-stock"}}</span><b>{{this.f.money body.to_stock body.currency}}</b></div>
+            <div><span>{{t "pallet.ui.receiving.to-cogs"}}</span><b>{{this.f.money body.to_used body.currency}}</b>{{#if body.used_units}}<i class="pk-ell">{{t "pallet.ui.receiving.count-units-already-used" count=body.used_units}}</i>{{/if}}</div>
+            <div><span>{{t "pallet.ui.receiving.landed-total"}}</span><b>{{this.f.money body.landed_total body.currency}}</b></div>
+        </div>
+        {{#if this.costs.length}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.receiving.landed-costs-2"}}</b><i class="pk-cnt">{{this.costs.length}}</i><span class="pk-sp"></span>{{#unless body.is_locked}}<button type="button" class="pk-btn pk-sm" {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.receiving.add-a-cost"}}</button>{{/unless}}</div>
+                <table class="pk-t pk-c pk-rcv-slim">
+                    <thead><tr><th scope="col">{{t "pallet.ui.receiving.type"}}</th><th scope="col">{{t "pallet.ui.receiving.billed-by"}}</th><th scope="col" class="pk-rcv-more">{{t "pallet.ui.receiving.invoice"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.amount"}}</th><th scope="col" class="pk-rcv-more">{{t "pallet.ui.receiving.allocated-by"}}</th><th scope="col">{{t "pallet.ui.receiving.posted"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.receiving.reverse"}}</span></th></tr></thead>
+                    <tbody>{{#each this.costs key="uuid" as |cost|}}<tr><td><span class="pk-b pk-neu">{{cost.typeName}}</span></td><td class="pk-fill"><span class="pk-ell">{{this.f.text cost.billed_by}}</span></td><td class="pk-rcv-more pk-mono"><span class="pk-ell pk-rcv-cut">{{this.f.text cost.invoice}}</span></td><td class="pk-r">{{this.f.money cost.amount body.currency}}</td><td class="pk-rcv-more"><span class="pk-ell pk-rcv-cut" title={{cost.byName}}>{{cost.byName}}</span></td><td>{{this.f.when cost.posted_at}}</td><td class="pk-r">{{#if cost.isPosted}}<button type="button" class="pk-btn pk-sm" disabled={{or this.busy body.is_locked}} {{on "click" (fn this.reverse cost)}}><PkIcon @name="undo" />{{t "pallet.ui.receiving.reverse"}}</button>{{else}}<span class="pk-b pk-crit" title={{this.f.when cost.reversed_at}}>{{t "pallet.ui.receiving.reversed"}}</span>{{/if}}</td></tr>{{/each}}</tbody>
+                </table>
+            </section>
+        {{else}}
+            <div class="pk-empty"><span class="pk-tile"><PkIcon @name="calculator" @size={{20}} /></span><b>{{t "pallet.ui.receiving.no-landed-costs"}}</b><span>{{if body.receipts (t "pallet.ui.receiving.add-freight-duty-and-other-bills") (t "pallet.ui.receiving.bills-for-freight-and-duty-can")}}</span>{{#if (and body.receipts (not body.is_locked))}}<button type="button" class="pk-btn pk-p" {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.receiving.add-a-cost"}}</button>{{/if}}</div>
+        {{/if}}
+        {{#if this.history.length}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.receiving.cost-history"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.receiving.same-rows-appear-on-each-products"}}</span></div>
+                <table class="pk-t pk-c pk-rcv-slim">
+                    <thead><tr><th scope="col">{{t "pallet.ui.receiving.when"}}</th><th scope="col">{{t "pallet.ui.receiving.product"}}</th><th scope="col" class="pk-rcv-more">{{t "pallet.ui.receiving.source"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.qty"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.unit"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.on-hand"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.avg-before"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.avg-after"}}</th></tr></thead>
+                    <tbody>{{#each this.history as |row|}}<tr class={{if row.isLanded "pk-rcv-landed"}}><td>{{this.f.when row.at}}</td><td class="pk-fill"><span class="pk-ell">{{row.product}}</span></td><td class="pk-rcv-more"><span class="pk-ell pk-rcv-cut" title={{row.source}}>{{row.source}}</span></td><td class="pk-r">{{this.f.num row.quantity}}</td><td class="pk-rcv-more pk-r">{{row.unit}}</td><td class="pk-rcv-more pk-r">{{this.f.num row.on_hand}}</td><td class="pk-r">{{if (eq row.average_before null) "—" (this.f.money row.average_before body.currency)}}</td><td class="pk-r"><b>{{if (eq row.average_after null) "—" (this.f.money row.average_after body.currency)}}</b></td></tr>{{/each}}</tbody>
+                </table>
+            </section>
+        {{/if}}
+    {{/let}}
+{{else if (not this.loadError)}}<span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}

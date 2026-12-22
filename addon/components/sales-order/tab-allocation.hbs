@@ -1,0 +1,21 @@
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.selling.allocation-by-line"}}</b><span class="pk-sp"></span>{{#if this.canAct}}<label class="pk-row pk-g8"><span class="pk-meta">{{t "pallet.ui.selling.rule"}}</span><select class="pk-in pk-so-rule" {{on "change" this.pickRule}}>{{#each this.rules key="id" as |one|}}<option value={{one.id}} selected={{one.isOn}}>{{one.name}}</option>{{/each}}</select></label><button type="button" class="pk-btn pk-sm" {{on "click" this.again}}><PkIcon @name="refresh" />{{t "pallet.ui.selling.re-allocate"}}</button>{{else if this.order.can.allocate}}<span class="pk-meta pk-ell" title={{this.order.can.allocate}}>{{this.order.can.allocate}}</span>{{/if}}</div>
+    <table class="pk-t pk-c pk-so-alloc">
+        <thead><tr><th scope="col">{{t "pallet.ui.selling.lot"}}</th><th scope="col">{{t "pallet.ui.selling.location"}}</th><th scope="col">{{t "pallet.ui.selling.expiry"}}</th><th scope="col">{{t "pallet.ui.selling.received"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.qty"}}</th><th scope="col">{{t "pallet.ui.selling.reservation"}}</th><th scope="col">{{t "pallet.ui.selling.type"}}</th><th scope="col">{{t "pallet.ui.selling.state"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.selling.actions"}}</span></th></tr></thead>
+        {{#each this.groups key="key" as |group|}}
+            <tbody>
+                <tr class="pk-grp"><td colspan="9"><span class="pk-ell" title={{group.title}}>{{group.title}}</span></td></tr>
+                {{#each group.rows key="key" as |row|}}
+                    <tr><td class="pk-mono"><span class="pk-ell pk-so-lot" title={{row.lot}}>{{or row.lot "—"}}</span></td><td class={{if row.isPlace "pk-mono"}}><span class="pk-ell pk-so-where" title={{row.where}}>{{row.where}}</span></td><td class={{unless row.expires "pk-muted"}}>{{#if row.expires}}{{this.f.fullDate row.expires}}{{else}}{{t "pallet.ui.selling.no-expiry"}}{{/if}}</td><td>{{this.f.date row.received}}</td><td class="pk-r">{{this.f.num row.units}}</td><td><button type="button" class="pk-lk pk-mono" {{on "click" (fn this.open row.hold)}}>{{row.number}}</button></td><td><PkCell @cell={{row.kind}} /></td><td><PkCell @cell={{row.says}} /></td><td class="pk-r">{{#if row.canTransfer}}<button type="button" class="pk-btn pk-sm" {{on "click" this.transfer}}>{{t "pallet.ui.selling.transfer-2"}}</button>{{else if row.canRelease}}<button type="button" class="pk-btn pk-sm pk-ghost" {{on "click" (fn this.release row.hold)}}>{{t "pallet.ui.selling.release"}}</button>{{/if}}</td></tr>
+                {{/each}}
+                {{#if group.isDone}}<tr><td class="pk-muted" colspan="9">{{group.done}}</td></tr>{{/if}}
+                {{#let group.waits as |wait|}}{{#if wait}}<tr><td>—</td><td>—</td><td>—</td><td>—</td><td class="pk-r pk-t-crit pk-strong">{{this.f.num wait.units}}</td><td class="pk-muted">{{t "pallet.ui.selling.no-hold"}}</td><td><PkCell @cell={{wait.kind}} /></td><td><PkCell @cell={{wait.says}} /></td><td class="pk-r">{{#if (and wait.button this.canAct)}}<button type="button" class="pk-btn pk-sm" {{on "click" wait.run}}>{{wait.button}}</button>{{/if}}</td></tr>{{/if}}{{/let}}
+            </tbody>
+        {{/each}}
+    </table>
+</section>
+<div class="pk-so-two">
+    <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.selling.why-these-lots"}}</b></div><div class="pk-pad pk-col pk-so-why">{{#each this.why as |line|}}<span>{{line}}</span>{{/each}}<span class="pk-muted">{{t "pallet.ui.selling.lots-that-expire-within-days-days" days=this.order.shelf_days}}</span></div></section>
+    <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.selling.holds-on-this-order"}}</b></div>{{#each this.facts key="label" as |fact|}}<div class="pk-keyrow"><span>{{fact.label}}</span><span>{{fact.value}}</span></div>{{/each}}</section>
+</div>
+{{#if this.onHand}}<span class="pk-meta">{{this.onHand}}</span>{{/if}}

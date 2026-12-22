@@ -1,0 +1,22 @@
+<PkDoc @doc={{this}}>
+    <:above>
+        {{#if this.isArchived}}<div class="pk-callout pk-warn"><PkIcon @name="archive" /><span><b>{{t "pallet.ui.productflows.archived"}}</b> {{this.archivedNote}}</span><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.restore}}>{{t "pallet.ui.product.restore"}}</button></div>{{else if this.record}}<Product::SetupChecklist @doc={{this}} />{{/if}}
+    </:above>
+    <:default>
+        {{#if (eq this.tab "overview")}}
+            <Product::TabOverview @doc={{this}} />
+        {{else if (eq this.tab "stock")}}
+            <Product::TabStock @doc={{this}} />
+        {{else if (eq this.tab "variants")}}
+            <Product::TabVariants @doc={{this}} />
+        {{else if (eq this.tab "suppliers")}}
+            <Product::TabSuppliers @doc={{this}} />
+        {{else if (eq this.tab "kit")}}
+            <Product::TabKit @doc={{this}} />
+        {{else if (eq this.tab "activity")}}
+            <Product::TabActivity @doc={{this}} />
+        {{else if this.addedTab}}
+            <PkExtension @isWaiting={{true}} @component={{this.addedTab.component}} @doc={{this}} />
+        {{/if}}
+    </:default>
+</PkDoc>

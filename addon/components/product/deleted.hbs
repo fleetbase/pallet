@@ -1,0 +1,15 @@
+<PkHead @icon="trash" @title={{t "pallet.ui.productflows.deleted-products"}} @sub={{t "pallet.ui.productflows.each-can-be-restored-for-30"}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.rows.length}}
+        <div class="pk-scroll pk-result-rows pk-pedit-fit"><table class="pk-t pk-c">
+            <thead><tr><th>{{t "pallet.ui.productflows.product"}}</th><th>{{t "pallet.ui.productflows.sku"}}</th><th>{{t "pallet.ui.productflows.deleted"}}</th><th class="pk-r">{{t "pallet.ui.productflows.days-left"}}</th><th></th></tr></thead>
+            <tbody>{{#each this.rows key="id" as |row|}}<tr><td class="pk-fill" title={{row.name}}><b>{{row.name}}</b></td><td class="pk-mono">{{or row.sku "—"}}</td><td>{{this.f.when row.deleted_at}}</td><td class="pk-r">{{row.days_left}}</td><td class="pk-r"><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.restore row)}}><PkIcon @name="undo" />{{t "pallet.ui.productflows.restore"}}</button></td></tr>{{/each}}</tbody>
+        </table></div>
+    {{else if this.rows}}
+        <div class="pk-empty"><PkIcon @name="trash" @size={{18}} /><b>{{t "pallet.ui.productflows.nothing-deleted-in-the-last-30"}}</b></div>
+    {{else if (not this.loadError)}}
+        {{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}
+    {{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn pk-p" {{on "click" @cancel}}>{{t "pallet.ui.productflows.done"}}</button></footer>

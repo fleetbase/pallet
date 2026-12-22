@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasMetaAttributes;
 use Fleetbase\Traits\HasPublicId;
@@ -75,6 +76,7 @@ class Inventory extends Model
     use HasPublicId;
     use HasApiModelBehavior;
     use HasMetaAttributes;
+    use HasOperationalAuditTrail;
 
     /**
      * The database table used by the model.
@@ -129,6 +131,8 @@ class Inventory extends Model
         'in_transit',
         'on_order',
         'quarantined',
+        'damaged',
+        'label_printed_at',
         'min_quantity',
         'max_quantity',
         'reorder_point',
@@ -160,6 +164,8 @@ class Inventory extends Model
         'in_transit'          => 'integer',
         'on_order'            => 'integer',
         'quarantined'         => 'integer',
+        'damaged'             => 'integer',
+        'label_printed_at'    => 'datetime',
         'min_quantity'        => 'integer',
         'max_quantity'        => 'integer',
         'reorder_point'       => 'integer',
@@ -399,7 +405,7 @@ class Inventory extends Model
      *
      * @return bool
      */
-    public function deduct($quantity, string $transactionType = 'fulfilled')
+    public function deduct($quantity, string $transactionType = 'fulfilled', array $meta = [])
     {
         $quantity = (int) $quantity;
 
@@ -413,7 +419,7 @@ class Inventory extends Model
         $saved = $this->save();
 
         if ($saved) {
-            $this->recordStockTransaction($transactionType, $quantity * -1);
+            $this->recordStockTransaction($transactionType, $quantity * -1, $meta);
         }
 
         return $saved;
@@ -426,7 +432,7 @@ class Inventory extends Model
      *
      * @return bool
      */
-    public function commitReserved($quantity)
+    public function commitReserved($quantity, array $meta = [])
     {
         $quantity = (int) $quantity;
 
@@ -441,7 +447,7 @@ class Inventory extends Model
         $saved = $this->save();
 
         if ($saved) {
-            $this->recordStockTransaction('fulfilled_reserved', $quantity * -1);
+            $this->recordStockTransaction('fulfilled_reserved', $quantity * -1, $meta);
         }
 
         return $saved;
@@ -454,7 +460,7 @@ class Inventory extends Model
      *
      * @return bool
      */
-    public function add($quantity, string $transactionType = 'received')
+    public function add($quantity, string $transactionType = 'received', array $meta = [])
     {
         $quantity = (int) $quantity;
 
@@ -468,10 +474,23 @@ class Inventory extends Model
         $saved = $this->save();
 
         if ($saved) {
-            $this->recordStockTransaction($transactionType, $quantity);
+            $this->recordStockTransaction($transactionType, $quantity, $meta);
         }
 
         return $saved;
+    }
+
+    /**
+     * Bulk delete one row at a time, so a row that still holds units refuses here too:
+     * core's version deletes through the query builder, which fires no model events.
+     */
+    public function bulkRemove($ids = [])
+    {
+        return \Illuminate\Support\Facades\DB::transaction(fn () => static::where('company_uuid', session('company'))
+            ->where(fn ($query) => $query->whereIn('uuid', $ids)->orWhereIn('public_id', $ids))
+            ->get()
+            ->each(fn ($row) => $row->delete())
+            ->count());
     }
 
     public function recordStockTransaction(string $type, int $quantity, array $meta = []): ?StockTransaction
@@ -487,6 +506,9 @@ class Inventory extends Model
             'variant_uuid'            => $this->variant_uuid,
             'batch_uuid'              => $this->batch_uuid,
             'inventory_uuid'          => $this->uuid,
+            'bin_location_uuid'       => $this->bin_location_uuid,
+            'lot_number'              => $this->lot_number ?: $this->batch?->batch_number,
+            'pair_uuid'               => $meta['pair_uuid'] ?? null,
             'transaction_type'        => $type,
             'quantity'                => $quantity,
             // The on-hand figure this movement left behind, so a ledger row can
@@ -612,7 +634,21 @@ class Inventory extends Model
             }
         });
 
+        // Deleting a row with units on it took them off hand with no movement to say so.
+        static::deleting(function ($model) {
+            if ((int) $model->quantity > 0) {
+                throw new \RuntimeException("This stock row still holds {$model->quantity} units. Adjust or move them out before deleting it.");
+            }
+        });
+
         static::saving(function ($model) {
+            // blocked for want of a lot or an expiry date: having one is what it waited for
+            $needs = data_get($model->meta, 'needs');
+            if (($needs === 'lot' && ($model->lot_number || $model->batch_uuid)) || ($needs === 'expiry' && $model->expiry_date_at)) {
+                $model->meta   = array_diff_key((array) $model->meta, ['needs' => 1]);
+                $model->status = $model->status === 'quarantined' ? 'active' : $model->status;
+            }
+
             // Ensure available quantity is calculated correctly
             if ($model->isDirty(['quantity', 'reserved_quantity'])) {
                 $model->syncAvailableQuantity();

@@ -1,0 +1,72 @@
+<PkList @list={{this}} @title={{t "pallet.ui.selling.sales-orders"}} @searchPlaceholder={{this.searchPlaceholder}} @note={{this.note}} class="pk-so-list" {{on "keydown" this.onKey}} ...attributes>
+    <:tools>{{#each this.fields key="key" as |one|}}<SalesOrder::Chip @list={{this}} @field={{one.key}} />{{/each}}</:tools>
+    <:actions>
+        {{#if this.isLines}}
+            {{#if this.uncovered.length}}<button type="button" class="pk-btn pk-sm" {{on "click" this.buy}}><PkIcon @name="inbox" />{{t "pallet.ui.selling.create-po-for-count" count=this.uncovered.length}}</button>{{/if}}
+        {{else}}
+            <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.selling.new-order"}}</button>
+        {{/if}}
+        {{#if (and (eq this.view "packed") this.rows.length)}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.manifest}}><PkIcon @name="printer" />{{t "pallet.ui.selling.print-manifest"}}</button>{{/if}}
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.selling.export"}}</button>
+    </:actions>
+    <:bulk>
+        {{#if this.allocatable.length}}<button type="button" class="pk-btn pk-p pk-sm" disabled={{this.busy}} {{on "click" this.allocatePicked}}><PkIcon @name="check" />{{t "pallet.ui.selling.allocate-count" count=this.allocatable.length}}</button>
+            <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.allocatePickedAndWave}}>{{t "pallet.ui.selling.allocate-and-build-wave"}}</button>{{/if}}
+        {{#if this.waveable.length}}<button type="button" class="pk-btn pk-sm" {{on "click" this.wavePicked}}><PkIcon @name="waves" />{{t "pallet.ui.selling.add-count-to-a-wave" count=this.waveable.length}}</button>{{/if}}
+        {{#if this.handable.length}}<button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.handOver}}><PkIcon @name="truck" />{{t "pallet.ui.selling.hand-count-to-fleet-ops" count=this.handable.length}}</button>{{/if}}
+        {{#if (eq this.view "packed")}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.manifest}}><PkIcon @name="printer" />{{t "pallet.ui.selling.print-manifest"}}</button>{{/if}}
+        {{#if this.shippable}}<button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.shipPicked}}><PkIcon @name="truck" />{{if (eq this.shippable.delivery "own_fleet") (t "pallet.ui.selling.hand-to-fleet-ops") (t "pallet.ui.selling.ship")}}</button>{{/if}}
+        <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.selling.pdf this.pickedRows)}}><PkIcon @name="printer" />{{t "pallet.ui.selling.print"}}</button>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.selling.export"}}</button>
+        {{#each this.bulkAdded as |one|}}<button type="button" class="pk-btn pk-sm" disabled={{and one.single (not-eq this.pickedIds.length 1)}} {{on "click" (fn one.run this.pickedRows)}}>{{#if one.icon}}<PkIcon @name={{one.icon}} />{{/if}}{{one.label}}</button>{{/each}}
+    </:bulk>
+    <:next as |row|>
+        {{#let (this.nextOf row) as |step|}}
+            {{#if step.label}}<button type="button" class="pk-btn pk-sm {{if step.isPrimary 'pk-p'}} {{if step.isCrit 'pk-so-crit'}}" {{on "click" (fn this.doNext row)}}>{{step.label}}</button>{{else if step.text}}<span class="pk-meta">{{step.text}}</span>{{/if}}
+        {{/let}}
+    </:next>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="external" @size={{13}} />{{t "pallet.ui.selling.open"}}</button>
+        {{#if this.isLines}}
+            <button type="button" class="pk-mi" {{on "click" (fn this.change row)}}><PkIcon @name="warning" @size={{13}} />{{if row.decision (t "pallet.ui.selling.change-the-decision") (t "pallet.ui.selling.decide")}}</button>
+        {{else}}
+            {{#if (this.canAllocate row)}}
+                <button type="button" class="pk-mi" {{on "click" (fn this.selling.allocate row undefined)}}><PkIcon @name="check" @size={{13}} />{{t "pallet.ui.selling.allocate"}}<span class="pk-end pk-meta">A</span></button>
+                <button type="button" class="pk-mi" {{on "click" (fn this.selling.reserve row)}}><PkIcon @name="lock" @size={{13}} />{{t "pallet.ui.selling.reserve-only"}}<span class="pk-end pk-meta">R</span></button>
+                <button type="button" class="pk-mi" {{on "click" (fn this.allocateAndWave row)}}><PkIcon @name="waves" @size={{13}} />{{t "pallet.ui.selling.allocate-and-add-to-wave"}}</button>
+                <hr />
+            {{/if}}
+            {{#if (this.isOnHold row)}}<button type="button" class="pk-mi" {{on "click" (fn this.selling.resume row)}}><PkIcon @name="play" @size={{13}} />{{t "pallet.ui.selling.resume"}}</button>
+            {{else if (this.canHold row)}}<button type="button" class="pk-mi" {{on "click" (fn this.selling.putOnHold row)}}><PkIcon @name="clock" @size={{13}} />{{t "pallet.ui.selling.put-on-hold"}}</button>{{/if}}
+            {{#if (this.canEdit row)}}<button type="button" class="pk-mi" {{on "click" (fn this.selling.edit row)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.selling.edit-order"}}</button>{{/if}}
+            <button type="button" class="pk-mi" {{on "click" (fn this.selling.pdf (array row))}}><PkIcon @name="printer" @size={{13}} />{{t "pallet.ui.selling.print-order"}}</button>
+            <button type="button" class="pk-mi" {{on "click" (fn this.selling.duplicate row)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.selling.duplicate"}}</button>
+            {{#if (this.isDraft row)}}<hr /><button type="button" class="pk-mi pk-crit" {{on "click" (fn this.selling.discard row)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.selling.delete-draft"}}</button>
+            {{else if (or (this.isOpenOrder row) (this.isOnHold row))}}<hr /><button type="button" class="pk-mi pk-crit" {{on "click" (fn this.selling.cancel row undefined)}}><PkIcon @name="ban" @size={{13}} />{{t "pallet.ui.selling.cancel-order"}}</button>{{/if}}
+        {{/if}}
+    </:menu>
+    <:below>
+        {{#if this.summary}}
+            {{#if this.rows.length}}
+                <div class="pk-so-three">
+                    <div class="pk-card pk-pad"><span class="pk-meta">{{t "pallet.ui.selling.undecided"}}</span><b>{{t "pallet.ui.selling.count-orders" count=this.summary.undecided.orders}}</b><span class="pk-meta">{{t "pallet.ui.selling.count-units" count=this.summary.undecided.units}}</span></div>
+                    <div class="pk-card pk-pad"><span class="pk-meta">{{t "pallet.ui.selling.waiting-for-a-po"}}</span><b class="pk-so-accent">{{t "pallet.ui.selling.count-orders" count=this.summary.waiting.orders}}</b><span class="pk-meta">{{t "pallet.ui.selling.count-units" count=this.summary.waiting.units}}{{#if this.summary.waiting.next}} · {{this.f.date this.summary.waiting.next}}{{/if}}</span></div>
+                    <div class="pk-card pk-pad"><span class="pk-meta">{{t "pallet.ui.selling.customer-asked"}}</span><b class={{if this.summary.asked.lines "pk-t-warn"}}>{{t "pallet.ui.selling.count-substitutes-offered-by-email" count=this.summary.asked.lines}}</b></div>
+                </div>
+            {{/if}}
+        {{else if this.rows.length}}
+            {{#if (eq this.view "to_allocate")}}<div class="pk-so-note"><div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.selling.free-now-on-hand-minus-holds"}}</span></div></div>{{/if}}
+            {{#if (gt this.fleetCount 1)}}<div class="pk-so-note"><div class="pk-callout pk-info"><PkIcon @name="truck" /><span>{{t "pallet.ui.selling.own-fleet-orders-can-be-ticked"}}</span></div></div>{{/if}}
+            {{#if (eq this.view "shipped")}}{{#each this.rows key="uuid" as |row|}}{{#if row.stale_hold}}<div class="pk-so-note"><div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{row.number}}</b> {{t "pallet.ui.selling.shipped-but-a-hold-of-units" units=row.stale_hold.units}}</span></div></div>{{/if}}{{/each}}{{/if}}
+        {{/if}}
+    </:below>
+    <:foot>{{#unless this.isLines}}<span>{{t "pallet.ui.selling.status-is-derived-from-lines-holds"}}</span>{{/unless}}</:foot>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="logout" @size={{20}} /></span>
+            <b>{{t "pallet.ui.selling.no-sales-orders-yet"}}</b>
+            <span>{{t "pallet.ui.selling.write-one-for-a-customer-or"}}</span>
+            <button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.selling.new-order"}}</button>
+        </div>
+    </:empty>
+</PkList>

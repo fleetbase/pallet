@@ -4,6 +4,8 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Support\Holds;
+use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasPublicId;
 use Fleetbase\Traits\HasUuid;
@@ -45,6 +47,7 @@ use Illuminate\Support\Facades\DB;
  * @property Warehouse|null              $warehouse
  * @property mixed                       $is_expired
  * @property mixed                       $is_active
+ * @property ?string                     $release_reason
  */
 class InventoryReservation extends Model
 {
@@ -52,6 +55,7 @@ class InventoryReservation extends Model
     use HasPublicId;
     use HasApiModelBehavior;
     use TracksApiCredential;
+    use HasOperationalAuditTrail;
 
     /**
      * The database table used by the model.
@@ -80,6 +84,17 @@ class InventoryReservation extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'number',
+        'created_by_uuid',
+        'batch_uuid',
+        'stock_transfer_uuid',
+        'customer_uuid',
+        'customer_type',
+        'held_for',
+        'note',
+        'release_reason',
+        'released_by_uuid',
+        'allocated_at',
         'company_uuid',
         'product_uuid',
         'variant_uuid',
@@ -87,6 +102,7 @@ class InventoryReservation extends Model
         'warehouse_uuid',
         'order_uuid',
         'sales_order_uuid',
+        'sales_order_item_uuid',
         'pick_list_uuid',
         'quantity',
         'reserved_at',
@@ -108,6 +124,7 @@ class InventoryReservation extends Model
         'reserved_at' => 'datetime',
         'expires_at'  => 'datetime',
         'released_at' => 'datetime',
+        'allocated_at'=> 'datetime',
     ];
 
     /**
@@ -217,34 +234,18 @@ class InventoryReservation extends Model
             return false;
         }
 
-        $result = DB::transaction(function () {
-            // re-check under lock: a concurrent release/fulfill may already have
-            // transitioned this reservation, and releasing twice frees stock twice
-            $locked = static::whereKey($this->getKey())->lockForUpdate()->first();
-
-            if (!$locked || $locked->status !== 'active') {
-                return false;
+        try {
+            Holds::release($this, null, $this->release_reason);
+        } catch (\RuntimeException $e) {
+            if ($e instanceof \Illuminate\Database\QueryException) {
+                throw $e;
             }
 
-            if ($locked->inventory_uuid) {
-                $inventory = $locked->inventory()->lockForUpdate()->first();
-
-                if (!$inventory || !$inventory->releaseReservation($locked->quantity)) {
-                    return false;
-                }
-            }
-
-            $locked->status      = 'released';
-            $locked->released_at = now();
-
-            return $locked->save();
-        });
-
-        if ($result) {
-            $this->refresh();
+            return false;
         }
+        $this->refresh();
 
-        return $result;
+        return true;
     }
 
     /**
@@ -288,6 +289,21 @@ class InventoryReservation extends Model
     }
 
     /**
+     * Use up units of the hold that were just shipped. The stock row is already changed
+     * by the caller: a hold used in full is fulfilled, one used in part keeps the rest.
+     */
+    public function consume(int $quantity): bool
+    {
+        if ($quantity >= (int) $this->quantity) {
+            $this->status = 'fulfilled';
+        } else {
+            $this->quantity = (int) $this->quantity - $quantity;
+        }
+
+        return $this->save();
+    }
+
+    /**
      * Scope to get active reservations.
      *
      * @param \Illuminate\Database\Eloquent\Builder $query
@@ -319,6 +335,16 @@ class InventoryReservation extends Model
             }
             if (!$model->type) {
                 $model->type = 'soft'; // soft or hard reservation
+            }
+            if (!$model->number) {
+                $model->number = Holds::nextNumber($model->company_uuid ?? session('company'));
+            }
+            // the company's hold expiry, when one is set, for holds that name none
+            if (!$model->expires_at && !data_get($model->meta, 'never_expires')) {
+                $hours = (int) \Fleetbase\Pallet\Support\PalletSettings::get('reservations.hold_expiry_hours', null, $model->company_uuid ?? session('company'));
+                if ($hours > 0) {
+                    $model->expires_at = now()->addHours($hours);
+                }
             }
         });
     }

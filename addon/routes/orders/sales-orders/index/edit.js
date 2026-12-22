@@ -1,9 +1,16 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
+
+/** Orders are edited in a sheet over their document, so the edit URL opens the document with that sheet on top. */
 export default class SalesOrdersIndexEditRoute extends Route {
-    @service store;
+    @service hostRouter;
 
     model({ public_id }) {
-        return this.store.findRecord('sales-order', public_id);
+        return { public_id };
+    }
+
+    redirect(model) {
+        this.controllerFor('orders.sales-orders.details').editing = model.public_id;
+        this.hostRouter.transitionTo('console.pallet.orders.sales-orders.details', model.public_id);
     }
 }

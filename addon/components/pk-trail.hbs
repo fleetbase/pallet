@@ -1,0 +1,14 @@
+{{! What happened to a record, newest first. @lines is [{ id, icon, tone, title, note, by, at }]. }}
+<div class="pk-ctl-trail" ...attributes>
+    {{#each @lines key="id" as |line|}}
+        <div class="pk-tl">
+            <span class="pk-tli {{line.tone}}"><PkIcon @name={{line.icon}} @size={{12}} /></span>
+            <div class="pk-col pk-grow">
+                <span class="pk-strong">{{line.title}}</span>
+                <span class="pk-meta">{{line.by}}{{if line.by " · "}}{{line.at}}{{#if line.note}} · {{line.note}}{{/if}}</span>
+            </div>
+        </div>
+    {{else}}
+        <span class="pk-hint">{{@empty}}</span>
+    {{/each}}
+</div>

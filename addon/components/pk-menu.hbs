@@ -1,0 +1,20 @@
+<span class="pk-menu {{@wrapperClass}}" {{on "keydown" this.onKeydown}}>
+    <button
+        type="button"
+        class={{@class}}
+        aria-label={{@label}}
+        title={{@label}}
+        aria-haspopup="true"
+        aria-expanded={{if this.isOpen "true" "false"}}
+        disabled={{@disabled}}
+        {{did-insert this.setButton}}
+        {{on "click" this.toggle}}
+        ...attributes
+    >{{yield to="button"}}</button>
+    {{#if this.isOpen}}
+        {{! template-lint-disable no-invalid-interactive }}
+        <div class="pk pk-pop {{unless @plain 'pk-pop-menu'}} {{@cardClass}}" popover="manual" {{did-insert this.setCard}} {{will-destroy this.clearCard}} {{on "click" this.onPress}}>
+            {{yield this.close this.place}}
+        </div>
+    {{/if}}
+</span>

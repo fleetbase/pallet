@@ -73,6 +73,13 @@ class StockTransferItem extends Model
         'variant_uuid',
         'quantity',
         'quantity_received',
+        'quantity_picked',
+        'quantity_shipped',
+        'quantity_damaged',
+        'inventory_uuid',
+        'bin_location_uuid',
+        'to_bin_location_uuid',
+        'batch_uuid',
         'lot_number',
         'serial_number',
         'notes',
@@ -88,6 +95,9 @@ class StockTransferItem extends Model
         'meta'              => Json::class,
         'quantity'          => 'integer',
         'quantity_received' => 'integer',
+        'quantity_picked'   => 'integer',
+        'quantity_shipped'  => 'integer',
+        'quantity_damaged'  => 'integer',
     ];
 
     /**
@@ -116,6 +126,22 @@ class StockTransferItem extends Model
     public function variant(): BelongsTo
     {
         return $this->belongsTo(ProductVariant::class, 'variant_uuid', 'uuid');
+    }
+
+    /** Units that left: what was ordered until a line ships short. */
+    public function shipped(): int
+    {
+        return (int) ($this->quantity_shipped ?? $this->quantity);
+    }
+
+    public function binLocation(): BelongsTo
+    {
+        return $this->belongsTo(BinLocation::class, 'bin_location_uuid', 'uuid')->withTrashed();
+    }
+
+    public function toBinLocation(): BelongsTo
+    {
+        return $this->belongsTo(BinLocation::class, 'to_bin_location_uuid', 'uuid')->withTrashed();
     }
 
     /**

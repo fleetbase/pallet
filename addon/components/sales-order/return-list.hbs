@@ -1,0 +1,9 @@
+<PkList @list={{this}} @title={{t "pallet.ui.fulfil.returns"}} @searchPlaceholder={{t "pallet.ui.fulfil.search-returns-orders-customers"}} @openId={{@controller.open}} ...attributes>
+    <:actions><button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.fulfil.new-return"}}</button></:actions>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.fulfil.open"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.openOrder row)}}><PkIcon @name="arrow-up" @size={{13}} />{{t "pallet.ui.fulfil.open-the-order"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.paper row)}}><PkIcon @name="printer" @size={{13}} />{{t "pallet.ui.fulfil.return-paper-pdf"}}</button>
+    </:menu>
+    <:empty><div class="pk-empty"><span class="pk-tile"><PkIcon @name="undo" @size={{20}} /></span><b>{{t "pallet.ui.fulfil.no-returns-yet"}}</b><span>{{t "pallet.ui.fulfil.a-return-starts-on-an-order"}}</span><button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.fulfil.new-return"}}</button></div></:empty>
+</PkList>

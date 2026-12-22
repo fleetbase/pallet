@@ -1,0 +1,11 @@
+<PkHead @icon="check" @title={{this.title}} @sub={{this.sub}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.effects}}
+        <div class="pk-card"><table class="pk-t pk-c pk-tight pk-loc-whats"><thead><tr><th scope="col" colspan="2">{{t "pallet.ui.locationflows.after-unblocking"}}</th></tr></thead><tbody>{{#each this.lines as |line|}}<tr><td>{{line.what}}</td><td class="pk-fill">{{line.after}}</td></tr>{{/each}}</tbody></table></div>
+        {{#if this.effects.units}}<label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.countFirst}} {{on "change" (this.set "countFirst")}} />{{t "pallet.ui.locationflows.count-it-before-picking-resumes"}}</label>{{/if}}
+    {{else if (not this.loadError)}}
+        <span class="pk-sk"></span>
+    {{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.locationflows.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.effects)}} {{on "click" this.save}}>{{t "pallet.ui.locationflows.unblock"}}</button></footer>

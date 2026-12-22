@@ -1,0 +1,45 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+{{#if this.isOld}}
+    <div class="pk-callout pk-crit"><PkIcon @name="warning" /><span><b>{{if this.record.received (t "pallet.ui.transfers.completed-but-less-was-received-than") (t "pallet.ui.transfers.completed-but-nothing-was-received")}}</b> {{t "pallet.ui.transfers.from-was-debited-shipped-on-at" from=this.record.from.name shipped=(this.f.num this.record.shipped) at=(this.f.when this.record.shipped_at) to=this.record.to.name received=(this.f.num this.record.received)}}</span></div>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.transfers.lines"}}</b></div>
+        <div class="pk-ctl-wide"><table class="pk-t pk-c">
+            <thead><tr><th>{{t "pallet.ui.transfers.product"}}</th><th>{{t "pallet.ui.transfers.sku"}}</th><th class="pk-r">{{t "pallet.ui.transfers.shipped"}}</th><th class="pk-r">{{t "pallet.ui.transfers.received"}}</th><th class="pk-r">{{t "pallet.ui.transfers.difference"}}</th><th>{{t "pallet.ui.transfers.found-elsewhere"}}</th></tr></thead>
+            <tbody>{{#each this.cards key="key" as |card|}}<tr><td class="pk-fill"><PkCell @cell={{hash text=card.item.product.name icon="box" photo=card.item.product.photo}} /></td><td class="pk-mono">{{this.f.text card.item.product.sku}}</td><td class="pk-r">{{this.f.num card.item.shipped}}</td><td class="pk-r pk-strong pk-t-crit">{{this.f.num card.item.received}}</td><td class="pk-r pk-strong pk-t-crit">−{{this.f.num card.quantity}}</td><td>{{#if card.likely.length}}{{#let (get card.likely "0") as |found|}}<span class="pk-mono">{{found.number}}</span> {{this.f.signed found.quantity}}{{/let}}{{else}}<span class="pk-muted">{{t "pallet.ui.transfers.nothing-that-fits"}}</span>{{/if}}</td></tr>{{/each}}</tbody>
+        </table></div>
+    </section>
+{{else}}
+    <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.transfers.n-differences-to-resolve-before-this" n=this.record.open.length}}</b> {{t "pallet.ui.transfers.each-choice-shows-what-it-posts"}}{{#if this.record.condition}} {{t "pallet.ui.transfers.on-arrival-condition" condition=this.record.condition}}{{/if}}</span></div>
+{{/if}}
+<div class="pk-doc-grid">
+    <div class="pk-ctl-stack">
+        {{#each this.cards key="key" as |card|}}
+            <fieldset class="pk-card pk-ctl-answers">
+                <legend class="sr-only">{{card.title}}</legend>
+                <div class="pk-ch"><span class="pk-b pk-dot {{card.tone}}">{{card.title}}</span></div>
+                {{#each card.choices key="value" as |choice|}}
+                    <label class="pk-ctl-answer {{if (this.isOn card choice) 'pk-on'}}"><input type="radio" class="pk-rd" name={{card.key}} checked={{this.isOn card choice}} {{on "change" (fn this.choose card choice)}} /><span class="pk-col"><b>{{choice.name}}{{#if choice.isLikely}} <span class="pk-b pk-info">{{t "pallet.ui.transfers.names-this-transfer"}}</span>{{/if}}</b><span class="pk-meta">{{choice.note}}</span></span></label>
+                {{/each}}
+            </fieldset>
+        {{/each}}
+        <label class="pk-fld"><span>{{t "pallet.ui.transfers.note"}}</span><textarea placeholder={{t "pallet.ui.hints.how-it-was-settled"}} class="pk-in" rows="2" value={{this.note}} {{on "input" (this.set "note")}}></textarea></label>
+        {{#if this.record.receipt_photos.length}}<div class="pk-row pk-wrap pk-g8">{{#each this.record.receipt_photos key="uuid" as |photo|}}<img class="pk-ctl-photo" src={{photo.url}} alt={{photo.name}} />{{/each}}</div>{{/if}}
+        <StockTransfer::Ledger @record={{this.record}} />
+    </div>
+    <div class="pk-ctl-stack">
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.what-resolving-writes"}}</b></div>
+            {{#if this.writes.length}}
+                <table class="pk-t pk-c pk-tight"><thead><tr><th>{{t "pallet.ui.transfers.where"}}</th><th class="pk-r">{{t "pallet.ui.transfers.change"}}</th><th>{{t "pallet.ui.transfers.reason"}}</th></tr></thead><tbody>{{#each this.writes key="key" as |write|}}<tr><td class="pk-fill" title={{write.place}}>{{write.place}}</td><td class="pk-r {{write.tone}}">{{this.f.signed write.change}}</td><td>{{write.what}}</td></tr>{{/each}}</tbody></table>
+            {{else}}<div class="pk-pad pk-hint">{{t "pallet.ui.transfers.choose-an-answer-to-see-it"}}</div>{{/if}}
+        </section>
+        {{#if this.preview}}
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.after"}}</b></div><div class="pk-pad pk-ctl-facts">
+                <div><span>{{t "pallet.ui.transfers.in-transit"}}</span><b>{{this.f.num this.preview.after.in_transit}}</b></div>
+                <div><span>{{t "pallet.ui.transfers.status"}}</span>{{#if (not this.preview.complete)}}<span class="pk-muted">{{t "pallet.ui.transfers.n-of-all-answered" n=this.answered all=this.record.open.length}}</span>{{else if this.willClose}}<span class="pk-b pk-ok pk-dot">{{t "pallet.ui.transfers.completed-with-discrepancies"}}</span>{{else}}<span class="pk-b pk-crit pk-dot">{{t "pallet.ui.transfers.stays-open"}}</span>{{/if}}</div>
+                <div><span>{{t "pallet.ui.transfers.value-written-off"}}</span><b>{{this.f.money (this.positive this.preview.value) this.record.currency}}</b></div>
+            </div></section>
+            <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.approval"}}</b></div><div class="pk-pad">{{#if this.preview.refusal}}<span class="pk-t-crit">{{this.preview.refusal}}</span>{{else}}<span class="pk-muted">{{t "pallet.ui.transfers.you-may-post-these-answers-directly"}}</span>{{/if}}</div></section>
+        {{/if}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.trail"}}</b></div><div class="pk-pad"><PkTrail @lines={{this.doc.words.trail this.record}} @empty={{t "pallet.ui.transfers.this-record-is-older-than-the"}} /></div></section>
+    </div>
+</div>

@@ -1,0 +1,14 @@
+<div class="pk-row pk-g12">
+    <span class="pk-thumb pk-lg">{{#if @product.photo_url}}<img src={{@product.photo_url}} alt="" />{{else}}<PkIcon @name={{if @product.is_kit "kit" "box"}} @size={{20}} />{{/if}}</span>
+    <div class="pk-col">
+        <b>{{@product.name}}</b>
+        <span class="pk-mono pk-muted">{{or @product.sku "—"}} · {{#if @product.barcode}}{{@product.barcode}}{{else}}{{t "pallet.ui.products.no-barcode-2"}}{{/if}}</span>
+        <span class="pk-meta">{{#if this.stock}}{{#if this.where}}{{this.where}}{{else}}{{t "pallet.ui.products.no-stock-anywhere"}}{{/if}}{{else}}{{t "pallet.ui.products.reading-the-stock"}}{{/if}}</span>
+    </div>
+</div>
+<div class="pk-row pk-wrap">
+    {{#if this.unbinned}}<span class="pk-b pk-warn">{{t "pallet.ui.products.unbinned-count" count=(this.f.num this.unbinned)}}</span>{{/if}}
+    {{#if this.isUnpriced}}<span class="pk-b pk-crit">{{t "pallet.ui.products.no-price"}}</span>{{/if}}
+    {{#if this.stock.lots.length}}<span class="pk-b pk-neu">{{t "pallet.ui.products.count-lots" count=this.stock.lots.length}}</span>{{/if}}
+    {{#if @product.variant_count}}<span class="pk-b pk-neu">{{t "pallet.ui.products.count-variants" count=@product.variant_count}}</span>{{/if}}
+</div>

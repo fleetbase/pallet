@@ -1,0 +1,7 @@
+<div class="pk-wh-placemap" {{did-update this.follow @point}} ...attributes>
+    <LeafletMap class="pk-wh-leaflet" @lat={{if @point @point.lat 12}} @lng={{if @point @point.lng 105}} @zoom={{this.zoom}} @zoomControl={{true}} @scrollWheelZoom={{false}} @onLoad={{this.ready}} @onClick={{this.clicked}} as |tiles|>
+        <tiles.themed-tile />
+        {{#if this.at}}<tiles.marker @location={{this.at}} @icon={{this.icon}} @draggable={{if @onMove true false}} @onDragend={{this.moved}} />{{/if}}
+    </LeafletMap>
+    {{#unless @point}}<span class="pk-wh-noplace"><PkIcon @name="pin" @size={{13}} />{{@note}}</span>{{/unless}}
+</div>

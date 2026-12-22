@@ -82,6 +82,134 @@ class InventoryController extends PalletResourceController
         return IndexInventory::collection($data);
     }
 
+    /**
+     * GET pallet/int/v1/inventories/counts.
+     *
+     * Counts for the stock list's saved views, over rows (one per product, warehouse and
+     * lot), honouring the warehouse scope. Each view is counted with the same rule the
+     * list filters with.
+     */
+    public function counts(Request $request)
+    {
+        $warehouse = $request->input('warehouse');
+        $base      = function () use ($warehouse) {
+            return Inventory::where('pallet_inventories.company_uuid', session('company'))
+                ->when($warehouse, fn ($query) => $query->where('pallet_inventories.warehouse_uuid', $warehouse));
+        };
+
+        $views = [];
+        foreach (['low', 'out', 'expiring', 'expired', 'quarantined', 'unbinned'] as $view) {
+            $query = $base();
+            \Fleetbase\Pallet\Http\Filter\InventoryFilter::applyRowView($query, $view);
+            $views[$view] = $query->count();
+        }
+
+        $totals = $base()->selectRaw('COUNT(*) as rows_count, COALESCE(SUM(quantity), 0) as on_hand, COALESCE(SUM(available_quantity), 0) as available, COALESCE(SUM(reserved_quantity), 0) as reserved, COUNT(DISTINCT batch_uuid) as lots')->first();
+
+        return response()->json([
+            'all'       => (int) $totals->rows_count,
+            'views'     => $views,
+            'on_hand'   => (int) $totals->on_hand,
+            'available' => (int) $totals->available,
+            'reserved'  => (int) $totals->reserved,
+            'lots'      => (int) $totals->lots,
+        ]);
+    }
+
+    /**
+     * Stock by location: each warehouse in scope as zone → location → stock rows, with
+     * empty and incomplete locations as rows of their own (so put-away has a target)
+     * and the stock in no location as an Unbinned group. With `at`, every quantity is
+     * replayed back to that moment from the ledger: the row's on hand less every
+     * movement after it.
+     *
+     * GET inventories/by-location?warehouse=&at=
+     */
+    public function byLocation(Request $request)
+    {
+        $at         = $request->filled('at') ? \Illuminate\Support\Carbon::parse($request->input('at'))->endOfDay() : null;
+        $warehouses = Warehouse::where('company_uuid', session('company'))
+            ->when($request->input('warehouse'), fn ($query, $uuid) => $query->where('uuid', $uuid))
+            ->orderBy('name')->get(['uuid', 'public_id', 'name', 'code']);
+
+        $rows = Inventory::with(['product:uuid,public_id,name,sku,photo_uuid', 'batch:uuid,batch_number'])
+            ->whereIn('warehouse_uuid', $warehouses->pluck('uuid'))
+            ->get();
+
+        $after = collect();
+        if ($at) {
+            $after = \Fleetbase\Pallet\Models\StockTransaction::whereIn('inventory_uuid', $rows->pluck('uuid'))
+                ->whereNotIn('transaction_type', ['reserved', 'released'])
+                ->where('created_at', '>', $at)
+                ->selectRaw('inventory_uuid, sum(quantity) as moved')->groupBy('inventory_uuid')->pluck('moved', 'inventory_uuid');
+        }
+
+        $present = fn ($row) => [
+            'uuid'       => $row->uuid,
+            'public_id'  => $row->public_id,
+            'product'    => $row->product?->name,
+            'product_id' => $row->product?->public_id,
+            'sku'        => $row->product?->sku,
+            'lot'        => $row->batch?->batch_number ?? $row->lot_number,
+            'quantity'   => $at ? (int) $row->quantity - (int) ($after[$row->uuid] ?? 0) : (int) $row->quantity,
+            'reserved'   => (int) $row->reserved_quantity,
+            'available'  => (int) $row->available_quantity,
+            'status'     => $row->status,
+        ];
+
+        $locations = BinLocation::whereIn('warehouse_uuid', $warehouses->pluck('uuid'))->orderBy('bin_number')->get();
+        $zones     = WarehouseZone::whereIn('warehouse_uuid', $warehouses->pluck('uuid'))->orderBy('name')->get();
+
+        $result = $warehouses->map(function ($warehouse) use ($rows, $locations, $zones, $present) {
+            $inWarehouse = $rows->where('warehouse_uuid', $warehouse->uuid);
+            $located     = fn ($location) => [
+                'uuid'       => $location->uuid,
+                'public_id'  => $location->public_id,
+                'bin_number' => $location->bin_number,
+                'capacity'   => (float) $location->capacity,
+                'status'     => $location->status === 'inactive' ? 'inactive' : ($location->zone_uuid ? 'active' : 'incomplete'),
+                'rows'       => $inWarehouse->where('bin_location_uuid', $location->uuid)->map($present)->filter(fn ($row) => $row['quantity'] !== 0)->values(),
+            ];
+            $groups = $zones->where('warehouse_uuid', $warehouse->uuid)->map(fn ($zone) => [
+                'kind'      => 'zone',
+                'name'      => $zone->name,
+                'code'      => $zone->code,
+                'locations' => $locations->where('zone_uuid', $zone->uuid)->map($located)->values(),
+            ])->values()->all();
+            $noZone = $locations->where('warehouse_uuid', $warehouse->uuid)->whereNull('zone_uuid');
+            if ($noZone->isNotEmpty()) {
+                $groups[] = ['kind' => 'no-zone', 'name' => 'No zone', 'code' => null, 'locations' => $noZone->map($located)->values()];
+            }
+
+            return [
+                'uuid'      => $warehouse->uuid,
+                'public_id' => $warehouse->public_id,
+                'name'      => $warehouse->name,
+                'code'      => $warehouse->code,
+                'groups'    => $groups,
+                'unbinned'  => $inWarehouse->whereNull('bin_location_uuid')->map($present)->filter(fn ($row) => $row['quantity'] !== 0)->values(),
+            ];
+        });
+
+        return response()->json(['at' => $at?->toIso8601String(), 'warehouses' => $result->values()]);
+    }
+
+    /**
+     * Saving a stock row never writes its on hand, reservations or location: those
+     * change only through a movement (an adjustment, a count, a put-away, a receipt),
+     * so the ledger always explains the number. The edit form wrote quantity straight
+     * to the row with no movement; those fields are now dropped from an update.
+     */
+    public function updateRecord(Request $request, string $id)
+    {
+        $payload = $request->input('inventory');
+        if (is_array($payload)) {
+            $request->merge(['inventory' => Arr::except($payload, ['quantity', 'reserved_quantity', 'available_quantity', 'bin_location_uuid', 'warehouse_uuid', 'product_uuid'])]);
+        }
+
+        return parent::updateRecord($request, $id);
+    }
+
     public function createRecord(Request $request)
     {
         try {
@@ -175,17 +303,21 @@ class InventoryController extends PalletResourceController
             // batch + inventory must land together — a failed inventory save
             // must not leave an orphaned batch behind
             $inventory = DB::transaction(function () use ($data, $product, $variantUuid, $supplierUuid, $warehouseUuid, $binLocationUuid, $zoneUuid, $quantity) {
-                $batch = new Batch([
+                // A lot only where there is one: the product is lot-tracked, or one was typed.
+                // Every row used to get a made-up lot, so untracked products carried lots.
+                $batchNumber = data_get($data, 'batch.batch_number') ?: data_get($data, 'batch_number') ?: data_get($data, 'lot_number');
+                $tracked     = $product->is_lot_tracked || $batchNumber;
+                $batch       = $tracked ? new Batch([
                     'company_uuid'        => session('company'),
                     'created_by_uuid'     => session('user'),
                     'product_uuid'        => $product->uuid,
                     'variant_uuid'        => $variantUuid,
-                    'batch_number'        => data_get($data, 'batch_number', now()->format('Y-m-d-') . strtoupper(Str::random(6))),
+                    'batch_number'        => $batchNumber ?: now()->format('Y-m-d-') . strtoupper(Str::random(6)),
                     'quantity'            => $quantity,
                     'expiry_date_at'      => data_get($data, 'expiry_date_at'),
                     'manufacture_date_at' => data_get($data, 'manufacture_date_at'),
-                ]);
-                $batch->save();
+                ]) : null;
+                $batch?->save();
 
                 $inventory = new Inventory([
                     'company_uuid'      => session('company'),
@@ -194,7 +326,7 @@ class InventoryController extends PalletResourceController
                     'variant_uuid'      => $variantUuid,
                     'supplier_uuid'     => $supplierUuid,
                     'warehouse_uuid'    => $warehouseUuid,
-                    'batch_uuid'        => $batch->uuid,
+                    'batch_uuid'        => $batch?->uuid,
                     'bin_location_uuid' => $binLocationUuid,
                     'zone_uuid'         => $zoneUuid,
                     'status'            => data_get($data, 'status', 'active'),

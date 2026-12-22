@@ -1,0 +1,99 @@
+<PkHead @icon={{if this.order "pencil" "logout"}} @tone="pk-so-tile" @title={{this.title}} @sub={{this.sub}} @onClose={{@cancel}}>
+    <span class="pk-b pk-neu pk-dot">{{t "pallet.ui.selling.draft"}}</span>
+    {{#if this.issues.length}}<span class="pk-b pk-crit">{{t "pallet.ui.selling.count-issues" count=this.issues.length}}</span>{{else if this.isDirty}}<span class="pk-b pk-warn">{{t "pallet.ui.selling.unsaved"}}</span>{{/if}}
+    <span class="pk-sp"></span>
+    {{#if this.form}}
+        <PkMenu @class="pk-btn pk-sm" @align="end">
+            <:button><PkIcon @name="layers" />{{t "pallet.ui.selling.templates"}}</:button>
+            <:default>
+                {{#each this.form.templates key="uuid" as |template|}}
+                    <div class="pk-row pk-so-template"><button type="button" class="pk-mi" {{on "click" (fn this.useTemplate template)}}><span class="pk-ell">{{template.name}}</span></button><button type="button" class="pk-ib" aria-label={{t "pallet.ui.selling.delete-the-template-name" name=template.name}} {{on "click" (fn this.dropTemplate template)}}><PkIcon @name="trash" @size={{12}} /></button></div>
+                {{else}}<div class="pk-pop-note">{{t "pallet.ui.selling.no-templates-yet"}}</div>{{/each}}
+                <hr />
+                <button type="button" class="pk-mi" disabled={{not this.canSave}} {{on "click" this.saveTemplate}}><PkIcon @name="plus" @size={{12}} />{{t "pallet.ui.selling.save-this-order-as-a-template"}}</button>
+            </:default>
+        </PkMenu>
+    {{/if}}
+</PkHead>
+<div class="pk-flow-body pk-so-form">
+    {{#if this.isStale}}<div class="pk-callout pk-warn"><PkIcon @name="refresh" /><span>{{t "pallet.ui.selling.somebody-else-changed-this-order-while"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.reload}}>{{t "pallet.ui.selling.reload-the-order"}}</button></div>
+    {{else if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.isWaiting}}<div class="pk-callout pk-info"><PkIcon @name="clock" /><span>{{t "pallet.ui.selling.waiting-for-approval-to-go-over"}}</span></div>
+    {{else if this.issues.length}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.selling.count-issues-2" count=this.issues.length}}</b> {{this.issueText}}</span></div>{{/if}}
+    {{#if this.form}}
+        <h3 class="pk-so-part">{{t "pallet.ui.selling.customer-2"}}</h3>
+        <div class="pk-fields pk-3">
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.customer-2"}} <em>*</em>{{#if this.customer}}<button type="button" class="pk-lk pk-so-terms" {{on "click" this.writeTerms}}>{{t "pallet.ui.selling.terms"}}</button>{{/if}}</span><PkPick @endpoint="sales-orders/customers" @value={{this.customer}} @onPick={{this.setCustomer}} @onCreate={{this.newCustomer}} @createLabel={{t "pallet.ui.selling.new-customer"}} @placeholder={{t "pallet.ui.selling.pick-a-customer-2"}} @name={{t "pallet.ui.selling.customer-2"}} @class={{if (and this.hasTried (not this.customer)) "pk-bad"}} /></div>
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.ship-to-2"}} <em>*</em></span><PkPick @options={{this.places}} @value={{this.shipTo}} @onPick={{this.pickPlace "ship_to"}} @onCreate={{this.writePlace "ship_to"}} @createLabel={{t "pallet.ui.selling.write-an-address"}} @placeholder={{t "pallet.ui.selling.pick-an-address"}} @name={{t "pallet.ui.selling.ship-to-2"}} @class={{if (and this.hasTried (not this.draft.ship_to)) "pk-bad"}} /></div>
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.contact"}}</span><PkPick @options={{this.contacts}} @value={{this.contact}} @onPick={{this.pickContact}} @onCreate={{this.writeContact}} @createLabel={{t "pallet.ui.selling.write-a-contact"}} @allowClear={{true}} @name={{t "pallet.ui.selling.contact"}} /></div>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.customer-po-2"}}</span><input type="text" class="pk-in" maxlength="120" value={{this.draft.customer_po}} placeholder={{t "pallet.ui.selling.their-order-number"}} {{on "input" (this.edit "customer_po")}} /></label>
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.bill-to-2"}}</span><PkPick @options={{this.places}} @value={{this.billTo}} @onPick={{this.pickPlace "bill_to"}} @onCreate={{this.writePlace "bill_to"}} @createLabel={{t "pallet.ui.selling.write-an-address"}} @allowClear={{true}} @clearLabel={{t "pallet.ui.selling.same-as-ship-to"}} @placeholder={{t "pallet.ui.selling.same-as-ship-to"}} @name={{t "pallet.ui.selling.bill-to-2"}} /></div>
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.price-list-2"}}</span><PkPick @options={{this.priceLists}} @value={{this.priceList}} @meta={{this.offOf}} @onPick={{this.pickList}} @onCreate={{this.writeLists}} @createLabel={{t "pallet.ui.selling.edit-the-price-lists"}} @allowClear={{true}} @clearLabel={{t "pallet.ui.selling.selling-prices"}} @placeholder={{t "pallet.ui.selling.selling-prices"}} @name={{t "pallet.ui.selling.price-list-2"}} /></div>
+        </div>
+        <h3 class="pk-so-part">{{t "pallet.ui.selling.fulfilment"}}</h3>
+        <div class="pk-fields pk-4">
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.ship-from-2"}} <em>*</em></span><PkPick @options={{this.form.warehouses}} @value={{this.warehouse}} @onPick={{this.pickWarehouse}} @placeholder={{t "pallet.ui.selling.pick-a-warehouse"}} @name={{t "pallet.ui.selling.ship-from-2"}} @class={{if (and this.hasTried (not this.warehouse)) "pk-bad"}} /></div>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.ship-by-2"}}</span><input type="date" class="pk-in" value={{this.draft.ship_by}} {{on "change" (this.edit "ship_by")}} /></label>
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.delivery-2"}}</span><PkPick @options={{this.methods}} @value={{this.method}} @onPick={{this.pickId "delivery_method"}} @allowClear={{true}} @clearLabel={{t "pallet.ui.selling.decide-when-it-ships"}} @placeholder={{t "pallet.ui.selling.decide-when-it-ships"}} @name={{t "pallet.ui.selling.delivery-2"}} /></div>
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.priority-2"}}</span><PkPick @options={{this.priorities}} @value={{this.priority}} @onPick={{this.pickId "priority"}} @name={{t "pallet.ui.selling.priority-2"}} /></div>
+            <div class="pk-fld"><span class="pk-row">{{t "pallet.ui.selling.allocation-2"}}<span class="pk-so-tip" title={{t "pallet.ui.selling.expiring-lots-first-then-the-oldest"}}><PkIcon @name="info" @size={{11}} /></span></span><PkPick @options={{this.rules}} @value={{this.rule}} @onPick={{this.pickId "allocation_rule"}} @name={{t "pallet.ui.selling.allocation-2"}} /></div>
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.channel"}}</span><PkPick @options={{this.channelPicks}} @value={{this.channel}} @onPick={{this.pickId "channel"}} @disabled={{this.order}} @name={{t "pallet.ui.selling.channel"}} /></div>
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.partial-shipments-2"}}</span><span class="pk-row pk-so-flag"><button type="button" class="pk-tg {{if this.draft.allow_partial 'pk-on'}}" role="switch" aria-checked={{if this.draft.allow_partial "true" "false"}} aria-label={{t "pallet.ui.selling.partial-shipments-2"}} {{on "click" (fn this.flip "allow_partial")}}></button>{{if this.draft.allow_partial (t "pallet.ui.selling.allowed-2") (t "pallet.ui.selling.ship-complete-2")}}</span></div>
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.short-lines-2"}}</span><span class="pk-seg pk-so-seg" role="group" aria-label={{t "pallet.ui.selling.short-lines-2"}}>{{#each this.shortRules key="id" as |one|}}<button type="button" class={{if one.isOn "pk-on"}} aria-pressed={{if one.isOn "true" "false"}} {{on "click" (fn (this.edit "short_rule") one.id)}}>{{one.name}}</button>{{/each}}</span></div>
+        </div>
+        <div class="pk-row pk-so-part"><h3>{{t "pallet.ui.selling.lines"}}</h3><i class="pk-cnt">{{this.lines.length}}</i><span class="pk-sp"></span>{{#if this.warehouse}}<span class="pk-meta">{{t "pallet.ui.selling.availability-is-live-for-name-after" name=this.warehouse.name}}</span>{{/if}}</div>
+        <section class="pk-card">
+            <table class="pk-t pk-c pk-so-lines">
+                <thead><tr><th scope="col">#</th><th scope="col">{{t "pallet.ui.selling.product"}}</th><th scope="col">{{t "pallet.ui.selling.sku"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.qty"}}</th><th scope="col">{{t "pallet.ui.selling.availability"}}</th><th scope="col">{{t "pallet.ui.selling.elsewhere"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.unit-price-2"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.disc"}}</th><th scope="col">{{t "pallet.ui.selling.tax-2"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.line-total"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.selling.remove"}}</span></th></tr></thead>
+                <tbody>
+                    {{#each this.rows key="key" as |row|}}
+                        <tr class={{row.tint}}>
+                            <td class="pk-muted">{{row.at}}</td>
+                            <td class="pk-fill"><span class="pk-row pk-g8"><span class="pk-thumb pk-rowthumb">{{#if row.photo}}<img src={{row.photo}} alt="" />{{else}}<PkIcon @name="box" @size={{11}} />{{/if}}</span><b class="pk-ell" title={{row.name}}>{{row.name}}</b></span></td>
+                            <td class="pk-mono"><span class="pk-ell pk-so-sku" title={{row.sku}}>{{or row.sku "—"}}</span></td>
+                            <td class="pk-r"><span class="pk-in pk-num-in pk-so-qty {{if row.noQuantity 'pk-bad' (if row.short 'pk-dirty')}}"><input placeholder="0" type="number" min="1" step="1" value={{row.quantity}} aria-label={{t "pallet.ui.selling.quantity-of-name" name=row.name}} {{on "input" (fn this.setQuantity row.line)}} /><span class="pk-u">{{row.unit}}</span></span></td>
+                            <td>
+                                {{#if (and row.short this.warehouse)}}
+                                    <PkMenu @class="pk-b {{if row.rest "pk-info" row.tone}} pk-so-have" @plain={{true}} @width={{480}} @label={{t "pallet.ui.selling.decide-where-the-rest-of-name" name=row.name}}>
+                                        <:button><span class="pk-ell" title={{row.rest}}>{{or row.rest row.says}}</span></:button>
+                                        <:default as |close place|><SalesOrder::Short @line={{row}} @warehouse={{this.warehouse}} @priceList={{this.draft.price_list}} @rule={{this.draft.short_rule}} @place={{place}} @onClose={{close}} @onPick={{fn this.decideShort row.line}} /></:default>
+                                    </PkMenu>
+                                {{else if this.warehouse}}<span class="pk-b {{row.tone}}" title={{row.rest}}>{{row.says}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}
+                            </td>
+                            <td><span class="pk-ell pk-so-else pk-muted" title={{row.elsewhereTitle}}>{{row.elsewhere}}</span></td>
+                            <td class="pk-r"><PkMoney @compact={{true}} @class="pk-num-in pk-so-price {{if row.noPrice 'pk-bad'}}" @value={{row.typed}} @currency={{this.currency}} @onChange={{fn this.setPrice row.line}} placeholder="—" aria-label={{t "pallet.ui.selling.unit-price-of-name" name=row.name}} /></td>
+                            <td class="pk-r"><span class="pk-in pk-num-in pk-so-disc"><input placeholder="0" type="number" min="0" max="100" step="any" value={{row.discount}} aria-label={{t "pallet.ui.selling.discount-on-name" name=row.name}} {{on "input" (fn this.setDiscount row.line)}} /><span class="pk-muted">%</span></span></td>
+                            <td><select class="pk-in pk-so-tax" aria-label={{t "pallet.ui.selling.tax-on-name" name=row.name}} {{on "change" (fn this.setTax row.line)}}><option value="">{{t "pallet.ui.selling.none"}}</option>{{#each this.taxes key="name" as |tax|}}<option value={{tax.name}} selected={{eq tax.name row.tax_name}}>{{tax.name}}</option>{{/each}}</select></td>
+                            <td class="pk-r"><b>{{this.money row.total}}</b></td>
+                            <td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.selling.remove-name" name=row.name}} title={{t "pallet.ui.selling.remove"}} {{on "click" (fn this.drop row.line)}}><PkIcon @name="x" @size={{12}} /></button></td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            <div class="pk-so-addrow"><SalesOrder::Find @warehouse={{this.warehouse.uuid}} @priceList={{this.draft.price_list}} @currency={{this.currency}} @placeholder={{t "pallet.ui.selling.add-a-product-name-sku-or"}} @label={{t "pallet.ui.selling.add-a-product"}} @onPick={{this.addFound}} @class="pk-so-add" /></div>
+        </section>
+        <div class="pk-so-foot">
+            <div class="pk-col pk-g14">
+                <label class="pk-fld"><span>{{t "pallet.ui.selling.note-to-customer-2"}}</span><textarea placeholder={{t "pallet.ui.hints.printed-on-the-packing-slip"}} class="pk-in" rows="3" value={{this.draft.customer_note}} {{on "input" (this.edit "customer_note")}}></textarea></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.selling.internal-note-2"}}</span><textarea class="pk-in" rows="2" placeholder={{t "pallet.ui.selling.only-your-team-sees-this"}} value={{this.draft.internal_note}} {{on "input" (this.edit "internal_note")}}></textarea></label>
+            </div>
+            <section class="pk-card pk-so-totals">
+                <div><span>{{t "pallet.ui.selling.subtotal"}}</span><b>{{this.money this.totals.subtotal}}</b></div>
+                <div><span>{{t "pallet.ui.selling.discount-2"}}</span><b>{{#if this.totals.discounts}}−{{/if}}{{this.money this.totals.discounts}}</b></div>
+                <div><span>{{t "pallet.ui.selling.shipping-2"}}</span><PkMoney @compact={{true}} @class="pk-num-in pk-so-price" @value={{this.draft.shipping}} @currency={{this.currency}} @onChange={{this.edit "shipping"}} aria-label={{t "pallet.ui.selling.shipping-2"}} /></div>
+                {{#each this.totals.taxes key="name" as |tax|}}<div><span>{{tax.name}}</span><b>{{this.money tax.amount}}</b></div>{{else}}<div><span>{{t "pallet.ui.selling.tax-2"}}</span><b>{{this.money 0}}</b></div>{{/each}}
+                <div class="pk-so-grand"><span>{{t "pallet.ui.selling.total"}}</span><b>{{this.money this.totals.total}}</b></div>
+            </section>
+        </div>
+    {{else if (not this.loadError)}}{{#each (array 1 2 3 4 5)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if this.issues.length}}<span class="pk-t-crit"><b>{{t "pallet.ui.selling.count-issues" count=this.issues.length}}</b> · {{this.issueKinds}}</span>
+    {{else if this.lines.length}}<span class="pk-so-one">{{t "pallet.ui.selling.count-lines" count=this.lines.length}} · {{t "pallet.ui.selling.count-units" count=this.totals.units}} · <b>{{this.money this.totals.total}}</b></span>{{#if this.now}}<span class="pk-meta pk-ell">{{this.now}}</span>{{/if}}
+    {{else}}<span class="pk-meta">{{t "pallet.ui.selling.no-lines-yet"}}</span>{{/if}}
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.cancel"}}</button>
+    <button type="button" class="pk-btn" disabled={{or this.busy (not this.canSave)}} {{on "click" this.save}}>{{t "pallet.ui.selling.save-draft"}}</button>
+    {{#if (and this.overCredit (not this.isWaiting))}}<button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" this.askCredit}}><PkIcon @name="shield" />{{if this.form.can_approve (t "pallet.ui.selling.approve-the-credit-2") (t "pallet.ui.selling.request-credit-approval")}}</button>
+    {{else}}<button type="button" class="pk-btn pk-p" disabled={{or this.busy this.issues.length (not this.lines.length)}} {{on "click" this.place}}><PkIcon @name={{if this.form.can_allocate "lock" "check"}} />{{if (eq this.busy "save") (t "pallet.ui.selling.saving") (if this.form.can_allocate (t "pallet.ui.selling.create-and-allocate-2") (t "pallet.ui.selling.create"))}}</button>{{/if}}
+</footer>

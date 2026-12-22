@@ -1,0 +1,13 @@
+<ol class="pk-steps" ...attributes>
+    {{#each this.steps key="index" as |step|}}
+        {{#unless step.isFirst}}<li class="pk-step-line {{if (or step.isDone step.isOn) 'pk-on'}}" role="presentation"></li>{{/unless}}
+        <li class={{if step.isDone "pk-done" (if step.isOn "pk-on")}} aria-current={{if step.isOn "step"}}>
+            <span class="pk-dotstep">{{#if step.isDone}}<PkIcon @name="check" @size={{9}} />{{/if}}</span>
+            {{#if (and step.isDone @onGo)}}
+                <button type="button" {{on "click" (fn this.go step)}}>{{step.label}}</button>
+            {{else}}
+                {{step.label}}
+            {{/if}}
+        </li>
+    {{/each}}
+</ol>

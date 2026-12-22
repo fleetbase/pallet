@@ -1,0 +1,37 @@
+<PkDoc @doc={{this}} @width="1180px">
+    <:default>
+        {{#let this.order as |order|}}
+            <div class="pk-po-doc">
+                <div class="pk-po-main">
+                    <div class="pk-doc-top">
+                        {{#let this.banner as |banner|}}
+                            {{#if banner}}
+                                <div class="pk-callout {{banner.tone}}" role="status"><PkIcon @name={{banner.icon}} /><span class="pk-po-say">{{banner.before}} <b>{{banner.strong}}</b> {{banner.text}}</span>{{#if banner.action}}<span class="pk-sp"></span><button type="button" class="pk-btn pk-sm {{if banner.action.primary 'pk-p'}}" {{on "click" banner.action.run}}>{{#if banner.action.icon}}<PkIcon @name={{banner.action.icon}} />{{/if}}{{banner.action.label}}</button>{{/if}}</div>
+                            {{/if}}
+                        {{/let}}
+                        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+                        <div class="pk-strip pk-po-strip">
+                            {{#each this.strip key="label" as |figure|}}<div><span>{{figure.label}}</span><b class={{figure.tone}} title={{figure.value}}>{{figure.value}}</b><i title={{figure.note}}>{{figure.note}}</i></div>{{/each}}
+                        </div>
+                    </div>
+                    <div class="pk-tabs pk-dt pk-doc-tabs" role="tablist">
+                        {{#each this.sections key="id" as |tab|}}
+                            <button type="button" role="tab" aria-selected={{if (eq tab.id this.tab) "true" "false"}} class={{if (eq tab.id this.tab) "pk-on"}} {{on "click" (fn this.goTab tab.id)}}>{{tab.label}}{{#unless (is-empty tab.count)}}<i class="pk-cnt">{{tab.count}}</i>{{/unless}}</button>
+                        {{/each}}
+                    </div>
+                    <div class="pk-doc-body">
+                        {{component this.section doc=this}}
+                        <PkSlot @resource="purchase-order" @name="document" @doc={{this}} @subject={{order}} />
+                    </div>
+                </div>
+                <aside class="pk-po-aside" aria-label={{t "pallet.ui.purchasing.about-this-order"}}>
+                    {{#each this.aside key="title" as |group|}}
+                        <section><h3>{{group.title}}</h3>
+                            <dl>{{#each group.facts key="label" as |fact|}}<div class={{if fact.isWide "pk-wide"}}><dt>{{fact.label}}</dt><dd title={{fact.value}}>{{#if fact.open}}<button type="button" class="pk-lk" {{on "click" fact.open}}>{{fact.value}}</button>{{else}}{{fact.value}}{{/if}}</dd></div>{{/each}}</dl>
+                        </section>
+                    {{/each}}
+                </aside>
+            </div>
+        {{/let}}
+    </:default>
+</PkDoc>

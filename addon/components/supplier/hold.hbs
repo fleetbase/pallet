@@ -1,0 +1,9 @@
+<PkHead @icon="ban" @tone="pk-warn pk-toned" @title={{t "pallet.ui.suppliers.put-name-on-hold" name=this.supplier.name}} @onClose={{@cancel}} />
+<form class="pk-rcv-end" {{on "submit" this.save}}>
+    <div class="pk-flow-body pk-col pk-g14">
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <p class="pk-para">{{t "pallet.ui.suppliers.no-new-po-can-be-submitted"}}</p>
+        <label class="pk-fld"><span>{{t "pallet.ui.suppliers.hold-reason"}}</span><input type="text" class="pk-in" maxlength="200" data-autofocus value={{this.reason}} placeholder={{t "pallet.ui.suppliers.late-three-times-in-a-row"}} {{on "input" (this.set "reason")}} /></label>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.suppliers.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{this.busy}}>{{t "pallet.ui.suppliers.put-on-hold"}}</button></footer>
+</form>

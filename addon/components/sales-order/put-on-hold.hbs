@@ -1,0 +1,10 @@
+<form class="pk-so-flow" {{on "submit" this.save}}>
+    <PkHead @icon="ban" @tone="pk-warn" @title={{t "pallet.ui.selling.put-number-on-hold-2" number=@args.order.number}} @sub={{t "pallet.ui.selling.nobody-can-allocate-pick-or-ship"}} @onClose={{@cancel}} />
+    <div class="pk-flow-body">
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.why"}}</span><input placeholder={{t "pallet.ui.hints.why-it-waits"}} type="text" class="pk-in" maxlength="200" value={{this.reason}} data-autofocus {{on "input" (this.set "reason")}} /></label>
+        <div class="pk-row pk-wrap pk-g8">{{#each this.reasons as |reason|}}<button type="button" class="pk-chip" {{on "click" (fn this.use reason)}}>{{reason}}</button>{{/each}}</div>
+        <span class="pk-hint">{{t "pallet.ui.selling.stock-held-for-it-stays-held"}}</span>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{this.busy}}>{{t "pallet.ui.selling.put-on-hold"}}</button></footer>
+</form>

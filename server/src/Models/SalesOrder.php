@@ -120,6 +120,8 @@ class SalesOrder extends Model
         'comments',
         'order_date_at',
         'expected_delivery_at',
+        'currency', 'channel', 'channel_reference', 'contact', 'ship_to', 'bill_to', 'price_list', 'delivery_method', 'priority', 'allocation_rule', 'min_shelf_days', 'allow_partial', 'short_rule',
+        'shipping', 'total', 'customer_note', 'internal_note', 'placed_at', 'on_hold_at', 'hold_reason', 'held_by_uuid', 'credit_state', 'put_backs', 'confirmed_at', 'confirmed_to',
         'created_at',
         'updated_at',
     ];
@@ -134,7 +136,16 @@ class SalesOrder extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'meta' => Json::class,
+        'meta'           => Json::class,
+        'contact'        => Json::class,
+        'ship_to'        => Json::class,
+        'bill_to'        => Json::class,
+        'put_backs'      => Json::class,
+        'allow_partial'  => 'boolean',
+        'min_shelf_days' => 'integer',
+        'placed_at'      => 'datetime',
+        'on_hold_at'     => 'datetime',
+        'confirmed_at'   => 'datetime',
     ];
 
     /**
@@ -312,6 +323,31 @@ class SalesOrder extends Model
                 $model->order_number = 'SO-' . strtoupper(uniqid());
             }
         });
+
+        // An order that will ship nothing more holds nothing, whichever route ended it.
+        static::saved(function ($model) {
+            if (($model->wasChanged('status') || $model->wasRecentlyCreated) && in_array($model->status, self::ENDED)) {
+                $model->releaseHolds();
+            }
+        });
+    }
+
+    /** Statuses after which an order ships nothing more. */
+    public const ENDED = ['fulfilled', 'cancelled', 'closed'];
+
+    /**
+     * Release the stock this order still holds.
+     *
+     * @return int units released
+     */
+    public function releaseHolds(): int
+    {
+        $released = 0;
+        foreach (InventoryReservation::where('sales_order_uuid', $this->uuid)->where('status', 'active')->get() as $hold) {
+            $released += $hold->release() ? (int) $hold->quantity : 0;
+        }
+
+        return $released;
     }
 
     /**

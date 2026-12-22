@@ -1,0 +1,46 @@
+<div class="pk-filters">
+    <div class="pk-row pk-g8"><b>{{t "pallet.ui.kit.filters"}}</b><span class="pk-meta">{{t "pallet.ui.kit.match-all"}}</span><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.clear}}>{{t "pallet.ui.kit.clear"}}</button></div>
+    {{#each this.editors key="id" as |row|}}
+        <div class="pk-filter-row">
+            <select class="pk-in" aria-label={{t "pallet.ui.kit.field"}} {{on "change" (fn this.setField row)}}>
+                {{#each this.fields as |field|}}<option value={{field.key}} selected={{eq field.key row.field}}>{{field.label}}</option>{{/each}}
+            </select>
+            <select class="pk-in" aria-label={{t "pallet.ui.kit.condition"}} {{on "change" (fn this.setOp row)}}>
+                {{#each row.ops as |op|}}<option value={{op.id}} selected={{eq op.id row.op}}>{{op.label}}</option>{{/each}}
+            </select>
+            {{#if (eq row.spec.type "select")}}
+                <select class="pk-in" aria-label={{t "pallet.ui.kit.value"}} {{on "change" (fn this.setValue row)}}>
+                    {{#each row.spec.options as |choice|}}<option value={{choice.value}} selected={{eq (concat choice.value) (concat row.value)}}>{{choice.label}}</option>{{/each}}
+                </select>
+            {{else if (eq row.spec.type "pick")}}
+                <PkPick @endpoint={{row.spec.endpoint}} @params={{row.spec.query}} @value={{or row.record (if row.value (hash uuid=row.value name=row.text))}} @onPick={{fn this.setPick row}} @placeholder={{t "pallet.ui.kit.choose"}} @name={{row.spec.label}} />
+            {{else if (eq row.spec.type "money")}}
+                <PkMoney @value={{this.amountOf row}} @onChange={{fn this.setMoney row}} aria-label={{t "pallet.ui.kit.value"}} placeholder={{t "pallet.ui.kit.value"}} />
+            {{else}}
+                <input
+                    class="pk-in"
+                    type={{if (eq row.spec.type "date") "date" (if (eq row.spec.type "number") "number" "text")}}
+                    value={{row.value}}
+                    aria-label={{t "pallet.ui.kit.value"}}
+                    placeholder={{t "pallet.ui.kit.value"}}
+                    {{on "input" (fn this.setValue row)}}
+                />
+            {{/if}}
+            <button type="button" class="pk-ib" aria-label={{t "pallet.ui.kit.remove-this-filter"}} {{on "click" (fn this.remove row)}}><PkIcon @name="x" @size={{12}} /></button>
+        </div>
+    {{/each}}
+    {{#if this.unused.length}}
+        <button type="button" class="pk-lk pk-row" {{on "click" this.addNext}}><PkIcon @name="plus" @size={{11}} />{{t "pallet.ui.kit.add-filter"}}</button>
+        <div class="pk-hr"></div>
+        <span class="pk-meta">{{t "pallet.ui.kit.fields"}}</span>
+        <div class="pk-row pk-wrap">
+            {{#each this.unused as |field|}}<button type="button" class="pk-chip" {{on "click" (fn this.add field)}}>{{field.label}}</button>{{/each}}
+        </div>
+    {{/if}}
+    <div class="pk-row pk-g8">
+        <span class="pk-meta">{{#unless (is-empty this.count)}}{{t "pallet.ui.kit.count-match" count=this.count}}{{/unless}}</span>
+        <span class="pk-sp"></span>
+        <button type="button" class="pk-btn pk-sm" disabled={{not this.ready.length}} {{on "click" this.save}}><PkIcon @name="save" />{{t "pallet.ui.kit.save-as-view"}}</button>
+        <button type="button" class="pk-btn pk-sm pk-p" {{on "click" this.apply}}>{{t "pallet.ui.kit.apply"}}</button>
+    </div>
+</div>

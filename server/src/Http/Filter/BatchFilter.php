@@ -12,4 +12,23 @@ namespace Fleetbase\Pallet\Http\Filter;
  */
 class BatchFilter extends PalletFilter
 {
+    /**
+     * The lots list's views: expiring within 30 days, expired, quarantined (any of its
+     * stock rows held back), and lots with no expiry date.
+     */
+    public function batchView(?string $view)
+    {
+        match ($view) {
+            'expiring'    => $this->builder->whereNotNull('expiry_date_at')->whereBetween('expiry_date_at', [now(), now()->addDays(30)]),
+            'expired'     => $this->builder->whereNotNull('expiry_date_at')->where('expiry_date_at', '<=', now()),
+            'quarantined' => $this->builder->whereExists(fn ($query) => $query->selectRaw('1')->from('pallet_inventories')->whereColumn('pallet_inventories.batch_uuid', 'pallet_batches.uuid')->where('pallet_inventories.status', 'quarantined')->whereNull('pallet_inventories.deleted_at')),
+            'no_expiry'   => $this->builder->whereNull('expiry_date_at'),
+            default       => null,
+        };
+    }
+
+    public function product(?string $productUuid)
+    {
+        $this->builder->where('product_uuid', $productUuid);
+    }
 }

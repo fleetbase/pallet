@@ -1,0 +1,3 @@
+{{! What picked, packed and shipped it. Other extensions may add to it, an invoice for one. }}
+<div class="pk-so-ship"><SalesOrder::TabShipments @doc={{@doc}} /></div>
+<PkSlot @resource="sales-order" @name="fulfilment" @doc={{@doc}} @subject={{@doc.order}} />

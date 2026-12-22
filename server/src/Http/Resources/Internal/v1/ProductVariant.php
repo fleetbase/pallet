@@ -16,6 +16,15 @@ class ProductVariant extends FleetbaseResource
 {
     public function toArray($request)
     {
+        // Read the parent's reorder and Storefront fields without attaching it as a
+        // relation. Reading $this->product lazily attached the product (with its
+        // variants, by the model's $with), so the next serialisation of that shared
+        // product embedded one level deeper: a list showing one product with variants
+        // twenty times grew exponentially and never returned, holding the worker.
+        $product = $this->relationLoaded('product')
+            ? $this->getRelation('product')
+            : $this->product()->without(['category', 'supplier', 'variants', 'files', 'photo'])->first(['uuid', 'storefront_product_uuid', 'reorder_point', 'reorder_quantity']);
+
         return [
             'id'                      => $this->when(Http::isInternalRequest(), $this->public_id, $this->public_id),
             'uuid'                    => $this->when(Http::isInternalRequest(), $this->uuid),
@@ -29,6 +38,8 @@ class ProductVariant extends FleetbaseResource
             'display_name'            => $this->display_name,
             'sku'                     => $this->sku,
             'barcode'                 => $this->barcode,
+            'photo_uuid'              => $this->photo_uuid,
+            'photo_url'               => $this->photo_uuid ? $this->photo?->url : null,
             'option_values'           => $this->option_values,
             'currency'                => $this->currency,
             'unit_cost'               => $this->unit_cost,
@@ -44,15 +55,15 @@ class ProductVariant extends FleetbaseResource
             'inventory_summary'       => [
                 'product_uuid'             => $this->product_uuid,
                 'variant_uuid'             => $this->uuid,
-                'storefront_product_uuid'  => $this->product?->storefront_product_uuid,
+                'storefront_product_uuid'  => $product?->storefront_product_uuid,
                 'storefront_variant_uuid'  => $this->storefront_variant_uuid,
                 'total_quantity'           => (int) $this->total_stock,
                 'available_quantity'       => (int) $this->available_stock,
                 'reserved_quantity'        => (int) $this->reserved_stock,
                 'out_of_stock'             => (bool) $this->is_out_of_stock,
-                'low_stock'                => $this->product?->reorder_point !== null && (int) $this->available_stock <= (int) $this->product->reorder_point,
-                'reorder_point'            => (int) ($this->product?->reorder_point ?? 0),
-                'reorder_quantity'         => (int) ($this->product?->reorder_quantity ?? 0),
+                'low_stock'                => $product?->reorder_point !== null && (int) $this->available_stock <= (int) $product->reorder_point,
+                'reorder_point'            => (int) ($product?->reorder_point ?? 0),
+                'reorder_quantity'         => (int) ($product?->reorder_quantity ?? 0),
             ],
             'status'          => $this->status,
             'meta'            => $this->meta,

@@ -1,0 +1,19 @@
+<PkHead @icon="check" @title={{t "pallet.ui.purchasing.mark-confirmed-by-the-supplier"}} @sub={{if this.order this.sub}} @tone="pk-ok pk-toned" @onClose={{@cancel}} />
+<form class="pk-po-flow" {{on "submit" this.save}}>
+    <div class="pk-flow-body">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+        {{#if this.order}}
+            <div class="pk-fields pk-3">
+                <label class="pk-fld"><span>{{t "pallet.ui.purchasing.their-reference"}} <em>*</em></span><input placeholder={{t "pallet.ui.hints.their-order-number"}} type="text" class="pk-in" maxlength="120" data-autofocus value={{this.draft.reference}} {{on "input" (this.bind "draft" "reference")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.purchasing.confirmed-delivery"}}</span><input type="date" class="pk-in" value={{this.draft.expected_at}} {{on "change" (this.bind "draft" "expected_at")}} /></label>
+                <div class="pk-fld"><span>{{t "pallet.ui.purchasing.confirmation-file"}}</span><label class="pk-in pk-filebtn"><PkIcon @name="clipboard" /><span class="pk-ell {{unless this.file 'pk-muted'}}">{{or this.file.name (t "pallet.ui.purchasing.choose-a-file")}}</span><input type="file" accept=".pdf,image/*" aria-label={{t "pallet.ui.purchasing.confirmation-file"}} {{on "change" this.chooseFile}} /></label></div>
+            </div>
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.purchasing.product"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.ordered"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.confirmed"}}</th><th scope="col">{{t "pallet.ui.purchasing.confirmed-date"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.purchasing.result"}}</span></th></tr></thead>
+                <tbody>{{#each this.rows key="uuid" as |row|}}<tr class={{if row.isShort "pk-warnrow"}}><td class="pk-fill"><span class="pk-ell" title={{row.name}}>{{row.name}}</span></td><td class="pk-r">{{this.f.num row.quantity}}</td><td class="pk-r"><input placeholder="0" type="number" min="0" max={{row.quantity}} step="1" class="pk-in pk-num-in pk-po-qty {{if row.isShort 'pk-dirty'}}" value={{row.confirmedUnits}} aria-label={{t "pallet.ui.purchasing.confirmed-of-name" name=row.name}} {{on "input" (fn this.setUnits row.line)}} /></td><td>{{#if row.isShort}}<input type="date" class="pk-in pk-dirty pk-po-date" value={{row.date}} aria-label={{t "pallet.ui.purchasing.when-the-rest-comes"}} {{on "change" (fn this.setDate row.line)}} />{{else}}{{this.f.date this.draft.expected_at}}{{/if}}</td><td>{{#if row.isShort}}<span class="pk-b pk-warn">{{t "pallet.ui.purchasing.count-later" count=(this.f.num row.later)}}</span>{{else}}<span class="pk-b pk-ok">{{t "pallet.ui.purchasing.as-ordered"}}</span>{{/if}}</td></tr>{{/each}}</tbody>
+            </table>
+            {{#if this.short.length}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{#each this.short as |line|}}{{line}} {{/each}}{{t "pallet.ui.purchasing.no-revision-is-needed-because-nothing"}}</span></div>{{/if}}
+        {{else if (not this.loadError)}}{{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.purchasing.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.draft.reference)}}><PkIcon @name="check" />{{t "pallet.ui.purchasing.mark-confirmed"}}</button></footer>
+</form>

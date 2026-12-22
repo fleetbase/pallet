@@ -1,0 +1,2 @@
+<Inventory::Kits @controller={{this}} />
+{{#each (if this.open (array this.open) (array)) key="@identity" as |id|}}<Inventory::KitDocument @id={{id}} @controller={{this}} />{{/each}}

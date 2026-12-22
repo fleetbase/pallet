@@ -1,21 +1,4 @@
 import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
 
-export default class OperationsCycleCountsRoute extends Route {
-    @service store;
-
-    queryParams = {
-        page: { refreshModel: true },
-        limit: { refreshModel: true },
-        sort: { refreshModel: true },
-        query: { refreshModel: true },
-        status: { refreshModel: true },
-    };
-
-    model(params) {
-        return this.store.query('cycle-count', {
-            ...params,
-            with: ['warehouse', 'zone', 'assignedTo', 'items.product', 'items.variant', 'items.inventory', 'items.binLocation'],
-        });
-    }
-}
+/** The list is drawn by `operations.cycle-counts`, which a count opens over. */
+export default class OperationsCycleCountsIndexRoute extends Route {}

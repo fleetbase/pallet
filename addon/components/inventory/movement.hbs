@@ -1,0 +1,24 @@
+<PkDoc @doc={{this}} @width="720px" ...attributes>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.ledger.details"}}</b></div>
+        <dl class="pk-stk-facts is-wide">{{#each this.details key="label" as |line|}}<div><dt>{{line.label}}</dt><dd><span class={{if line.isMono "pk-mono"}}>{{line.text}}</span>{{#if line.note}} <span class="pk-meta">{{line.note}}</span>{{/if}}</dd></div>{{/each}}</dl>
+    </section>
+    {{#if this.record.pair}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.ledger.the-other-side"}}</b></div>
+            {{#if this.record.pair.rows.length}}
+                <table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.ledger.when"}}</th><th scope="col">{{t "pallet.ui.ledger.warehouse"}}</th><th scope="col">{{t "pallet.ui.ledger.location"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.ledger.change"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.ledger.balance"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.ledger.open"}}</span></th></tr></thead><tbody>{{#each this.record.pair.rows key="id" as |one|}}<tr><td>{{this.f.when one.at}}</td><td class="pk-fill">{{this.f.text one.warehouse}}</td><td class="pk-mono">{{this.placeOf one}}</td><td class="pk-r {{this.changeTone one.quantity}}">{{this.f.signed one.quantity}}</td><td class="pk-r">{{this.f.num one.balance "—"}}</td><td class="pk-r"><button type="button" class="pk-lk" {{on "click" (fn this.openPair one)}}>{{t "pallet.ui.ledger.open"}}</button></td></tr>{{/each}}</tbody></table>
+            {{else}}
+                <div class="pk-pad"><div class="pk-callout pk-warn"><PkIcon @name="warning" /><span class="pk-grow">{{this.gapText}}</span>{{#if this.record.pair.transfer}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.openLink (hash kind="transfer" id=this.record.pair.transfer.id))}}>{{t "pallet.ui.ledger.open-transfer"}}</button>{{/if}}</div></div>
+            {{/if}}
+        </section>
+    {{/if}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.ledger.events-of-the-same-document"}}</b></div>
+        <div class="pk-stk-trail">{{#each this.record.events key="id" as |event|}}<div class="pk-tl"><span class="pk-tli"><PkIcon @name="history" /></span><div class="pk-col pk-grow"><b>{{event.action}}</b><span class="pk-meta">{{this.f.when event.at}}{{#if event.by}} · {{event.by}}{{/if}}{{#unless event.has_values}} · {{t "pallet.ui.ledger.kept-no-before-and-after"}}{{/unless}}</span></div></div>{{else}}<span class="pk-muted">{{t "pallet.ui.ledger.the-audit-trail-holds-nothing-about"}}</span>{{/each}}</div>
+    </section>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.ledger.as-it-is-stored"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" aria-expanded={{if this.isRaw "true" "false"}} {{on "click" this.toggleRaw}}>{{if this.isRaw (t "pallet.ui.ledger.hide") (t "pallet.ui.ledger.show")}}</button></div>
+        {{#if this.isRaw}}<pre class="pk-stk-raw">{{this.raw}}</pre>{{/if}}
+    </section>
+</PkDoc>

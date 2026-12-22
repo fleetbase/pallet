@@ -1,0 +1,46 @@
+{{#let @doc as |doc|}}
+    <Layout::Resource::Panel
+        class="pallet-overlay-fill"
+        @resource={{or doc.record (hash id=doc.id)}}
+        @pojoResource={{true}}
+        @headerComponent={{component "pk-doc-head" doc=doc}}
+        @headerTitle={{doc.title}}
+        @onPressCancel={{doc.close}}
+        @headerClass="no-bottom-border"
+        @bodyClass="no-scroll pk-doc-sheet"
+        @sheetWidth={{or @width "1100px"}}
+        @width={{or @width "1100px"}}
+    >
+        <div class="pk pk-doc">
+            {{#if doc.loadError}}
+                <div class="pk-empty"><b>{{t "pallet.ui.kit.this-could-not-be-read"}}</b><span>{{doc.loadError}}</span><button type="button" class="pk-btn" {{on "click" doc.reload}}>{{t "pallet.ui.kit.try-again"}}</button></div>
+            {{else if doc.record}}
+                <div class="pk-doc-top">
+                    {{yield to="above"}}
+                    {{#if doc.figures.length}}
+                        <div class="pk-strip">
+                            {{#each doc.figures as |figure|}}<div><span>{{figure.label}}</span><b class={{figure.tone}}>{{figure.value}}</b><i>{{figure.note}}</i></div>{{/each}}
+                        </div>
+                    {{/if}}
+                </div>
+                {{#if doc.tabs.length}}
+                    <div class="pk-tabs pk-dt pk-doc-tabs" role="tablist">
+                        {{#each doc.tabs key="id" as |tab|}}
+                            <button type="button" role="tab" aria-selected={{if (eq tab.id doc.tab) "true" "false"}} class={{if (eq tab.id doc.tab) "pk-on"}} {{on "click" (fn doc.goTab tab.id)}}>{{tab.label}}{{#unless (is-empty tab.count)}}<i class="pk-cnt">{{tab.count}}</i>{{/unless}}</button>
+                        {{/each}}
+                        <span class="pk-sp"></span>
+                        {{#if doc.updated}}<span class="pk-meta">{{doc.updated}}</span>{{/if}}
+                        {{#if doc.canStep}}
+                            <button type="button" class="pk-kbd" title={{t "pallet.ui.kit.next-in-the-list"}} aria-label={{t "pallet.ui.kit.next-in-the-list"}} {{on "click" (fn doc.step 1)}}>J</button>
+                            <button type="button" class="pk-kbd" title={{t "pallet.ui.kit.previous-in-the-list"}} aria-label={{t "pallet.ui.kit.previous-in-the-list"}} {{on "click" (fn doc.step -1)}}>K</button>
+                        {{/if}}
+                    </div>
+                {{/if}}
+                <div class="pk-doc-body">{{yield}}</div>
+                {{yield to="foot"}}
+            {{else}}
+                <div class="pk-doc-top"><div class="pk-strip">{{#each (array 1 2 3 4 5 6)}}<div><span class="pk-sk"></span><b class="pk-sk"></b></div>{{/each}}</div></div>
+            {{/if}}
+        </div>
+    </Layout::Resource::Panel>
+{{/let}}

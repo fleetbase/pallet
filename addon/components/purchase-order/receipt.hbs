@@ -1,0 +1,38 @@
+<PkHead @icon="inbox" @title={{this.number}} @sub={{t "pallet.ui.receiving.from-number" number=@args.order.number}} @onClose={{@cancel}}>{{#if (eq this.receipt.status "reversed")}}<span class="pk-b pk-crit">{{t "pallet.ui.receiving.reversed"}}</span>{{/if}}</PkHead>
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.receipt}}
+        {{#let this.receipt as |receipt|}}
+            {{#if receipt.reversed_at}}<div class="pk-callout pk-warn"><PkIcon @name="undo" /><span>{{t "pallet.ui.receiving.reversed-by-name-on-date-reason" name=(this.f.text receipt.reversed_by) date=(this.f.when receipt.reversed_at) reason=(this.f.text receipt.reverse_reason)}}</span></div>{{/if}}
+            <div class="pk-strip">
+                <div><span>{{t "pallet.ui.receiving.units"}}</span><b>{{this.f.num receipt.units}}</b><i>{{t "pallet.ui.receiving.count-lines" count=receipt.lines}}</i></div>
+                <div><span>{{t "pallet.ui.receiving.accepted-2"}}</span><b>{{this.f.num receipt.accepted}}</b></div>
+                <div><span>{{t "pallet.ui.receiving.quarantine-2"}}</span><b>{{this.f.num receipt.quarantined}}</b></div>
+                <div><span>{{t "pallet.ui.receiving.damaged"}}</span><b>{{this.f.num receipt.damaged}}</b></div>
+                <div><span>{{t "pallet.ui.receiving.value"}}</span><b>{{this.f.money receipt.value receipt.currency}}</b></div>
+                <div><span>{{t "pallet.ui.receiving.posted"}}</span><b title={{this.f.fullDate receipt.at}}>{{this.f.date receipt.at}}</b><i class="pk-ell">{{this.f.text receipt.by}}{{#if receipt.delivery_note}} · {{receipt.delivery_note}}{{/if}}</i></div>
+            </div>
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.receiving.stock-movements"}}</b><i class="pk-cnt">{{this.moves.length}}</i></div>
+                <table class="pk-t pk-c pk-rcv-slim">
+                    <thead><tr><th scope="col">{{t "pallet.ui.receiving.product"}}</th><th scope="col">{{t "pallet.ui.receiving.lot-or-serials"}}</th><th scope="col" class="pk-rcv-more">{{t "pallet.ui.receiving.expiry"}}</th><th scope="col">{{t "pallet.ui.receiving.to"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.qty"}}</th><th scope="col">{{t "pallet.ui.receiving.stock-status"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.unit-cost"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.value"}}</th></tr></thead>
+                    <tbody>{{#each this.moves key="uuid" as |row|}}<tr><td class="pk-fill"><span class="pk-ell" title={{row.product}}>{{row.product}}</span></td><td class="pk-mono"><span class="pk-ell pk-rcv-cut" title={{row.lotName}}>{{row.lotName}}</span></td><td class="pk-rcv-more">{{this.f.date row.expires "—"}}</td><td class="pk-mono">{{or row.location (t "pallet.ui.receiving.unbinned")}}</td><td class="pk-r pk-t-ok">{{this.f.signed row.quantity}}</td><td><span class="pk-b {{row.tone}}">{{row.stateName}}</span></td><td class="pk-rcv-more pk-r">{{if (eq row.unit_cost null) "—" (this.f.money row.unit_cost receipt.currency)}}</td><td class="pk-rcv-more pk-r">{{if (eq row.value null) "—" (this.f.money row.value receipt.currency)}}</td></tr>{{/each}}</tbody>
+                </table>
+            </section>
+            {{#if receipt.costs.length}}
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.receiving.moving-average-cost"}}</b></div>
+                    <table class="pk-t pk-c pk-rcv-slim">
+                        <thead><tr><th scope="col">{{t "pallet.ui.receiving.product"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.on-hand-before"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.avg-before"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.in"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.at"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.avg-after"}}</th></tr></thead>
+                        <tbody>{{#each receipt.costs as |row|}}<tr><td class="pk-fill"><span class="pk-ell">{{row.name}}</span></td><td class="pk-rcv-more pk-r">{{this.f.num row.on_hand}}</td><td class="pk-rcv-more pk-r">{{if (eq row.before null) "—" (this.f.money row.before receipt.currency)}}</td><td class="pk-r">{{this.f.num row.in}}</td><td class="pk-r">{{if (eq row.at null) "—" (this.f.money row.at receipt.currency)}}</td><td class="pk-r"><b>{{if (eq row.after null) "—" (this.f.money row.after receipt.currency)}}</b></td></tr>{{/each}}</tbody>
+                    </table>
+                </section>
+            {{/if}}
+            {{#if this.isReversing}}
+                {{#if receipt.cannot_reverse}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span>{{receipt.cannot_reverse}}</span></div>
+                {{else}}<form class="pk-card pk-pad pk-col pk-g8" {{on "submit" this.reverse}}><b>{{t "pallet.ui.receiving.take-units-units-back-out-of" units=(this.f.num receipt.units)}}</b><span class="pk-meta">{{t "pallet.ui.receiving.the-order-expects-them-again-and"}}</span><label class="pk-fld"><span>{{t "pallet.ui.receiving.reason"}} <em>*</em></span><input placeholder={{t "pallet.ui.hints.why-it-is-reversed"}} class="pk-in" maxlength="500" value={{this.reason}} {{on "input" (this.set "reason")}} /></label><div class="pk-row pk-g8"><button type="submit" class="pk-btn pk-danger" disabled={{or this.busy (not this.reason)}}>{{t "pallet.ui.receiving.reverse-receipt"}}</button></div></form>{{/if}}
+            {{/if}}
+        {{/let}}
+    {{else if (not this.loadError)}}<span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}
+</div>
+<footer class="pk-foot">{{#if (and (eq this.receipt.status "posted") (not this.isReversing))}}<button type="button" class="pk-btn" {{on "click" this.startReverse}}><PkIcon @name="undo" />{{t "pallet.ui.receiving.reverse"}}</button>{{/if}}<span class="pk-sp"></span>{{#if (eq this.receipt.status "posted")}}<button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.print}}><PkIcon @name="tag" />{{t "pallet.ui.receiving.print-labels"}}</button>{{/if}}<button type="button" class="pk-btn pk-p" {{on "click" @cancel}}>{{t "pallet.ui.receiving.done"}}</button></footer>

@@ -1,0 +1,16 @@
+<PkHead @icon="warning" @tone="pk-crit pk-toned" @title={{t "pallet.ui.fulfil.could-not-post-the-shipment"}} @onClose={{@cancel}} />
+<form class="pk-flow-body" id="pk-ful-settle" {{on "submit" this.save}}>
+    {{#if this.error}}<div class="pk-callout pk-warn" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    <div class="pk-callout pk-crit"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.fulfil.the-shipment-did-not-post"}}</b> {{this.lead}}</span></div>
+    <table class="pk-t pk-c">
+        <thead><tr><th>{{t "pallet.ui.fulfil.product"}}</th><th>{{t "pallet.ui.fulfil.sku"}}</th><th>{{t "pallet.ui.fulfil.location"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.packed-2"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.pallet-has"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.gap"}}</th><th>{{t "pallet.ui.fulfil.why"}}</th></tr></thead>
+        <tbody>{{#each this.gaps key="item" as |gap|}}<tr class="pk-badrow"><td class="pk-fill" title={{gap.name}}>{{gap.name}}</td><td class="pk-mono">{{or gap.sku "—"}}</td><td class="pk-mono">{{gap.place}}</td><td class="pk-r">{{this.f.num gap.packed}}</td><td class="pk-r">{{this.f.num gap.there}}</td><td class="pk-r pk-t-crit"><b>−{{this.f.num gap.gap}}</b></td><td>{{gap.why}}</td></tr>{{/each}}</tbody>
+    </table>
+    <fieldset class="pk-ful-asks"><legend class="pk-strong">{{t "pallet.ui.fulfil.the-units-are-in-the-carton"}}</legend>
+        {{#each this.ways key="id" as |way|}}<label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="pk-ful-settle" checked={{way.isOn}} {{on "change" (fn (this.set "then") way.id)}} /><span class={{if way.isOn "pk-strong"}}>{{way.name}}</span><span class="pk-meta pk-ell">{{way.note}}</span></label>{{/each}}
+    </fieldset>
+    {{#if (eq this.then "anyway")}}<div class="pk-callout pk-neu"><PkIcon @name="lock" /><span>{{t "pallet.ui.fulfil.posting-units-pallet-does-not-have"}}{{#if this.mustAsk}} {{#if this.people}}{{t "pallet.ui.fulfil.people-can" people=this.people}}{{/if}}{{else}} {{t "pallet.ui.fulfil.you-have-it"}}{{/if}}</span></div>{{/if}}
+    {{#if this.mustAsk}}<label class="pk-fld"><span>{{t "pallet.ui.fulfil.what-should-they-know"}}</span><textarea placeholder={{t "pallet.ui.hints.anything-the-customer-or-finance-should"}} class="pk-in" rows="2" value={{this.note}} {{on "input" (this.set "note")}}></textarea></label>{{/if}}
+    {{#if this.isAsked}}<span class="pk-hint">{{t "pallet.ui.fulfil.name-asked-at" name=(this.f.text this.shipment.approval.name) at=(this.f.ago this.shipment.approval.at)}} {{this.shipment.approval.note}}</span>{{/if}}
+</form>
+<footer class="pk-foot"><span class="pk-sp"></span>{{#if (not-eq this.then "hold")}}<button type="button" class="pk-btn" {{on "click" this.hold}}>{{t "pallet.ui.fulfil.hold-shipment"}}</button>{{/if}}<button type="submit" form="pk-ful-settle" class="pk-btn pk-p" disabled={{or this.busy this.shipment.refusal}}>{{#if this.mustAsk}}<PkIcon @name="send" />{{/if}}{{this.yes}}</button></footer>

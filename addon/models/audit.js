@@ -94,7 +94,7 @@ export default class AuditModel extends Model {
             stock_transfer: 'bg-indigo-100 text-indigo-800',
             inventory_created: 'bg-teal-100 text-teal-800',
         };
-        return colours[this.event_type] || 'bg-gray-100 text-gray-800';
+        return colours[this.event_type] || 'pallet-t-subtle pallet-t-text';
     }
 
     @computed('created_at') get createdAgo() {

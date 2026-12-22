@@ -1,0 +1,18 @@
+<PkHead @icon="printer" @title={{t "pallet.ui.lots.recall-report"}} @sub={{this.record.number}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    <div class="pk-ctl-paper pk-ctl-a4" {{did-insert this.setSheet}}>
+        {{#each this.pages key="key" as |page|}}
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label={{this.record.number}}>
+                <rect width="210" height="297" fill="white" />
+                <text x="14" y="18" font-size="4" fill="#475569">{{t "pallet.ui.lots.recall-trace"}} · {{this.record.product.name}} · {{this.record.product.sku}}</text>
+                <text x="14" y="28" font-size="8" font-weight="700">{{this.record.number}}</text>
+                <text x="196" y="18" font-size="3.4" fill="#475569" text-anchor="end">{{page.page}} · {{this.printed}}</text>
+                <g font-size="3.8">{{#each this.lines as |line|}}<text x="14" y={{line.y}}>{{line.text}}</text>{{/each}}</g>
+                <rect x="14" y="70" width="182" height="8" fill="#f1f5f9" />
+                <g font-size="3.3" font-weight="700"><text x="16" y="75.4">{{t "pallet.ui.lots.step"}}</text><text x="50" y="75.4">{{t "pallet.ui.lots.what"}}</text><text x="112" y="75.4">{{t "pallet.ui.lots.detail"}}</text><text x="194" y="75.4" text-anchor="end">{{t "pallet.ui.lots.units"}}</text></g>
+                <g font-size="3.4">{{#each page.rows key="key" as |row|}}<text x="16" y={{row.y}}>{{row.kind}}</text><text x="50" y={{row.y}}>{{row.name}}</text><text x="112" y={{row.y}}>{{row.note}}</text><text x="194" y={{row.y}} text-anchor="end" font-weight="700">{{row.units}}</text>{{/each}}</g>
+            </svg>
+        {{/each}}
+    </div>
+</div>
+<footer class="pk-foot"><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.lots.close"}}</button><span class="pk-sp"></span><button type="button" class="pk-btn pk-p" {{on "click" this.print}}><PkIcon @name="printer" />{{t "pallet.ui.lots.print"}}</button></footer>

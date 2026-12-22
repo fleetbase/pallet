@@ -1,0 +1,101 @@
+{{! One group of a product's fields, for the edit sheet and the new product sheet. `@form` is the sheet (a ProductForm), `@show` the group. }}
+{{#let @form as |sheet|}}
+    {{#if (eq @show "description")}}
+        <label class="pk-fld" data-field="description"><span>{{t "pallet.ui.productedit.description"}}</span><textarea class="pk-in pk-pedit-text {{sheet.dirtyClass 'description'}}" rows="2" placeholder={{t "pallet.ui.productedit.short-plain-text-shown-in-search"}} value={{sheet.draft.description}} {{on "input" (sheet.bind "draft" "description")}}></textarea></label>
+    {{else if (eq @show "media")}}
+        <section class="pk-pedit-part" data-section="media">
+            <div class="pk-sec">{{t "pallet.ui.productedit.media"}}<span class="pk-meta">{{t "pallet.ui.productedit.now-of-most-the-first-is" now=sheet.files.length most=sheet.most}}</span><span class="pk-sp"></span>
+                <label class="pk-btn pk-sm pk-filebtn"><PkIcon @name="arrow-up" />{{t "pallet.ui.productedit.upload"}}<input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.glb" {{on "change" sheet.browse}} /></label>
+            </div>
+            {{#if sheet.mediaError}}<span class="pk-err"><PkIcon @name="warning" @size={{12}} />{{sheet.mediaError}}</span>{{/if}}
+            <div class="pk-pedit-media {{if sheet.isOver 'pk-over'}}" {{on "dragover" sheet.over}} {{on "dragleave" sheet.leaveDrop}} {{on "drop" sheet.drop}}>
+                {{#each sheet.files key="id" as |file|}}
+                    <figure class="pk-pedit-file {{if file.isPrimary 'pk-media-first'}}">
+                        {{#if file.isImage}}<img src={{file.url}} alt="" />{{else}}<PkIcon @name="file" @size={{18}} />{{/if}}
+                        <figcaption>
+                            {{#if file.isImage}}
+                                {{#if file.isPrimary}}<span class="pk-b pk-info">{{t "pallet.ui.productedit.primary"}}</span>{{else}}<button type="button" class="pk-lk" {{on "click" (fn sheet.makePrimary file)}}>{{t "pallet.ui.productedit.make-primary"}}</button>{{/if}}
+                            {{else}}
+                                <span class="pk-ell" title={{file.name}}>{{file.name}}</span>
+                                <select class="pk-in" aria-label={{t "pallet.ui.productedit.what-it-is"}} {{on "change" (fn sheet.setKind file)}}>{{#each sheet.kinds key="id" as |kind|}}<option value={{kind.id}} selected={{eq kind.id file.kind}}>{{kind.name}}</option>{{/each}}</select>
+                            {{/if}}
+                        </figcaption>
+                        <button type="button" class="pk-ib pk-bd" aria-label={{t "pallet.ui.productedit.take-off"}} title={{t "pallet.ui.productedit.take-off"}} {{on "click" (fn sheet.removeFile file)}}><PkIcon @name="x" @size={{11}} /></button>
+                    </figure>
+                {{/each}}
+                <label class="pk-drop pk-pedit-add {{if sheet.isOver 'pk-over'}}"><span class="pk-col"><PkIcon @name="plus" /><span class="pk-meta">{{t "pallet.ui.productedit.add-files"}}</span></span><input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.glb" {{on "change" sheet.browse}} /></label>
+                <span class="pk-hint pk-pedit-medianote">{{t "pallet.ui.productedit.jpg-png-webp-pdf-or-glb"}}</span>
+            </div>
+        </section>
+    {{else if (eq @show "measurements")}}
+        <section class="pk-pedit-part" data-section="measurements">
+            <div class="pk-sec">{{t "pallet.ui.productedit.measurements"}}<span class="pk-meta">{{t "pallet.ui.productedit.used-for-capacity-labels-and-carrier"}}</span></div>
+            <div class="pk-fields pk-4">
+                <div class="pk-fld" data-field="weight"><span>{{t "pallet.ui.productedit.weight"}}</span>
+                    <span class="pk-in {{or (sheet.dirtyClass 'weight') (sheet.dirtyClass 'weight_unit')}}"><input type="number" min="0" step="any" placeholder="—" aria-label={{t "pallet.ui.productedit.weight"}} value={{sheet.draft.weight}} {{on "input" (sheet.bind "draft" "weight")}} /><select class="pk-pedit-unit" aria-label={{t "pallet.ui.productedit.weight-unit"}} {{on "change" (sheet.bind "draft" "weight_unit")}}>{{#each (array "kg" "g" "lb" "oz") as |unit|}}<option value={{unit}} selected={{eq unit sheet.draft.weight_unit}}>{{unit}}</option>{{/each}}</select></span>
+                    {{#let (sheet.was "weight") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}
+                </div>
+                <div class="pk-fld" data-field="length"><span>{{t "pallet.ui.productedit.length"}}</span>
+                    <span class="pk-in {{or (sheet.dirtyClass 'length') (sheet.dirtyClass 'dimensions_unit')}}"><input type="number" min="0" step="any" placeholder="—" aria-label={{t "pallet.ui.productedit.length"}} value={{sheet.draft.length}} {{on "input" (sheet.bind "draft" "length")}} /><select class="pk-pedit-unit" aria-label={{t "pallet.ui.productedit.size-unit"}} {{on "change" (sheet.bind "draft" "dimensions_unit")}}>{{#each (array "mm" "cm" "m" "in" "ft") as |unit|}}<option value={{unit}} selected={{eq unit sheet.draft.dimensions_unit}}>{{unit}}</option>{{/each}}</select></span>
+                    {{#let (sheet.was "length") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}
+                </div>
+                <div class="pk-fld" data-field="width"><span>{{t "pallet.ui.productedit.width"}}</span>
+                    <span class="pk-in {{sheet.dirtyClass 'width'}}"><input type="number" min="0" step="any" placeholder="—" aria-label={{t "pallet.ui.productedit.width"}} value={{sheet.draft.width}} {{on "input" (sheet.bind "draft" "width")}} /><span class="pk-u">{{sheet.draft.dimensions_unit}}</span></span>
+                    {{#let (sheet.was "width") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}
+                </div>
+                <div class="pk-fld" data-field="height"><span>{{t "pallet.ui.productedit.height"}}</span>
+                    <span class="pk-in {{sheet.dirtyClass 'height'}}"><input type="number" min="0" step="any" placeholder="—" aria-label={{t "pallet.ui.productedit.height"}} value={{sheet.draft.height}} {{on "input" (sheet.bind "draft" "height")}} /><span class="pk-u">{{sheet.draft.dimensions_unit}}</span></span>
+                    {{#let (sheet.was "height") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}
+                </div>
+            </div>
+        </section>
+    {{else if (eq @show "reorder")}}
+        <section class="pk-pedit-part" data-section="reorder">
+            <div class="pk-sec">{{t "pallet.ui.productedit.reorder"}}<span class="pk-meta">{{t "pallet.ui.productedit.defaults-for-all-warehouses-per-warehouse"}}</span></div>
+            <div class="pk-fields pk-4">
+                <label class="pk-fld" data-field="reorder_point"><span>{{t "pallet.ui.productedit.reorder-point"}}</span><span class="pk-in {{sheet.dirtyClass 'reorder_point'}}"><input type="number" min="0" step="1" placeholder="—" value={{sheet.draft.reorder_point}} {{on "input" (sheet.bind "draft" "reorder_point")}} /><span class="pk-u">{{t "pallet.ui.productedit.units"}}</span></span><span class="pk-hint">{{or (sheet.was "reorder_point") (t "pallet.ui.productedit.low-stock-below-this")}}</span></label>
+                <label class="pk-fld" data-field="reorder_quantity"><span>{{t "pallet.ui.productedit.reorder-quantity"}}</span><span class="pk-in {{sheet.dirtyClass 'reorder_quantity'}}"><input type="number" min="0" step="1" placeholder="—" value={{sheet.draft.reorder_quantity}} {{on "input" (sheet.bind "draft" "reorder_quantity")}} /><span class="pk-u">{{t "pallet.ui.productedit.units"}}</span></span><span class="pk-hint">{{or (sheet.was "reorder_quantity") (t "pallet.ui.productedit.default-line-on-create-po")}}</span></label>
+                <label class="pk-fld" data-field="min_quantity"><span>{{t "pallet.ui.productedit.minimum"}}</span><span class="pk-in {{sheet.dirtyClass 'min_quantity'}}"><input type="number" min="0" step="1" placeholder="—" value={{sheet.draft.min_quantity}} {{on "input" (sheet.bind "draft" "min_quantity")}} /><span class="pk-u">{{t "pallet.ui.productedit.units"}}</span></span>{{#let (sheet.was "min_quantity") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}</label>
+                <label class="pk-fld" data-field="max_quantity"><span>{{t "pallet.ui.productedit.maximum"}}</span><span class="pk-in {{if (sheet.hasProblem 'max_quantity') 'pk-bad' (sheet.dirtyClass 'max_quantity')}}"><input type="number" min="0" step="1" placeholder="—" value={{sheet.draft.max_quantity}} {{on "input" (sheet.bind "draft" "max_quantity")}} /><span class="pk-u">{{t "pallet.ui.productedit.units"}}</span></span>{{#if (sheet.hasProblem "max_quantity")}}<span class="pk-err">{{t "pallet.ui.productedit.below-the-minimum"}}</span>{{else}}{{#let (sheet.was "max_quantity") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}{{/if}}</label>
+            </div>
+        </section>
+    {{else if (eq @show "custom")}}
+        <section class="pk-pedit-part" data-section="custom">
+            <div class="pk-sec">{{t "pallet.ui.productedit.custom-fields"}}<span class="pk-meta">{{t "pallet.ui.productedit.count-fields-for-every-product" count=sheet.customFields.length}}</span></div>
+            <PkCustomFields class={{sheet.dirtyClass "custom"}} @for="product" @edit={{true}} @manage={{true}} @values={{sheet.info.custom_field_values}} @version={{sheet.customRound}} @bad={{sheet.isCustomBad}} @onChange={{sheet.setCustom}} @onReady={{sheet.customReady}} />
+        </section>
+    {{else if (eq @show "tracking")}}
+        <div class="pk-pedit-tracks">
+            {{#each sheet.tracking key="flag" as |row|}}
+                <div class="pk-pedit-track {{if (sheet.isDirty row.flag) (if sheet.isEditing 'pk-pedit-changed')}}" data-field={{row.flag}}><span class="pk-col"><span>{{row.label}}</span><span class="pk-meta">{{row.note}}</span></span><button type="button" role="switch" aria-checked={{if row.isOn "true" "false"}} aria-label={{row.label}} class="pk-tg {{if row.isOn 'pk-on'}}" {{on "click" (fn sheet.toggle row)}}></button></div>
+            {{/each}}
+            {{yield}}
+        </div>
+    {{else if (eq @show "sku")}}
+        <div class="pk-fld" data-field="sku"><span>{{t "pallet.ui.productedit.sku"}} <b class="pk-t-crit">*</b></span>
+            <span class="pk-in {{if (or sheet.skuTaken (and (sheet.hasProblem 'sku') (sheet.isDirty 'sku'))) 'pk-bad' (if sheet.isSkuGood 'pk-good' (sheet.dirtyClass 'sku'))}}"><input aria-label={{t "pallet.ui.productedit.sku"}} value={{sheet.draft.sku}} placeholder={{t "pallet.ui.productedit.type-or-generate"}} {{on "input" (sheet.bind "draft" "sku")}} />{{#if sheet.isSkuGood}}<span class="pk-u pk-t-ok pk-pedit-good">{{t "pallet.ui.productedit.available"}}<PkIcon @name="check" @size={{11}} /></span>{{/if}}</span>
+            {{#if sheet.skuTaken}}
+                <span class="pk-err pk-pedit-fix"><PkIcon @name="warning" @size={{12}} /><span>{{t "pallet.ui.productedit.used-by-name" name=sheet.skuTaken.used_by.name}}{{#if sheet.skuTaken.used_by.product_id}} · <button type="button" class="pk-lk" {{on "click" (fn sheet.openRoute "catalog.products.index.details" sheet.skuTaken.used_by.product_id)}}>{{t "pallet.ui.productedit.open-it"}}</button>{{/if}}{{#if sheet.skuTaken.suggestion}} · <button type="button" class="pk-lk" {{on "click" sheet.useSku}}>{{t "pallet.ui.productedit.use-sku" sku=sheet.skuTaken.suggestion}}</button>{{/if}}</span></span>
+            {{else}}
+                {{yield}}
+            {{/if}}
+        </div>
+    {{else if (eq @show "barcode")}}
+        <div class="pk-fld" data-field="barcode"><span>{{t "pallet.ui.productedit.barcode"}}</span>
+            <span class="pk-in {{if (sheet.hasProblem 'barcode') 'pk-bad' (if sheet.isBarcodeGood 'pk-good' (sheet.dirtyClass 'barcode'))}}"><input aria-label={{t "pallet.ui.productedit.barcode"}} value={{sheet.draft.barcode}} placeholder={{t "pallet.ui.productedit.scan-or-type"}} {{on "input" (sheet.bind "draft" "barcode")}} />{{#if sheet.isBarcodeGood}}<span class="pk-u pk-pedit-good">{{sheet.symbology}}<PkIcon @name="check" @size={{11}} /></span>{{else if (not sheet.draft.barcode)}}<button type="button" class="pk-lk pk-u" disabled={{sheet.busy}} {{on "click" (fn sheet.generate "barcode")}}>{{t "pallet.ui.productedit.generate"}}</button>{{/if}}</span>
+            {{#if sheet.barcodeTaken}}
+                <span class="pk-err pk-pedit-fix"><PkIcon @name="warning" @size={{12}} /><span>{{t "pallet.ui.productedit.used-by-name" name=sheet.barcodeTaken.used_by.name}}{{#if sheet.barcodeTaken.used_by.product_id}} · <button type="button" class="pk-lk" {{on "click" (fn sheet.openRoute "catalog.products.index.details" sheet.barcodeTaken.used_by.product_id)}}>{{t "pallet.ui.productedit.open-it"}}</button>{{/if}} · <button type="button" class="pk-lk" {{on "click" (fn sheet.generate "barcode")}}>{{t "pallet.ui.productedit.generate-a-free-one"}}</button></span></span>
+            {{else if sheet.wrongDigit}}
+                <span class="pk-err pk-pedit-fix"><PkIcon @name="warning" @size={{12}} /><span>{{t "pallet.ui.productedit.check-digit-should-be-digit" digit=sheet.wrongDigit.digit}} · <button type="button" class="pk-lk" {{on "click" sheet.useDigit}}>{{t "pallet.ui.productedit.use-code" code=sheet.wrongDigit.code}}</button></span></span>
+            {{else}}
+                {{yield}}
+            {{/if}}
+        </div>
+    {{else if (eq @show "uom")}}
+        <div class="pk-fld" data-field="uom"><span>{{t "pallet.ui.productedit.unit-of-measure"}}</span><PkPick @options={{sheet.uoms}} @value={{sheet.uomPick}} @onPick={{sheet.pickUom}} @onCreate={{sheet.pickUom}} @createLabel={{t "pallet.ui.productedit.use"}} @name={{t "pallet.ui.productedit.unit-of-measure"}} @class={{sheet.dirtyClass "uom"}} />{{#let (sheet.was "uom") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}</div>
+    {{else if (eq @show "category")}}
+        <div class="pk-fld" data-field="category"><span>{{t "pallet.ui.productedit.category"}}</span><PkPick @options={{sheet.categories}} @value={{sheet.category}} @label={{sheet.pathOf}} @meta={{sheet.countOf}} @onPick={{sheet.pickCategory}} @allowClear={{true}} @clearLabel={{t "pallet.ui.productedit.uncategorised"}} @placeholder={{t "pallet.ui.productedit.uncategorised"}} @name={{t "pallet.ui.productedit.category"}} @class={{sheet.dirtyClass "category"}} />{{yield}}</div>
+    {{else if (eq @show "supplier")}}
+        <div class="pk-fld" data-field="supplier"><span>{{t "pallet.ui.productedit.preferred-supplier"}}</span><PkPick @endpoint="suppliers" @value={{sheet.draft.supplier}} @onPick={{sheet.pickSupplier}} @allowClear={{true}} @placeholder={{@placeholder}} @name={{t "pallet.ui.productedit.preferred-supplier"}} @class={{sheet.dirtyClass "supplier"}} />{{#let (sheet.was "supplier") as |was|}}{{#if was}}<span class="pk-hint">{{was}}</span>{{/if}}{{/let}}</div>
+    {{/if}}
+{{/let}}

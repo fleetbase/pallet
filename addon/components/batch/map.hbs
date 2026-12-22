@@ -1,0 +1,7 @@
+<div class="pk-ctl-map">
+    <LeafletMap class="pk-ctl-leaflet" @lat={{get this.centre "0"}} @lng={{get this.centre "1"}} @zoom={{if this.placed.length 10 4}} @zoomControl={{true}} @scrollWheelZoom={{false}} @onLoad={{this.ready}} as |tiles|>
+        <tiles.themed-tile />
+        {{#each this.placed key="id" as |pin|}}<tiles.marker @location={{pin.at}} @icon={{pin.icon}} />{{/each}}
+    </LeafletMap>
+</div>
+<div class="pk-pad pk-row pk-wrap pk-g12">{{#each @pins key="id" as |pin|}}<span class="pk-row pk-g8"><span class="pk-ctl-pin {{pin.tone}}"></span><b>{{pin.name}}</b><span class="pk-meta">{{pin.note}}{{#unless pin.point}} · {{t "pallet.ui.lots.no-address-yet-so-not-on"}}{{/unless}}</span></span>{{/each}}</div>

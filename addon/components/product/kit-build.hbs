@@ -1,0 +1,34 @@
+<PkHead @icon="kit" @title={{if this.isAssembly (t "pallet.ui.producttabs.assemble-kits") (t "pallet.ui.producttabs.disassemble-kits")}} @sub={{@args.product.name}} @onClose={{@cancel}} />
+<form class="pk-contents" {{on "submit" this.save}}>
+    <div class="pk-flow-body">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+        <div class="pk-fields {{if this.variants.length 'pk-3'}}">
+            <label class="pk-fld"><span>{{t "pallet.ui.producttabs.warehouse"}}</span>
+                <select class="pk-in" {{on "change" (this.bind "draft" "warehouse")}}>
+                    {{#each this.places key="uuid" as |place|}}<option value={{place.uuid}} selected={{eq place.uuid this.draft.warehouse}}>{{place.name}} · {{place.room}}</option>{{/each}}
+                </select>
+            </label>
+            {{#if this.variants.length}}
+                <label class="pk-fld"><span>{{t "pallet.ui.producttabs.variant"}}</span>
+                    <select class="pk-in" {{on "change" (this.bind "draft" "variant")}}>{{#each this.variants key="uuid" as |variant|}}<option value={{variant.uuid}} selected={{eq variant.uuid this.draft.variant}}>{{variant.name}}</option>{{/each}}</select>
+                </label>
+            {{/if}}
+            <div class="pk-fld"><span class="pk-row">{{t "pallet.ui.producttabs.kits"}}<span class="pk-sp"></span><button type="button" class="pk-lk" disabled={{not this.most}} {{on "click" this.takeAll}}>{{t "pallet.ui.producttabs.all-count" count=(this.f.num this.most)}}</button></span>
+                <input placeholder="0" aria-label={{t "pallet.ui.producttabs.kits"}} type="number" min="1" step="1" class="pk-in pk-num-in {{if this.isOver 'pk-bad'}}" data-autofocus value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity" "int")}} />
+            </div>
+        </div>
+        {{#if (and this.place (not this.most))}}
+            <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{#if this.isAssembly}}{{#if this.place.limited_by}}{{t "pallet.ui.producttabs.nothing-can-be-built-at-place" place=this.place.name name=this.place.limited_by}}{{else}}{{t "pallet.ui.producttabs.nothing-can-be-built-at-place-2" place=this.place.name}}{{/if}}{{else}}{{t "pallet.ui.producttabs.no-built-kit-is-available-at" place=this.place.name}}{{/if}}</span></div>
+        {{else if this.isOver}}
+            <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.producttabs.at-most-count-here" count=(this.f.num this.most)}}</span></div>
+        {{/if}}
+        <table class="pk-t">
+            <thead><tr><th class="pk-fill">{{t "pallet.ui.producttabs.component"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.per-kit"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.available-here"}}</th><th class="pk-r">{{if this.isAssembly (t "pallet.ui.producttabs.used") (t "pallet.ui.producttabs.put-back")}}</th><th class="pk-r">{{t "pallet.ui.producttabs.after"}}</th></tr></thead>
+            <tbody>
+                {{#each this.rows key="id" as |row|}}<tr><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-r">{{row.quantity}}</td><td class="pk-r">{{this.f.num row.available}}</td><td class="pk-r">{{this.f.num row.moved}}</td><td class="pk-r pk-strong {{if row.isShort 'pk-t-crit'}}">{{this.f.num row.after}}</td></tr>{{/each}}
+            </tbody>
+        </table>
+        <p class="pk-hint">{{if this.isAssembly (t "pallet.ui.producttabs.takes-the-components-out-of-stock") (t "pallet.ui.producttabs.takes-the-kits-out-of-stock")}}</p>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.producttabs.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}}>{{#if (eq this.busy "save")}}{{t "pallet.ui.producttabs.posting"}}{{else if this.isAssembly}}{{t "pallet.ui.producttabs.assemble-count" count=(or this.draft.quantity 0)}}{{else}}{{t "pallet.ui.producttabs.disassemble-count" count=(or this.draft.quantity 0)}}{{/if}}</button></footer>
+</form>

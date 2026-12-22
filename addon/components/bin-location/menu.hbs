@@ -1,0 +1,18 @@
+{{! What can be done with one location: in the table's row menu, the tree and the floor. }}
+<button type="button" class="pk-mi" {{on "click" (fn @list.open @row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.locations.open"}}</button>
+{{#if @row.retired_at}}
+    <button type="button" class="pk-mi" {{on "click" (fn @list.restore @row)}}><PkIcon @name="undo" @size={{13}} />{{t "pallet.ui.locations.restore"}}</button>
+{{else}}
+    <button type="button" class="pk-mi" {{on "click" (fn @list.edit @row)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.locations.edit"}}</button>
+    <button type="button" class="pk-mi" {{on "click" (fn @list.capacity @row)}}><PkIcon @name="sliders" @size={{13}} />{{t "pallet.ui.locations.edit-capacity"}}</button>
+    {{#if (eq @row.state "blocked")}}
+        <button type="button" class="pk-mi" {{on "click" (fn @list.unblock @row)}}><PkIcon @name="check" @size={{13}} />{{t "pallet.ui.locations.unblock"}}</button>
+    {{else}}
+        <button type="button" class="pk-mi" {{on "click" (fn @list.block @row)}}><PkIcon @name="ban" @size={{13}} />{{t "pallet.ui.locations.block"}}</button>
+    {{/if}}
+    <button type="button" class="pk-mi" disabled={{not @row.on_hand}} {{on "click" (fn @list.move @row)}}><PkIcon @name="move" @size={{13}} />{{t "pallet.ui.locations.move-contents-2"}}{{#unless @row.on_hand}}<span class="pk-end pk-meta">{{t "pallet.ui.locations.empty-2"}}</span>{{/unless}}</button>
+    <button type="button" class="pk-mi" {{on "click" (fn @list.print @row)}}><PkIcon @name="printer" @size={{13}} />{{t "pallet.ui.locations.print-label"}}</button>
+    <button type="button" class="pk-mi" {{on "click" (fn @list.duplicate @row)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.locations.duplicate"}}</button>
+    <hr />
+    <button type="button" class="pk-mi pk-crit" {{on "click" (fn @list.retire @row)}}><PkIcon @name="archive" @size={{13}} />{{t "pallet.ui.locations.retire"}}</button>
+{{/if}}

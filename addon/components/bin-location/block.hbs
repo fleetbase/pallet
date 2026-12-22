@@ -1,0 +1,21 @@
+<PkHead @icon="ban" @title={{this.title}} @sub={{this.sub}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span class="pk-grow">{{or this.error this.loadError}}</span>{{#unless this.effects}}<button type="button" class="pk-btn pk-sm" {{on "click" this.look}}>{{t "pallet.ui.locationflows.try-again"}}</button>{{/unless}}</div>{{/if}}
+    <div class="pk-fields">
+        <div class="pk-fld"><span>{{t "pallet.ui.locationflows.reason"}}</span><select class="pk-in" aria-label={{t "pallet.ui.locationflows.reason"}} {{on "change" (this.bind "draft" "reason")}}>{{#each this.reasons key="id" as |row|}}<option value={{row.id}} selected={{eq row.id this.draft.reason}}>{{row.label}}</option>{{/each}}</select>{{#if (eq this.draft.reason "other")}}<input class="pk-in" type="text" maxlength="100" value={{this.draft.other}} placeholder={{t "pallet.ui.locationflows.what-is-wrong"}} aria-label={{t "pallet.ui.locationflows.what-is-wrong"}} {{on "input" (this.bind "draft" "other")}} />{{/if}}</div>
+        <div class="pk-fld"><span>{{t "pallet.ui.locationflows.until"}}</span><select class="pk-in" aria-label={{t "pallet.ui.locationflows.until"}} {{on "change" (this.bind "draft" "when")}}><option value="hand" selected={{eq this.draft.when "hand"}}>{{t "pallet.ui.locationflows.unblocked-by-hand"}}</option><option value="date" selected={{eq this.draft.when "date"}}>{{t "pallet.ui.locationflows.a-date-and-time"}}</option></select>{{#if (eq this.draft.when "date")}}<input class="pk-in" type="datetime-local" value={{this.draft.until}} aria-label={{t "pallet.ui.locationflows.until-when"}} {{on "input" (this.bind "draft" "until")}} />{{/if}}</div>
+    </div>
+    <div class="pk-fld"><span>{{t "pallet.ui.locationflows.stop"}}</span><div class="pk-row pk-wrap pk-g14">{{#each this.stopRows key="id" as |row|}}<label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{row.isOn}} {{on "change" (this.bind "draft" row.id)}} />{{row.label}}</label>{{/each}}</div></div>
+    <label class="pk-fld"><span>{{t "pallet.ui.locationflows.note"}}</span><textarea placeholder={{t "pallet.ui.hints.what-happened-and-what-has-to"}} class="pk-in" rows="2" {{on "input" (this.bind "draft" "note")}}>{{this.draft.note}}</textarea></label>
+    <div class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.locationflows.what-blocking-changes"}}</b></div>
+        <table class="pk-t pk-c pk-tight pk-loc-whats">
+            <thead><tr><th scope="col">{{t "pallet.ui.locationflows.what"}}</th><th scope="col">{{t "pallet.ui.locationflows.now"}}</th><th scope="col">{{t "pallet.ui.locationflows.after-blocking"}}</th></tr></thead>
+            <tbody>{{#if this.effects}}{{#each this.lines as |line|}}<tr><td>{{line.what}}</td><td><span class="pk-ell pk-loc-cut" title={{line.now}}>{{line.now}}</span></td><td class="pk-fill {{if line.isShort 'pk-t-crit'}}"><span class="pk-ell pk-loc-cut" title={{line.after}}>{{line.after}}</span></td></tr>{{/each}}{{else}}<tr><td colspan="3"><span class="pk-sk"></span></td></tr>{{/if}}</tbody>
+        </table>
+    </div>
+    {{#each this.pickers as |pick|}}
+        <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.locationflows.name-is-picking-list-now" name=pick.picker list=pick.number}}</b> {{#if pick.moves}}{{t "pallet.ui.locationflows.line-line-points-here-it-goes" line=pick.line}}{{else}}{{t "pallet.ui.locationflows.line-line-points-here-and-there" line=pick.line}}{{/if}}</span></div>
+    {{/each}}
+</div>
+<footer class="pk-foot"><span class="pk-meta">{{or this.problem (t "pallet.ui.locationflows.logged-with-your-name-and-the")}}</span><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.locationflows.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy this.problem (not this.effects)}} {{on "click" this.save}}><PkIcon @name="ban" />{{if this.isOne (t "pallet.ui.locationflows.block-location") (t "pallet.ui.locationflows.block-them")}}</button></footer>

@@ -1,0 +1,40 @@
+<PkList @list={{this}} @title={{t "pallet.ui.ledger.movements"}} @searchPlaceholder={{t "pallet.ui.ledger.search-reference-product-lot-location"}} @note={{this.note}} @openId={{@controller.open}} ...attributes>
+    <:tools>{{#if this.only}}<span class="pk-chip pk-chip-on"><i>{{t "pallet.ui.ledger.only"}}</i><span class="pk-ell pk-stk-cut">{{this.only}}</span><button type="button" aria-label={{t "pallet.ui.ledger.show-every-movement"}} {{on "click" this.clearScope}}><PkIcon @name="x" @size={{10}} /></button></span>{{/if}}</:tools>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.reconcile}}><PkIcon @name="scale" />{{t "pallet.ui.ledger.reconcile"}}</button>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.ledger.export"}}</button>
+    </:actions>
+    <:body>
+        <table class="pk-t pk-c pk-stk-table">
+            <thead><tr>{{#each this.shownColumns key="id" as |column|}}<th scope="col" class={{if (eq column.align "r") "pk-r"}}>{{column.label}}</th>{{/each}}<th scope="col"><span class="sr-only">{{t "pallet.ui.ledger.actions"}}</span></th></tr></thead>
+            {{#if this.isFirstLoad}}<tbody>{{#each (array 1 2 3 4 5 6 7 8)}}<tr>{{#each this.shownColumns key="id"}}<td><span class="pk-sk"></span></td>{{/each}}<td></td></tr>{{/each}}</tbody>{{/if}}
+            {{#each this.days key="key" as |day|}}
+                <tbody>
+                    <tr class="pk-stk-group"><td colspan={{this.columnCount}}><b>{{day.label}}</b></td></tr>
+                    {{! template-lint-disable no-invalid-interactive }}
+                    {{#each day.rows key="id" as |row|}}
+                        <tr class="pk-click {{if (eq @controller.open row.id) 'pk-sel'}}" tabindex="0" {{on "click" (fn this.openRow row)}} {{on "keydown" (fn this.openKey row)}}>
+                            {{#each this.shownColumns key="id" as |column|}}
+                                <td class={{if (eq column.align "r") "pk-r"}}>{{#if (eq column.id "reference")}}{{#if (this.canOpen row.link)}}<button type="button" class="pk-lk pk-mono" title={{if row.is_inferred (t "pallet.ui.ledger.matched-by-time-this-movement-kept")}} {{on "click" (fn this.openLink row.link)}}>{{row.reference}}</button>{{else}}<span class="pk-mono {{unless row.reference 'pk-muted'}}">{{this.f.text row.reference}}</span>{{/if}}{{else}}<PkCell @cell={{column.cell row}} />{{/if}}</td>
+                            {{/each}}
+                            <td class="pk-r" {{on "click" this.stop}}>
+                                <PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.ledger.actions"}}>
+                                    <:button><PkIcon @name="more" /></:button>
+                                    <:default>
+                                        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.ledger.open"}}</button>
+                                        {{#if (this.canOpen row.link)}}<button type="button" class="pk-mi" {{on "click" (fn this.openLink row.link)}}><PkIcon @name="file" @size={{13}} />{{t "pallet.ui.ledger.open-reference" reference=row.reference}}</button>{{/if}}
+                                        {{#if row.product_id}}<button type="button" class="pk-mi" {{on "click" (fn this.openProduct row)}}><PkIcon @name="box" @size={{13}} />{{t "pallet.ui.ledger.open-the-product"}}</button>{{/if}}
+                                        {{#if row.product_uuid}}<button type="button" class="pk-mi" {{on "click" (fn this.onlyProduct row)}}><PkIcon @name="filter" @size={{13}} />{{t "pallet.ui.ledger.only-this-products-movements"}}</button>{{/if}}
+                                        {{#if row.reference}}<hr /><button type="button" class="pk-mi" {{on "click" (fn this.copyText row.reference)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.ledger.copy-reference"}}</button>{{/if}}
+                                    </:default>
+                                </PkMenu>
+                            </td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            {{/each}}
+        </table>
+    </:body>
+    <:foot>{{#if this.totals}}<span>{{t "pallet.ui.ledger.in"}} <b>+{{this.f.num this.totals.in}}</b></span><span>{{t "pallet.ui.ledger.out"}} <b>−{{this.f.num this.totals.out}}</b></span><span title={{t "pallet.ui.ledger.reservations-change-nothing-on-hand-so"}}>{{t "pallet.ui.ledger.net"}} <b>{{this.f.signed this.totals.net}}</b></span>{{/if}}</:foot>
+    <:empty><div class="pk-empty"><span class="pk-tile"><PkIcon @name="history" @size={{20}} /></span><b>{{t "pallet.ui.ledger.nothing-has-moved-yet"}}</b><span>{{t "pallet.ui.ledger.every-receipt-transfer-move-count-and"}}</span></div></:empty>
+</PkList>

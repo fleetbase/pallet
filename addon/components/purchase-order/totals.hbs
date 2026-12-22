@@ -1,0 +1,11 @@
+{{! What an order adds up to. `@onDrop(charge)` puts an × on every charge; the block goes under the total. }}
+<section class="pk-card pk-pad pk-po-totals" ...attributes>
+    <div class="pk-tot-box">
+        <span class="pk-muted">{{t "pallet.ui.purchasing.lines"}}</span><b>{{@money @totals.lines}}</b>
+        {{#if @totals.discounts}}<span class="pk-muted">{{t "pallet.ui.purchasing.discounts"}}</span><b>−{{@money @totals.discounts}}</b>{{/if}}
+        {{#each @totals.taxes key="name" as |tax|}}<span class="pk-muted">{{tax.name}}</span><b>{{@money tax.amount}}</b>{{/each}}
+        {{#each @totals.charges key="@index" as |charge index|}}<span class="pk-muted pk-row">{{or charge.label (t "pallet.ui.purchasing.charge")}}{{#if @onDrop}}<button type="button" class="pk-ib pk-po-x" title={{t "pallet.ui.purchasing.take-off"}} aria-label={{t "pallet.ui.purchasing.take-off"}} {{on "click" (fn @onDrop index)}}><PkIcon @name="x" @size={{10}} /></button>{{/if}}</span><b>{{@money charge.amount}}</b>{{/each}}
+        <span class="pk-gt">{{t "pallet.ui.purchasing.total-currency" currency=(or @currency "")}}</span><b class="pk-gt">{{@money @totals.total}}</b>
+    </div>
+    {{yield}}
+</section>

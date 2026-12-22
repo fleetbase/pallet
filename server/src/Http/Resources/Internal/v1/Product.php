@@ -3,7 +3,9 @@
 namespace Fleetbase\Pallet\Http\Resources\Internal\v1;
 
 use Fleetbase\Http\Resources\FleetbaseResource;
+use Fleetbase\Pallet\Support\ProductFields;
 use Fleetbase\Support\Http;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A JsonResource forwards every unknown property to the model it wraps, through
@@ -34,6 +36,8 @@ class Product extends FleetbaseResource
             'internal_id'             => $this->internal_id,
             'name'                    => $this->name,
             'description'             => $this->description,
+            'tags'                    => $this->tags ?? [],
+            'uom'                     => $this->uom,
             'sku'                     => $this->sku,
             'barcode'                 => $this->barcode,
             'currency'                => $this->currency,
@@ -55,9 +59,13 @@ class Product extends FleetbaseResource
             'is_kit'                  => (bool) $this->is_kit,
             'is_perishable'           => (bool) $this->is_perishable,
             'requires_quality_check'  => (bool) $this->requires_quality_check,
-            'reorder_point'           => (int) $this->reorder_point,
-            'reorder_quantity'        => (int) $this->reorder_quantity,
-            'shelf_life_days'         => (int) $this->shelf_life_days,
+            'reorder_point'           => $this->reorder_point,
+            'reorder_quantity'        => $this->reorder_quantity,
+            'min_quantity'            => $this->min_quantity,
+            'max_quantity'            => $this->max_quantity,
+            'stocked_in'              => $this->stocked_in ?? [],
+            'label_template'          => $this->label_template,
+            'shelf_life_days'         => $this->shelf_life_days,
             'total_stock'             => (int) $this->total_stock,
             'available_stock'         => (int) $this->available_stock,
             'reserved_stock'          => (int) $this->reserved_stock,
@@ -74,10 +82,22 @@ class Product extends FleetbaseResource
                 'low_stock'                => $this->reorder_point !== null && (int) $this->available_stock <= (int) $this->reorder_point,
                 'reorder_point'            => (int) $this->reorder_point,
                 'reorder_quantity'         => (int) $this->reorder_quantity,
+                // outstanding on open purchase orders, and how many lots are on hand
+                'incoming_quantity'        => (int) DB::table('pallet_purchase_order_items as i')
+                    ->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')
+                    ->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')
+                    ->whereIn('o.status', \Fleetbase\Pallet\Support\Warehouses::INCOMING_PURCHASE)->where('o.is_incoming', true)
+                    ->sum(DB::raw('CASE WHEN i.quantity > i.quantity_received + i.closed_short THEN i.quantity - i.quantity_received - i.closed_short ELSE 0 END')),
+                'lot_count'                => (int) DB::table('pallet_inventories as v')
+                    ->leftJoin('pallet_batches as b', 'b.uuid', '=', 'v.batch_uuid')
+                    ->where('v.product_uuid', $this->uuid)->whereNull('v.deleted_at')->where('v.quantity', '>', 0)
+                    ->selectRaw('COUNT(DISTINCT COALESCE(v.lot_number, b.batch_number)) as lots')->value('lots'),
             ],
             'status'                 => $this->status,
             'slug'                   => $this->slug,
             'meta'                   => $this->meta,
+            // one product's values of the organization's custom fields; a list does not carry them
+            'custom_field_values'    => $this->when((bool) $request->route('id'), fn () => ProductFields::listed($this->resource)),
             'updated_at'             => $this->updated_at,
             'created_at'             => $this->created_at,
         ];

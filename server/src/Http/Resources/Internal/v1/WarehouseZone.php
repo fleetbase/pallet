@@ -32,6 +32,8 @@ class WarehouseZone extends FleetbaseResource
             'capacity'               => $this->capacity,
             'current_utilization'    => $this->current_utilization,
             'utilization_percentage' => $this->utilization_percentage,
+            'locations_count'        => $this->when(isset($this->bin_locations_count), fn () => (int) $this->bin_locations_count),
+            'used'                   => $this->when(isset($this->used), fn () => (int) $this->used),
             'meta'                   => $this->meta ?? [],
             'updated_at'             => $this->updated_at,
             'created_at'             => $this->created_at,

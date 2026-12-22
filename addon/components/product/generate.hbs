@@ -1,0 +1,119 @@
+<PkHead @icon="wand" @title={{t "pallet.ui.variants.generate-variants"}} @sub={{if this.units (t "pallet.ui.variants.name-count-units-on-hand" name=this.product.name count=this.units) this.product.name}} @onClose={{@cancel}}>
+    {{#if this.sku}}<span class="pk-b pk-neu pk-mono">{{this.sku}}</span>{{/if}}
+</PkHead>
+<PkSteps @steps={{this.steps}} @at={{this.step}} @onGo={{this.go}} />
+<form class="pk-contents" {{on "submit" this.next}}>
+    <div class="pk-flow-body" {{did-insert this.keepScroller}}>
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+        {{#if (eq this.step 0)}}
+            {{#if this.others.length}}
+                <div class="pk-callout pk-info"><PkIcon @name="copy" /><span>{{t "pallet.ui.variants.start-from-another-products-options"}} {{#each this.others key="id" as |other index|}}{{if index " · "}}<button type="button" class="pk-lk" {{on "click" (fn this.copyFrom other)}}>{{other.name}} · {{other.names}}</button>{{/each}}</span></div>
+            {{/if}}
+            {{#each this.lines key="id" as |line|}}
+                <div class="pk-ptab-option" role="group" aria-label={{or line.name (t "pallet.ui.variants.new-option")}} {{on "dragover" this.over}} {{on "drop" (fn this.drop line)}}>
+                    <div class="pk-row">
+                        <button type="button" class="pk-grip pk-ptab-grip" draggable="true" title={{t "pallet.ui.variants.drag-to-reorder-or-use-the"}} aria-label={{t "pallet.ui.variants.move-name" name=line.name}} {{on "dragstart" (fn this.grab line)}} {{on "keydown" (fn this.nudge line)}}><PkIcon @name="grip" /></button>
+                        <input class="pk-in pk-ptab-optname" placeholder={{t "pallet.ui.variants.option-such-as-finish"}} aria-label={{t "pallet.ui.variants.name-of-the-option"}} data-autofocus disabled={{line.isUsed}} title={{if line.isUsed (t "pallet.ui.variants.its-variants-use-it-rename-it")}} value={{line.name}} {{on "input" (fn this.setName line)}} />
+                        {{#if this.displays}}<select class="pk-in pk-ptab-display" aria-label={{this.displays.label}} {{on "change" (fn this.setDisplay line)}}>{{#each this.displays.choices as |display|}}<option value={{display.id}} selected={{eq display.id line.display}}>{{display.label}}</option>{{/each}}</select>{{/if}}
+                        <span class="pk-sp"></span>{{#if line.chips.length}}<span class="pk-meta">{{t "pallet.ui.variants.count-values" count=line.chips.length}}</span>{{/if}}
+                        {{#unless line.isUsed}}<button type="button" class="pk-ib" aria-label={{t "pallet.ui.variants.remove-option"}} title={{t "pallet.ui.variants.remove-option"}} {{on "click" (fn this.removeOption line)}}><PkIcon @name="trash" /></button>{{/unless}}
+                    </div>
+                    <div class="pk-row pk-wrap">
+                        {{#each line.chips key="value" as |chip|}}<span class="pk-chip">{{chip.value}}{{#unless chip.isUsed}}<button type="button" class="pk-ptab-x" aria-label={{t "pallet.ui.variants.remove-value" value=chip.value}} {{on "click" (fn this.removeValue line chip.value)}}><PkIcon @name="x" @size={{10}} /></button>{{/unless}}</span>{{/each}}
+                        <input class="pk-in pk-ptab-typevalue" placeholder={{t "pallet.ui.variants.type-a-value-enter"}} aria-label={{t "pallet.ui.variants.add-a-value"}} value={{line.text}} {{on "input" (fn this.setText line)}} {{on "keydown" (fn this.onValueKey line)}} {{on "blur" (fn this.addValues line)}} />
+                    </div>
+                </div>
+            {{/each}}
+            <div class="pk-row">{{#if this.left}}<button type="button" class="pk-lk pk-row" {{on "click" this.addOption}}><PkIcon @name="plus" @size={{11}} />{{t "pallet.ui.variants.add-option-count-left" count=this.left}}</button>{{/if}}<span class="pk-sp"></span>{{#if this.sum.count}}<b>{{#if this.sum.isLong}}{{this.sum.text}} = {{/if}}{{t "pallet.ui.variants.count-variants" count=this.sum.count}}</b>{{/if}}</div>
+            {{#if this.optionProblem}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{this.optionProblem}}</span></div>{{/if}}
+            <p class="pk-hint">{{t "pallet.ui.variants.up-to-3-options-and-100"}}</p>
+        {{else if (eq this.step 1)}}
+            <p class="pk-para">{{t "pallet.ui.variants.untick-combinations-you-dont-stock-ticking"}}</p>
+            {{#let this.grid as |grid|}}
+                <div class="pk-ptab-combos">
+                    <table class="pk-t pk-ptab-combo">
+                        <thead><tr><th>{{grid.corner}}</th>{{#each grid.columns key="value" as |column|}}<th><label class="pk-row"><input type="checkbox" class="pk-cb" checked={{column.isOn}} indeterminate={{column.isSome}} disabled={{column.isLocked}} {{on "change" (fn this.toggle column.keys column.isOn)}} />{{column.value}}</label></th>{{else}}<th>{{t "pallet.ui.variants.variant"}}</th>{{/each}}</tr></thead>
+                        <tbody>
+                            {{#each grid.rows key="value" as |row|}}
+                                <tr><td class="pk-strong"><label class="pk-row"><input type="checkbox" class="pk-cb" checked={{row.isOn}} indeterminate={{row.isSome}} disabled={{row.isLocked}} {{on "change" (fn this.toggle row.keys row.isOn)}} />{{row.value}}</label></td>
+                                    {{#each row.cells key="value" as |cell|}}<td>{{#each cell.items key="key" as |item|}}<label class="pk-row pk-ptab-item {{unless (or item.isOn item.isThere) 'pk-old'}}"><input type="checkbox" class="pk-cb" checked={{or item.isOn item.isThere}} disabled={{item.isThere}} {{on "change" (fn this.toggleOne item)}} /><span class="pk-ell" title={{item.name}}>{{item.name}}</span>{{#if item.isThere}}<span class="pk-b pk-neu">{{t "pallet.ui.variants.exists"}}</span>{{/if}}</label>{{/each}}</td>{{/each}}
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </div>
+            {{/let}}
+            <div class="pk-row"><span class="pk-hint pk-grow">{{this.leftOut}}</span><b>{{#if this.made}}{{t "pallet.ui.variants.count-new-made-already-there" count=this.picked.length made=this.made}}{{else}}{{t "pallet.ui.variants.count-of-all-variants" count=this.picked.length all=this.combinations.length}}{{/if}}</b></div>
+        {{else if (eq this.step 2)}}
+            <div class="pk-fields pk-3">
+                <label class="pk-fld"><span>{{t "pallet.ui.variants.sku-pattern"}}</span><input placeholder="{sku}-{option}" class="pk-in pk-mono {{if this.strangers 'pk-bad'}}" value={{this.format}} {{on "input" this.setPattern}} /><small class="pk-hint">{{if this.strangers (t "pallet.ui.variants.no-option-is-called-names-2" names=this.strangers) (if this.sku (t "pallet.ui.variants.codes-from-the-table") (t "pallet.ui.variants.the-product-has-no-sku-to"))}}</small></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.variants.base-price"}}</span><PkMoney @class={{if this.draft.price "pk-dirty"}} @value={{this.draft.price}} @currency={{this.product.currency}} @onChange={{this.setter "draft" "price"}} data-autofocus placeholder={{if this.hasPrice (this.f.money this.product.unit_price this.product.currency)}} /><small class="pk-hint">{{this.priceNote}}</small></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.variants.barcodes"}}</span><select class="pk-in" {{on "change" this.setBarcodes}}><option value="ean" selected={{eq this.draft.barcodes "ean"}}>{{t "pallet.ui.variants.generate-ean-13"}}</option><option value="none" selected={{eq this.draft.barcodes "none"}}>{{t "pallet.ui.variants.leave-empty"}}</option></select><small class="pk-hint">{{if (eq this.draft.barcodes "ean") (t "pallet.ui.variants.the-next-free-numbers") (t "pallet.ui.variants.add-them-later-on-the-tab")}}</small></label>
+            </div>
+            <div class="pk-ptab-skus">
+                <section class="pk-card">
+                    <header class="pk-ch"><b>{{t "pallet.ui.variants.value-codes-and-price-changes"}}</b></header>
+                    <table class="pk-t pk-tight">
+                        <thead><tr><th class="pk-fill">{{t "pallet.ui.variants.value"}}</th><th>{{t "pallet.ui.variants.code"}}</th><th class="pk-r">{{t "pallet.ui.variants.price-change"}}</th></tr></thead>
+                        <tbody>{{#each this.valueRows key="key" as |row|}}<tr><td class="pk-fill" title="{{row.option}}: {{row.value}}">{{row.value}}</td><td><input placeholder={{t "pallet.ui.hints.code"}} class="pk-in pk-mono pk-ptab-code" aria-label={{t "pallet.ui.variants.code-of-value" value=row.value}} value={{row.code}} {{on "change" (fn this.setCode row)}} /></td><td class="pk-r"><PkMoney @compact={{true}} @signed={{true}} @class="pk-num-in pk-ptab-change" @value={{row.change}} @currency={{this.product.currency}} @onChange={{fn this.setChange row}} placeholder="—" aria-label={{t "pallet.ui.variants.price-change-for-value" value=row.value}} /></td></tr>{{/each}}</tbody>
+                    </table>
+                </section>
+                <section class="pk-card">
+                    <header class="pk-ch"><b>{{t "pallet.ui.variants.preview"}}</b><span class="pk-meta">{{t "pallet.ui.variants.count-variants" count=this.rows.length}}</span></header>
+                    <div class="pk-ptab-scroll">
+                        <table class="pk-t pk-tight">
+                            <thead><tr><th class="pk-fill">{{t "pallet.ui.variants.variant"}}</th><th>{{t "pallet.ui.variants.sku"}}</th><th>{{t "pallet.ui.variants.barcode"}}</th><th class="pk-r">{{t "pallet.ui.variants.price"}}</th><th class="pk-r">{{t "pallet.ui.variants.cost"}}</th></tr></thead>
+                            <tbody>{{#each this.rows key="key" as |row|}}<tr><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-mono pk-ptab-cut" title={{row.sku}}>{{or row.sku "—"}}</td><td class="pk-mono">{{or row.barcode "—"}}</td><td class="pk-r {{unless row.isOwn 'pk-muted'}}">{{or (this.f.toMajor row.price this.product.currency) "—"}}</td><td class="pk-r pk-muted">{{or (this.f.toMajor this.product.unit_cost this.product.currency) "—"}}</td></tr>{{/each}}</tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+            <p class="pk-hint">{{t "pallet.ui.variants.grey-is-inherited-from-the-product-3"}}</p>
+        {{else}}
+            <div class="pk-strip">
+                <div><span>{{t "pallet.ui.variants.variants"}}</span><b class="pk-t-ok">{{this.rows.length}}</b><i>{{t "pallet.ui.variants.to-create"}}</i></div>
+                <div><span>{{t "pallet.ui.variants.sku-conflicts"}}</span><b class={{if this.conflicts "pk-t-crit"}}>{{this.conflicts}}</b><i>{{if this.conflicts (t "pallet.ui.variants.fix-them-below") (t "pallet.ui.variants.none")}}</i></div>
+                <div><span>{{t "pallet.ui.variants.barcodes"}}</span><b>{{if (eq this.draft.barcodes "ean") this.rows.length 0}}</b><i>{{if (eq this.draft.barcodes "ean") "EAN-13" (t "pallet.ui.variants.left-empty")}}</i></div>
+                <div><span>{{t "pallet.ui.variants.product-price-2"}}</span><b>{{this.f.money (if this.setsPrice this.base (or this.product.unit_price null)) this.product.currency}}</b><i>{{if this.setsPrice (t "pallet.ui.variants.was-not-set") (if this.hasPrice (t "pallet.ui.variants.stays-as-it-is") (t "pallet.ui.variants.not-set"))}}</i></div>
+            </div>
+            {{#if this.units}}
+                <section class="pk-card">
+                    <header class="pk-ch"><b>{{t "pallet.ui.variants.the-count-units-already-in-stock" count=this.units}}</b><span class="pk-meta">{{t "pallet.ui.variants.on-the-product-not-on-a"}}</span></header>
+                    <div class="pk-pad pk-col pk-g8">
+                        <label class="pk-ptab-choice {{if (eq this.draft.stock 'unassigned') 'pk-on'}}"><input type="radio" class="pk-rd" name="stock-choice" checked={{eq this.draft.stock "unassigned"}} {{on "change" (fn this.choose "stock" "unassigned")}} /><span class="pk-col"><b>{{t "pallet.ui.variants.leave-them-on-the-product-for"}}</b><span class="pk-meta">{{t "pallet.ui.variants.shown-as-unassigned-picking-asks-which"}}</span></span></label>
+                        <div class="pk-ptab-choice {{if (eq this.draft.stock 'one') 'pk-on'}}"><input type="radio" class="pk-rd" name="stock-choice" id="pk-ptab-one" checked={{eq this.draft.stock "one"}} disabled={{not this.free}} {{on "change" (fn this.choose "stock" "one")}} /><div class="pk-col pk-g4"><label for="pk-ptab-one"><b>{{t "pallet.ui.variants.move-all-count-to-one-variant" count=this.free}}</b></label><select class="pk-in pk-ptab-onepick" aria-label={{t "pallet.ui.variants.variant"}} disabled={{not this.free}} {{on "change" this.pickOne}}>{{#each this.rows key="key" as |row|}}<option value={{row.key}} selected={{eq row.key this.draft.one}}>{{row.name}}</option>{{/each}}</select><span class="pk-meta">{{t "pallet.ui.variants.posts-a-reassignment-for-each-stock"}}</span></div></div>
+                        <div class="pk-ptab-choice {{if (eq this.draft.stock 'split') 'pk-on'}}"><input type="radio" class="pk-rd" name="stock-choice" id="pk-ptab-split" checked={{eq this.draft.stock "split"}} disabled={{not this.free}} {{on "change" (fn this.choose "stock" "split")}} /><div class="pk-col pk-g8 pk-grow"><label for="pk-ptab-split"><b>{{t "pallet.ui.variants.split-by-count"}}</b><br /><span class="pk-meta">{{t "pallet.ui.variants.enter-how-many-there-are-of"}}</span></label>
+                            {{#if (eq this.draft.stock "split")}}
+                                <div class="pk-ptab-codes">{{#each this.rows key="key" as |row|}}<label class="pk-row"><span class="pk-ell pk-grow" title={{row.name}}>{{row.name}}</span><input placeholder="0" type="number" min="0" class="pk-in pk-num-in" aria-label={{row.name}} value={{get this.draft.split row.key}} {{on "input" (fn this.setSplit row)}} /></label>{{/each}}</div>
+                                <span class={{if (gt this.given this.free) "pk-t-crit" "pk-meta"}}>{{t "pallet.ui.variants.given-of-free-counted" given=this.given free=this.free}}</span>
+                            {{/if}}
+                        </div></div>
+                        {{#if this.setup.held}}<p class="pk-hint">{{t "pallet.ui.variants.count-units-are-held-by-orders" count=this.setup.held}}</p>{{/if}}
+                    </div>
+                </section>
+            {{/if}}
+            {{#if this.problems.length}}
+                <section class="pk-card">
+                    <header class="pk-ch"><b>{{t "pallet.ui.variants.fix-before-creating"}}</b><span class="pk-meta">{{this.problems.length}}</span></header>
+                    <table class="pk-t">
+                        <thead><tr><th>{{t "pallet.ui.variants.variant"}}</th><th>{{t "pallet.ui.variants.value"}}</th><th class="pk-fill">{{t "pallet.ui.variants.problem"}}</th><th>{{t "pallet.ui.variants.fix"}}</th></tr></thead>
+                        <tbody>{{#each this.problems key="key" as |problem|}}<tr><td class="pk-ptab-cut" title={{problem.name}}>{{problem.name}}</td><td class="pk-mono pk-ptab-cut" title={{problem.value}}>{{or problem.value "—"}}</td><td class="pk-fill pk-t-crit" title={{problem.message}}>{{problem.message}}</td><td>{{#if problem.canFix}}<span class="pk-row"><input placeholder={{t "pallet.ui.hints.new-sku"}} class="pk-in pk-mono pk-ptab-fix" aria-label={{t "pallet.ui.variants.new-value"}} value={{or problem.suggestion problem.value}} {{on "change" (fn this.fix problem)}} />{{#if problem.suggestion}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.fix problem null)}}>{{t "pallet.ui.variants.use"}}</button>{{/if}}</span>{{/if}}</td></tr>{{/each}}</tbody>
+                    </table>
+                </section>
+            {{else if this.answer}}
+                <div class="pk-callout pk-ok"><PkIcon @name="check" /><span>{{t "pallet.ui.variants.no-sku-or-barcode-conflicts-with" products=this.setup.catalog.products variants=this.setup.catalog.variants}}</span></div>
+            {{else}}
+                <p class="pk-hint">{{t "pallet.ui.variants.checking-skus-and-barcodes"}}</p>
+            {{/if}}
+        {{/if}}
+    </div>
+    <footer class="pk-foot">
+        {{#if this.step}}<button type="button" class="pk-btn" {{on "click" this.back}}>{{t "pallet.ui.variants.back"}}</button>{{else}}<button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.variants.cancel"}}</button>{{/if}}
+        <span class="pk-sp"></span>
+        {{#if (eq this.step 3)}}
+            <button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.canCreate)}}><PkIcon @name="check" />{{#if (eq this.busy "create")}}{{t "pallet.ui.variants.creating"}}{{else}}{{t "pallet.ui.variants.create-count-variants" count=this.rows.length}}{{/if}}</button>
+        {{else}}
+            <button type="submit" class="pk-btn pk-p" disabled={{and this.step (not this.canNext)}}>{{t "pallet.ui.variants.next"}}<PkIcon @name="chevron-right" /></button>
+        {{/if}}
+    </footer>
+</form>

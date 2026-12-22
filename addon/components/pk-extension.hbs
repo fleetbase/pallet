@@ -1,0 +1,7 @@
+{{#let (lazy-engine-component @component) as |Extension|}}
+    {{#if Extension}}
+        <PkKit as |kit|>{{component Extension kit=kit host=this doc=@doc subject=@subject args=@with with=@with close=@close cancel=@cancel guard=@guard}}</PkKit>
+    {{else if @isWaiting}}
+        <div class="pk-flow-body" aria-busy="true">{{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}</div>
+    {{/if}}
+{{/let}}

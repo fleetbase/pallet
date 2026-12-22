@@ -1,0 +1,6 @@
+{{#let @form as |typed|}}
+    <div class="pk-col pk-g10">
+        <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{typed.draft.qc_first}} {{on "change" (typed.type "qc_first")}} /><span>{{t "pallet.ui.suppliers.qc-the-first-3-deliveries-from"}}</span></label>
+        <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{typed.draft.must_confirm}} {{on "change" (typed.type "must_confirm")}} /><span>{{t "pallet.ui.suppliers.require-the-supplier-to-confirm-every"}}</span></label>
+    </div>
+{{/let}}

@@ -1,0 +1,29 @@
+<section class="pk-card pk-car-rates" {{did-update this.clear @stamp}} ...attributes>
+    <div class="pk-ch"><b>{{or @title (t "pallet.ui.carriers.rates-2")}}</b><span class="pk-sp"></span>
+        {{#if (gt this.carriers.length 1)}}<select class="pk-in pk-car-pick" aria-label={{t "pallet.ui.carriers.carrier"}} {{on "change" this.setOnly}}><option value="" selected={{not this.only}}>{{t "pallet.ui.carriers.all-carriers"}}</option>{{#each this.carriers key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.only}}>{{one.name}}</option>{{/each}}</select>{{/if}}
+        {{#if (gt this.quotes.length 1)}}<select class="pk-in pk-car-pick" aria-label={{t "pallet.ui.carriers.sort-by"}} {{on "change" this.setOrder}}><option value="price" selected={{eq this.order "price"}}>{{t "pallet.ui.carriers.cheapest-first"}}</option><option value="arrival" selected={{eq this.order "arrival"}}>{{t "pallet.ui.carriers.soonest-first"}}</option></select>{{/if}}
+        <button type="button" class="pk-btn pk-sm {{unless this.isAsked 'pk-p'}}" disabled={{or this.pending @disabled}} title={{@disabled}} {{on "click" this.ask}}><PkIcon @name="refresh" />{{if this.isAsked (t "pallet.ui.carriers.get-rates-again") (t "pallet.ui.carriers.get-rates")}}</button>
+    </div>
+    {{#if @abroad}}
+        <div class="pk-pad pk-row pk-g8 pk-car-customs">
+            <label class="pk-fld pk-grow"><span>{{t "pallet.ui.carriers.duties-and-taxes"}}</span><select class="pk-in" {{on "change" this.setIncoterm}}>{{#each this.incoterms key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.incoterm}}>{{one.name}}</option>{{/each}}</select></label>
+            <label class="pk-fld pk-grow"><span>{{t "pallet.ui.carriers.reason-for-export"}}</span><select class="pk-in" {{on "change" this.setReason}}>{{#each this.reasons key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.reason}}>{{one.name}}</option>{{/each}}</select></label>
+        </div>
+    {{/if}}
+    {{#if this.pending}}<div class="pk-pad pk-meta" role="status">{{t "pallet.ui.carriers.asking-n-carrier-accounts" n=this.pending}}</div>{{/if}}
+    {{#if (or this.rates.length @other)}}
+        <table class="pk-t pk-c">
+            <thead><tr><th></th><th>{{t "pallet.ui.carriers.carrier"}}</th><th>{{t "pallet.ui.carriers.service"}}</th>{{#if this.hasAccounts}}<th>{{t "pallet.ui.carriers.account"}}</th>{{/if}}<th>{{t "pallet.ui.carriers.arrives"}}</th><th class="pk-r">{{t "pallet.ui.carriers.price"}}</th><th>{{t "pallet.ui.carriers.you-get"}}</th></tr></thead>
+            <tbody>
+                {{#each this.rates key="id" as |rate|}}
+                    <tr class={{if rate.isOn "pk-hl"}}><td><input type="radio" class="pk-rd" name="pk-car-rate" aria-label="{{rate.carrier}} {{rate.service_name}}" checked={{rate.isOn}} {{on "change" (fn this.choose rate)}} /></td><td class="pk-strong">{{rate.carrier}}{{#if rate.is_sandbox}} <span class="pk-b pk-warn">{{t "pallet.ui.carriers.test-mode"}}</span>{{/if}}</td><td class="pk-fill" title={{rate.note}}>{{rate.service_name}}</td>{{#if this.hasAccounts}}<td>{{rate.account.name}}</td>{{/if}}<td>{{rate.at}}{{#if rate.is_late}} <span class="pk-b pk-warn">{{t "pallet.ui.carriers.misses-ship-by"}}</span>{{/if}}</td><td class="pk-r">{{rate.cost}}</td><td class="pk-muted">{{rate.gives}}</td></tr>
+                {{/each}}
+                {{#if @other}}<tr class={{if this.isOther "pk-hl"}}><td><input type="radio" class="pk-rd" name="pk-car-rate" aria-label={{t "pallet.ui.carriers.other-carrier"}} checked={{this.isOther}} {{on "change" (fn this.choose null)}} /></td><td colspan={{this.columns}}>{{t "pallet.ui.carriers.other-carrier-booked-by-you"}}</td></tr>{{/if}}
+            </tbody>
+        </table>
+    {{/if}}
+    {{#unless this.isAsked}}<div class="pk-pad pk-meta">{{t "pallet.ui.carriers.get-rates-to-see-what-your"}}</div>{{/unless}}
+    {{#if this.problems.length}}
+        <div class="pk-pad pk-col pk-g8">{{#each this.problems key="id" as |problem|}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{problem.name}}</b> {{problem.text}}</span></div>{{/each}}</div>
+    {{/if}}
+</section>

@@ -50,6 +50,6 @@ export default class WidgetRecentActivityComponent extends Component {
             inventory_created: 'text-teal-500',
             batch_created: 'text-indigo-500',
         };
-        return colors[eventType] ?? 'text-gray-400';
+        return colors[eventType] ?? 'pallet-t-muted';
     }
 }

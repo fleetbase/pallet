@@ -35,18 +35,6 @@ export default class PalletProductVariantModel extends Model {
     @attr('date') created_at;
     @attr('date') updated_at;
 
-    get storefrontAvailableQuantity() {
-        return this.inventory_summary?.available_quantity ?? this.available_stock ?? 0;
-    }
-
-    get storefrontReservedQuantity() {
-        return this.inventory_summary?.reserved_quantity ?? this.reserved_stock ?? 0;
-    }
-
-    get storefrontOutOfStock() {
-        return this.inventory_summary?.out_of_stock ?? this.is_out_of_stock ?? false;
-    }
-
     get optionSummary() {
         const options = this.option_values;
 

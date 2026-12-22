@@ -1,0 +1,28 @@
+<PkMenu @class="pk-in pk-pick {{@class}}" @wrapperClass="pk-pick-wrap" @match={{true}} @plain={{true}} @label={{@name}} @disabled={{@disabled}} @onOpen={{this.open}} ...attributes>
+    <:button>
+        {{#if @icon}}<PkIcon @name={{@icon}} />{{/if}}
+        <span class="pk-ell {{unless this.value 'pk-muted'}}">{{or this.value @placeholder "—"}}</span>
+        <span class="pk-u"><PkIcon @name="chevron-down" @size={{11}} /></span>
+    </:button>
+    <:default as |close|>
+        <div class="pk-pop-search">
+            <span class="pk-in"><PkIcon @name="search" /><input type="text" value={{this.query}} placeholder={{t "common.search"}} aria-label={{t "common.search"}} data-autofocus {{on "input" this.search}} /></span>
+        </div>
+        <div class="pk-pop-list">
+            {{#if (and @allowClear @value)}}
+                <button type="button" class="pk-mi pk-muted" {{on "click" (fn this.pick null close)}}>{{or @clearLabel (t "common.none")}}</button>
+            {{/if}}
+            {{#each this.visible as |row|}}
+                <button type="button" class="pk-mi {{if (this.isPicked row) 'pk-on'}}" {{on "click" (fn this.pick row close)}}>
+                    <span class="pk-ell">{{this.nameOf row}}</span>
+                    {{#let (this.metaOf row) as |meta|}}{{#if meta}}<span class="pk-end pk-meta">{{meta}}</span>{{/if}}{{/let}}
+                </button>
+            {{else}}
+                <div class="pk-pop-note">{{if (eq this.visible null) (t "common.loading") (t "common.no-results")}}</div>
+            {{/each}}
+            {{#if @onCreate}}
+                <button type="button" class="pk-mi pk-lk" {{on "click" (fn this.create close)}}><PkIcon @name="plus" @size={{11}} /> {{or @createLabel (t "common.create")}} {{this.query}}</button>
+            {{/if}}
+        </div>
+    </:default>
+</PkMenu>

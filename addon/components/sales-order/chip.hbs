@@ -1,0 +1,17 @@
+<PkMenu @class="pk-chip {{if this.filter 'pk-chip-on'}}" @onOpen={{this.open}} @width={{if this.isDates 260}} @plain={{this.isDates}}>
+    <:button>{{#if this.field.icon}}<PkIcon @name={{this.field.icon}} @size={{12}} />{{/if}}<i>{{this.field.label}}</i>{{or this.filter.text (t "pallet.ui.selling.any")}}</:button>
+    <:default as |close|>
+        {{#if this.isDates}}
+            <div class="pk-pad pk-col pk-g8">
+                <label class="pk-fld"><span>{{t "pallet.ui.selling.from"}}</span><input type="date" class="pk-in" value={{this.days.from}} {{on "change" (fn this.setDay "from")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.selling.until"}}</span><input type="date" class="pk-in" value={{this.days.to}} {{on "change" (fn this.setDay "to")}} /></label>
+                <div class="pk-row"><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.today close)}}>{{t "pallet.ui.selling.today"}}</button><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm pk-ghost" {{on "click" (fn this.clear close)}}>{{t "pallet.ui.selling.any-day"}}</button></div>
+            </div>
+        {{else}}
+            {{#if this.isPick}}<div class="pk-pop-search"><span class="pk-in"><PkIcon @name="search" /><input type="text" value={{this.query}} placeholder={{t "pallet.ui.selling.search"}} aria-label={{t "pallet.ui.selling.search"}} data-autofocus {{on "input" this.search}} /></span></div>{{/if}}
+            <button type="button" class="pk-mi {{unless this.filter 'pk-on'}}" {{on "click" (fn this.pick null)}}>{{t "pallet.ui.selling.any"}}</button>
+            {{#each this.options key="value" as |one|}}<button type="button" class="pk-mi {{if (eq one.value this.filter.value) 'pk-on'}}" {{on "click" (fn this.pick one)}}><span class="pk-ell">{{one.label}}</span></button>{{/each}}
+            {{#if this.loadError}}<div class="pk-pop-note">{{this.loadError}}</div>{{/if}}
+        {{/if}}
+    </:default>
+</PkMenu>

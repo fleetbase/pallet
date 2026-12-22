@@ -14,6 +14,28 @@ class WarehouseZoneController extends PalletResourceController
 {
     public $resource = 'warehouse-zone';
 
+    /**
+     * A zone row shows how many locations it has and how much stock sits in them, so
+     * utilisation is measured from located stock rather than the never-written
+     * current_utilization column.
+     */
+    public function onQueryRecord($query)
+    {
+        static::withUsage($query);
+    }
+
+    public function onFindRecord($query)
+    {
+        static::withUsage($query);
+    }
+
+    public static function withUsage($query): void
+    {
+        $query->withCount('binLocations')->selectRaw(
+            '(select coalesce(sum(i.quantity), 0) from pallet_inventories i join pallet_bin_locations b on b.uuid = i.bin_location_uuid where b.zone_uuid = pallet_warehouse_zones.uuid and i.deleted_at is null and b.deleted_at is null) as used'
+        );
+    }
+
     public function createRecord(Request $request)
     {
         try {

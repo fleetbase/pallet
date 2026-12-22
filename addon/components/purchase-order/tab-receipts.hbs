@@ -1,0 +1,17 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+{{#if this.receipts.length}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.receiving.receipts"}}</b><i class="pk-cnt">{{this.receipts.length}}</i><span class="pk-sp"></span>{{#if this.posted.length}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.print}}><PkIcon @name="tag" />{{t "pallet.ui.receiving.print-labels"}}</button>{{/if}}</div>
+        <table class="pk-t pk-c pk-rcv-slim">
+            <thead><tr><th scope="col">{{t "pallet.ui.receiving.receipt"}}</th><th scope="col">{{t "pallet.ui.receiving.received"}}</th><th scope="col" class="pk-rcv-more">{{t "pallet.ui.receiving.by"}}</th><th scope="col" class="pk-rcv-more">{{t "pallet.ui.receiving.delivery-note"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.lines"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.units"}}</th><th scope="col" class="pk-rcv-more pk-r">{{t "pallet.ui.receiving.accepted-2"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.quarantine-2"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.damaged"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.value"}}</th></tr></thead>
+            <tbody>
+                {{#each this.receipts key="uuid" as |receipt|}}
+                    {{! template-lint-disable no-invalid-interactive }}
+                    <tr class="pk-click" {{on "click" (fn this.open receipt)}}><td><span class="pk-row pk-g8"><button type="button" class="pk-strong">{{receipt.number}}</button>{{#if receipt.tone}}<span class="pk-b {{receipt.tone}}">{{receipt.statusName}}</span>{{/if}}</span></td><td>{{this.f.when receipt.at}}</td><td class="pk-rcv-more"><span class="pk-ell pk-rcv-cut">{{this.f.text receipt.by}}</span></td><td class="pk-rcv-more"><span class="pk-ell pk-rcv-cut">{{this.f.text receipt.delivery_note}}</span></td><td class="pk-rcv-more pk-r">{{this.f.num receipt.lines}}</td><td class="pk-r">{{this.f.num receipt.units}}</td><td class="pk-rcv-more pk-r">{{this.f.num receipt.accepted}}</td><td class="pk-r">{{this.f.num receipt.quarantined}}</td><td class="pk-r">{{this.f.num receipt.damaged}}</td><td class="pk-r">{{#if receipt.isPosted}}{{this.f.money receipt.value receipt.currency}}{{else}}—{{/if}}</td></tr>
+                {{/each}}
+            </tbody>
+        </table>
+    </section>
+{{else if this.body}}
+    <div class="pk-empty"><span class="pk-tile"><PkIcon @name="inbox" @size={{20}} /></span><b>{{t "pallet.ui.receiving.nothing-received-yet"}}</b><span>{{t "pallet.ui.receiving.each-delivery-becomes-a-receipt-here"}}</span>{{#if this.canReceive}}<button type="button" class="pk-btn pk-p" {{on "click" this.receive}}><PkIcon @name="inbox" />{{t "pallet.ui.receiving.receive"}}</button>{{/if}}</div>
+{{else if (not this.loadError)}}<span class="pk-sk"></span>{{/if}}

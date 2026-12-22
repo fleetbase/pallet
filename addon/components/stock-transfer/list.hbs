@@ -1,0 +1,30 @@
+<PkList @list={{this}} @title={{t "pallet.ui.transfers.transfers"}} @searchPlaceholder={{t "pallet.ui.transfers.search-transfer-product-lot"}} ...attributes>
+    <:tools>
+        <div class="pk-ctl-place"><PkPick @endpoint="warehouses" @icon="warehouse" @value={{this.place}} @onPick={{this.setWarehouse}} @allowClear={{true}} @clearLabel={{t "pallet.ui.transfers.all-warehouses"}} @placeholder={{t "pallet.ui.transfers.all-warehouses"}} @name={{t "pallet.ui.transfers.warehouse"}} /></div>
+    </:tools>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.transfers.export"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.transfers.new-transfer"}}</button>
+    </:actions>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.transfers.open"}}</button>
+        {{#if (this.isOpen row)}}<button type="button" class="pk-mi" {{on "click" (fn this.edit row)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.transfers.edit"}}</button>{{/if}}
+        <button type="button" class="pk-mi" {{on "click" (fn this.copy row)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.transfers.copy-number"}}</button>
+    </:menu>
+    <:below>
+        {{#if this.error}}<div class="pk-ctl-under"><div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div></div>{{/if}}
+        {{#if this.old}}
+            <div class="pk-ctl-under">
+                <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{if (eq this.old.nothing this.old.count) (t "pallet.ui.transfers.n-completed-transfers-received-nothing" n=this.old.count) (t "pallet.ui.transfers.n-completed-transfers-received-less-than" n=this.old.count)}}</b> {{t "pallet.ui.transfers.they-closed-before-receiving-was-recorded" units=(this.f.num this.old.units)}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.review}}>{{t "pallet.ui.transfers.review-n" n=this.old.count}}</button></div>
+            </div>
+        {{/if}}
+    </:below>
+    <:empty>
+        <div class="pk-empty">
+        <span class="pk-tile"><PkIcon @name="truck" @size={{20}} /></span>
+        <b>{{if this.isNarrowed (t "pallet.ui.transfers.no-transfers-match") (t "pallet.ui.transfers.no-transfers-yet")}}</b>
+        <span>{{if this.isNarrowed (t "pallet.ui.transfers.try-another-search-or-clear-the") (t "pallet.ui.transfers.a-transfer-moves-stock-to-another")}}</span>
+        {{#unless this.isNarrowed}}<button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.transfers.new-transfer"}}</button>{{/unless}}
+        </div>
+    </:empty>
+</PkList>

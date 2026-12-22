@@ -1,20 +1,11 @@
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 
+/** A view of the stock window now; the old address opens it there. */
 export default class InventoryExpiredStockRoute extends Route {
-    @service store;
+    @service hostRouter;
 
-    queryParams = {
-        page: { refreshModel: true },
-        limit: { refreshModel: true },
-        sort: { refreshModel: true },
-        query: { refreshModel: true },
-        product: { refreshModel: true },
-        warehouse: { refreshModel: true },
-        batch: { refreshModel: true },
-    };
-
-    model(params) {
-        return this.store.query('inventory', { ...params, view: 'expired_stock', with: ['product', 'warehouse'] });
+    beforeModel() {
+        return this.hostRouter.replaceWith('console.pallet.inventory.index', { queryParams: { view: 'expired', by: '', as_of: '', q: '', page: 1 } });
     }
 }

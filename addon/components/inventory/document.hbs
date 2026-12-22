@@ -1,0 +1,39 @@
+<PkDoc @doc={{this}} @width="960px" ...attributes>
+    <:above>
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        {{#if this.isGone}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span class="pk-grow">{{t "pallet.ui.stock.this-row-was-emptied-or-merged" date=(this.f.date this.record.gone_at)}}</span>{{#if this.record.product_id}}<button type="button" class="pk-lk" {{on "click" (fn this.openProduct this.record)}}>{{t "pallet.ui.stock.open-product"}}</button>{{/if}}</div>{{/if}}
+        {{#each this.staleHolds key="uuid" as |hold|}}
+            <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span class="pk-grow">{{t "pallet.ui.stock.hold-number-for-count-units-is" number=hold.number count=hold.quantity order=(or hold.order "—") status=(this.f.label hold.order_status)}}</span><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.letGo hold)}}>{{t "pallet.ui.stock.release-hold"}}</button></div>
+        {{/each}}
+        {{#if this.isDue}}<div class="pk-callout pk-info"><PkIcon @name="clipboard" /><span class="pk-grow">{{#if this.record.counted}}{{t "pallet.ui.stock.last-counted-date-counts-are-due" date=(this.f.date this.record.counted.at) days=this.record.count_every late=this.record.overdue}}{{else}}{{t "pallet.ui.stock.never-counted-counts-are-due-every" days=this.record.count_every}}{{/if}}</span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.countRow this.row)}}>{{t "pallet.ui.stock.count-now"}}</button></div>{{/if}}
+    </:above>
+    <:default>
+        {{#unless this.isGone}}
+            <div class="pk-stk-cards">
+                {{#each (array (hash title=(t "pallet.ui.stock.where") lines=this.where) (hash title=(t "pallet.ui.stock.tracking") lines=this.tracking) (hash title=(t "pallet.ui.stock.thresholds-and-value") lines=this.limits) (hash title=(t "pallet.ui.stock.holds-and-counts") lines=this.checks)) as |card|}}
+                    <section class="pk-card">
+                        <div class="pk-ch"><b>{{card.title}}</b></div>
+                        <dl class="pk-stk-facts">{{#each card.lines key="label" as |line|}}<div><dt>{{line.label}}</dt><dd class="pk-ell" title={{line.text}}>{{#if line.link}}<button type="button" class="pk-lk" {{on "click" (fn this.openLink line.link)}}>{{or line.note line.text}}</button>{{#if line.note}} <span class="pk-meta">{{line.text}}</span>{{/if}}{{else}}<span class={{if line.isMono "pk-mono"}}>{{line.text}}</span>{{#if line.note}} <span class="pk-meta">{{line.note}}</span>{{/if}}{{/if}}</dd></div>{{/each}}</dl>
+                    </section>
+                {{/each}}
+            </div>
+            {{#if this.record.holds.length}}
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.stock.reservations"}}</b></div>
+                    <table class="pk-t pk-c pk-tight">
+                        <thead><tr><th scope="col">{{t "pallet.ui.stock.reservation"}}</th><th scope="col">{{t "pallet.ui.stock.order"}}</th><th scope="col">{{t "pallet.ui.stock.since"}}</th><th scope="col">{{t "pallet.ui.stock.until"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.units"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.stock.actions"}}</span></th></tr></thead>
+                        <tbody>{{#each this.record.holds key="uuid" as |hold|}}<tr><td class="pk-mono">{{hold.number}}</td><td>{{#if hold.order_id}}<button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openLink (hash kind="sales-order" id=hold.order_id))}}>{{hold.order}}</button>{{else}}{{this.f.label hold.type}}{{/if}}</td><td>{{this.f.when hold.reserved_at}}</td><td>{{this.f.date hold.expires_at (t "pallet.ui.stock.no-end")}}</td><td class="pk-r">{{this.f.num hold.quantity}}</td><td class="pk-r"><button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" (fn this.letGo hold)}}>{{t "pallet.ui.stock.release"}}</button></td></tr>{{/each}}</tbody>
+                    </table>
+                </section>
+            {{/if}}
+        {{/unless}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.stock.movements"}}</b>{{#if this.record.ledger_total}}<i class="pk-cnt">{{this.record.ledger_total}}</i>{{/if}}<span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" (fn this.openMovements (hash row=this.record.public_id))}}>{{t "pallet.ui.stock.open-ledger"}}</button></div>
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col">{{t "pallet.ui.stock.when"}}</th><th scope="col">{{t "pallet.ui.stock.type"}}</th><th scope="col">{{t "pallet.ui.stock.reference"}}</th><th scope="col">{{t "pallet.ui.stock.by"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.change"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.balance"}}</th></tr></thead>
+                <tbody>{{#each this.record.ledger key="id" as |line|}}<tr class="pk-click" {{on "click" (fn this.openRow line)}}><td>{{this.f.when line.at}}</td><td><span class="pk-b {{this.typeTone line}}">{{this.typeName line}}</span></td><td>{{#if (this.canOpen line.link)}}<button type="button" class="pk-lk pk-mono" {{on "click" (fn this.openLink line.link)}}>{{line.reference}}</button>{{else}}<span class="pk-mono">{{this.f.text line.reference}}</span>{{/if}}</td><td>{{this.f.text line.by}}</td><td class="pk-r {{this.changeTone line.quantity}}">{{this.f.signed line.quantity}}</td><td class="pk-r">{{this.f.num line.balance "—"}}</td></tr>{{else}}<tr><td colspan="6" class="pk-muted">{{t "pallet.ui.stock.nothing-has-moved-here-yet"}}</td></tr>{{/each}}</tbody>
+            </table>
+        </section>
+        <PkSlot @resource="stock" @name="sections" @subject={{this.record}} />
+    </:default>
+</PkDoc>

@@ -32,7 +32,11 @@ class PalletServiceProvider extends CoreServiceProvider
      */
     public $commands = [
         \Fleetbase\Pallet\Console\Commands\ReleaseExpiredReservations::class,
+        \Fleetbase\Pallet\Console\Commands\PlanStockWork::class,
         \Fleetbase\Pallet\Console\Commands\SeedStarterReports::class,
+        \Fleetbase\Pallet\Console\Commands\CloseReceivedOrders::class,
+        \Fleetbase\Pallet\Console\Commands\StartPriceLists::class,
+        \Fleetbase\Pallet\Console\Commands\TrackShipments::class,
     ];
 
     /**
@@ -72,8 +76,36 @@ class PalletServiceProvider extends CoreServiceProvider
         $this->scheduleCommands(function ($schedule) {
             // abandoned checkouts otherwise hold reserved stock forever
             $schedule->command('pallet:release-expired-reservations')->everyFiveMinutes()->storeOutputInDb();
+            $schedule->command('pallet:plan-stock-work')->dailyAt('00:10')->storeOutputInDb();
+            $schedule->command('pallet:close-received-orders')->dailyAt('00:20')->storeOutputInDb();
+            $schedule->command('pallet:start-price-lists')->dailyAt('00:05')->storeOutputInDb();
+            // asks carriers where booked shipments are: a few at a time, and nothing at all without a carrier extension
+            $schedule->command('pallet:track-shipments')->everyFiveMinutes()->withoutOverlapping()->storeOutputInDb();
         });
         $this->registerObservers();
+        // what a carrier says about a booking reaches the shipment it is for
+        \Fleetbase\Carriers\Carriers::listen('pallet', fn (string $carrier, string $companyUuid, \Fleetbase\Carriers\Tracking $update) => \Fleetbase\Pallet\Support\CarrierTracking::push($carrier, $companyUuid, $update) !== null);
+        \Fleetbase\Support\NotificationRegistry::register([
+            \Fleetbase\Pallet\Notifications\TransferReceivedShort::class,
+            \Fleetbase\Pallet\Notifications\CountAssigned::class,
+            \Fleetbase\Pallet\Notifications\AdjustmentPending::class,
+            \Fleetbase\Pallet\Notifications\ProductMention::class,
+            \Fleetbase\Pallet\Notifications\WarehouseMention::class,
+            \Fleetbase\Pallet\Notifications\PurchaseApprovalRequested::class,
+            \Fleetbase\Pallet\Notifications\PurchaseDecided::class,
+            \Fleetbase\Pallet\Notifications\PurchaseMention::class,
+            \Fleetbase\Pallet\Notifications\ReceiptOverTolerance::class,
+            \Fleetbase\Pallet\Notifications\SalesMention::class,
+            \Fleetbase\Pallet\Notifications\SalesApprovalRequested::class,
+            \Fleetbase\Pallet\Notifications\FulfilmentAsked::class,
+        ]);
+        // stock coming in goes to the sales order lines that wait for it, once it is really in
+        $serve = fn (callable $give) => \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue($give));
+        \Fleetbase\Pallet\Models\Receipt::saved(fn ($receipt) => $receipt->status === 'posted' && ($receipt->wasChanged('status') || $receipt->wasRecentlyCreated) && $serve(fn () => \Fleetbase\Pallet\Support\Backorders::received($receipt)));
+        \Fleetbase\Pallet\Models\StockTransfer::saved(fn ($transfer) => $transfer->wasChanged('status') && $serve(fn () => \Fleetbase\Pallet\Support\Backorders::arrived($transfer)));
+        \Fleetbase\Pallet\Models\CycleCount::saved(fn ($count) => $count->wasChanged('status') && $serve(fn () => \Fleetbase\Pallet\Support\Picking::counted($count)));
+        // a driver who collects or delivers a Pallet shipment in Fleet-Ops posts it here
+        \Fleetbase\FleetOps\Models\Order::updated(fn ($order) => ($order->wasChanged('started') || $order->wasChanged('status')) && $serve(fn () => \Fleetbase\Pallet\Support\Delivery::changed($order)));
         $this->loadRoutesFrom(__DIR__ . '/../routes.php');
         $this->loadMigrationsFrom(__DIR__ . '/../../migrations');
     }

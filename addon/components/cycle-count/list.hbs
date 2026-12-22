@@ -1,0 +1,41 @@
+<PkList @list={{this}} @title={{t "pallet.ui.counts.cycle-counts"}} @searchPlaceholder={{t "pallet.ui.counts.search-count-warehouse-note"}} ...attributes>
+    <:tools>
+        <div class="pk-ctl-place"><PkPick @endpoint="warehouses" @icon="warehouse" @value={{this.place}} @onPick={{this.setWarehouse}} @allowClear={{true}} @clearLabel={{t "pallet.ui.counts.all-warehouses"}} @placeholder={{t "pallet.ui.counts.all-warehouses"}} @name={{t "pallet.ui.counts.warehouse"}} /></div>
+    </:tools>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.openReport}}><PkIcon @name="chart" />{{t "pallet.ui.counts.variance-report"}}</button>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.counts.export"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.plan}}><PkIcon @name="plus" />{{t "pallet.ui.counts.plan-a-count"}}</button>
+    </:actions>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.counts.open"}}</button>
+        {{#if (this.canCount row)}}<button type="button" class="pk-mi" {{on "click" (fn this.countNow row)}}><PkIcon @name="scan" @size={{13}} />{{t "pallet.ui.counts.open-the-count-screen"}}</button>{{/if}}
+        <button type="button" class="pk-mi" {{on "click" (fn this.copy row)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.counts.copy-number"}}</button>
+    </:menu>
+    <:below>
+        {{#if this.error}}<div class="pk-ctl-under"><div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div></div>{{/if}}
+        {{#if this.programme}}
+            <div class="pk-ctl-under">
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.counts.programme"}}</b><span class="pk-meta pk-ell">{{this.places}}{{if this.places " · "}}{{t "pallet.ui.counts.abc-by-consumption-value"}}</span><span class="pk-b pk-dot {{if this.programme.on 'pk-ok' 'pk-neu'}}">{{if this.programme.on (t "pallet.ui.counts.on") (t "pallet.ui.counts.off")}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.editProgramme}}><PkIcon @name="sliders" />{{t "pallet.ui.counts.edit-programme"}}</button></div>
+                    <div class="pk-ctl-programme">
+                        <table class="pk-t pk-c">
+                            <thead><tr><th>{{t "pallet.ui.counts.class"}}</th><th class="pk-r">{{t "pallet.ui.counts.products"}}</th><th>{{t "pallet.ui.counts.every"}}</th><th class="pk-r">{{t "pallet.ui.counts.due-in-14-days"}}</th><th class="pk-r">{{t "pallet.ui.counts.overdue"}}</th><th>{{t "pallet.ui.counts.counted-this-quarter"}}</th></tr></thead>
+                            <tbody>{{#each this.classes key="class" as |row|}}<tr><td><span class="pk-b {{row.tone}}">{{row.class}}</span></td><td class="pk-r">{{this.f.num row.products}}</td><td>{{t "pallet.ui.counts.n-days" n=row.every}}</td><td class="pk-r">{{this.f.num row.due}}</td><td class="pk-r {{if row.overdue 'pk-strong pk-t-crit'}}">{{this.f.num row.overdue}}</td><td><PkCell @cell={{hash bar=(or row.coverage 0) text=(this.f.pct row.coverage)}} /></td></tr>{{/each}}</tbody>
+                        </table>
+                        <div class="pk-ctl-days">{{#each this.days key="date" as |day|}}<div><span class="pk-meta">{{day.name}}</span>{{#each day.badges key="key" as |badge|}}{{#if badge.id}}<button type="button" class="pk-b {{badge.tone}}" title={{badge.title}} {{on "click" (fn this.open badge)}}>{{badge.text}}</button>{{else}}<span class="pk-b {{badge.tone}}" title={{badge.title}}>{{badge.text}}</span>{{/if}}{{/each}}</div>{{/each}}</div>
+                    </div>
+                    <div class="pk-pad pk-hint pk-row pk-g8"><PkIcon @name="info" @size={{12}} />{{this.lead}}</div>
+                </section>
+            </div>
+        {{/if}}
+    </:below>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="clipboard" @size={{20}} /></span>
+            <b>{{if this.isNarrowed (t "pallet.ui.counts.no-counts-match") (t "pallet.ui.counts.no-counts-yet")}}</b>
+            <span>{{if this.isNarrowed (t "pallet.ui.counts.try-another-search-or-clear-the") (t "pallet.ui.counts.count-part-of-a-warehouse-without")}}</span>
+            {{#unless this.isNarrowed}}<button type="button" class="pk-btn pk-p" {{on "click" this.plan}}><PkIcon @name="plus" />{{t "pallet.ui.counts.plan-a-count"}}</button>{{/unless}}
+        </div>
+    </:empty>
+</PkList>

@@ -1,0 +1,54 @@
+{{#if this.draft}}
+    <form class="pk-lpr-form" {{on "submit" this.save}}>
+        <PkHead @icon="printer" @title={{this.title}} @sub={{t "pallet.ui.printers.for-everybody-in-the-organization"}} @onClose={{@cancel}} />
+        <div class="pk-flow-body pk-col pk-g14">
+            {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+            <div class="pk-fields pk-2">
+                <label class="pk-fld"><span>{{t "pallet.ui.printers.name"}} <em>*</em></span><input type="text" class="pk-in" maxlength="80" value={{this.draft.name}} placeholder={{t "pallet.ui.printers.dock-zebra"}} data-autofocus {{on "input" (this.bind "draft" "name")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.printers.kind"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "kind")}}><option value="network" selected={{eq this.draft.kind "network"}}>{{t "pallet.ui.printers.network-label-printer-zpl"}}</option><option value="browser" selected={{eq this.draft.kind "browser"}}>{{t "pallet.ui.printers.browser-print-dialog"}}</option></select></label>
+            </div>
+            {{#if this.isNetwork}}
+                <div class="pk-fields pk-3">
+                    <label class="pk-fld"><span>{{t "pallet.ui.printers.address-on-the-network"}} <em>*</em></span><input type="text" class="pk-in pk-mono" value={{this.draft.host}} placeholder={{t "pallet.ui.printers.n-10-0-4-20-or-zebra"}} autocomplete="off" spellcheck="false" {{on "input" (this.bind "draft" "host")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.printers.port"}}</span><input type="number" min="1" max="65535" class="pk-in" value={{this.draft.port}} placeholder="9100" {{on "input" (this.bind "draft" "port" "int")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.printers.print-head"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "dpmm" "int")}}>{{#each this.dots key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.draft.dpmm}}>{{one.name}}</option>{{/each}}</select></label>
+                </div>
+                <div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.printers.the-labels-go-from-the-fleetbase"}}</span></div>
+            {{else}}
+                <div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.printers.labels-for-this-printer-open-this"}}</span></div>
+            {{/if}}
+            <div class="pk-fields pk-3">
+                <label class="pk-fld"><span>{{t "pallet.ui.printers.label-width"}}</span><span class="pk-in"><input type="number" min="10" max="400" value={{this.draft.width}} placeholder="100" {{on "input" (this.bind "draft" "width" "int")}} /><span class="pk-u">mm</span></span></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.printers.label-height"}}</span><span class="pk-in"><input type="number" min="10" max="400" value={{this.draft.height}} placeholder="50" {{on "input" (this.bind "draft" "height" "int")}} /><span class="pk-u">mm</span></span></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.printers.warehouse"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "warehouse_uuid")}}><option value="" selected={{not this.draft.warehouse_uuid}}>{{t "pallet.ui.printers.any-warehouse"}}</option>{{#each this.list.warehouses key="uuid" as |house|}}<option value={{house.uuid}} selected={{eq house.uuid this.draft.warehouse_uuid}}>{{house.name}}</option>{{/each}}</select></label>
+            </div>
+            <div class="pk-fld"><span>{{t "pallet.ui.printers.default-for"}}</span><div class="pk-row pk-wrap pk-g14">{{#each this.kinds key="id" as |kind|}}<label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.isDefault kind.id}} {{on "change" (fn this.flip kind.id)}} />{{kind.name}}</label>{{/each}}</div><span class="pk-hint">{{t "pallet.ui.printers.preselected-when-those-labels-are-printed"}}</span></div>
+        </div>
+        <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" this.back}}>{{t "pallet.ui.printers.back-to-the-list"}}</button><button type="submit" class="pk-btn pk-p" disabled={{this.busy}}>{{t "pallet.ui.printers.save-printer"}}</button></footer>
+    </form>
+{{else}}
+    <PkHead @icon="printer" @title={{this.title}} @sub={{t "pallet.ui.printers.where-product-location-and-lot-labels"}} @onClose={{@cancel}} />
+    <div class="pk-flow-body pk-col pk-g14">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+        {{#if this.tested}}<div class="pk-callout pk-ok" role="status"><PkIcon @name="check" /><span>{{t "pallet.ui.printers.name-took-a-test-label-at" name=this.tested.printer address=this.tested.at}}</span></div>{{/if}}
+        {{#if this.refusal}}<div class="pk-callout pk-info"><PkIcon @name="lock" /><span>{{this.refusal}}</span></div>{{/if}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.printers.printers"}}</b><i class="pk-cnt">{{this.rows.length}}</i><span class="pk-sp"></span>{{#unless this.refusal}}<button type="button" class="pk-btn pk-sm pk-p" disabled={{not this.list}} {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.printers.add-printer"}}</button>{{/unless}}</div>
+            {{#if this.list}}
+                <div class="pk-lpr-wide"><table class="pk-t pk-c pk-tight">
+                    <thead><tr><th scope="col">{{t "pallet.ui.printers.name"}}</th><th scope="col">{{t "pallet.ui.printers.address"}}</th><th scope="col">{{t "pallet.ui.printers.labels"}}</th><th scope="col">{{t "pallet.ui.printers.warehouse"}}</th><th scope="col">{{t "pallet.ui.printers.default-for"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.printers.actions"}}</span></th></tr></thead>
+                    <tbody>
+                        {{#each this.rows key="id" as |row|}}
+                            <tr><td class="pk-strong"><span class="pk-ell pk-lpr-name" title={{row.name}}>{{row.name}}</span></td><td class={{if row.isNetwork "pk-mono" "pk-muted"}}>{{row.address}}</td><td>{{row.paper}}</td><td><span class="pk-ell pk-lpr-name" title={{row.place}}>{{row.place}}</span></td><td class="pk-fill"><span class="pk-ell" title={{row.defaults}}>{{row.defaults}}</span></td>
+                                <td class="pk-r pk-lpr-acts">{{#unless this.refusal}}{{#if row.isNetwork}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.test row)}}>{{t "pallet.ui.printers.send-a-test-label"}}</button>{{/if}}<button type="button" class="pk-ib" aria-label={{t "pallet.ui.printers.change-printer"}} title={{t "pallet.ui.printers.change-printer"}} {{on "click" (fn this.edit row)}}><PkIcon @name="pencil" /></button><button type="button" class="pk-ib" aria-label={{t "pallet.ui.printers.remove-printer"}} title={{t "pallet.ui.printers.remove-printer"}} disabled={{this.busy}} {{on "click" (fn this.remove row)}}><PkIcon @name="trash" /></button>{{/unless}}</td></tr>
+                        {{else}}
+                            <tr><td colspan="6" class="pk-muted">{{t "pallet.ui.printers.no-printers-yet-labels-print-from"}}</td></tr>
+                        {{/each}}
+                    </tbody>
+                </table></div>
+            {{else if (not this.loadError)}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+        </section>
+        <span class="pk-meta">{{t "pallet.ui.printers.a-network-label-printer-gets-its"}}</span>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.printers.close"}}</button></footer>
+{{/if}}

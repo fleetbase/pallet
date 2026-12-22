@@ -1,0 +1,82 @@
+<header class="pk-head">
+    <span class="pk-tile pk-sm"><PkIcon @name="truck" @size={{16}} /></span>
+    <div class="pk-col pk-grow">
+        <h2 class="pk-ttl">{{t "pallet.ui.fulfil.ship"}} <span class="pk-mono">{{@args.order.number}}</span></h2>
+        {{#if this.sheet}}<div class="pk-row pk-wrap pk-g8">{{#if this.sheet.packages.length}}<span class="pk-b pk-ok pk-dot">{{t "pallet.ui.fulfil.packed-2"}}</span><span class="pk-b pk-neu">{{this.loadText}}</span>{{/if}}</div><span class="pk-meta">{{this.facts}}</span>{{/if}}
+    </div>
+    <button type="button" class="pk-ib" aria-label={{t "pallet.ui.fulfil.close"}} {{on "click" @cancel}}><PkIcon @name="x" @size={{14}} /></button>
+</header>
+<form class="pk-flow-body" id="pk-ful-ship" {{on "submit" this.ship}}>
+    {{#if (or this.error this.loadError this.sheet.refusal)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError this.sheet.refusal}}</div>{{/if}}
+    {{#if this.draft}}
+        <fieldset class="pk-ful-methods"><legend class="sr-only">{{t "pallet.ui.fulfil.how-it-goes-out"}}</legend>
+            {{#each this.methods key="id" as |one|}}<label class="{{if one.isOn 'pk-on'}} {{if one.isOff 'pk-off'}}"><input type="radio" name="pk-ful-method" class="pk-rd" checked={{one.isOn}} disabled={{one.isOff}} {{on "change" (fn this.setMethod one)}} /><span class="pk-col pk-g4"><span class="pk-row pk-g4"><PkIcon @name={{one.icon}} @size={{14}} /><b>{{one.name}}</b></span><span class="pk-meta">{{one.text}}</span><b>{{one.cost}}</b></span></label>{{/each}}
+        </fieldset>
+        {{#if (eq this.method "own_fleet")}}
+            <div class="pk-ful-fleet">
+                <div class="pk-ctl-stack">
+                    <section class="pk-card">
+                        <div class="pk-ch"><b>{{t "pallet.ui.fulfil.fleet-ops-order-2"}}</b><span class="pk-sp"></span><span class="pk-meta pk-row pk-g4"><PkIcon @name="truck" @size={{12}} />Fleet-Ops</span></div>
+                        <div class="pk-kv pk-pad pk-ful-kv">
+                            <div><span>{{t "pallet.ui.fulfil.pickup"}}</span><span class="pk-ell pk-grow" title={{this.order.warehouse.line}}>{{this.order.warehouse.name}}</span>{{#if this.sheet.docks.length}}<select class="pk-in pk-ful-inrow" aria-label={{t "pallet.ui.fulfil.dock"}} {{on "change" (this.bind "draft" "dock")}}><option value="" selected={{not this.draft.dock}}>{{t "pallet.ui.fulfil.any-dock"}}</option>{{#each this.sheet.docks as |dock|}}<option value={{dock}} selected={{eq dock this.draft.dock}}>{{dock}}</option>{{/each}}</select>{{/if}}</div>
+                            <div><span>{{t "pallet.ui.fulfil.drop-off"}}</span><span class="pk-ell" title={{this.order.ship_to.line}}>{{or this.order.ship_to.line "—"}}</span></div>
+                            <div><span>{{t "pallet.ui.fulfil.window"}}</span><span class="pk-row pk-g4"><input type="date" class="pk-in" aria-label={{t "pallet.ui.fulfil.day"}} value={{this.draft.day}} {{on "change" (this.bind "draft" "day")}} /><input type="time" class="pk-in" aria-label={{t "pallet.ui.fulfil.from"}} value={{this.draft.from}} {{on "change" (this.bind "draft" "from")}} />–<input type="time" class="pk-in" aria-label={{t "pallet.ui.fulfil.to"}} value={{this.draft.to}} {{on "change" (this.bind "draft" "to")}} /></span></div>
+                            <div><span>{{t "pallet.ui.fulfil.packages"}}</span><span>{{this.fleetLoad}}</span></div>
+                            <div><span>{{t "pallet.ui.fulfil.vehicle"}}</span><span>{{#if this.load_.volume}}{{t "pallet.ui.fulfil.dispatch-picks-one-that-takes-volume" volume=this.load_.volume}}{{else}}{{t "pallet.ui.fulfil.dispatch-picks-one"}}{{/if}}</span></div>
+                            <div><span>{{t "pallet.ui.fulfil.proof"}}</span><select class="pk-in pk-ful-inrow" aria-label={{t "pallet.ui.fulfil.proof"}} {{on "change" (this.bind "draft" "pod")}}><option value="photo" selected={{eq this.draft.pod "photo"}}>{{t "pallet.ui.fulfil.photo"}}</option><option value="signature" selected={{eq this.draft.pod "signature"}}>{{t "pallet.ui.fulfil.signature"}}</option><option value="scan" selected={{eq this.draft.pod "scan"}}>{{t "pallet.ui.fulfil.scan"}}</option><option value="" selected={{not this.draft.pod}}>{{t "pallet.ui.fulfil.none"}}</option></select></div>
+                            <div><span>{{t "pallet.ui.fulfil.contact"}}</span><span class="pk-ell">{{this.contactText}}</span></div>
+                        </div>
+                    </section>
+                    {{#if this.windowError}}<span class="pk-err">{{this.windowError}}</span>{{/if}}
+                    <fieldset class="pk-ful-asks"><legend class="pk-strong">{{t "pallet.ui.fulfil.when-does-stock-leave-pallet"}}</legend>
+                        <label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="pk-ful-post" checked={{eq this.draft.post_at "collection"}} {{on "change" (fn (this.setter "draft" "post_at") "collection")}} /><span class={{if (eq this.draft.post_at "collection") "pk-strong"}}>{{t "pallet.ui.fulfil.when-the-driver-collects"}}</span><span class="pk-meta">{{t "pallet.ui.fulfil.the-pickup-in-fleet-ops-posts"}}</span></label>
+                        <label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="pk-ful-post" checked={{eq this.draft.post_at "now"}} {{on "change" (fn (this.setter "draft" "post_at") "now")}} /><span class={{if (eq this.draft.post_at "now") "pk-strong"}}>{{t "pallet.ui.fulfil.now"}}</span><span class="pk-meta">{{t "pallet.ui.fulfil.posts-on-hand-off-before-the"}}</span></label>
+                    </fieldset>
+                    <div class="pk-fld"><span>{{t "pallet.ui.fulfil.driver"}}</span><span class="pk-in pk-ful-still">{{t "pallet.ui.fulfil.let-dispatch-assign"}}</span><span class="pk-hint">{{t "pallet.ui.fulfil.dispatch-chooses-the-driver-in-fleet"}}</span></div>
+                </div>
+                <div class="pk-ctl-stack">
+                    <SalesOrder::ShipMap @ends={{this.ends}} />
+                    {{#if this.near.length}}
+                        <section class="pk-card">
+                            <div class="pk-ch"><b>{{t "pallet.ui.fulfil.also-packed-and-going-the-same"}}</b></div>
+                            <div class="pk-pad pk-col pk-g12">{{#each this.near key="id" as |order|}}<div class="pk-col pk-g4"><span class="pk-ell"><span class="pk-mono">{{order.number}}</span> · {{or order.customer (t "pallet.ui.fulfil.no-customer")}} · {{order.text}}</span><button type="button" class="pk-btn pk-sm {{if order.isOn 'pk-on'}}" aria-pressed={{if order.isOn "true" "false"}} {{on "click" (fn this.join order)}}>{{#if order.isOn}}<PkIcon @name="check" />{{t "pallet.ui.fulfil.goes-with-this-hand-off"}}{{else}}{{t "pallet.ui.fulfil.add-to-this-hand-off"}}{{/if}}</button></div>{{/each}}<span class="pk-hint">{{t "pallet.ui.fulfil.same-area-hand-them-over-together"}}</span></div>
+                        </section>
+                    {{/if}}
+                </div>
+            </div>
+        {{/if}}
+        {{#if (eq this.method "carrier")}}
+            {{#if this.accounts.length}}
+                {{#each this.carrierKeys key="key" as |one|}}<PkCarrierSlot @carrier={{one.key}} @name="ship" @subject={{this.order}} @with={{one.with}} />{{/each}}
+                <SalesOrder::CarrierRates @title={{this.ratesTitle}} @path={{this.ratesPath}} @accounts={{this.accounts}} @body={{this.ratesBody}} @stamp={{this.ratesStamp}} @chosen={{this.chosen.id}} @onChoose={{this.choose}} @other={{true}} @abroad={{this.sheet.carriers.is_abroad}} @disabled={{unless this.going.length (t "pallet.ui.fulfil.choose-at-least-one-carton")}} />
+            {{/if}}
+            {{#if this.isOwnCarrier}}
+                {{#unless this.accounts.length}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.fulfil.no-carrier-is-connected-so-there"}}</span></div>{{/unless}}
+                <div class="pk-fields pk-3">
+                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.carrier"}} <em>*</em></span><input placeholder={{t "pallet.ui.hints.carrier-name"}} type="text" class="pk-in" maxlength="100" value={{this.draft.carrier}} {{on "input" (this.bind "draft" "carrier")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.service"}}</span><input type="text" class="pk-in" maxlength="100" placeholder={{t "pallet.ui.fulfil.next-day"}} value={{this.draft.service}} {{on "input" (this.bind "draft" "service")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.price"}}</span><PkMoney @value={{this.draft.price}} @currency={{this.order.currency}} @onChange={{this.setter "draft" "price"}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.tracking-number"}}</span><input placeholder={{t "pallet.ui.hints.from-the-carrier"}} type="text" class="pk-in pk-mono" maxlength="120" value={{this.draft.tracking_number}} {{on "input" (this.bind "draft" "tracking_number")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.tracking-link"}}</span><input type="url" class="pk-in" maxlength="500" placeholder="https://" value={{this.draft.tracking_url}} {{on "input" (this.bind "draft" "tracking_url")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.fulfil.arrives"}}</span><input type="date" class="pk-in {{if this.isLate 'pk-dirty'}}" value={{this.draft.expected_on}} {{on "change" (this.bind "draft" "expected_on")}} />{{#if this.isLate}}<span class="pk-hint pk-t-warn">{{t "pallet.ui.fulfil.after-the-ship-by-date"}}</span>{{/if}}</label>
+                </div>
+            {{/if}}
+        {{/if}}
+        {{#if (not-eq this.method "own_fleet")}}
+            <div class="pk-fields pk-3">
+                <label class="pk-fld"><span>{{if (eq this.method "pickup") (t "pallet.ui.fulfil.collected-on") (t "pallet.ui.fulfil.ship-date")}}</span><input type="date" class="pk-in" value={{this.draft.ship_on}} {{on "change" (this.bind "draft" "ship_on")}} /></label>
+                {{#if this.rate}}<div class="pk-fld"><span>{{t "pallet.ui.fulfil.tracking"}}</span><span class="pk-in pk-ful-still">{{if (eq this.rate.kind "courier") (t "pallet.ui.carriers.live-once-a-driver-is-booked") (t "pallet.ui.fulfil.assigned-when-the-label-is-bought")}}</span></div>{{/if}}
+                {{#if (eq this.method "carrier")}}<label class="pk-fld"><span>{{t "pallet.ui.fulfil.insured-for"}}</span><PkMoney @value={{this.draft.insured}} @currency={{this.order.currency}} @onChange={{this.setter "draft" "insured"}} placeholder={{t "pallet.ui.fulfil.none"}} /></label>{{/if}}
+            </div>
+        {{/if}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.fulfil.packages"}}</b><span class="pk-sp"></span>{{#if (not-eq this.going.length this.packages.length)}}<span class="pk-meta">{{t "pallet.ui.fulfil.the-others-stay-packed-for-a"}}</span>{{/if}}</div>
+            <table class="pk-t pk-c">
+                <thead><tr>{{#if (gt this.packages.length 1)}}<th></th>{{/if}}<th>{{t "pallet.ui.fulfil.carton"}}</th><th>{{t "pallet.ui.fulfil.box"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.units"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.weight-2"}}</th><th>{{t "pallet.ui.fulfil.dimensions"}}</th><th>{{t "pallet.ui.fulfil.label"}}</th></tr></thead>
+                <tbody>{{#each this.packages key="uuid" as |carton|}}<tr class={{unless carton.isPicked "pk-dim"}}>{{#if (gt this.packages.length 1)}}<td><input type="checkbox" class="pk-cb" aria-label={{carton.name}} checked={{carton.isPicked}} {{on "change" (fn this.toggle carton)}} /></td>{{/if}}<td class="pk-mono">{{carton.name}}</td><td class="pk-fill">{{carton.boxName}}</td><td class="pk-r">{{this.f.num carton.units}}</td><td class="pk-r">{{carton.weightText}}</td><td>{{carton.size}}</td><td class="pk-muted">{{carton.paper}}</td></tr>{{/each}}</tbody>
+            </table>
+        </section>
+        <section class="pk-card"><div class="pk-ch"><b>{{if (eq this.method "own_fleet") (t "pallet.ui.fulfil.what-handing-off-writes") (t "pallet.ui.fulfil.what-posting-writes")}}</b></div><div class="pk-pad pk-ful-writes">{{#each this.writes as |line|}}{{#if line.plain}}<span class="pk-meta">{{line.plain}}</span>{{else}}<div><span class="pk-b {{line.tone}}">{{line.name}}</span><span>{{line.text}}</span></div>{{/if}}{{/each}}</div></section>
+    {{else if (not this.loadError)}}<span class="pk-sk"></span>{{/if}}
+</form>
+<footer class="pk-foot">{{#if this.draft}}<span class="pk-ell">{{this.total.name}} · <b>{{this.total.price}}</b>{{#if this.total.more}} · {{this.total.more}}{{/if}}</span>{{/if}}<span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.fulfil.cancel"}}</button><button type="submit" form="pk-ful-ship" class="pk-btn pk-p" title={{this.needs}} disabled={{or this.busy (not this.draft) this.needs}}><PkIcon @name={{this.yesIcon}} />{{this.yes}}</button></footer>

@@ -1,0 +1,47 @@
+<section class="pk-card">
+    <header class="pk-ch"><b>{{t "pallet.ui.variants.options"}}</b><span class="pk-meta">{{t "pallet.ui.variants.up-to-3-each-value-becomes"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" @doc.generate}}><PkIcon @name="wand" />{{t "pallet.ui.variants.generate-variants"}}</button></header>
+    <div class="pk-pad pk-col pk-g10">
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+        {{#each this.options key="name" as |line|}}
+            <div class="pk-ptab-option {{if (eq this.dragging line.index) 'pk-ptab-moving'}}" role="group" aria-label={{line.name}} {{on "dragover" this.over}} {{on "drop" (fn this.drop line)}}>
+                <div class="pk-row">
+                    <button type="button" class="pk-grip pk-ptab-grip" draggable="true" title={{t "pallet.ui.variants.drag-to-reorder-or-use-the"}} aria-label={{t "pallet.ui.variants.move-name" name=line.name}} {{on "dragstart" (fn this.grab line)}} {{on "dragend" this.letGo}} {{on "keydown" (fn this.nudge line)}}><PkIcon @name="grip" /></button>
+                    {{#if line.isTyping}}<input placeholder={{t "pallet.ui.hints.size"}} class="pk-in pk-ptab-rename" aria-label={{t "pallet.ui.variants.name-of-the-option"}} value={{this.typing.text}} {{did-insert this.focus}} {{on "input" (this.bind "typing" "text")}} {{on "keydown" this.onTypingKey}} {{on "blur" this.rename}} />{{else}}<b>{{line.name}}</b>{{/if}}
+                    <span class="pk-meta">{{line.note}}</span><span class="pk-sp"></span>
+                    <PkMenu @class="pk-ib" @label={{t "pallet.ui.variants.more-for-name" name=line.name}} @align="end">
+                        <:button><PkIcon @name="more" @size={{14}} /></:button>
+                        <:default>
+                            <button type="button" class="pk-mi" {{on "click" (fn this.type line null)}}><PkIcon @name="pencil" />{{t "pallet.ui.variants.rename"}}</button>
+                            <button type="button" class="pk-mi" disabled={{line.isFirst}} {{on "click" (fn this.move line.index line.before)}}><PkIcon @name="chevron-up" />{{t "pallet.ui.variants.move-up"}}</button>
+                            <button type="button" class="pk-mi" disabled={{line.isLast}} {{on "click" (fn this.move line.index line.after)}}><PkIcon @name="chevron-down" />{{t "pallet.ui.variants.move-down"}}</button>
+                            {{#if this.displays}}<hr /><h6>{{this.displays.title}}</h6>{{#each this.displays.choices as |display|}}<button type="button" class="pk-mi {{if (eq display.id line.display) 'pk-on'}}" {{on "click" (fn this.show line display.id)}}>{{display.label}}{{#if (eq display.id line.display)}}<span class="pk-end"><PkIcon @name="check" /></span>{{/if}}</button>{{/each}}{{/if}}
+                            <hr /><button type="button" class="pk-mi pk-crit" {{on "click" (fn this.removeOption line)}}><PkIcon @name="trash" />{{t "pallet.ui.variants.remove-option"}}</button>
+                        </:default>
+                    </PkMenu>
+                </div>
+                <div class="pk-row pk-wrap">
+                    {{#each line.chips key="value" as |chip|}}
+                        {{#if chip.isTyping}}
+                            <input placeholder={{t "pallet.ui.hints.add-a-value"}} class="pk-in pk-ptab-rename" aria-label={{t "pallet.ui.variants.value"}} value={{this.typing.text}} {{did-insert this.focus}} {{on "input" (this.bind "typing" "text")}} {{on "keydown" this.onTypingKey}} {{on "blur" this.rename}} />
+                        {{else}}
+                            <span class="pk-chip"><button type="button" title={{t "pallet.ui.variants.rename"}} {{on "click" (fn this.type line chip.value)}}>{{chip.value}}</button><button type="button" class="pk-ptab-x" aria-label={{t "pallet.ui.variants.remove-value" value=chip.value}} disabled={{this.busy}} {{on "click" (fn this.removeValue line chip.value)}}><PkIcon @name="x" @size={{10}} /></button></span>
+                        {{/if}}
+                    {{/each}}
+                    <button type="button" class="pk-chip pk-ptab-dash" {{on "click" (fn @onAddValue line.name)}}><PkIcon @name="plus" @size={{10}} />{{t "pallet.ui.variants.add-value"}}</button>
+                </div>
+            </div>
+        {{/each}}
+        {{#if this.adding}}
+            <form class="pk-row" {{on "submit" this.saveOption}}>
+                <input class="pk-in" placeholder={{t "pallet.ui.variants.option-such-as-colour"}} aria-label={{t "pallet.ui.variants.name-of-the-option"}} value={{this.adding.name}} {{did-insert this.focus}} {{on "input" (this.bind "adding" "name")}} />
+                <input class="pk-in" placeholder={{t "pallet.ui.variants.value-the-variants-have-now"}} aria-label={{t "pallet.ui.variants.value-the-variants-have-now"}} value={{this.adding.value}} {{on "input" (this.bind "adding" "value")}} />
+                <button type="button" class="pk-btn" {{on "click" this.cancelAdd}}>{{t "pallet.ui.variants.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.adding.name) (not this.adding.value)}}>{{t "pallet.ui.variants.add-option"}}</button>
+            </form>
+        {{/if}}
+        <div class="pk-row">
+            {{#if this.left}}<button type="button" class="pk-lk pk-row" disabled={{this.adding}} {{on "click" this.addOption}}><PkIcon @name="plus" @size={{11}} />{{t "pallet.ui.variants.add-option-count-left" count=this.left}}</button>{{/if}}
+            <span class="pk-sp"></span>
+            {{#if this.coverage.isWhole}}<span class="pk-meta">{{t "pallet.ui.variants.all-count-combinations-exist" count=this.coverage.all}}</span>{{else}}<span class="pk-meta">{{t "pallet.ui.variants.made-of-all-combinations-exist" made=this.coverage.made all=this.coverage.all}}</span><button type="button" class="pk-lk" {{on "click" @doc.generate}}>{{t "pallet.ui.variants.add-the-rest"}}</button>{{/if}}
+        </div>
+    </div>
+</section>

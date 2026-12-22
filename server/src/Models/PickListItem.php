@@ -94,6 +94,7 @@ class PickListItem extends Model
         'serial_number',
         'notes',
         'meta',
+        'reservation_uuid', 'sales_order_uuid', 'quantity_short', 'short_reason', 'located_at', 'scanned_at', 'skipped_at', 'replaces_uuid',
     ];
 
     /**
@@ -107,6 +108,10 @@ class PickListItem extends Model
         'quantity_picked'    => 'integer',
         'sequence_number'    => 'integer',
         'picked_at'          => 'datetime',
+        'quantity_short'     => 'integer',
+        'located_at'         => 'datetime',
+        'scanned_at'         => 'datetime',
+        'skipped_at'         => 'datetime',
     ];
 
     /**

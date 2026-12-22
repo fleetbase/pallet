@@ -1,0 +1,32 @@
+{{! A record's custom fields, drawn by the platform's own components. See pk-custom-fields.js for the contract. }}
+<div class="pk-cf {{if @edit 'pk-cf-edit' 'pk-cf-view'}}" ...attributes>
+    {{#if @manage}}
+        <div class="pk-row pk-g8 pk-cf-top">{{yield}}<span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.manage}}>{{t "pallet.ui.kit.manage-fields"}}</button></div>
+    {{/if}}
+    {{#if this.failed}}
+        <p class="pk-hint pk-t-crit">{{t "pallet.ui.kit.the-custom-fields-could-not-be"}} <button type="button" class="pk-lk" {{on "click" this.load}}>{{t "pallet.ui.kit.try-again"}}</button></p>
+    {{else if this.manager}}
+        {{#each this.drawings key="@identity" as |drawing|}}
+            {{#each this.groups key="id" as |group|}}
+                <div class="pk-cf-group" data-drawing={{drawing}}>
+                    {{#if group.name}}<div class="pk-cf-name">{{group.name}}</div>{{/if}}
+                    <div class="pk-cf-grid">
+                        {{#each group.fields key="id" as |field|}}
+                            <div class="pk-cf-field {{if (this.isBad field) 'pk-cf-bad'}}" data-field="custom-{{field.id}}">
+                                {{#if @edit}}
+                                    <CustomField::Input @customField={{field}} @subject={{this.subject}} @extension="pallet" @currency={{this.currency}} @onChange={{this.changed}} />
+                                {{else}}
+                                    <CustomField::Value @customField={{field}} @subject={{this.subject}} />
+                                {{/if}}
+                            </div>
+                        {{/each}}
+                    </div>
+                </div>
+            {{else}}
+                <p class="pk-hint">{{if @manage (t "pallet.ui.kit.no-custom-fields-yet-add-the") (t "pallet.ui.kit.no-custom-fields-yet")}}</p>
+            {{/each}}
+        {{/each}}
+    {{else}}
+        <p class="pk-hint">{{t "pallet.ui.kit.loading-the-custom-fields"}}</p>
+    {{/if}}
+</div>

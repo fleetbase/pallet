@@ -1,0 +1,16 @@
+<PkHead @icon="bell" @title={{t "pallet.ui.stock.reorder-point"}} @sub={{this.sub}} @onClose={{@cancel}} />
+<form class="pk-flow" {{on "submit" this.save}}>
+    <div class="pk-flow-body pk-col pk-g14">
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        {{#if this.rows.length}}
+            <div class="pk-fields">
+                <label class="pk-fld"><span>{{t "pallet.ui.stock.reorder-point"}}</span><input placeholder="0" type="number" min="0" step="1" class="pk-in" data-autofocus value={{this.draft.point}} {{on "input" (this.bind "draft" "point")}} /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.stock.fill-up-to"}}</span><input placeholder="0" type="number" min="0" step="1" class="pk-in" value={{this.draft.max}} {{on "input" (this.bind "draft" "max")}} /></label>
+            </div>
+            <span class="pk-hint">{{t "pallet.ui.stock.at-or-below-the-reorder-point"}}</span>
+        {{else}}
+            <div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.stock.these-products-have-no-stock-in"}}</span></div>
+        {{/if}}
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.stock.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.rows.length)}}><PkIcon @name="check" />{{t "pallet.ui.stock.save"}}</button></footer>
+</form>

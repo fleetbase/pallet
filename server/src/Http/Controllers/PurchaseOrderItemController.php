@@ -113,7 +113,7 @@ class PurchaseOrderItemController extends Controller
         $item->fill($input);
 
         // Recalculate total_price if pricing fields changed
-        if (isset($input['unit_price']) || isset($input['quantity'])) {
+        if (isset($input['unit_cost']) || isset($input['unit_price']) || isset($input['quantity'])) {
             $item->recalculateTotalPrice();
         }
 

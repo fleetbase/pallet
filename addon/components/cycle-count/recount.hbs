@@ -1,0 +1,28 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+<div class="pk-callout pk-warn"><PkIcon @name="refresh" /><span><b>{{t "pallet.ui.counts.n-lines-are-off-by-more" n=this.over.length units=this.record.rules.units percent=this.record.rules.percent}}</b> {{#if this.isSent}}{{t "pallet.ui.counts.they-are-with-the-recounter-who"}}{{else}}{{t "pallet.ui.counts.they-are-counted-again-still-blind"}}{{/if}}{{#if this.held.length}} {{t "pallet.ui.counts.the-other-n-are-held-as" n=this.held.length}}{{/if}}</span></div>
+<div class="pk-doc-grid">
+    <div class="pk-ctl-stack">
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.counts.over-tolerance"}}</b><i class="pk-cnt">{{this.over.length}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.counts.the-recounter-sees-neither-what-is"}}</span></div>
+            <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.counts.location"}}</th><th>{{t "pallet.ui.counts.product"}}</th><th>{{t "pallet.ui.counts.lot"}}</th><th class="pk-r">{{t "pallet.ui.counts.count-1"}}</th><th>{{t "pallet.ui.counts.recount-by"}}</th><th>{{t "pallet.ui.counts.state"}}</th></tr></thead>
+                <tbody>{{#each this.over key="uuid" as |item|}}<tr><td class="pk-mono">{{or item.location (t "pallet.ui.counts.unbinned")}}</td><td class="pk-fill">{{item.product.name}}</td><td class="pk-mono">{{this.f.text item.lot}}</td><td class="pk-r">{{#if (eq item.count null)}}<span class="pk-muted">{{t "pallet.ui.counts.hidden"}}</span>{{else}}{{this.f.num item.count}}{{/if}}</td><td title={{t "pallet.ui.counts.counted-first-by-name" name=(or item.counted_by.name "—")}}>{{#if this.isSent}}{{or item.recount_by.name (t "pallet.ui.counts.anyone")}}{{else}}<span class="pk-ctl-bin"><PkPick @options={{this.people}} @value={{item.person}} @onPick={{fn this.choose item}} @allowClear={{true}} @clearLabel={{t "pallet.ui.counts.anyone"}} @placeholder={{t "pallet.ui.counts.anyone"}} @name={{t "pallet.ui.counts.recount-by"}} /></span>{{/if}}</td><td>{{#if item.isDone}}<span class="pk-b pk-dot pk-ok">{{t "pallet.ui.counts.recounted"}}</span>{{else if item.is_found}}<span class="pk-b pk-dot pk-crit">{{t "pallet.ui.counts.not-expected"}}</span>{{else}}<span class="pk-b pk-dot pk-warn">{{t "pallet.ui.counts.to-recount"}}</span>{{/if}}</td></tr>{{/each}}</tbody>
+            </table></div>
+        </section>
+        {{#if this.held.length}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.counts.within-tolerance"}}</b><i class="pk-cnt">{{this.held.length}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.counts.held-as-counted"}}</span></div>
+            <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.counts.location"}}</th><th>{{t "pallet.ui.counts.product"}}</th><th>{{t "pallet.ui.counts.lot"}}</th><th class="pk-r">{{t "pallet.ui.counts.count-1"}}</th><th>{{t "pallet.ui.counts.counted-by"}}</th></tr></thead>
+                <tbody>{{#each this.held key="uuid" as |item|}}<tr><td class="pk-mono">{{or item.location (t "pallet.ui.counts.unbinned")}}</td><td class="pk-fill">{{or item.product.name (t "pallet.ui.counts.empty-checked")}}</td><td class="pk-mono">{{this.f.text item.lot}}</td><td class="pk-r">{{this.f.num item.count "—"}}</td><td>{{this.f.text item.counted_by.name}}</td></tr>{{/each}}</tbody>
+            </table></div>
+        </section>
+        {{/if}}
+    </div>
+    <div class="pk-ctl-stack">
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.counts.progress"}}</b></div><div class="pk-pad pk-ctl-facts">{{#each this.progress key="name" as |fact|}}<div><span>{{fact.name}}</span><b>{{fact.value}}</b></div>{{/each}}</div></section>
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.counts.tolerance"}}</b></div><div class="pk-pad pk-ctl-facts">{{#each this.tolerance key="name" as |fact|}}<div><span>{{fact.name}}</span><b>{{fact.value}}</b></div>{{/each}}</div></section>
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.counts.freeze"}}</b></div><div class="pk-pad pk-muted">{{#if this.record.frozen.length}}{{t "pallet.ui.counts.n-locations-stay-frozen-until-the" n=this.record.frozen.length names=(join ", " this.record.frozen)}}{{else}}{{t "pallet.ui.counts.nothing-is-frozen-for-this-count"}}{{/if}}</div></section>
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.counts.trail"}}</b></div><div class="pk-pad"><PkTrail @lines={{this.doc.words.trail this.record}} @empty={{t "pallet.ui.counts.nothing-yet"}} /></div></section>
+    </div>
+</div>

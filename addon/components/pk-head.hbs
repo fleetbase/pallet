@@ -1,0 +1,13 @@
+{{! The head of a flow: a tile, the title with its badge, one line under it and ×. The default block goes beside the title. }}
+<header class="pk-head" ...attributes>
+    {{#if @icon}}
+        <span class="pk-tile pk-sm {{@tone}}"><PkIcon @name={{@icon}} @size={{16}} /></span>
+    {{/if}}
+    <div class="pk-col pk-grow">
+        <div class="pk-row pk-wrap pk-g8"><h2 class="pk-ttl">{{@title}}</h2>{{yield}}</div>
+        {{#if @sub}}
+            <span class="pk-meta">{{@sub}}</span>
+        {{/if}}
+    </div>
+    <button type="button" class="pk-ib" aria-label={{t "common.close"}} {{on "click" @onClose}}><PkIcon @name="x" @size={{14}} /></button>
+</header>

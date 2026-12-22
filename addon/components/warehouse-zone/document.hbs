@@ -1,0 +1,42 @@
+<PkDoc @doc={{this}} @width="760px" ...attributes>
+    <:default>
+        {{#if this.body}}
+            <div class="pk-col pk-g14 pk-loc-doc">
+                {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+                <div class="pk-loc-pair">
+                    <div class="pk-card">
+                        <div class="pk-ch"><b>{{t "pallet.ui.locations.details"}}</b><span class="pk-sp"></span><button type="button" class="pk-ib" aria-label={{t "pallet.ui.locations.edit-the-zone"}} {{on "click" this.edit}}><PkIcon @name="pencil" @size={{13}} /></button></div>
+                        <dl class="pk-loc-facts pk-pad">
+                            <div><dt>{{t "pallet.ui.locations.code-2"}}</dt><dd class="pk-mono">{{this.f.text this.record.code}}</dd></div>
+                            <div><dt>{{t "pallet.ui.locations.type"}}</dt><dd><span class="pk-b {{this.typeTone this.record.type}}">{{this.f.label this.record.type}}</span></dd></div>
+                            <div><dt>{{t "pallet.ui.locations.status"}}</dt><dd><span class="pk-b pk-dot {{this.f.tone this.record.status}}">{{this.f.label this.record.status}}</span></dd></div>
+                            <div><dt>{{t "pallet.ui.locations.temperature"}}</dt><dd>{{this.range.name}}</dd></div>
+                            <div><dt>{{t "pallet.ui.locations.range"}}</dt><dd>{{this.range.text}}</dd></div>
+                            <div><dt>{{t "pallet.ui.locations.created"}}</dt><dd>{{this.f.fullDate this.record.created_at}}</dd></div>
+                        </dl>
+                    </div>
+                    <div class="pk-card">
+                        <div class="pk-ch"><b>{{t "pallet.ui.locations.rules-here"}}</b></div>
+                        <div class="pk-pad pk-col pk-g10">
+                            {{#each this.rules as |rule|}}<div class="pk-loc-rule"><span class="pk-meta">{{rule.label}}</span><span>{{rule.value}}</span></div>{{/each}}
+                            <button type="button" class="pk-lk pk-loc-start" {{on "click" this.openRules}}>{{t "pallet.ui.locations.warehouse-rules"}} →</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.locations.racks"}}</b><i class="pk-cnt">{{this.racks.length}}</i><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.generate}}><PkIcon @name="grid" />{{t "pallet.ui.locations.bulk-create"}}</button><button type="button" class="pk-btn pk-sm" disabled={{not this.body.locations}} {{on "click" this.print}}><PkIcon @name="printer" />{{t "pallet.ui.locations.print-labels"}}</button></div>
+                    <table class="pk-t pk-c pk-tight">
+                        <thead><tr><th scope="col">{{t "pallet.ui.locations.rack"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locations.locations"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locations.capacity"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locations.on-hand"}}</th><th scope="col">{{t "pallet.ui.locations.utilisation"}}</th><th scope="col">{{t "pallet.ui.locations.problems"}}</th></tr></thead>
+                        <tbody>
+                            {{#each this.racks key="id" as |rack|}}
+                                <tr><td><button type="button" class="pk-loc-plain pk-strong" {{on "click" (fn this.openRack rack)}}>{{rack.label}}</button></td><td class="pk-r">{{rack.locations}}</td><td class="pk-r">{{if rack.capacity (this.f.num rack.capacity) "—"}}</td><td class="pk-r">{{this.f.num rack.on_hand}}</td><td>{{#if (is-empty rack.level)}}<span class="pk-muted">—</span>{{else}}<span class="pk-row pk-g8"><PkBar @value={{rack.level}} @tone={{rack.tone}} class="pk-loc-bar" />{{rack.text}}</span>{{/if}}</td><td class="pk-fill"><span class="pk-row pk-g8">{{#each rack.badges as |badge|}}<span class="pk-b pk-crit">{{badge}}</span>{{/each}}<span class="pk-muted pk-ell">{{or rack.note (unless rack.badges.length "—")}}</span></span></td></tr>
+                            {{else}}
+                                <tr><td colspan="6" class="pk-muted">{{t "pallet.ui.locations.no-locations-yet-bulk-create-makes"}}</td></tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {{/if}}
+    </:default>
+</PkDoc>

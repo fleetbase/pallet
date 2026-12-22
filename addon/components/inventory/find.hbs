@@ -1,0 +1,23 @@
+<PkHead @icon="sliders" @title={{t "pallet.ui.stock.adjust-stock"}} @sub={{t "pallet.ui.stock.find-the-row-that-is-wrong"}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    <span class="pk-scanbox"><PkIcon @name="scan" @size={{18}} /><input type="text" data-autofocus value={{this.query}} placeholder={{t "pallet.ui.stock.scan-or-search-a-product-sku"}} aria-label={{t "pallet.ui.stock.scan-or-search-a-product-sku"}} {{on "input" this.type}} {{on "keydown" this.scanned}} /></span>
+    {{#if (or this.error this.loadError this.message)}}<div class="pk-callout pk-warn"><PkIcon @name="info" /><span>{{or this.error this.loadError this.message}}</span></div>{{/if}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.stock.on-hand"}}</b></div>
+        <table class="pk-t pk-c pk-tight">
+            <thead><tr><th scope="col">{{t "pallet.ui.stock.product"}}</th><th scope="col">{{t "pallet.ui.stock.warehouse"}}</th><th scope="col">{{t "pallet.ui.stock.location"}}</th><th scope="col">{{t "pallet.ui.stock.lot"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.stock.on-hand"}}</th></tr></thead>
+            <tbody>
+                {{! template-lint-disable no-invalid-interactive }}
+                {{#each this.stock key="uuid" as |row|}}<tr class="pk-click" {{on "click" (fn this.pick row)}}><td class="pk-fill"><button type="button" class="pk-strong pk-ell" title={{row.product}}>{{row.product}}{{#if row.variant}} · {{row.variant}}{{/if}}</button></td><td>{{row.warehouse}}</td><td class={{if row.location "pk-mono" "pk-muted"}}>{{this.placeOf row}}</td><td class="pk-mono">{{this.f.text row.lot}}</td><td class="pk-r">{{this.f.num row.on_hand}}</td></tr>
+                {{else}}<tr><td colspan="5" class="pk-muted">{{#if (is-array this.stock)}}{{t "pallet.ui.stock.nothing-on-hand-matches"}}{{else}}<span class="pk-sk"></span>{{/if}}</td></tr>{{/each}}
+            </tbody>
+        </table>
+    </section>
+    {{#if this.bare.length}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.stock.products-with-nothing-in-this-list"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.stock.adds-a-first-stock-row"}}</span></div>
+            <table class="pk-t pk-c pk-tight"><tbody>{{#each this.bare key="uuid" as |product|}}<tr class="pk-click" {{on "click" (fn this.pickProduct product)}}><td class="pk-fill"><button type="button" class="pk-strong pk-ell">{{product.name}}</button></td><td class="pk-mono pk-r">{{product.sku}}</td></tr>{{/each}}</tbody></table>
+        </section>
+    {{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.stock.cancel"}}</button></footer>

@@ -1,0 +1,28 @@
+<PkHead @icon="printer" @title={{t "pallet.ui.transfers.print"}} @sub={{this.record.number}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    <div class="pk-row pk-g12">
+        <div class="pk-seg" role="group" aria-label={{t "pallet.ui.transfers.what-to-print"}}><button type="button" class={{if this.isSlip "pk-on"}} aria-pressed={{if this.isSlip "true" "false"}} {{on "click" (fn (this.set "kind") "slip")}}>{{t "pallet.ui.transfers.transfer-slip"}}</button><button type="button" class={{unless this.isSlip "pk-on"}} aria-pressed={{if this.isSlip "false" "true"}} {{on "click" (fn (this.set "kind") "labels")}}>{{t "pallet.ui.transfers.pallet-labels"}}</button></div>
+        {{#unless this.isSlip}}<label class="pk-row pk-g8"><span>{{t "pallet.ui.transfers.how-many"}}</span><input placeholder="0" type="number" min="1" max="50" class="pk-in pk-num-in pk-ctl-qty" value={{this.count}} {{on "input" (this.set "count")}} /></label>{{/unless}}
+    </div>
+    <div class="pk-ctl-paper {{if this.isSlip 'pk-ctl-a4'}}" {{did-insert this.setSheet}}>
+        {{#if this.isSlip}}
+            {{#each this.pages key="key" as |page|}}
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label={{this.record.number}}>
+                    <rect width="210" height="297" fill="white" />
+                    <text x="14" y="18" font-size="4" fill="#475569">{{t "pallet.ui.transfers.transfer-slip-2"}}</text>
+                    <text x="14" y="28" font-size="8" font-weight="700">{{this.record.number}}</text>
+                    <text x="196" y="18" font-size="3.4" fill="#475569" text-anchor="end">{{page.page}}</text>
+                    {{#each this.facts key="name" as |fact|}}<text x={{fact.x}} y={{fact.y}} font-size="3.2" fill="#475569">{{fact.name}}</text><text x={{fact.x}} y={{fact.under}} font-size="4.2">{{fact.value}}</text>{{/each}}
+                    <rect x="14" y="78" width="182" height="8" fill="#f1f5f9" />
+                    <g font-size="3.3" font-weight="700"><text x="16" y="83.4">#</text><text x="24" y="83.4">{{t "pallet.ui.transfers.product"}}</text><text x="96" y="83.4">{{t "pallet.ui.transfers.sku"}}</text><text x="126" y="83.4">{{t "pallet.ui.transfers.lot"}}</text><text x="156" y="83.4">{{t "pallet.ui.transfers.from"}}</text><text x="194" y="83.4" text-anchor="end">{{t "pallet.ui.transfers.quantity"}}</text></g>
+                    <g font-size="3.4">{{#each page.rows key="line" as |row|}}<text x="16" y={{row.y}}>{{row.line}}</text><text x="24" y={{row.y}}>{{row.name}}</text><text x="96" y={{row.y}}>{{row.sku}}</text><text x="126" y={{row.y}}>{{row.lot}}</text><text x="156" y={{row.y}}>{{row.from}}</text><text x="194" y={{row.y}} text-anchor="end" font-weight="700">{{row.quantity}}</text>{{/each}}</g>
+                    <g stroke="#94a3b8" stroke-width="0.3"><line x1="14" y1="278" x2="96" y2="278" /><line x1="114" y1="278" x2="196" y2="278" /></g>
+                    <text x="14" y="283" font-size="3.2" fill="#475569">{{t "pallet.ui.transfers.shipped-by-date"}}</text><text x="114" y="283" font-size="3.2" fill="#475569">{{t "pallet.ui.transfers.received-by-date"}}</text>
+                </svg>
+            {{/each}}
+        {{else}}
+            {{#each this.labels key="key" as |item|}}<Warehouse::Label @item={{item}} @width={{150}} @height={{100}} />{{/each}}
+        {{/if}}
+    </div>
+</div>
+<footer class="pk-foot"><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.transfers.close"}}</button><span class="pk-sp"></span><button type="button" class="pk-btn pk-p" {{on "click" this.print}}><PkIcon @name="printer" />{{t "pallet.ui.transfers.print"}}</button></footer>

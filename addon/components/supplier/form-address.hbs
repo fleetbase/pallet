@@ -1,0 +1,9 @@
+{{#let @form as |typed|}}
+    <div class="pk-sup-address">
+        <div class="pk-fld"><span>{{t "pallet.ui.suppliers.search-a-place"}}</span>
+            {{#if typed.address}}<span class="pk-in pk-sup-place"><PkIcon @name="pin" /><span class="pk-ell pk-grow" title={{typed.address}}>{{typed.address}}</span><button type="button" class="pk-ib" aria-label={{t "pallet.ui.suppliers.take-the-address-off"}} title={{t "pallet.ui.suppliers.take-the-address-off"}} {{on "click" typed.clearPlace}}><PkIcon @name="x" @size={{12}} /></button></span>
+            {{else}}<div class="pk-sup-find"><span class="pk-in"><PkIcon @name="search" /><input type="search" autocomplete="off" value={{typed.query}} placeholder={{t "pallet.ui.suppliers.street-building-or-postcode"}} aria-label={{t "pallet.ui.suppliers.search-a-place"}} {{on "input" typed.search}} {{on "keydown" typed.onSearchKey}} /></span>
+                {{#if (is-array typed.found)}}<div class="pk-card">{{#each typed.found as |row|}}<button type="button" class="pk-mi" {{on "click" (fn typed.choose row)}}><PkIcon @name="pin" @size={{13}} /><span class="pk-ell">{{row.text}}</span></button>{{/each}}<button type="button" class="pk-mi" {{on "click" typed.useTyped}}><PkIcon @name="pencil" @size={{13}} /><span class="pk-ell">{{t "pallet.ui.suppliers.use-text-as-typed" text=typed.query}}</span></button></div>{{/if}}</div>{{/if}}</div>
+        <div class="pk-fld"><span>{{t "pallet.ui.suppliers.country"}}</span><PkPick @options={{typed.countries}} @value={{typed.country}} @meta={{typed.codeOf}} @onPick={{typed.pick "country"}} @allowClear={{true}} @placeholder={{t "pallet.ui.suppliers.choose-a-country"}} @name={{t "pallet.ui.suppliers.country"}} /></div>
+    </div>
+{{/let}}

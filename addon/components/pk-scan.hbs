@@ -1,0 +1,7 @@
+<form class="pk-scanbox pk-ctl-scan" ...attributes {{on "submit" this.read}}>
+    <PkIcon @name="scan" @size={{18}} />
+    <input type="text" autocomplete="off" spellcheck="false" aria-label={{@label}} placeholder={{@label}} value={{this.code}} data-autofocus={{@autofocus}} {{on "input" this.type}} />
+    {{#if this.last}}<span class="pk-mono pk-meta">{{this.last}}</span>{{/if}}
+    <span role="status">{{#if this.error}}<span class="pk-b pk-crit pk-dot">{{this.error}}</span>{{else if this.answer}}<span class="pk-b pk-dot {{this.answer.tone}}">{{this.answer.text}}</span>{{/if}}</span>
+    {{yield}}
+</form>

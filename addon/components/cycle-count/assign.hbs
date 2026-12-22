@@ -1,0 +1,32 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+<div class="pk-doc-grid">
+    <div class="pk-ctl-stack">
+        <div class="pk-ctl-tasks">
+            {{#each this.tasks key="task" as |task|}}
+                <section class="pk-card"><div class="pk-ch"><PkIcon @name="layers" @size={{14}} /><b>{{task.name}}</b><span class="pk-sp"></span>{{#if this.isStarted}}<span class="pk-meta">{{t "pallet.ui.counts.done-of-all" done=task.counted all=task.lines}}</span>{{/if}}</div>
+                    <div class="pk-pad pk-ctl-facts">
+                        <div><span>{{t "pallet.ui.counts.locations"}}</span><b>{{this.f.num task.locations}}</b></div>
+                        <div><span>{{t "pallet.ui.counts.lines"}}</span><b>{{this.f.num task.lines}}</b></div>
+                        <div><span>{{t "pallet.ui.counts.units"}}</span><b>{{#if (eq task.units null)}}<span class="pk-muted">{{t "pallet.ui.counts.hidden"}}</span>{{else}}{{this.f.num task.units}}{{/if}}</b></div>
+                        <div><span>{{t "pallet.ui.counts.estimate"}}</span><b>{{t "pallet.ui.counts.minutes-min" minutes=task.minutes}}</b></div>
+                        {{#if this.isStarted}}<PkBar @value={{task.share}} />{{/if}}
+                        <PkPick @options={{or this.people (array)}} @icon="user" @value={{task.person}} @meta={{this.roleOf}} @onPick={{fn this.choose task}} @allowClear={{true}} @clearLabel={{t "pallet.ui.counts.nobody"}} @placeholder={{t "pallet.ui.counts.assign"}} @name={{t "pallet.ui.counts.assign-task" task=task.name}} />
+                    </div>
+                </section>
+            {{/each}}
+        </div>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.counts.counters"}}</b><span class="pk-sp"></span>{{#if (gt this.tasks.length 1)}}<span class="pk-ctl-place"><PkPick @options={{or this.people (array)}} @icon="users" @onPick={{this.everyone}} @placeholder={{t "pallet.ui.counts.give-it-all-to"}} @name={{t "pallet.ui.counts.give-it-all-to"}} /></span>{{/if}}</div>
+            <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.counts.person"}}</th><th>{{t "pallet.ui.counts.role"}}</th><th>{{t "pallet.ui.counts.tasks"}}</th><th class="pk-r">{{t "pallet.ui.counts.lines"}}</th><th>{{t "pallet.ui.counts.load"}}</th><th>{{t "pallet.ui.counts.also-open"}}</th></tr></thead>
+                <tbody>{{#each this.counters key="uuid" as |person|}}<tr class={{unless person.total "pk-dim"}}><td class="pk-strong">{{person.name}}</td><td>{{person.roleName}}</td><td>{{person.taskNames}}</td><td class="pk-r">{{this.f.num person.linesText}}</td><td><PkCell @cell={{hash bar=person.load text=(this.f.num person.total)}} /></td><td class="pk-fill" title={{person.today}}>{{person.today}}</td></tr>{{/each}}</tbody>
+            </table></div>
+            <div class="pk-pad pk-hint">{{t "pallet.ui.counts.a-recount-goes-to-someone-other"}}</div>
+        </section>
+        <div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{if this.record.is_blind (t "pallet.ui.counts.counters-find-the-task-in-their") (t "pallet.ui.counts.counters-find-the-task-in-their-2")}}</span></div>
+    </div>
+    <div class="pk-ctl-stack">
+        <CycleCount::Facts @record={{this.record}} @words={{this.doc.words}} />
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.counts.trail"}}</b></div><div class="pk-pad"><PkTrail @lines={{this.doc.words.trail this.record}} @empty={{t "pallet.ui.counts.nothing-yet"}} /></div></section>
+    </div>
+</div>

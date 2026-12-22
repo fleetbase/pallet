@@ -1,0 +1,18 @@
+<PkHead @icon="play" @title={{t "pallet.ui.purchasing.test-a-total"}} @sub={{t "pallet.ui.purchasing.uses-the-rules-as-they-are"}} @onClose={{@cancel}} />
+<form class="pk-po-flow" {{on "submit" this.test}}>
+    <div class="pk-flow-body">
+        {{#if this.loadError}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.loadError}}</span></div>{{/if}}
+        <div class="pk-fields">
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.order-total"}}</span><PkMoney @value={{this.draft.total}} @currency={{this.draft.currency}} @onChange={{this.setTotal}} data-autofocus /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.currency"}}</span><select class="pk-in" {{on "change" (fn this.change "currency")}}>{{#each this.currencies key="code" as |row|}}<option value={{row.code}} selected={{row.isOn}}>{{row.code}}</option>{{/each}}</select></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.ship-to"}}</span><select class="pk-in" {{on "change" (fn this.change "warehouse_uuid")}}>{{#each this.body.warehouses key="uuid" as |row|}}<option value={{row.uuid}} selected={{eq row.uuid this.draft.warehouse_uuid}}>{{row.name}}</option>{{/each}}</select></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.supplier"}}</span><select class="pk-in" {{on "change" (fn this.change "supplier_uuid")}}><option value="">{{t "pallet.ui.purchasing.any-supplier"}}</option>{{#each this.body.suppliers key="uuid" as |row|}}<option value={{row.uuid}} selected={{eq row.uuid this.draft.supplier_uuid}}>{{row.name}}</option>{{/each}}</select></label>
+        </div>
+        <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.draft.is_first}} {{on "change" (fn this.change "is_first")}} />{{t "pallet.ui.purchasing.it-is-the-first-order-with"}}</label>
+        {{#if this.answer}}
+            {{#if this.steps.length}}<section class="pk-card"><table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.purchasing.rule"}}</th><th scope="col">{{t "pallet.ui.purchasing.can-approve"}}</th></tr></thead><tbody>{{#each this.steps key="step" as |step|}}<tr><td>{{step.why}}</td><td class="pk-fill"><span class="pk-ell" title={{step.who}}>{{step.who}}</span></td></tr>{{/each}}</tbody></table></section>
+            {{else}}<div class="pk-callout pk-ok"><PkIcon @name="check" /><span>{{t "pallet.ui.purchasing.nobody-is-asked-submitting-approves-it"}}</span></div>{{/if}}
+        {{/if}}
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.purchasing.close"}}</button><button type="submit" class="pk-btn pk-p" disabled={{not this.isReady}}><PkIcon @name="play" />{{t "pallet.ui.purchasing.test"}}</button></footer>
+</form>

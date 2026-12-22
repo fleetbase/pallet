@@ -1,0 +1,95 @@
+<div class="pk-doc-grid">
+    <div class="pk-col pk-g14">
+        {{#if this.gaps.length}}
+            <div class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.needs-attention"}}</b><i class="pk-cnt">{{this.gaps.length}}</i></div>
+                {{#each this.gaps key="id" as |gap|}}
+                    <div class="pk-wh-gap"><i class="pk-wh-dot pk-{{gap.tone}}"></i><b>{{gap.title}}</b><span class="pk-muted pk-ell">{{gap.note}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm {{if gap.primary 'pk-p'}}" disabled={{or gap.off this.busy}} {{on "click" gap.run}}>{{gap.label}}</button></div>
+                {{/each}}
+            </div>
+        {{/if}}
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.place"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn @doc.edit "address")}}>{{t "pallet.ui.warehousedoc.edit-address"}}</button></div>
+            <div class="pk-pad pk-col pk-g12">
+                <Warehouse::PlaceMap @point={{this.record.point}} @note={{if this.record.place (t "pallet.ui.warehousedoc.not-placed-coordinates-0-0") (t "pallet.ui.warehousedoc.no-address-yet")}} />
+                <div class="pk-kv2 pk-wh-facts">{{#each this.address key="label" as |fact|}}<div><span>{{fact.label}}</span><span class={{if fact.mono "pk-mono"}}>{{fact.value}}</span></div>{{/each}}</div>
+            </div>
+        </div>
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.capacity-and-utilisation"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.editCapacity}}>{{t "pallet.ui.warehousedoc.edit-capacity"}}</button></div>
+            <div class="pk-strip pk-flush">
+                <div><span>{{t "pallet.ui.warehousedoc.capacity"}}</span><b>{{if this.info.figures.capacity (this.f.num this.info.figures.capacity) "—"}}</b><i>{{if (eq this.record.capacity_from "locations") (t "pallet.ui.warehousedoc.from-its-locations") (if this.info.figures.capacity (t "pallet.ui.warehousedoc.set-by-hand") (t "pallet.ui.warehousedoc.not-set"))}}</i></div>
+                <div><span>{{t "pallet.ui.warehousedoc.sum-of-zones"}}</span><b>{{this.f.num this.info.sums.zones}}</b><i>{{t "pallet.ui.warehousedoc.count-zones" count=this.info.figures.zones}}</i></div>
+                <div><span>{{t "pallet.ui.warehousedoc.sum-of-locations"}}</span><b>{{this.f.num this.info.sums.locations}}</b><i>{{t "pallet.ui.warehousedoc.count-locations" count=this.info.figures.locations}}</i></div>
+                <div><span>{{t "pallet.ui.warehousedoc.in-locations"}}</span><b>{{this.f.num this.info.sums.located}}</b><i>{{this.info.figures.unit}}</i></div>
+            </div>
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.zone"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.type"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.locations"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.capacity"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.used"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.utilisation"}}</th></tr></thead>
+                <tbody>
+                    {{#each this.zones key="id" as |zone|}}
+                        <tr>
+                            <td class={{if zone.isZone "pk-mono pk-strong"}}>{{zone.name}}</td>
+                            <td>{{this.f.label zone.type}}</td>
+                            <td class="pk-r">{{if zone.isLoose "—" (this.f.num zone.locations)}}</td>
+                            <td class="pk-r">{{if zone.isLoose "—" (this.f.num zone.capacity)}}</td>
+                            <td class="pk-r {{if zone.isLoose 'pk-strong pk-t-warn'}}">{{this.f.num zone.used}}</td>
+                            <td>{{#if (is-empty zone.level)}}<span class="pk-muted">{{if zone.isLoose "—" (t "pallet.ui.warehousedoc.no-capacity")}}</span>{{else}}<span class="pk-row pk-g8"><PkBar @value={{zone.level}} @tone={{zone.tone}} class="pk-cellbar" />{{zone.text}}</span>{{/if}}</td>
+                        </tr>
+                    {{else}}
+                        <tr><td colspan="6" class="pk-muted">{{t "pallet.ui.warehousedoc.no-zones-or-locations-yet"}} <button type="button" class="pk-lk" {{on "click" (fn @doc.goTab "structure")}}>{{t "pallet.ui.warehousedoc.add-them-in-structure"}}</button></td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="pk-col pk-g14">
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.details"}}</b><span class="pk-sp"></span><button type="button" class="pk-ib" aria-label={{t "pallet.ui.warehousedoc.edit-details"}} {{on "click" (fn @doc.edit "name")}}><PkIcon @name="pencil" @size={{13}} /></button></div>
+            {{#if this.record.description}}<p class="pk-pad pk-wh-about">{{this.record.description}}</p>{{/if}}
+            <div class="pk-pad pk-kv2 pk-wh-facts">
+                <div><span>{{t "pallet.ui.warehousedoc.code"}}</span><span class="pk-mono">{{this.f.text this.record.code}}</span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.type"}}</span><span>{{this.f.label this.record.type}}</span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.status"}}</span><span><span class="pk-b pk-dot {{@doc.statusTone this.record.status}}">{{this.f.label this.record.status}}</span></span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.default"}}</span><span>{{if this.record.is_default (t "pallet.ui.warehousedoc.yes-2") (t "pallet.ui.warehousedoc.no-2")}}</span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.third-party-3pl"}}</span><span>{{if this.record.is_3pl (t "pallet.ui.warehousedoc.yes-2") (t "pallet.ui.warehousedoc.no-2")}}</span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.floor-area"}}</span><span>{{#if this.record.floor_area_sqm}}{{t "pallet.ui.warehousedoc.area-m" area=(this.f.num this.record.floor_area_sqm)}}{{else}}—{{/if}}</span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.created"}}</span><span>{{this.f.fullDate this.record.created_at}}</span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.updated"}}</span><span>{{this.f.fullDate this.record.updated_at}}</span></div>
+            </div>
+        </div>
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.contacts"}}</b><span class="pk-sp"></span><button type="button" class="pk-ib" aria-label={{t "pallet.ui.warehousedoc.edit-contacts"}} {{on "click" (fn @doc.edit "contacts")}}><PkIcon @name="pencil" @size={{13}} /></button></div>
+            <div class="pk-pad pk-kv2 pk-wh-facts">
+                <div><span>{{t "pallet.ui.warehousedoc.phone"}}</span><span>{{this.f.text this.record.phone}}</span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.email"}}</span><span class="pk-ell">{{this.f.text this.record.email}}</span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.manager"}}</span><span>{{#if this.record.manager}}{{this.record.manager.name}}{{else}}— <button type="button" class="pk-lk" {{on "click" (fn @doc.edit "manager")}}>{{t "pallet.ui.warehousedoc.assign"}}</button>{{/if}}</span></div>
+                <div><span>{{t "pallet.ui.warehousedoc.after-hours"}}</span><span>{{this.f.text this.record.after_hours}}</span></div>
+            </div>
+        </div>
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.custom-fields"}}</b><span class="pk-sp"></span><button type="button" class="pk-ib" aria-label={{t "pallet.ui.warehousedoc.edit-custom-fields"}} {{on "click" (fn @doc.edit "custom")}}><PkIcon @name="pencil" @size={{13}} /></button></div>
+            <div class="pk-pad"><PkCustomFields @for="warehouse" @values={{this.record.custom_field_values}} /></div>
+        </div>
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.operating-hours"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn @doc.edit "hours")}}>{{if this.record.has_hours (t "pallet.ui.warehousedoc.edit-hours") (t "pallet.ui.warehousedoc.set-hours")}}</button></div>
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.day"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.opens"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.closes"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.receiving"}}</th></tr></thead>
+                <tbody>{{#each this.days7 key="day" as |day|}}<tr><td>{{day.name}}</td>{{#if day.open}}<td>{{day.from}}</td><td>{{day.to}}</td><td>{{day.receiving}}</td>{{else}}<td class="pk-muted">{{if this.record.has_hours (t "pallet.ui.warehousedoc.closed") "—"}}</td><td class="pk-muted">—</td><td class="pk-muted">—</td>{{/if}}</tr>{{/each}}</tbody>
+            </table>
+            {{#unless this.record.has_hours}}<p class="pk-cardnote pk-hint">{{t "pallet.ui.warehousedoc.not-set-dock-appointments-cant-be"}}</p>{{/unless}}
+        </div>
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.warehousedoc.queues-now"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" (fn @doc.goTab "flow")}}>{{t "pallet.ui.warehousedoc.all"}}</button></div>
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehousedoc.queue"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehousedoc.open"}}</th><th scope="col">{{t "pallet.ui.warehousedoc.next"}}</th></tr></thead>
+                <tbody>{{#each this.queues key="kind" as |queue|}}<tr><td>{{queue.name}}</td><td class="pk-r pk-strong">{{queue.open}}</td><td>{{#if queue.link}}<button type="button" class="pk-lk pk-mono pk-ell" {{on "click" (fn @doc.follow queue.link)}}>{{queue.next.number}}</button>{{else}}<span class="pk-muted">{{t "pallet.ui.warehousedoc.none-open"}}</span>{{/if}}</td></tr>{{/each}}</tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div class="pk-row"><b>{{if (eq this.days 365) (t "pallet.ui.warehousedoc.last-year") (t "pallet.ui.warehousedoc.last-days-days-2" days=this.days)}}</b><span class="pk-sp"></span>
+    <span class="pk-seg">{{#each this.ranges key="id" as |range|}}<button type="button" class={{if (eq range.id this.days) "pk-on"}} {{on "click" (fn this.setDays range.id)}}>{{range.label}}</button>{{/each}}</span>
+</div>
+{{#if this.numbers}}
+    <div class="pk-wh-tiles">{{#each this.tiles key="label" as |tile|}}<div class="pk-card"><span>{{tile.label}}</span><b class={{tile.tone}}>{{tile.value}}</b><i>{{tile.note}}</i></div>{{/each}}</div>
+{{/if}}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="pk-wh-label" viewBox={{this.box}} width={{concat this.width "mm"}} height={{concat this.height "mm"}} font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label={{@item.code}}>
+    <rect width={{this.width}} height={{this.height}} fill="white" />
+    <text x={{this.pad}} y={{this.top}} font-size={{this.small}}>{{this.lead}}</text>
+    <text x={{this.right}} y={{this.top}} font-size={{this.small}} font-weight="700" text-anchor="end">{{@item.corner}}</text>
+    <text x={{this.pad}} y={{this.middle}} font-size={{this.big}} font-weight="800" font-family="Menlo, Consolas, monospace">{{@item.code}}</text>
+    {{#if @item.sub}}<text x={{this.pad}} y={{this.underneath}} font-size={{this.small}}>{{@item.sub}}</text>{{/if}}
+    {{#each this.lines as |line|}}<text x={{this.pad}} y={{line.y}} font-size={{this.small}}>{{line.text}}</text>{{/each}}
+    {{#if this.bars}}{{#each this.bars.parts as |bar|}}<rect x={{bar.x}} y={{this.bars.y}} width={{bar.width}} height={{this.bars.tall}} />{{/each}}{{/if}}
+    {{#if this.qr}}{{#each this.qr.dots as |dot|}}<rect x={{dot.x}} y={{dot.y}} width={{this.qr.step}} height={{this.qr.step}} />{{/each}}{{/if}}
+</svg>

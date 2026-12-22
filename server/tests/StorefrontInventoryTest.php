@@ -1,11 +1,14 @@
 <?php
 
-use Fleetbase\Pallet\Http\Controllers\StorefrontInventoryController;
 use Fleetbase\Pallet\Models\Inventory;
 use Fleetbase\Pallet\Models\InventoryReservation;
 use Fleetbase\Pallet\Models\Product;
 use Fleetbase\Pallet\Models\Warehouse;
+use Fleetbase\Storefront\Http\Controllers\Pallet\InventoryController as StorefrontInventoryController;
 use Illuminate\Http\Request;
+
+// Storefront plugs itself into Pallet: these run where its package is installed beside this one.
+beforeEach(fn () => class_exists(StorefrontInventoryController::class) || $this->markTestSkipped('Storefront is not installed.'));
 
 function makeStorefrontFixture(int $stock = 20): array
 {
@@ -205,4 +208,55 @@ test('storefront reservations never cross company boundaries', function () {
         ->and(fn () => (new StorefrontInventoryController())->release($reservation->uuid))
         ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class)
         ->and((int) $inventory->fresh()->reserved_quantity)->toBe(3);
+});
+
+test('storefront reservation context requires a checkout cart order line or reservation reference', function () {
+    $controller = new class extends StorefrontInventoryController {
+        public function exposeContextQuery(Request $request)
+        {
+            return $this->storefrontReservationContextQuery($request);
+        }
+    };
+
+    expect(fn () => $controller->exposeContextQuery(new Request()))->toThrow(RuntimeException::class);
+});
+
+test('storefront reservation key accepts explicit key aliases', function () {
+    $controller = new class extends StorefrontInventoryController {
+        public function exposeReservationKey(Request $request): ?string
+        {
+            return $this->storefrontReservationKey($request);
+        }
+    };
+
+    expect($controller->exposeReservationKey(new Request(['storefront_reservation_key' => 'checkout-line-1'])))->toBe('checkout-line-1');
+    expect($controller->exposeReservationKey(new Request(['reservation_key' => 'checkout-line-2'])))->toBe('checkout-line-2');
+});
+
+test('storefront reservation context query can include expired active reservations for release', function () {
+    $controller = new class extends StorefrontInventoryController {
+        public function exposeContextQuery(Request $request, bool $includeExpired = false)
+        {
+            return $this->storefrontReservationContextQuery($request, $includeExpired);
+        }
+    };
+
+    $query = $controller->exposeContextQuery(new Request(['storefront_reservation_key' => 'checkout-line-1']), true);
+
+    expect(collect($query->getQuery()->wheres)->contains(fn ($where) => data_get($where, 'column') === 'expires_at'))->toBeFalse();
+});
+
+test('storefront product links reject invalid variant link payloads before partial save', function () {
+    $controller = new class extends StorefrontInventoryController {
+        public function exposeLinkVariant(Product $product, mixed $variantLink): void
+        {
+            $this->linkStorefrontVariant($product, $variantLink);
+        }
+    };
+
+    $product       = new Product();
+    $product->uuid = 'pallet-product-123';
+
+    expect(fn () => $controller->exposeLinkVariant($product, 'not-an-object'))->toThrow(RuntimeException::class);
+    expect(fn () => $controller->exposeLinkVariant($product, ['pallet_variant_uuid' => 'variant_123']))->toThrow(RuntimeException::class);
 });

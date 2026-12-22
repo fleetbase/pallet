@@ -1,0 +1,37 @@
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.selling.lines"}}</b><i class="pk-cnt">{{this.rows.length}}</i><span class="pk-sp"></span>{{#if this.canAdd}}<button type="button" class="pk-btn pk-sm" {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.selling.add-line"}}</button>{{/if}}</div>
+    <table class="pk-t pk-c pk-so-doclines">
+        <thead><tr><th scope="col">#</th><th scope="col">{{t "pallet.ui.selling.product"}}</th><th scope="col">{{t "pallet.ui.selling.sku"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.ordered"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.allocated"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.picked"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.shipped"}}</th>{{#if this.hasCancelled}}<th scope="col">{{t "pallet.ui.selling.cancelled"}}</th>{{/if}}<th scope="col" class="pk-r">{{t "pallet.ui.selling.short"}}</th><th scope="col">{{t "pallet.ui.selling.state"}}</th><th scope="col">{{t "pallet.ui.selling.held-in"}}</th></tr></thead>
+        <tbody>
+            {{#each this.rows key="uuid" as |row|}}
+                <tr>
+                    <td class="pk-muted">{{row.at}}</td>
+                    <td class="pk-fill"><span class="pk-row pk-g8"><span class="pk-thumb pk-rowthumb">{{#if row.photo}}<img src={{row.photo}} alt="" />{{else}}<PkIcon @name="box" @size={{11}} />{{/if}}</span><button type="button" class="pk-so-product pk-ell" title={{row.name}} {{on "click" (fn this.open row.line)}}>{{row.name}}</button></span></td>
+                    <td class="pk-mono"><span class="pk-ell pk-so-sku" title={{row.sku}}>{{or row.sku "—"}}</span></td>
+                    <td class="pk-r">{{this.f.num row.ordered}}</td><td class="pk-r">{{this.f.num row.allocated}}</td><td class="pk-r">{{this.f.num row.picked}}</td><td class="pk-r">{{this.f.num row.shipped}}</td>
+                    {{#if this.hasCancelled}}<td class={{unless row.cancelled "pk-muted"}}>{{row.gone}}</td>{{/if}}
+                    <td class="pk-r {{if row.short 'pk-t-crit pk-strong' 'pk-muted'}}">{{this.f.num row.short}}</td>
+                    <td>{{#if row.canDecide}}<span class="pk-row pk-g8">{{#if row.decided}}<PkCell @cell={{row.decided}} />{{/if}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.decide row.line)}}>{{if row.decided (t "pallet.ui.selling.change") (t "pallet.ui.selling.decide")}}</button></span>{{else}}<PkCell @cell={{row.badge}} />{{/if}}</td>
+                    <td><span class="pk-ell pk-so-held" title={{row.where}}>{{row.where}}</span></td>
+                </tr>
+            {{else}}<tr><td colspan="11"><div class="pk-empty"><b>{{t "pallet.ui.selling.no-lines-yet"}}</b></div></td></tr>{{/each}}
+            {{#if this.rows.length}}{{#let this.order.units as |units|}}<tr class="pk-so-sum"><td></td><td colspan="2">{{t "pallet.ui.selling.count-lines" count=this.rows.length}}</td><td class="pk-r">{{this.f.num units.ordered}}</td><td class="pk-r">{{this.f.num units.allocated}}</td><td class="pk-r">{{this.f.num units.picked}}</td><td class="pk-r">{{this.f.num units.shipped}}</td>{{#if this.hasCancelled}}<td>{{this.f.num units.cancelled}}</td>{{/if}}<td class="pk-r">{{this.f.num units.short}}</td><td></td><td></td></tr>{{/let}}{{/if}}
+        </tbody>
+    </table>
+</section>
+{{#each this.substitutions key="line.uuid" as |one|}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.selling.substitution"}}</b><PkCell @cell={{one.badge}} /><span class="pk-sp"></span>{{#if one.isWaiting}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.answer one.line "approve")}}>{{t "pallet.ui.selling.approved-by-phone"}}</button><button type="button" class="pk-btn pk-sm pk-ghost" {{on "click" (fn this.answer one.line "decline")}}>{{t "pallet.ui.selling.declined"}}</button><button type="button" class="pk-btn pk-sm pk-ghost" {{on "click" (fn this.answer one.line "withdraw")}}>{{t "pallet.ui.selling.withdraw"}}</button>{{/if}}</div>
+        {{#each one.facts key="label" as |fact|}}<div class="pk-keyrow"><span>{{fact.label}}</span><span class="pk-row">{{fact.value}}{{#if fact.tip}}<span class="pk-so-tip" title={{fact.tip}}><PkIcon @name="info" @size={{11}} /></span>{{/if}}</span></div>{{/each}}
+    </section>
+{{/each}}
+{{#if this.returned.length}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.selling.released"}}</b></div>
+        <table class="pk-t pk-c">
+            <thead><tr><th scope="col">{{t "pallet.ui.selling.hold"}}</th><th scope="col">{{t "pallet.ui.selling.product"}}</th><th scope="col">{{t "pallet.ui.selling.lot"}}</th><th scope="col">{{t "pallet.ui.selling.location"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.qty"}}</th><th scope="col">{{t "pallet.ui.selling.status"}}</th></tr></thead>
+            <tbody>{{#each this.returned key="key" as |row|}}<tr><td class="pk-mono">{{or row.number "—"}}</td><td class="pk-fill"><span class="pk-ell" title={{row.product}}>{{row.product}}</span></td><td class="pk-mono"><span class="pk-ell pk-so-lot" title={{row.lot}}>{{or row.lot "—"}}</span></td><td>{{or row.where "—"}}</td><td class="pk-r">{{this.f.num row.units}}</td><td title={{row.why}}><PkCell @cell={{row.badge}} /></td></tr>{{/each}}</tbody>
+        </table>
+    </section>
+{{/if}}
+<SalesOrder::Ledger @rows={{this.order.ledger}} @isHolds={{true}} @number={{this.order.number}} />

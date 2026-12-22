@@ -1,0 +1,18 @@
+<PkDoc @doc={{this}} @width="900px" ...attributes>
+    <:above>{{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}</:above>
+    <:default>
+        {{#if this.isDone}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.kits.what-the-ledger-says"}}</b></div>
+                <table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.kits.type"}}</th><th scope="col">{{t "pallet.ui.kits.product"}}</th><th scope="col">{{t "pallet.ui.kits.location"}}</th><th scope="col">{{t "pallet.ui.kits.lot"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.change"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.balance"}}</th></tr></thead><tbody>{{#each this.record.ledger key="id" as |line|}}<tr><td><span class="pk-b pk-neu">{{this.typeName line}}</span></td><td class="pk-fill"><span class="pk-ell" title={{line.product}}>{{line.product}}</span></td><td class="pk-mono">{{this.placeOf line}}</td><td class="pk-mono">{{this.f.text line.lot}}</td><td class="pk-r {{this.changeTone line.change}}">{{this.f.signed line.change}}</td><td class="pk-r">{{this.f.num line.balance "—"}}</td></tr>{{/each}}</tbody></table>
+            </section>
+        {{else if this.isBreak}}
+            <div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.kits.breaking-puts-the-components-back-on"}}</span></div>
+        {{else}}
+            <Inventory::KitParts @plan={{this.plan}} @quantity={{this.record.quantity}} />
+            {{#if (and this.plan.limited_by.short this.plan.elsewhere)}}<div class="pk-callout pk-info"><PkIcon @name="truck" /><span class="pk-grow">{{t "pallet.ui.kits.warehouse-has-count-of-name" warehouse=this.plan.elsewhere.name count=(this.f.num this.plan.elsewhere.units) name=this.plan.limited_by.name}}</span><button type="button" class="pk-btn pk-sm" {{on "click" this.bring}}>{{t "pallet.ui.kits.transfer"}}</button></div>{{/if}}
+        {{/if}}
+        {{#if (or this.record.reason this.record.note)}}<section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.kits.details"}}</b></div><dl class="pk-stk-facts is-wide">{{#if this.record.reason}}<div><dt>{{t "pallet.ui.kits.reason"}}</dt><dd>{{this.record.reason}}</dd></div>{{/if}}{{#if this.record.note}}<div><dt>{{t "pallet.ui.kits.note"}}</dt><dd>{{this.record.note}}</dd></div>{{/if}}</dl></section>{{/if}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.kits.trail"}}</b></div><div class="pk-stk-trail">{{#each this.record.trail key="id" as |event|}}<div class="pk-tl"><span class="pk-tli"><PkIcon @name="history" /></span><div class="pk-col pk-grow"><b>{{event.action}}</b><span class="pk-meta">{{this.f.when event.at}}{{#if event.by}} · {{event.by}}{{/if}}</span></div></div>{{else}}<span class="pk-muted">{{t "pallet.ui.kits.not-built-yet"}}</span>{{/each}}</div></section>
+    </:default>
+</PkDoc>

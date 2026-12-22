@@ -1,0 +1,20 @@
+<div class="pk-row pk-wrap pk-g8">
+    {{#each this.kinds key="id" as |kind|}}<button type="button" class="pk-chip {{if (eq kind.id this.kind) 'pk-chip-on'}}" aria-pressed={{if (eq kind.id this.kind) "true" "false"}} {{on "click" (fn this.pick kind.id)}}>{{kind.label}} {{kind.count}}</button>{{/each}}
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.purchasing.export"}}</button>
+</div>
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.purchasing.activity"}}</b><i class="pk-cnt">{{this.events.length}}</i></div>
+    {{#if this.events.length}}
+        <table class="pk-t pk-c">
+            <thead><tr><th scope="col">{{t "pallet.ui.purchasing.when"}}</th><th scope="col">{{t "pallet.ui.purchasing.who"}}</th><th scope="col">{{t "pallet.ui.purchasing.event"}}</th><th scope="col">{{t "pallet.ui.purchasing.detail"}}</th></tr></thead>
+            <tbody>{{#each this.events key="id" as |event|}}<tr><td>{{this.f.when event.at}}</td><td class={{if event.is_supplier "pk-muted"}}><span class="pk-row pk-g8">{{#if event.by}}<span class="pk-po-face" aria-hidden="true">{{this.initial event.by}}</span>{{/if}}{{event.who}}</span></td><td><span class="pk-b {{event.tone}}">{{event.name}}</span></td><td class="pk-fill"><span class="pk-ell" title={{event.detail}}>{{event.detail}}</span></td></tr>{{/each}}</tbody>
+        </table>
+    {{else if this.log}}<div class="pk-empty"><b>{{t "pallet.ui.purchasing.nothing-here-yet"}}</b></div>{{else if (not this.loadError)}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</section>
+<form class="pk-row pk-g8 pk-po-comment" {{on "submit" this.post}}>
+    <span class="pk-in pk-grow"><PkIcon @name="message" /><input type="text" autocomplete="off" value={{this.comment}} placeholder={{t "pallet.ui.purchasing.comment-mention-to-notify"}} aria-label={{t "pallet.ui.purchasing.comment"}} {{did-insert this.setField}} {{on "input" this.write}} {{on "keydown" this.onKeydown}} /></span>
+    <button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.comment)}}>{{t "pallet.ui.purchasing.comment"}}</button>
+    {{#if this.suggested.length}}<div class="pk-po-people">{{#each this.suggested key="uuid" as |person|}}<button type="button" class="pk-mi" {{on "click" (fn this.mention person)}}><PkIcon @name="user" @size={{13}} />{{person.name}}</button>{{/each}}</div>{{/if}}
+</form>

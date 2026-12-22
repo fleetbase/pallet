@@ -1,12 +1,10 @@
-import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
+import PkDocRoute from '../../../utils/pk-doc-route';
 
-export default class OperationsCycleCountsCountRoute extends Route {
-    @service store;
+/** The count screen. It reads what it shows itself, so nothing a blind counter should not see passes through here. */
+export default class OperationsCycleCountsCountRoute extends PkDocRoute {
+    path = 'counts';
 
-    model({ public_id }) {
-        return this.store.findRecord('cycle-count', public_id, {
-            include: ['warehouse', 'zone', 'items.product', 'items.binLocation'].join(','),
-        });
+    nameOf(record) {
+        return record.number;
     }
 }

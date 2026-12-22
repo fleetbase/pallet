@@ -6,6 +6,7 @@ use Fleetbase\Casts\Json;
 use Fleetbase\Models\Company;
 use Fleetbase\Models\Model;
 use Fleetbase\Models\User;
+use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasPublicId;
 use Fleetbase\Traits\HasUuid;
@@ -38,6 +39,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Product|null                          $product
  * @property ProductVariant|null                   $variant
  * @property mixed                                 $incrementing_id
+ * @property mixed                                 $on_hand
+ * @property mixed                                 $warehouses_count
+ * @property mixed                                 $quarantined_rows
  */
 class Batch extends Model
 {
@@ -45,6 +49,7 @@ class Batch extends Model
     use HasPublicId;
     use HasApiModelBehavior;
     use LogsActivity;
+    use HasOperationalAuditTrail;
 
     /**
      * The database table used by the model.
@@ -90,6 +95,9 @@ class Batch extends Model
         'manufacture_date_at',
         'expiry_date_at',
         'quantity',
+        'status',
+        'status_reason',
+        'supplier_lot',
         'meta',
         'created_at',
         'updated_at',
@@ -167,7 +175,7 @@ class Batch extends Model
 
         static::creating(function ($model) {
             $model->created_at          = now();
-            $model->manufacture_date_at = now();
+            $model->manufacture_date_at = $model->manufacture_date_at ?? now();
         });
     }
 

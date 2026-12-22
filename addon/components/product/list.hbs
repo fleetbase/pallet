@@ -1,0 +1,78 @@
+<PkList @list={{this}} @title={{t "pallet.ui.products.products"}} @searchPlaceholder={{t "pallet.ui.products.search-name-sku-barcode"}} @note={{t "pallet.ui.products.hover-a-product-for-its-barcode"}} ...attributes>
+    <:rail><PkRail @groups={{this.rail}} /></:rail>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.importFile}}><PkIcon @name="download" />{{t "pallet.ui.products.import"}}</button>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.products.export"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.products.new-product"}}</button>
+    </:actions>
+    <:bulk>
+        <span class="pk-vr"></span>
+        <PkMenu @class="pk-btn pk-sm" @cardClass="pk-status-card">
+            <:button>{{t "pallet.ui.products.status"}}<PkIcon @name="chevron-down" @size={{10}} /></:button>
+            <:default>
+                <h6>{{t "pallet.ui.products.set-status-of-count-products" count=this.pickedCount}}</h6>
+                {{#each this.statuses key="id" as |status|}}
+                    <button type="button" class="pk-mi" {{on "click" (fn this.setStatus status)}}><span class="pk-b pk-dot {{status.tone}}">{{status.label}}</span>{{#if status.note}}<span class="pk-end pk-meta">{{status.note}}</span>{{/if}}</button>
+                {{/each}}
+            </:default>
+        </PkMenu>
+        <PkMenu @class="pk-btn pk-sm">
+            <:button>{{t "pallet.ui.products.category"}}<PkIcon @name="chevron-down" @size={{10}} /></:button>
+            <:default>
+                {{#each this.tree key="uuid" as |category|}}
+                    <button type="button" class="pk-mi" data-depth={{category.level}} {{on "click" (fn this.setCategory category)}}><PkIcon @name="folder" @size={{12}} />{{category.name}}</button>
+                {{/each}}
+                <button type="button" class="pk-mi" {{on "click" (fn this.setCategory null)}}><PkIcon @name="folder" @size={{12}} />{{t "pallet.ui.products.uncategorised"}}</button>
+                <hr />
+                <button type="button" class="pk-mi pk-lk" {{on "click" (fn this.manageCategories (hash create=true))}}><PkIcon @name="plus" @size={{12}} />{{t "pallet.ui.products.new-category"}}</button>
+            </:default>
+        </PkMenu>
+        <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.askFor "tags")}}>{{t "pallet.ui.products.tags"}}</button>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.changePrice}}><PkIcon @name="calculator" />{{t "pallet.ui.products.change-price"}}</button>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.printLabels}}><PkIcon @name="printer" />{{t "pallet.ui.products.print-labels"}}</button>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.products.export"}}</button>
+        <PkMenu @class="pk-btn pk-sm">
+            <:button>{{t "pallet.ui.products.more"}}<PkIcon @name="chevron-down" @size={{10}} /></:button>
+            <:default>
+                <button type="button" class="pk-mi" {{on "click" (fn this.askFor "supplier")}}><PkIcon @name="truck" @size={{13}} />{{t "pallet.ui.products.set-supplier"}}</button>
+                <button type="button" class="pk-mi" {{on "click" (fn this.askFor "reorder")}}><PkIcon @name="bell" @size={{13}} />{{t "pallet.ui.products.set-reorder-point"}}</button>
+                <button type="button" class="pk-mi" {{on "click" (fn this.askFor "tracking")}}><PkIcon @name="lock" @size={{13}} />{{t "pallet.ui.products.set-tracking"}}<span class="pk-end pk-meta">{{t "pallet.ui.products.no-stock-only"}}</span></button>
+                {{#each this.addedActions as |action|}}<button type="button" class="pk-mi" disabled={{action.isOff}} {{on "click" action.start}}><PkIcon @name={{action.icon}} @size={{13}} />{{action.label}}{{#if action.note}}<span class="pk-end pk-meta">{{action.note}}</span>{{/if}}</button>{{/each}}
+                <hr />
+                <button type="button" class="pk-mi" {{on "click" (fn this.end "archive")}}><PkIcon @name="archive" @size={{13}} />{{t "pallet.ui.products.archive"}}</button>
+                <button type="button" class="pk-mi pk-crit" {{on "click" (fn this.end "delete")}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.products.delete-2"}}</button>
+            </:default>
+        </PkMenu>
+    </:bulk>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.products.open"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.edit row)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.products.edit"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.ownWindow row)}}><PkIcon @name="external" @size={{13}} />{{t "pallet.ui.products.open-in-its-own-window"}}</button>
+        <hr />
+        <button type="button" class="pk-mi" {{on "click" (fn this.adjust row)}}><PkIcon @name="sliders" @size={{13}} />{{t "pallet.ui.products.adjust-stock"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.labelsFor row)}}><PkIcon @name="printer" @size={{13}} />{{t "pallet.ui.products.print-labels"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.duplicate row)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.products.duplicate"}}</button>
+        <hr />
+        {{#if (eq row.status "archived")}}
+            <button type="button" class="pk-mi" {{on "click" (fn this.restore row)}}><PkIcon @name="undo" @size={{13}} />{{t "pallet.ui.products.restore"}}</button>
+        {{else}}
+            <button type="button" class="pk-mi" {{on "click" (fn this.archive row)}}><PkIcon @name="archive" @size={{13}} />{{t "pallet.ui.products.archive"}}</button>
+        {{/if}}
+        <button type="button" class="pk-mi pk-crit" {{on "click" (fn this.remove row)}}><PkIcon @name="trash" @size={{13}} />{{t "pallet.ui.products.delete"}}</button>
+    </:menu>
+    <:hover as |product|><Product::Hover @product={{product}} /></:hover>
+    <:foot>
+        <span>{{t "pallet.ui.products.count-products-units-units-on-hand" count=this.total units=(this.f.num this.counts.on_hand) reserved=(this.f.num this.counts.reserved)}}</span>
+    </:foot>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="box" @size={{20}} /></span>
+            <b>{{t "pallet.ui.products.no-products-yet"}}</b>
+            <span>{{t "pallet.ui.products.add-what-you-stock-one-by"}}</span>
+            <div class="pk-row pk-g8">
+                <button type="button" class="pk-btn" {{on "click" this.importFile}}><PkIcon @name="download" />{{t "pallet.ui.products.import-a-file"}}</button>
+                <button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.products.new-product"}}</button>
+            </div>
+        </div>
+    </:empty>
+</PkList>
