@@ -50,7 +50,7 @@ class PurchaseMail
         $buyer   = StockControl::person($order->assigned_to_uuid ?: session('user'))['name'] ?? '';
         $words   = ['{number}' => $order->order_number, '{company}' => $company, '{contact}' => Str::before((string) data_get($contact, 'name'), ' ') ?: 'there', '{supplier}' => $order->supplier?->name, '{expected}' => $order->expected_delivery_at?->format('M j'), '{buyer}' => $buyer, '{revision}' => (string) max(1, (int) $order->revision)];
         $last    = $order->revision > 1 ? PurchaseRevision::where('purchase_order_uuid', $order->uuid)->where('revision', $order->revision)->first() : null;
-        $message = $last ? "Hi {contact}, please find revision {revision} of our order attached. It replaces the one you have." . ($last->note ? "\n\n{$last->note}" : '') . "\n\nRegards, {buyer}" : (($set['message'] ?? '') ?: "Hi {contact}, please find our order attached. Kindly confirm quantities and the {expected} delivery. Regards, {buyer}");
+        $message = $last ? 'Hi {contact}, please find revision {revision} of our order attached. It replaces the one you have.' . ($last->note ? "\n\n{$last->note}" : '') . "\n\nRegards, {buyer}" : (($set['message'] ?? '') ?: 'Hi {contact}, please find our order attached. Kindly confirm quantities and the {expected} delivery. Regards, {buyer}');
 
         return [
             'to'      => data_get($contact, 'email') ?: $order->supplier?->email, 'contact' => $contact, 'cc' => ($set['cc_buyer'] ?? true) && $order->assigned_to_uuid ? array_values(array_filter([DB::table('users')->where('uuid', $order->assigned_to_uuid)->value('email')])) : [], 'reply_to' => ($set['reply_to'] ?? null) ?: DB::table('users')->where('uuid', session('user'))->value('email'),

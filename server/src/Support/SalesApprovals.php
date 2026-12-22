@@ -36,8 +36,8 @@ class SalesApprovals
         })->filter(fn ($line) => $line['want'] > 0)->values();
 
         return [
-            'order'  => ['uuid' => $order->uuid, 'public_id' => $order->public_id, 'number' => $order->order_number, 'customer' => $order->customer?->name, 'warehouse' => $house?->name],
-            'lines'  => $lines->all(), 'limit' => self::limit(), 'used' => self::reserved($order), 'hours' => (int) (PalletSettings::get('reservations.hold_expiry_hours') ?: 48), 'can_approve' => Access::can(self::RIGHT),
+            'order'     => ['uuid' => $order->uuid, 'public_id' => $order->public_id, 'number' => $order->order_number, 'customer' => $order->customer?->name, 'warehouse' => $house?->name],
+            'lines'     => $lines->all(), 'limit' => self::limit(), 'used' => self::reserved($order), 'hours' => (int) (PalletSettings::get('reservations.hold_expiry_hours') ?: 48), 'can_approve' => Access::can(self::RIGHT),
             'approvers' => Access::people(self::RIGHT)->pluck('name')->values()->all(), 'allocators' => self::refusal($order) ? Access::people('allocate sales-order')->pluck('name')->values()->all() : [], 'refusal' => self::refusal($order), 'waiting' => self::shown(self::waiting($order, 'reserve')),
         ];
     }
@@ -85,7 +85,7 @@ class SalesApprovals
             if ($units < 1) {
                 throw new \RuntimeException('Say how many units to reserve.');
             }
-            $limit = self::limit();
+            $limit  = self::limit();
             $isOver = $limit !== null && $units + self::reserved($order) > $limit;
             if (!empty($data['ask'])) {
                 if (self::waiting($order, 'reserve')) {
@@ -115,7 +115,7 @@ class SalesApprovals
                 throw new \RuntimeException("{$name} needs {$want} more, not {$units}.");
             }
             $holds = Holds::hold([
-                'product_uuid' => $item->product_uuid, 'variant_uuid' => $item->variant_uuid, 'warehouse_uuid' => $item->warehouse_uuid ?? $order->warehouse_uuid, 'quantity' => $units, 'type' => 'soft', 'expires_at' => now()->addHours($hours),
+                'product_uuid'     => $item->product_uuid, 'variant_uuid' => $item->variant_uuid, 'warehouse_uuid' => $item->warehouse_uuid ?? $order->warehouse_uuid, 'quantity' => $units, 'type' => 'soft', 'expires_at' => now()->addHours($hours),
                 'sales_order_uuid' => $order->uuid, 'customer_uuid' => $order->customer_uuid, 'customer_type' => $order->customer_type, 'note' => $note, 'label' => $order->order_number,
             ]);
             InventoryReservation::whereIn('uuid', array_map(fn ($hold) => $hold->uuid, $holds))->update(['sales_order_item_uuid' => $item->uuid]);

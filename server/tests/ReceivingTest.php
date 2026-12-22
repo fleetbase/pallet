@@ -239,7 +239,7 @@ test('receiving: old orders close by themselves only when the company asked', fu
 });
 
 test('receiving: a label gives its item, lot, expiry and serial', function () {
-    $read = Gs1::read("(01)09506000134352(17)271231(10)LOT7");
+    $read = Gs1::read('(01)09506000134352(17)271231(10)LOT7');
     expect($read['gtin'])->toBe('09506000134352')->and($read['lot'])->toBe('LOT7')->and($read['expires'])->toBe('2027-12-31')->and(Gs1::read('HELLO'))->toBeNull();
 
     $product = ($this->product)(['barcode' => '9506000134352', 'is_lot_tracked' => true]);

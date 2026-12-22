@@ -6,7 +6,6 @@ use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\Comment;
 use Fleetbase\Models\File;
 use Fleetbase\Models\User;
-use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\Product;
 use Fleetbase\Pallet\Models\ProductSupplier;
@@ -14,6 +13,7 @@ use Fleetbase\Pallet\Models\PurchaseOrder;
 use Fleetbase\Pallet\Models\Supplier;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Notifications\PurchaseMention;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Support\PalletSettings;
 use Fleetbase\Pallet\Support\ProductTimeline;
 use Fleetbase\Pallet\Support\PurchaseApprovals;
@@ -107,10 +107,10 @@ class PurchasingController extends Controller
         $order = $request->input('order') ? Purchasing::find($request->input('order')) : null;
 
         return response()->json([
-            'order'      => $order ? PurchaseDocument::show($order) : null,
-            'warehouses' => Warehouses::query()->without(['place', 'sections', 'zones', 'docks'])->whereNotIn('status', ['closed', 'inactive'])->orderBy('name')->get()->map(fn ($house) => ['uuid' => $house->uuid, 'id' => $house->public_id, 'name' => $house->name, 'is_default' => (bool) $house->is_default])->values(),
-            'buyers'     => StockControl::staff()->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name])->values(), 'me' => session('user'),
-            'taxes'      => (array) PalletSettings::get('purchasing.taxes', []), 'currency' => PalletSettings::currency(),
+            'order'             => $order ? PurchaseDocument::show($order) : null,
+            'warehouses'        => Warehouses::query()->without(['place', 'sections', 'zones', 'docks'])->whereNotIn('status', ['closed', 'inactive'])->orderBy('name')->get()->map(fn ($house) => ['uuid' => $house->uuid, 'id' => $house->public_id, 'name' => $house->name, 'is_default' => (bool) $house->is_default])->values(),
+            'buyers'            => StockControl::staff()->map(fn ($person) => ['uuid' => $person->uuid, 'name' => $person->name])->values(), 'me' => session('user'),
+            'taxes'             => (array) PalletSettings::get('purchasing.taxes', []), 'currency' => PalletSettings::currency(),
             'can_edit_settings' => Access::can('update setting'), 'next_number' => null,
         ]);
     }

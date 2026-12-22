@@ -409,7 +409,7 @@ class Packing
                     if ($data[$field] !== null && $data[$field] !== '' && (!is_numeric($data[$field]) || $data[$field] <= 0)) {
                         throw new \RuntimeException($field === 'weight' ? 'Enter what it weighs, in kilograms.' : 'Enter its size in centimetres.');
                     }
-                    $package->{$field} = $data[$field] === '' ? null : $data[$field];
+                    $package->{$field}                                = $data[$field] === '' ? null : $data[$field];
                     $field === 'weight' && $package->accepted_by_uuid = null;
                 }
             }
@@ -476,7 +476,7 @@ class Packing
                     if (!$hold) {
                         throw new \RuntimeException('These units are not held any more, so nobody can be sent for them. Ship without them.');
                     }
-                    $item->quantity_picked = (int) $item->quantity_picked - $take;
+                    $item->quantity_picked    = (int) $item->quantity_picked - $take;
                     $item->quantity_requested = (int) $item->quantity_requested - $take;
                     $item->quantity_requested > 0 ? $item->save() : $item->delete();
                     $list ??= PickList::create(['company_uuid' => $order->company_uuid, 'warehouse_uuid' => $item->pickList->warehouse_uuid, 'sales_order_uuid' => $order->uuid, 'wave_uuid' => null, 'pick_list_number' => Fulfilment::next('PL-', 'pallet_pick_lists', 'pick_list_number'), 'type' => 'discrete', 'priority' => 10, 'status' => 'pending', 'station' => Waves::station(), 'notes' => "Not found at packing, from {$item->pickList->pick_list_number}"]);
@@ -504,8 +504,8 @@ class Packing
     public static function note(SalesOrder $order, array $data): SalesOrder
     {
         return self::change($order, function ($order, $packing) use ($data) {
-            isset($data['station']) && $packing->station = $data['station'];
-            isset($data['hide_prices']) && $packing->hide_prices = (bool) $data['hide_prices'];
+            isset($data['station']) && $packing->station               = $data['station'];
+            isset($data['hide_prices']) && $packing->hide_prices       = (bool) $data['hide_prices'];
             !empty($data['slip_printed']) && $packing->slip_printed_at = now();
             !empty($data['labels_printed']) && Package::where('sales_order_uuid', $order->uuid)->whereIn('uuid', (array) $data['labels_printed'])->update(['label_printed_at' => now()]);
             $packing->save();
@@ -519,13 +519,7 @@ class Packing
             $first = $show['issues'][0] ?? null;
             if ($first) {
                 throw new \RuntimeException(match ($first['kind']) {
-                    'picking' => "{$order->order_number} is still being picked.",
-                    'left'    => $first['count'] === 1 ? 'One unit is not packed.' : "{$first['count']} units are not packed.",
-                    'over'    => "{$first['count']} packed units were cancelled. Take them out.",
-                    'extra'   => 'Something on the table is not on this order. Set it aside first.',
-                    'weight'  => 'A carton is outside the weight tolerance.',
-                    'open'    => $first['count'] === 1 ? 'One carton is still open.' : "{$first['count']} cartons are still open.",
-                    default   => 'Nothing is packed yet.',
+                    'picking' => "{$order->order_number} is still being picked.", 'left'    => $first['count'] === 1 ? 'One unit is not packed.' : "{$first['count']} units are not packed.", 'over'    => "{$first['count']} packed units were cancelled. Take them out.", 'extra'   => 'Something on the table is not on this order. Set it aside first.', 'weight'  => 'A carton is outside the weight tolerance.', 'open'    => $first['count'] === 1 ? 'One carton is still open.' : "{$first['count']} cartons are still open.", default   => 'Nothing is packed yet.',
                 });
             }
             Package::where('sales_order_uuid', $order->uuid)->whereNull('shipment_uuid')->doesntHave('items')->get()->each->delete();

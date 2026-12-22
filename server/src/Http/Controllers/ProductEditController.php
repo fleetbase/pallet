@@ -36,9 +36,9 @@ class ProductEditController extends Controller
             'source'     => $source ? ['id' => $source->public_id, 'name' => $source->name, 'sku' => $source->sku] : null,
             // the company's own fields are the platform's custom fields; these are this product's values of them
             'custom_field_values' => ProductFields::listed($product),
-            'warehouses' => Warehouse::where('company_uuid', session('company'))->orderBy('name')->get()->map(fn ($warehouse) => ['uuid' => $warehouse->uuid, 'name' => $warehouse->name])->values(),
-            'units'      => Product::where('company_uuid', session('company'))->whereNotNull('uom')->where('uom', '!=', '')->distinct()->orderBy('uom')->toBase()->pluck('uom'),
-            'settings'   => ['currency' => PalletSettings::get('general.currency'), 'uom' => PalletSettings::get('general.unit_of_measure') ?: 'each', 'status' => PalletSettings::get('catalog.new_status'), 'sku_pattern' => PalletSettings::get('catalog.sku_pattern'), 'barcode_prefix' => PalletSettings::get('labels.barcode_prefix') ?: '200', 'label' => PalletSettings::get('labels.product_label')],
+            'warehouses'          => Warehouse::where('company_uuid', session('company'))->orderBy('name')->get()->map(fn ($warehouse) => ['uuid' => $warehouse->uuid, 'name' => $warehouse->name])->values(),
+            'units'               => Product::where('company_uuid', session('company'))->whereNotNull('uom')->where('uom', '!=', '')->distinct()->orderBy('uom')->toBase()->pluck('uom'),
+            'settings'            => ['currency' => PalletSettings::get('general.currency'), 'uom' => PalletSettings::get('general.unit_of_measure') ?: 'each', 'status' => PalletSettings::get('catalog.new_status'), 'sku_pattern' => PalletSettings::get('catalog.sku_pattern'), 'barcode_prefix' => PalletSettings::get('labels.barcode_prefix') ?: '200', 'label' => PalletSettings::get('labels.product_label')],
         ]);
     }
 

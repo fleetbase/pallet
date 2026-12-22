@@ -13,7 +13,6 @@ use Fleetbase\Pallet\Support\Picking;
 use Fleetbase\Pallet\Support\SalesDocument;
 use Fleetbase\Pallet\Support\Selling;
 use Fleetbase\Pallet\Support\StockControl;
-use Fleetbase\Pallet\Support\Warehouses;
 use Fleetbase\Pallet\Support\Waves;
 use Illuminate\Http\Request;
 

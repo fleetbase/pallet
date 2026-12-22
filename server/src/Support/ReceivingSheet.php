@@ -6,7 +6,6 @@ use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\Inventory;
 use Fleetbase\Pallet\Models\Product;
 use Fleetbase\Pallet\Models\ProductSupplier;
-use Fleetbase\Pallet\Models\ProductVariant;
 use Fleetbase\Pallet\Models\PurchaseOrder;
 use Fleetbase\Pallet\Models\PurchaseOrderItem;
 use Fleetbase\Pallet\Models\Receipt;
@@ -211,7 +210,7 @@ class ReceivingSheet
         $units = fn (string $state) => (int) $moves->where('state', $state)->sum('quantity');
         $at    = fn (string $state) => $moves->where('state', $state)->map(fn ($move) => $move['bin']?->bin_number)->filter()->unique()->values()->all();
         // serials of one product in one place read as one row
-        $rows  = $moves->groupBy(fn ($move) => implode('|', [$move['item']->uuid, $move['bin']?->uuid, $move['lot'], $move['expires'], $move['state']]))->map(fn ($same) => ['item' => $same[0]['item']->uuid, 'name' => $same[0]['name'], 'lot' => $same[0]['lot'], 'expires' => $same[0]['expires'], 'serials' => $same->pluck('serial')->filter()->values()->all(), 'location' => $same[0]['bin']?->bin_number, 'quantity' => (int) $same->sum('quantity'), 'state' => $same[0]['state'], 'unit_cost' => $same[0]['unit_cost'], 'value' => $same[0]['unit_cost'] !== null ? round($same[0]['unit_cost'] * $same->sum('quantity')) : null])->values();
+        $rows   = $moves->groupBy(fn ($move) => implode('|', [$move['item']->uuid, $move['bin']?->uuid, $move['lot'], $move['expires'], $move['state']]))->map(fn ($same) => ['item' => $same[0]['item']->uuid, 'name' => $same[0]['name'], 'lot' => $same[0]['lot'], 'expires' => $same[0]['expires'], 'serials' => $same->pluck('serial')->filter()->values()->all(), 'location' => $same[0]['bin']?->bin_number, 'quantity' => (int) $same->sum('quantity'), 'state' => $same[0]['state'], 'unit_cost' => $same[0]['unit_cost'], 'value' => $same[0]['unit_cost'] !== null ? round($same[0]['unit_cost'] * $same->sum('quantity')) : null])->values();
         $closes = collect($plan['closing'])->mapWithKeys(fn ($close) => [$close['item']->uuid => $close['units']]);
         $open   = $order->items->map(fn ($item) => ['name' => $item->product?->name ?? $item->sku, 'units' => max(0, $item->outstanding_quantity - ($plan['taken'][$item->uuid] ?? 0) - ($closes[$item->uuid] ?? 0)), 'at' => $item->confirmed_for_at?->isFuture() ? $item->confirmed_for_at->format('Y-m-d') : null])->where('units', '>', 0)->values();
 

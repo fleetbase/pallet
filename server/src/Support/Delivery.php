@@ -76,7 +76,7 @@ class Delivery
         $contact = Backorders::contact($order);
         $there   = self::place((array) $order->ship_to, $order->customer?->name, $contact['phone'] ?? null);
         $made    = self::order($order, $order->warehouse->place_uuid, $there->uuid, $packages->map(fn ($package) => [
-            'name' => "CTN-{$package->number}", 'type' => 'package', 'internal_id' => "{$order->order_number}-{$package->number}", 'description' => $package->items->map(fn ($item) => "{$item->quantity} × " . Fulfilment::thing($item->product, $item->variant)['name'])->implode(', '),
+            'name'   => "CTN-{$package->number}", 'type' => 'package', 'internal_id' => "{$order->order_number}-{$package->number}", 'description' => $package->items->map(fn ($item) => "{$item->quantity} × " . Fulfilment::thing($item->product, $item->variant)['name'])->implode(', '),
             'weight' => $package->weight, 'weight_unit' => 'kg', 'length' => $package->length, 'width' => $package->width, 'height' => $package->height, 'dimensions_unit' => 'cm', 'meta' => ['package' => $package->uuid],
         ])->all(), ['internal_id' => $shipment->number, 'pod' => data_get($shipment->meta, 'pod'), 'start' => $shipment->window_start, 'end' => $shipment->window_end, 'notes' => $shipment->dock ? "Collect at {$shipment->dock}" : null, 'meta' => ['pallet_shipment' => $shipment->public_id]]);
 
@@ -86,7 +86,7 @@ class Delivery
     /** The delivery an extension made for this order already. It serves one shipment: what goes later needs its own. */
     private static function known(SalesOrder $order, Shipment $shipment): ?Order
     {
-        $known = Extensions::collect(Extensions::DELIVERY_ORDERS, $order, $shipment)->first(fn ($one) => $one instanceof Order);
+        $known   = Extensions::collect(Extensions::DELIVERY_ORDERS, $order, $shipment)->first(fn ($one) => $one instanceof Order);
         $isTaken = $known && Shipment::where('sales_order_uuid', $order->uuid)->where('uuid', '!=', $shipment->uuid)->where('fleetops_order_uuid', $known->uuid)->where('status', '!=', 'cancelled')->exists();
 
         return $known && !$isTaken && !in_array($known->status, ['canceled', 'cancelled', 'order_canceled'], true) ? $known : null;

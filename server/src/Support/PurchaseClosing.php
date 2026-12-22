@@ -60,13 +60,13 @@ class PurchaseClosing
         $short    = $order->items->filter(fn ($item) => $item->outstanding_quantity > 0);
 
         return [
-            'number'   => $order->order_number, 'status' => $stage, 'currency' => $order->currency, 'supplier' => $order->supplier?->name, 'email' => $start['to'] ?? null, 'sent_at' => $order->sent_at?->toIso8601String(), 'sent_to' => $order->sent_to, 'ordered_at' => ($order->order_created_at ?? $order->created_at)?->format('Y-m-d'), 'warehouse' => $order->warehouse?->name,
-            'units'    => ['ordered' => (int) $order->items->sum('quantity'), 'received' => (int) $order->items->sum('quantity_received'), 'outstanding' => (int) $short->sum('outstanding_quantity')], 'receipts' => $receipts,
-            'lines'    => $short->map(fn ($item) => ['item' => $item->uuid, 'name' => $item->product?->name ?? $item->sku, 'ordered' => (int) $item->quantity, 'received' => (int) $item->quantity_received, 'left' => (int) $item->outstanding_quantity, 'value' => Purchasing::net(['quantity' => $item->outstanding_quantity, 'unit_cost' => $item->line_cost, 'discount' => $item->discount]), 'reorder_point' => $item->product?->reorder_point])->values()->all(),
-            'open'     => Discrepancy::where('purchase_order_uuid', $order->uuid)->whereIn('status', SupplierReturns::OPEN)->count(),
-            'refusals' => collect(['cancel', 'close_short', 'close', 'reopen'])->mapWithKeys(fn ($what) => [$what => self::refusal($order, $what)])->all(),
-            'reasons'  => ['cancel' => self::CANCEL_REASONS, 'short' => self::SHORT_REASONS],
-            'message'  => $order->sent_at ? ['cancel' => "Please cancel our {$order->order_number} of " . ($order->order_created_at ?? $order->created_at)?->format('M j') . '. Apologies for the trouble.'] : null,
+            'number'      => $order->order_number, 'status' => $stage, 'currency' => $order->currency, 'supplier' => $order->supplier?->name, 'email' => $start['to'] ?? null, 'sent_at' => $order->sent_at?->toIso8601String(), 'sent_to' => $order->sent_to, 'ordered_at' => ($order->order_created_at ?? $order->created_at)?->format('Y-m-d'), 'warehouse' => $order->warehouse?->name,
+            'units'       => ['ordered' => (int) $order->items->sum('quantity'), 'received' => (int) $order->items->sum('quantity_received'), 'outstanding' => (int) $short->sum('outstanding_quantity')], 'receipts' => $receipts,
+            'lines'       => $short->map(fn ($item) => ['item' => $item->uuid, 'name' => $item->product?->name ?? $item->sku, 'ordered' => (int) $item->quantity, 'received' => (int) $item->quantity_received, 'left' => (int) $item->outstanding_quantity, 'value' => Purchasing::net(['quantity' => $item->outstanding_quantity, 'unit_cost' => $item->line_cost, 'discount' => $item->discount]), 'reorder_point' => $item->product?->reorder_point])->values()->all(),
+            'open'        => Discrepancy::where('purchase_order_uuid', $order->uuid)->whereIn('status', SupplierReturns::OPEN)->count(),
+            'refusals'    => collect(['cancel', 'close_short', 'close', 'reopen'])->mapWithKeys(fn ($what) => [$what => self::refusal($order, $what)])->all(),
+            'reasons'     => ['cancel' => self::CANCEL_REASONS, 'short' => self::SHORT_REASONS],
+            'message'     => $order->sent_at ? ['cancel' => "Please cancel our {$order->order_number} of " . ($order->order_created_at ?? $order->created_at)?->format('M j') . '. Apologies for the trouble.'] : null,
             'may_reverse' => Access::can(Receiving::REVERSE),
         ];
     }
@@ -190,7 +190,7 @@ class PurchaseClosing
             $open = Discrepancy::where('purchase_order_uuid', $order->uuid)->whereIn('status', SupplierReturns::OPEN)->exists();
             if ($last && !$open && now()->subDays((int) $days)->gte($last)) {
                 self::close($order, ['reason' => "Received {$days} days ago with nothing open"]);
-                ++$done;
+                $done++;
             }
         }
         session(['company' => $had]);

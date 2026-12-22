@@ -70,7 +70,7 @@ class PurchaseApprovals
      * Whether one total has to be approved: `steps` has one when it has to, with the rule that says so.
      *
      * @param array{total: float, currency?: ?string, warehouse_uuid?: ?string, supplier_uuid?: ?string, categories?: string[], is_first?: bool} $what
-     * @param array<int, array<string, mixed>>|null $rules other rules than the saved ones
+     * @param array<int, array<string, mixed>>|null                                                                                              $rules other rules than the saved ones
      */
     public static function match(array $what, ?array $rules = null): array
     {
@@ -86,9 +86,9 @@ class PurchaseApprovals
             ? $bands->sortByDesc(fn ($rule) => (int) $rule['approval'] * 1e15 + (int) $rule['from'])->first()
             : $bands->filter(fn ($rule) => $total > (int) $rule['from'] && ($rule['to'] === null || $total <= $rule['to']))->sortByDesc($exact)->first();
         $rule = match (true) {
-            (bool) ($band['approval'] ?? false)                                                  => $total === null ? 'rate' : 'total:' . (int) $band['from'] . ':' . $band['to'],
+            (bool) ($band['approval'] ?? false)                                                      => $total === null ? 'rate' : 'total:' . (int) $band['from'] . ':' . $band['to'],
             !empty($what['is_first']) && $rules->where('kind', 'first')->filter($fits)->isNotEmpty() => 'first',
-            default                                                                              => null,
+            default                                                                                  => null,
         };
 
         return ['rule' => $band, 'total' => $total, 'steps' => $rule ? [['rule' => $rule]] : []];

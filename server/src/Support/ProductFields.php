@@ -53,7 +53,7 @@ class ProductFields
         $type = (string) $field->type;
 
         return match (true) {
-            in_array($type, ['select', 'radio-button'], true) && $field->options => 'select',
+            in_array($type, ['select', 'radio-button'], true) && $field->options  => 'select',
             str_starts_with($type, 'date')                                        => 'date',
             $type === 'money-input'                                               => 'money',
             $type === 'number'                                                    => 'number',
@@ -99,7 +99,7 @@ class ProductFields
 
     /**
      * The required fields that would be left without a value: what the rows empty, and for a new
-     * record what they do not name. @param array<int, array<string, mixed>> $rows
+     * record what they do not name. @param array<int, array<string, mixed>> $rows.
      *
      * @return Collection<int, CustomField>
      */

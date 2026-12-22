@@ -11,19 +11,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * Units of one picked line in a carton, with the stock row and the hold they leave from.
  *
- * @property ?string $uuid
- * @property ?string $package_uuid
- * @property ?string $sales_order_uuid
- * @property ?string $sales_order_item_uuid
- * @property ?string $pick_list_item_uuid
- * @property ?string $reservation_uuid
- * @property ?string $inventory_uuid
- * @property ?string $product_uuid
- * @property ?string $variant_uuid
- * @property ?string $lot_number
- * @property ?int $quantity
- * @property ?string $movement
- * @property ?array $meta
+ * @property ?string                     $uuid
+ * @property ?string                     $package_uuid
+ * @property ?string                     $sales_order_uuid
+ * @property ?string                     $sales_order_item_uuid
+ * @property ?string                     $pick_list_item_uuid
+ * @property ?string                     $reservation_uuid
+ * @property ?string                     $inventory_uuid
+ * @property ?string                     $product_uuid
+ * @property ?string                     $variant_uuid
+ * @property ?string                     $lot_number
+ * @property ?int                        $quantity
+ * @property ?string                     $movement
+ * @property ?array                      $meta
  * @property ?\Illuminate\Support\Carbon $created_at
  */
 class PackageItem extends Model

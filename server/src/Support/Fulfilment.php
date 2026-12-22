@@ -55,14 +55,14 @@ class Fulfilment
             $waiting   = $shipments->first(fn ($shipment) => $shipment->posted_at === null);
             $isDone    = ($done[$order->uuid] ?? null)?->status === 'finished';
             $stage     = match (true) {
-                $waiting?->status === 'held'                                                                                             => 'stuck',
-                $waiting !== null                                                                                                        => 'handed',
-                $open->isNotEmpty()                                                                                                      => 'picking',
-                $left > 0 && $isDone && $left >= $picked                                                                                 => 'packed',
-                $picked > 0                                                                                                              => 'to_pack',
+                $waiting?->status === 'held'                                                                                              => 'stuck',
+                $waiting !== null                                                                                                         => 'handed',
+                $open->isNotEmpty()                                                                                                       => 'picking',
+                $left > 0 && $isDone && $left >= $picked                                                                                  => 'packed',
+                $picked > 0                                                                                                               => 'to_pack',
                 $shipped > 0 && $shipped >= $ordered && $gone->isNotEmpty() && $gone->every(fn ($shipment) => $shipment->delivered_at)    => 'delivered',
-                $shipped > 0 && $shipped >= $ordered                                                                                     => 'shipped',
-                default                                                                                                                  => null,
+                $shipped > 0 && $shipped >= $ordered                                                                                      => 'shipped',
+                default                                                                                                                   => null,
             };
 
             return [
@@ -110,7 +110,7 @@ class Fulfilment
     public static function order(?SalesOrder $order): ?array
     {
         return $order ? [
-            'uuid' => $order->uuid, 'id' => $order->public_id, 'number' => $order->order_number ?: $order->public_id, 'customer' => $order->customer?->name, 'customer_id' => $order->customer?->public_id, 'ship_by' => $order->expected_delivery_at ? \Illuminate\Support\Carbon::parse($order->expected_delivery_at)->format('Y-m-d') : null, 'delivery' => $order->delivery_method,
+            'uuid'    => $order->uuid, 'id' => $order->public_id, 'number' => $order->order_number ?: $order->public_id, 'customer' => $order->customer?->name, 'customer_id' => $order->customer?->public_id, 'ship_by' => $order->expected_delivery_at ? Carbon::parse($order->expected_delivery_at)->format('Y-m-d') : null, 'delivery' => $order->delivery_method,
             'channel' => $order->channel, 'channel_reference' => $order->channel_reference, 'on_hold' => $order->on_hold_at !== null, 'hold_reason' => $order->hold_reason, 'status' => $order->status,
         ] : null;
     }

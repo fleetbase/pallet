@@ -23,9 +23,9 @@ class PurchaseTimeline
                 'id'     => $audit->public_id ?: $audit->uuid, 'at' => $audit->created_at?->toIso8601String(), 'order' => [$audit->created_at?->timestamp ?? 0, 2, $audit->id],
                 'kind'   => match (true) {
                     $audit->event_type === AuditEventType::PO_RECEIVED    => 'receipts',
-                    in_array($audit->type, ['emails', 'changes'])  => $audit->type,
-                    in_array($audit->type, ['changed', 'created']) => 'changes',
-                    default                                        => 'status',
+                    in_array($audit->type, ['emails', 'changes'])         => $audit->type,
+                    in_array($audit->type, ['changed', 'created'])        => 'changes',
+                    default                                               => 'status',
                 },
                 'by'     => data_get($meta, 'from_supplier') ? null : (StockControl::person(data_get($meta, 'by') ?: $audit->performed_by_uuid)['name'] ?? null), 'is_supplier' => (bool) data_get($meta, 'from_supplier'),
                 'action' => $audit->event_type === AuditEventType::PO_RECEIVED ? 'Received' : $audit->action, 'why' => $audit->reason,

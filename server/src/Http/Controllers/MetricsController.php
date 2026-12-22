@@ -3,7 +3,6 @@
 namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
-use Fleetbase\Pallet\Support\PalletSettings;
 use Fleetbase\Pallet\Models\CycleCount;
 use Fleetbase\Pallet\Models\Inventory;
 use Fleetbase\Pallet\Models\InventoryReservation;
@@ -15,6 +14,7 @@ use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\StockTransfer;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Models\Wave;
+use Fleetbase\Pallet\Support\PalletSettings;
 use Fleetbase\Pallet\Support\Warehouses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;

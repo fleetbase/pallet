@@ -115,7 +115,7 @@ class Selling
     public static function line(SalesOrderItem $item): array
     {
         return [
-            'uuid' => $item->uuid, 'product_uuid' => $item->product_uuid, 'variant_uuid' => $item->variant_uuid, 'name' => trim(($item->product?->name ?? $item->sku ?? 'A line') . ($item->variant ? " · {$item->variant->name}" : '')), 'sku' => $item->variant?->sku ?: ($item->product?->sku ?? $item->sku),
+            'uuid'     => $item->uuid, 'product_uuid' => $item->product_uuid, 'variant_uuid' => $item->variant_uuid, 'name' => trim(($item->product?->name ?? $item->sku ?? 'A line') . ($item->variant ? " · {$item->variant->name}" : '')), 'sku' => $item->variant?->sku ?: ($item->product?->sku ?? $item->sku),
             'quantity' => (int) $item->quantity - OrderAllocation::closed($item), 'unit_price' => $item->unit_price === null ? null : (float) $item->unit_price, 'discount' => (float) $item->discount, 'tax_name' => $item->tax_name, 'tax_rate' => (float) $item->tax_rate,
         ];
     }
@@ -475,10 +475,10 @@ class Selling
         $place = fn ($address) => $address ? implode(', ', array_filter(Arr::only($address, ['line', 'line2', 'city', 'postcode', 'country']))) : null;
 
         return [
-            'customer'    => $order->customer?->name, 'contact' => data_get($order->contact, 'name') ?: data_get($order->contact, 'email'), 'ship_to' => $place($order->ship_to), 'bill_to' => $place($order->bill_to), 'ship_from' => $order->warehouse?->name,
-            'ship_by'     => $order->expected_delivery_at ? Carbon::parse($order->expected_delivery_at)->format('Y-m-d') : null, 'customer_po' => $order->customer_reference_code, 'price_list' => $order->price_list, 'delivery_method' => $order->delivery_method, 'priority' => $order->priority,
+            'customer'        => $order->customer?->name, 'contact' => data_get($order->contact, 'name') ?: data_get($order->contact, 'email'), 'ship_to' => $place($order->ship_to), 'bill_to' => $place($order->bill_to), 'ship_from' => $order->warehouse?->name,
+            'ship_by'         => $order->expected_delivery_at ? Carbon::parse($order->expected_delivery_at)->format('Y-m-d') : null, 'customer_po' => $order->customer_reference_code, 'price_list' => $order->price_list, 'delivery_method' => $order->delivery_method, 'priority' => $order->priority,
             'allocation_rule' => $order->allocation_rule, 'min_shelf_days' => $order->min_shelf_days, 'allow_partial' => (bool) $order->allow_partial, 'short_rule' => $order->short_rule, 'shipping' => (int) $order->shipping, 'customer_note' => $order->customer_note, 'internal_note' => $order->internal_note,
-            'lines'       => $order->items->sortBy([['position', 'asc'], ['id', 'asc']])->map(fn ($item) => self::line($item))->values()->all(), 'total' => self::totalsOf($order)['total'],
+            'lines'           => $order->items->sortBy([['position', 'asc'], ['id', 'asc']])->map(fn ($item) => self::line($item))->values()->all(), 'total' => self::totalsOf($order)['total'],
         ];
     }
 

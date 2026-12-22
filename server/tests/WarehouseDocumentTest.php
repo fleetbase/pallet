@@ -1,8 +1,8 @@
 <?php
 
-use Fleetbase\Pallet\Http\Middleware\RequirePermission;
 use Fleetbase\Pallet\Http\Controllers\WarehouseDocumentController;
 use Fleetbase\Pallet\Http\Controllers\WarehouseSetupController;
+use Fleetbase\Pallet\Http\Middleware\RequirePermission;
 use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\DockAppointment;
 use Fleetbase\Pallet\Models\Inventory;
@@ -16,7 +16,6 @@ use Fleetbase\Pallet\Support\Warehouses;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /*
@@ -70,7 +69,7 @@ test('the form says every refusal beside its field and saves nothing', function 
 });
 
 test('a warehouse keeps its custom field values, and a required one is asked for', function () {
-    $field = fn (string $label, array $more = []) => Fleetbase\Models\CustomField::create($more + ['company_uuid' => $this->company, 'subject_uuid' => $this->company, 'subject_type' => 'company', 'name' => Str::slug($label), 'label' => $label, 'type' => 'input', 'component' => 'input', 'options' => [], 'required' => false, 'editable' => true, 'for' => Fleetbase\Pallet\Support\WarehouseFields::FOR]);
+    $field         = fn (string $label, array $more = []) => Fleetbase\Models\CustomField::create($more + ['company_uuid' => $this->company, 'subject_uuid' => $this->company, 'subject_type' => 'company', 'name' => Str::slug($label), 'label' => $label, 'type' => 'input', 'component' => 'input', 'options' => [], 'required' => false, 'editable' => true, 'for' => Fleetbase\Pallet\Support\WarehouseFields::FOR]);
     [$gate, $note] = [$field('Gate code', ['required' => true]), $field('Yard note')];
     $row           = fn ($one, $value) => ['custom_field_uuid' => $one->uuid, 'value' => $value, 'value_type' => 'text'];
 

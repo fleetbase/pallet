@@ -16,7 +16,6 @@ use Fleetbase\Pallet\Support\Extensions;
 use Fleetbase\Pallet\Support\Fulfilment;
 use Fleetbase\Pallet\Support\Holds;
 use Fleetbase\Pallet\Support\Packing;
-use Fleetbase\Pallet\Support\PalletSettings;
 use Fleetbase\Pallet\Support\Picking;
 use Fleetbase\Pallet\Support\SalesReturns;
 use Fleetbase\Pallet\Support\Shipping;
@@ -25,7 +24,6 @@ use Fleetbase\Pallet\Support\Waves;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /*
@@ -119,7 +117,7 @@ test('fulfilment: releasing says what changed since the wave was made and asks w
     $product = ($this->product)();
     ($this->stock)($product, 10, ($this->bin)('A-01'));
     [$stays, $held] = [($this->order)([[$product, 2]]), ($this->order)([[$product, 3]])];
-    $wave = Waves::create(['warehouse_uuid' => $this->warehouse->uuid]);
+    $wave           = Waves::create(['warehouse_uuid' => $this->warehouse->uuid]);
     $held->update(['on_hold_at' => now(), 'hold_reason' => 'Credit']);
 
     expect(Waves::releasing($wave->fresh())['changes'])->toHaveCount(1)->and(Waves::releasing($wave->fresh())['changes'][0])->toMatchArray(['kind' => 'on_hold', 'number' => $held->order_number, 'text' => 'Credit'])
@@ -251,7 +249,7 @@ test('fulfilment: shipping takes stock out of its holds with ledger rows, and ca
 
 test('fulfilment: a shipment that cannot post writes nothing, says why, and posts from another row or with a correction', function () {
     [$order, $row, $product] = ($this->packed)(5, 5);
-    $hold = InventoryReservation::where('sales_order_uuid', $order->uuid)->first();
+    $hold                    = InventoryReservation::where('sales_order_uuid', $order->uuid)->first();
     Holds::release($hold, 2, 'Somebody let go');
     $row->fresh()->deduct(2, 'adjusted', ['reference_number' => 'CC-1']);
     $other    = ($this->stock)($product, 4, ($this->bin)('Z-09'));
@@ -259,8 +257,8 @@ test('fulfilment: a shipment that cannot post writes nothing, says why, and post
 
     expect($shipment->status)->toBe('held')->and($shipment->posted_at)->toBeNull()->and((int) $row->fresh()->quantity)->toBe(3)->and($order->fresh()->status)->toBe('processing');
     // the order says so, and what to do about it
-    $stage = \Fleetbase\Pallet\Support\SalesDocument::state()['stages'][$order->uuid];
-    expect($stage)->toBe('stuck')->and(\Fleetbase\Pallet\Support\SalesDocument::next($order->fresh(), $stage, null)['do'])->toBe('settle');
+    $stage = Fleetbase\Pallet\Support\SalesDocument::state()['stages'][$order->uuid];
+    expect($stage)->toBe('stuck')->and(Fleetbase\Pallet\Support\SalesDocument::next($order->fresh(), $stage, null)['do'])->toBe('settle');
     $gap = data_get($shipment->problem, 'gaps.0');
     expect($gap)->toMatchArray(['packed' => 5, 'there' => 3, 'gap' => 2])->and($gap['rows'][0]['inventory_uuid'])->toBe($other->uuid)->and(data_get($gap, 'cause.reference'))->toBe('CC-1');
     $shipment = Shipping::settle($shipment, ['then' => 'another', 'from' => [$gap['item'] => $other->uuid]]);
@@ -339,7 +337,7 @@ test('fulfilment: today is the day at the warehouse, not at the server', functio
 });
 
 test('each Sales route asks for the permission it is about', function (string $method, string $path, ?string $permission) {
-    expect(\Fleetbase\Pallet\Http\Middleware\RequirePermission::needed($method, $path))->toBe($permission);
+    expect(Fleetbase\Pallet\Http\Middleware\RequirePermission::needed($method, $path))->toBe($permission);
 })->with([
     ['GET', 'picking/lists/PL-1', 'view pick-list'],
     ['POST', 'picking/waves', 'create wave'],

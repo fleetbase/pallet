@@ -66,13 +66,13 @@ class SalesDocument
         }
 
         return match (true) {
-            $left > 0 && $entry['picked'] >= $left && !$open && $entry['lists'] && !array_diff($entry['lists'], ['packed']) => 'packed',
-            $far === 'to_pack' || ($left > 0 && $entry['picked'] >= $left) => 'to_pack',
-            (bool) $open                                     => 'picking',
-            $left > 0 && $entry['firm'] >= $left             => 'ready',
-            $entry['firm'] > 0                               => 'part_allocated',
+            $left > 0 && $entry['picked'] >= $left && !$open && $entry['lists'] && !array_diff($entry['lists'], ['packed'])   => 'packed',
+            $far === 'to_pack' || ($left > 0 && $entry['picked'] >= $left)                                                    => 'to_pack',
+            (bool) $open                                                                                                      => 'picking',
+            $left > 0 && $entry['firm'] >= $left                                                                              => 'ready',
+            $entry['firm'] > 0                                                                                                => 'part_allocated',
             $entry['short'] + $entry['lines']->sum('asked') > 0 && $entry['lines']->sum('free') === 0 && $entry['held'] === 0 => 'backordered',
-            default                                          => 'to_allocate',
+            default                                                                                                           => 'to_allocate',
         };
     }
 
@@ -80,13 +80,13 @@ class SalesDocument
     public static function stage(SalesOrder $order, array $state, ?array $far = null): string
     {
         return match (true) {
-            $order->status === 'cancelled'                              => 'cancelled',
-            in_array($order->status, ['fulfilled', 'closed'], true) && ($far['stage'] ?? null) === 'delivered' => 'delivered',
+            $order->status === 'cancelled'                                                                               => 'cancelled',
+            in_array($order->status, ['fulfilled', 'closed'], true) && ($far['stage'] ?? null) === 'delivered'           => 'delivered',
             in_array($order->status, ['fulfilled', 'closed'], true) && data_get($far, 'shipment.method') === 'own_fleet' => 'out_for_delivery',
-            in_array($order->status, ['fulfilled', 'closed'], true)      => 'shipped',
-            $order->status === 'draft'                                   => 'draft',
-            $order->on_hold_at !== null                                  => 'on_hold',
-            default                                                      => $state['stages'][$order->uuid] ?? 'to_allocate',
+            in_array($order->status, ['fulfilled', 'closed'], true)                                                      => 'shipped',
+            $order->status === 'draft'                                                                                   => 'draft',
+            $order->on_hold_at !== null                                                                                  => 'on_hold',
+            default                                                                                                      => $state['stages'][$order->uuid] ?? 'to_allocate',
         };
     }
 
@@ -116,13 +116,13 @@ class SalesDocument
         }
 
         return match ($view) {
-            'to_allocate' => $in(fn ($entry) => $state['stages'][$entry['uuid']] === 'to_allocate' || ($state['stages'][$entry['uuid']] === 'part_allocated' && $entry['lines']->sum('free') > 0)),
-            'backordered' => $in(fn ($entry) => $entry['lines']->contains(fn ($line) => Backorders::isShort($entry, $line))),
+            'to_allocate'                 => $in(fn ($entry) => $state['stages'][$entry['uuid']] === 'to_allocate' || ($state['stages'][$entry['uuid']] === 'part_allocated' && $entry['lines']->sum('free') > 0)),
+            'backordered'                 => $in(fn ($entry) => $entry['lines']->contains(fn ($line) => Backorders::isShort($entry, $line))),
             'ready', 'picking', 'to_pack' => $at($view),
-            'packed'      => $in(fn ($entry) => in_array($state['stages'][$entry['uuid']], ['packed', 'handed', 'stuck'], true)),
-            'shipped'     => $query->whereIn("{$o}.status", ['fulfilled', 'closed']),
-            'cancelled'   => $query->where("{$o}.status", 'cancelled'),
-            default       => $query,
+            'packed'                      => $in(fn ($entry) => in_array($state['stages'][$entry['uuid']], ['packed', 'handed', 'stuck'], true)),
+            'shipped'                     => $query->whereIn("{$o}.status", ['fulfilled', 'closed']),
+            'cancelled'                   => $query->where("{$o}.status", 'cancelled'),
+            default                       => $query,
         };
     }
 
@@ -311,24 +311,24 @@ class SalesDocument
         $wait      = ['units' => (int) $short->sum('short'), 'po' => data_get($short->first(fn ($line) => $line['cover']), 'cover.0.order'), 'eta' => self::day(data_get($short->first(fn ($line) => $line['cover']), 'cover.0.expected'))];
 
         return match (true) {
-            $over && $over['units'] > 0      => ['do' => 'release_hold', 'units' => $over['units']],
-            $stage === 'draft'               => ['do' => 'place'],
-            $stage === 'on_hold'             => ['do' => 'resume'],
-            $moving && ($stage === 'ready' || ($stage === 'to_allocate' && $lines->sum('free') === 0)) => ['do' => 'await_transfer', 'units' => $moving['moving'] ?: $moving['elsewhere'], 'number' => data_get($moving['decision'], 'transfer.number'), 'id' => data_get($moving['decision'], 'transfer.id')],
-            $stage === 'to_allocate'         => ['do' => 'allocate', 'units' => $lines->sum('can_ship')],
-            $undecided->isNotEmpty() && ($stage === 'backordered' || $stage === 'part_allocated') => ['do' => 'decide', 'item' => $undecided->first()['item_uuid'], 'units' => (int) $undecided->sum('short'), 'can_pick' => $stage === 'part_allocated'],
-            $stage === 'backordered' && $lines->sum('asked') > 0 => ['do' => 'await_customer', 'units' => (int) $lines->sum('asked')],
-            $stage === 'backordered'         => ['do' => 'await_stock'] + $wait,
+            $over && $over['units'] > 0                                                                                          => ['do' => 'release_hold', 'units' => $over['units']],
+            $stage === 'draft'                                                                                                   => ['do' => 'place'],
+            $stage === 'on_hold'                                                                                                 => ['do' => 'resume'],
+            $moving && ($stage === 'ready' || ($stage === 'to_allocate' && $lines->sum('free') === 0))                           => ['do' => 'await_transfer', 'units' => $moving['moving'] ?: $moving['elsewhere'], 'number' => data_get($moving['decision'], 'transfer.number'), 'id' => data_get($moving['decision'], 'transfer.id')],
+            $stage === 'to_allocate'                                                                                             => ['do' => 'allocate', 'units' => $lines->sum('can_ship')],
+            $undecided->isNotEmpty() && ($stage === 'backordered' || $stage === 'part_allocated')                                => ['do' => 'decide', 'item' => $undecided->first()['item_uuid'], 'units' => (int) $undecided->sum('short'), 'can_pick' => $stage === 'part_allocated'],
+            $stage === 'backordered' && $lines->sum('asked') > 0                                                                 => ['do' => 'await_customer', 'units' => (int) $lines->sum('asked')],
+            $stage === 'backordered'                                                                                             => ['do' => 'await_stock'] + $wait,
             $stage === 'part_allocated' && (!$order->allow_partial || data_get($short->first(), 'decision.kind') === 'complete') => ['do' => 'await_stock'] + $wait,
-            $stage === 'part_allocated'      => ['do' => 'pick', 'units' => $entry['firm']],
-            $stage === 'ready'               => ['do' => $lines->sum('elsewhere') > 0 ? 'transfer' : 'wave', 'units' => $lines->sum('elsewhere') ?: $entry['firm']],
-            $stage === 'picking'             => ['do' => 'pick', 'units' => $entry['outstanding'] - $entry['picked']],
-            $stage === 'to_pack'             => ['do' => 'pack'],
-            $stage === 'packed'              => ['do' => 'ship'],
-            $stage === 'stuck'               => ['do' => 'settle'],
-            $stage === 'handed', $stage === 'shipped', $stage === 'out_for_delivery' => ['do' => 'track'],
-            $stage === 'delivered'           => ['do' => 'return'],
-            default                          => ['do' => null],
+            $stage === 'part_allocated'                                                                                          => ['do' => 'pick', 'units' => $entry['firm']],
+            $stage === 'ready'                                                                                                   => ['do' => $lines->sum('elsewhere') > 0 ? 'transfer' : 'wave', 'units' => $lines->sum('elsewhere') ?: $entry['firm']],
+            $stage === 'picking'                                                                                                 => ['do' => 'pick', 'units' => $entry['outstanding'] - $entry['picked']],
+            $stage === 'to_pack'                                                                                                 => ['do' => 'pack'],
+            $stage === 'packed'                                                                                                  => ['do' => 'ship'],
+            $stage === 'stuck'                                                                                                   => ['do' => 'settle'],
+            $stage === 'handed', $stage === 'shipped', $stage === 'out_for_delivery'                                             => ['do' => 'track'],
+            $stage === 'delivered'                                                                                               => ['do' => 'return'],
+            default                                                                                                              => ['do' => null],
         };
     }
 
@@ -337,20 +337,20 @@ class SalesDocument
     public static function show(SalesOrder $order): array
     {
         Backorders::expire();
-        $order = SalesOrder::with(['items.product', 'items.variant', 'customer', 'warehouse'])->whereKey($order->getKey())->firstOrFail();
-        $state = self::state();
-        $far   = self::far(collect([$order]))[$order->uuid] ?? [];
-        $stage = self::stage($order, $state, $far);
-        $entry = $state['entries'][$order->uuid] ?? null;
-        $items = $order->items->sortBy([['position', 'asc'], ['id', 'asc']])->values();
-        $holds = InventoryReservation::with(['inventory.binLocation', 'inventory.batch', 'warehouse', 'pickList'])->where('sales_order_uuid', $order->uuid)->where('status', 'active')->orderBy('id')->get();
-        $share = OrderAllocation::share($items, $holds);
-        $pick  = Selling::picked($order);
-        $lines = $items->map(fn ($item) => self::lineOf($item, $order, collect($entry['lines'] ?? [])->firstWhere('item_uuid', $item->uuid), $share[$item->uuid], (int) $pick[$item->uuid]));
-        $total = Selling::totalsOf($order);
-        $over  = in_array($order->status, SalesOrder::ENDED, true) ? self::staleHolds(collect([$order->uuid]))[$order->uuid] ?? null : null;
-        $terms = Selling::terms($order->customer_uuid);
-        $units = ['ordered' => (int) $lines->sum('ordered'), 'allocated' => (int) $lines->sum('allocated'), 'reserved' => (int) $lines->sum('reserved'), 'picked' => (int) $lines->sum('picked'), 'shipped' => (int) $lines->sum('shipped'), 'cancelled' => (int) $lines->sum('cancelled'), 'short' => (int) $lines->sum('short'), 'outstanding' => (int) $lines->sum('outstanding'), 'free' => (int) $lines->sum('free'), 'to_transfer' => (int) $holds->filter(fn ($hold) => self::needsTransfer($hold, $order))->sum('quantity')];
+        $order  = SalesOrder::with(['items.product', 'items.variant', 'customer', 'warehouse'])->whereKey($order->getKey())->firstOrFail();
+        $state  = self::state();
+        $far    = self::far(collect([$order]))[$order->uuid] ?? [];
+        $stage  = self::stage($order, $state, $far);
+        $entry  = $state['entries'][$order->uuid] ?? null;
+        $items  = $order->items->sortBy([['position', 'asc'], ['id', 'asc']])->values();
+        $holds  = InventoryReservation::with(['inventory.binLocation', 'inventory.batch', 'warehouse', 'pickList'])->where('sales_order_uuid', $order->uuid)->where('status', 'active')->orderBy('id')->get();
+        $share  = OrderAllocation::share($items, $holds);
+        $pick   = Selling::picked($order);
+        $lines  = $items->map(fn ($item) => self::lineOf($item, $order, collect($entry['lines'] ?? [])->firstWhere('item_uuid', $item->uuid), $share[$item->uuid], (int) $pick[$item->uuid]));
+        $total  = Selling::totalsOf($order);
+        $over   = in_array($order->status, SalesOrder::ENDED, true) ? self::staleHolds(collect([$order->uuid]))[$order->uuid] ?? null : null;
+        $terms  = Selling::terms($order->customer_uuid);
+        $units  = ['ordered' => (int) $lines->sum('ordered'), 'allocated' => (int) $lines->sum('allocated'), 'reserved' => (int) $lines->sum('reserved'), 'picked' => (int) $lines->sum('picked'), 'shipped' => (int) $lines->sum('shipped'), 'cancelled' => (int) $lines->sum('cancelled'), 'short' => (int) $lines->sum('short'), 'outstanding' => (int) $lines->sum('outstanding'), 'free' => (int) $lines->sum('free'), 'to_transfer' => (int) $holds->filter(fn ($hold) => self::needsTransfer($hold, $order))->sum('quantity')];
         $ledger = SalesTimeline::ledger($order);
         $events = SalesTimeline::events($order);
         $isOpen = in_array($order->status, OrderAllocation::OPEN, true);
@@ -527,7 +527,7 @@ class SalesDocument
             'lines'    => $order->items->sortBy([['position', 'asc'], ['id', 'asc']])->map(fn ($item) => Selling::line($item) + ['unit' => $item->unit_of_measure ?: $item->product?->uom ?: 'ea'])->filter(fn ($line) => $line['quantity'] > 0)->values()->map(fn ($line, $at) => ['at' => $at + 1, 'sku' => $line['sku'] ?: '—', 'name' => $line['name'], 'quantity' => number_format($line['quantity']), 'unit' => $line['unit'], 'unit_price' => $money($line['unit_price']), 'discount' => $line['discount'] > 0 ? "{$line['discount']}%" : '—', 'amount' => $money(Selling::net($line))])->all(),
             'notes'    => (string) $order->customer_note,
             'sums'     => array_values(array_filter([
-                ['label' => 'Subtotal', 'value' => $money($totals['subtotal']), 'is_total' => false], $totals['discounts'] ? ['label' => 'Discount', 'value' => $money(-1 * $totals['discounts']), 'is_total' => false] : null, $totals['shipping'] ? ['label' => 'Shipping', 'value' => $money($totals['shipping']), 'is_total' => false] : null,
+                ['label' => 'Subtotal', 'value' => $money($totals['subtotal']), 'is_total' => false], $totals['discounts'] ? ['label'                    => 'Discount', 'value' => $money(-1 * $totals['discounts']), 'is_total' => false] : null, $totals['shipping'] ? ['label' => 'Shipping', 'value' => $money($totals['shipping']), 'is_total' => false] : null,
                 ...array_map(fn ($tax) => ['label' => $tax['name'], 'value' => $money($tax['amount']), 'is_total' => false], $totals['taxes']), ['label' => trim("Total {$order->currency}"), 'value' => $money($totals['total']), 'is_total' => true],
             ])),
         ];

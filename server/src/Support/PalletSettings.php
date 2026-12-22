@@ -225,7 +225,7 @@ class PalletSettings
         }
 
         // Saving any setting used to store the old default, USD, next to it: that one was never a choice.
-        $own = data_get($stored, 'general.own_currency') ?: (($old = data_get($stored, 'general.currency')) && $old !== 'USD' ? $old : null);
+        $own                            = data_get($stored, 'general.own_currency') ?: (($old = data_get($stored, 'general.currency')) && $old !== 'USD' ? $old : null);
         $all['general']['own_currency'] = $own;
         $all['general']['currency']     = $own ?: self::companyCurrency($companyUuid);
 

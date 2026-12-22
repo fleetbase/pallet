@@ -3,9 +3,9 @@
 namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
-use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\WarehouseZone;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Support\LocationChanges;
 use Fleetbase\Pallet\Support\Locations;
 use Fleetbase\Pallet\Support\LocationViews;

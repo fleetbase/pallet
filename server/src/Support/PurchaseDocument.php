@@ -197,25 +197,25 @@ class PurchaseDocument
         $files   = File::where('company_uuid', $order->company_uuid)->where('subject_uuid', $order->uuid)->count();
 
         return [
-            'uuid'      => $order->uuid, 'public_id' => $order->public_id, 'number' => $order->order_number ?: $order->public_id, 'status' => $stage, 'raw_status' => $order->status,
-            'revision'  => max(1, (int) $order->revision), 'revision_state' => $order->revision_state, 'badges' => self::chips($order, $stage), 'days_late' => self::daysLate($order, $stage),
-            'next'      => self::next($order, $stage, $items->count(), $left, (bool) $order->supplier_uuid, $asked, $issues), 'source' => $order->source ?: 'manual',
-            'supplier'  => $order->supplier ? ['uuid' => $order->supplier->uuid, 'id' => $order->supplier->public_id, 'name' => $order->supplier->name, 'email' => $order->supplier->email, 'is_on_hold' => Purchasing::isOnHold($order->supplier), 'contacts' => self::contacts($order->supplier)] : null,
-            'contact'   => $order->contact ?: ($order->supplier ? self::contacts($order->supplier)[0] ?? null : null), 'supplier_reference' => $order->supplier_reference,
-            'warehouse' => self::warehouse($order->warehouse, $order->receive_into_uuid), 'over_receipt' => self::overReceipt($order),
-            'currency'  => $order->currency, 'payment_terms' => $order->payment_terms, 'incoterms' => $order->incoterms, 'ship_via' => $order->ship_via, 'supplier_quote' => $order->supplier_quote,
+            'uuid'          => $order->uuid, 'public_id' => $order->public_id, 'number' => $order->order_number ?: $order->public_id, 'status' => $stage, 'raw_status' => $order->status,
+            'revision'      => max(1, (int) $order->revision), 'revision_state' => $order->revision_state, 'badges' => self::chips($order, $stage), 'days_late' => self::daysLate($order, $stage),
+            'next'          => self::next($order, $stage, $items->count(), $left, (bool) $order->supplier_uuid, $asked, $issues), 'source' => $order->source ?: 'manual',
+            'supplier'      => $order->supplier ? ['uuid' => $order->supplier->uuid, 'id' => $order->supplier->public_id, 'name' => $order->supplier->name, 'email' => $order->supplier->email, 'is_on_hold' => Purchasing::isOnHold($order->supplier), 'contacts' => self::contacts($order->supplier)] : null,
+            'contact'       => $order->contact ?: ($order->supplier ? self::contacts($order->supplier)[0] ?? null : null), 'supplier_reference' => $order->supplier_reference,
+            'warehouse'     => self::warehouse($order->warehouse, $order->receive_into_uuid), 'over_receipt' => self::overReceipt($order),
+            'currency'      => $order->currency, 'payment_terms' => $order->payment_terms, 'incoterms' => $order->incoterms, 'ship_via' => $order->ship_via, 'supplier_quote' => $order->supplier_quote,
             'supplier_note' => $order->supplier_note, 'internal_note' => $order->internal_note ?: $order->comments, 'charges' => (array) $order->charges,
-            'buyer'     => StockControl::person($order->assigned_to_uuid ?: $order->created_by_uuid), 'receive_into_uuid' => $order->receive_into_uuid,
-            'ordered_at' => ($order->order_created_at ?? $order->created_at)?->format('Y-m-d'), 'expected_at' => $order->expected_delivery_at?->format('Y-m-d'), 'created_at' => $order->created_at?->toIso8601String(), 'read_at' => $order->updated_at?->toIso8601String(),
-            'submitted_at' => $order->submitted_at?->toIso8601String(), 'approved_at' => $order->approved_at?->toIso8601String(), 'sent_at' => $order->sent_at?->toIso8601String(), 'sent_to' => $order->sent_to, 'send_error' => $order->send_error, 'confirmed_at' => $order->confirmed_at?->toIso8601String(), 'is_incoming' => (bool) ($order->is_incoming ?? true),
-            'totals'    => $totals, 'units' => ['ordered' => (int) $items->sum('quantity'), 'received' => (int) $items->sum('quantity_received'), 'outstanding' => $left],
-            'lines'     => $items->map(fn ($item) => self::lineOf($item, $supply))->all(),
-            'approval'  => self::approval($steps, $order),
-            'checks'    => $current ? self::checks($items, $supply) : [], 'budget' => $current ? self::budget($order, $totals['total']) : null,
-            'counts'    => ['receipts' => $receipt, 'discrepancies' => $issues, 'attachments' => $files + ($order->sent_at ? 1 : 0), 'activity' => count(PurchaseTimeline::events($order)), 'revisions' => ($order->sent_at || $order->revision > 1) ? max(1, (int) $order->revision, (int) PurchaseRevision::where('purchase_order_uuid', $order->uuid)->count()) : 0],
-            'changed'   => self::changed($order), 'can_delete' => $stage === 'draft' && !$order->sent_at,
-            'closed'    => data_get($order->meta, 'closed_reason') || data_get($order->meta, 'closed_at') ? ['reason' => data_get($order->meta, 'closed_reason'), 'at' => data_get($order->meta, 'closed_at')] : null,
-            'again_over' => (float) PalletSettings::get('purchasing.approval.again_over', 5), 'has_rules' => (bool) collect(PurchaseApprovals::rules())->contains(fn ($rule) => (bool) $rule['approval']),
+            'buyer'         => StockControl::person($order->assigned_to_uuid ?: $order->created_by_uuid), 'receive_into_uuid' => $order->receive_into_uuid,
+            'ordered_at'    => ($order->order_created_at ?? $order->created_at)?->format('Y-m-d'), 'expected_at' => $order->expected_delivery_at?->format('Y-m-d'), 'created_at' => $order->created_at?->toIso8601String(), 'read_at' => $order->updated_at?->toIso8601String(),
+            'submitted_at'  => $order->submitted_at?->toIso8601String(), 'approved_at' => $order->approved_at?->toIso8601String(), 'sent_at' => $order->sent_at?->toIso8601String(), 'sent_to' => $order->sent_to, 'send_error' => $order->send_error, 'confirmed_at' => $order->confirmed_at?->toIso8601String(), 'is_incoming' => (bool) ($order->is_incoming ?? true),
+            'totals'        => $totals, 'units' => ['ordered' => (int) $items->sum('quantity'), 'received' => (int) $items->sum('quantity_received'), 'outstanding' => $left],
+            'lines'         => $items->map(fn ($item) => self::lineOf($item, $supply))->all(),
+            'approval'      => self::approval($steps, $order),
+            'checks'        => $current ? self::checks($items, $supply) : [], 'budget' => $current ? self::budget($order, $totals['total']) : null,
+            'counts'        => ['receipts' => $receipt, 'discrepancies' => $issues, 'attachments' => $files + ($order->sent_at ? 1 : 0), 'activity' => count(PurchaseTimeline::events($order)), 'revisions' => ($order->sent_at || $order->revision > 1) ? max(1, (int) $order->revision, (int) PurchaseRevision::where('purchase_order_uuid', $order->uuid)->count()) : 0],
+            'changed'       => self::changed($order), 'can_delete' => $stage === 'draft' && !$order->sent_at,
+            'closed'        => data_get($order->meta, 'closed_reason') || data_get($order->meta, 'closed_at') ? ['reason' => data_get($order->meta, 'closed_reason'), 'at' => data_get($order->meta, 'closed_at')] : null,
+            'again_over'    => (float) PalletSettings::get('purchasing.approval.again_over', 5), 'has_rules' => (bool) collect(PurchaseApprovals::rules())->contains(fn ($rule) => (bool) $rule['approval']),
         ];
     }
 
@@ -278,9 +278,9 @@ class PurchaseDocument
         $product = $item->product;
 
         return Purchasing::line($item) + [
-            'id'       => $item->public_id, 'product_id' => $product?->public_id, 'photo' => $product?->photo_url, 'received' => (int) $item->quantity_received, 'net' => Purchasing::net(Purchasing::line($item)), 'unit' => $item->unit_of_measure ?: $product?->uom,
-            'tracking' => array_values(array_filter([$product?->is_lot_tracked ? 'lot' : null, $product?->is_perishable ? 'expiry' : null, $product?->is_serialized ? 'serial' : null, $product?->requires_quality_check ? 'qc' : null])),
-            'status'   => $item->quantity_received >= $item->quantity && $item->quantity > 0 ? 'received' : ($item->quantity_received > 0 ? 'partial' : 'open'), 'closed_short' => (int) data_get($item->meta, 'closed_short', 0), 'for_sales_order' => data_get($item->meta, 'for_sales_order'),
+            'id'        => $item->public_id, 'product_id' => $product?->public_id, 'photo' => $product?->photo_url, 'received' => (int) $item->quantity_received, 'net' => Purchasing::net(Purchasing::line($item)), 'unit' => $item->unit_of_measure ?: $product?->uom,
+            'tracking'  => array_values(array_filter([$product?->is_lot_tracked ? 'lot' : null, $product?->is_perishable ? 'expiry' : null, $product?->is_serialized ? 'serial' : null, $product?->requires_quality_check ? 'qc' : null])),
+            'status'    => $item->quantity_received >= $item->quantity && $item->quantity > 0 ? 'received' : ($item->quantity_received > 0 ? 'partial' : 'open'), 'closed_short' => (int) data_get($item->meta, 'closed_short', 0), 'for_sales_order' => data_get($item->meta, 'for_sales_order'),
             'confirmed' => $item->confirmed_quantity !== null ? ['quantity' => (int) $item->confirmed_quantity, 'date' => $item->confirmed_for_at?->format('Y-m-d')] : null, 'approver_note' => $item->approver_note,
         ] + ($supply[$item->product_uuid] ?? []);
     }

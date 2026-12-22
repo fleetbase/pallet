@@ -23,9 +23,9 @@ class SalesCancelling
     public static function refusal(SalesOrder $order): ?string
     {
         return match (true) {
-            $order->status === 'cancelled'                         => "{$order->order_number} is already cancelled.",
+            $order->status === 'cancelled'                          => "{$order->order_number} is already cancelled.",
             in_array($order->status, ['fulfilled', 'closed'], true) => 'Everything on it has shipped. Units that shipped come back as a return.',
-            default                                                => null,
+            default                                                 => null,
         };
     }
 
@@ -54,7 +54,7 @@ class SalesCancelling
      * Take units off.
      *
      * @param array{units?: ?array<string, int>, reason?: ?string, note?: ?string, picked?: 'return'|'keep', tell?: bool, preview?: bool, by_rule?: bool} $data
-     *                                                                                                                                         `units` per line; without it the whole order
+     *                                                                                                                                                          `units` per line; without it the whole order
      *
      * @return array{units: int, lines: int, released: array, put_backs: array, changes: array, before: int, after: int, status: string, told: ?string}
      */
@@ -69,8 +69,8 @@ class SalesCancelling
             if (empty($data['by_rule']) && ($why = Access::refusal('cancel sales-order'))) {
                 throw new \RuntimeException($why);
             }
-            $isWhole = !isset($data['units']);
-            $picked  = Selling::picked($order);
+            $isWhole  = !isset($data['units']);
+            $picked   = Selling::picked($order);
             $reason   = trim((string) ($data['reason'] ?? '')) ?: null;
             $before   = Selling::totalsOf($order)['total'];
             $released = $backs = $changes = [];
@@ -95,10 +95,10 @@ class SalesCancelling
                     $hold       = $gone['hold'];
                     $released[] = ['number' => $hold->number, 'id' => $hold->public_id, 'product' => $line['name'], 'sku' => $line['sku'], 'lot' => StockControl::lot($hold->inventory), 'warehouse' => $hold->warehouse?->name, 'location' => $hold->inventory?->binLocation?->bin_number, 'units' => $gone['units']];
                 }
-                $item->meta   = array_merge((array) $item->meta, ['closed_short' => OrderAllocation::closed($item) + $take, 'closed_reason' => $reason]);
-                $item->status = OrderAllocation::outstanding($item) > 0 ? $item->status : ($item->quantity_fulfilled > 0 ? 'fulfilled' : 'cancelled');
+                $item->meta                                                                     = array_merge((array) $item->meta, ['closed_short' => OrderAllocation::closed($item) + $take, 'closed_reason' => $reason]);
+                $item->status                                                                   = OrderAllocation::outstanding($item) > 0 ? $item->status : ($item->quantity_fulfilled > 0 ? 'fulfilled' : 'cancelled');
                 OrderAllocation::outstanding($item) === 0 && $item->decision && $item->decision = array_intersect_key((array) $item->decision, ['kind' => 1, 'substitute' => 1]);
-                $item->total_price = Selling::net(Selling::line($item));
+                $item->total_price                                                              = Selling::net(Selling::line($item));
                 $item->save();
                 $changes[] = ['line' => $line['name'], 'sku' => $line['sku'], 'from' => $line['quantity'], 'to' => $line['quantity'] - $take];
                 $units += $take;

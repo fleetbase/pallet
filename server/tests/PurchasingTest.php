@@ -195,7 +195,7 @@ test('purchasing: sending emails the PDF and a confirm link, and a failure leave
 
 test('purchasing: the supplier confirms through the link once, and can say how many come later', function () {
     ($this->as)('buyer');
-    $order = PurchaseMail::markSent(PurchaseApprovals::submit(($this->draft)([['product_uuid' => ($this->product)()->uuid, 'quantity' => 5, 'unit_cost' => 100]])));
+    $order                = PurchaseMail::markSent(PurchaseApprovals::submit(($this->draft)([['product_uuid' => ($this->product)()->uuid, 'quantity' => 5, 'unit_cost' => 100]])));
     $order->confirm_token = Str::random(48);
     $order->save();
     $page = new PurchasePublicController();

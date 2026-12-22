@@ -15,7 +15,6 @@ use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\SalesReturn;
 use Fleetbase\Pallet\Models\SalesReturnLine;
 use Fleetbase\Pallet\Models\Shipment;
-use Fleetbase\Pallet\Models\Warehouse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +99,7 @@ class SalesReturns
 
     /**
      * @param array{lines: array, method?: string, window_start?: ?string, window_end?: ?string, warehouse_uuid?: ?string, settle_as?: string, fee_percent?: ?float, files?: string[], note?: ?string, tell?: bool} $data
-     *                                                                                                                                                                                                                      lines: item_uuid, lot, quantity, reason, condition
+     *                                                                                                                                                                                                                    lines: item_uuid, lot, quantity, reason, condition
      */
     public static function create(SalesOrder $order, array $data): SalesReturn
     {
@@ -199,7 +198,7 @@ class SalesReturns
 
     /**
      * @param array{lines: array<string, int>, missing?: array<string, string>, extras?: array, dock?: ?string} $data
-     *                                                                                                                 `lines`: units in hand per line; `missing`: `open` or `short` for a line that is not complete; `extras`: product_uuid, variant_uuid, lot, quantity and `then`: `add` or `quarantine`
+     *                                                                                                                `lines`: units in hand per line; `missing`: `open` or `short` for a line that is not complete; `extras`: product_uuid, variant_uuid, lot, quantity and `then`: `add` or `quarantine`
      */
     public static function receive(SalesReturn $return, array $data): SalesReturn
     {
@@ -239,8 +238,8 @@ class SalesReturns
                 // sent on this very order, only not announced: it is credited like the others
                 $of = $isKnown ? self::returnable($return->salesOrder)->first(fn ($one) => $one['can'] >= $got && $one['product']['uuid'] === $line->product_uuid && ($one['product']['variant_uuid'] ?? null) === $line->variant_uuid && (!$line->lot_number || $one['lot'] === $line->lot_number)) : null;
                 $of && $line->fill(['sales_order_item_uuid' => $of['item_uuid'], 'shipped' => $of['shipped'], 'lot_number' => $of['lot'], 'unit_price' => $of['unit_price'], 'is_extra' => false]);
-                $to      = $isKnown ? $bay : (Warehouses::defaultLocation($house, 'quarantine') ?? $bay);
-                $row     = self::bring($return, $line, $got, $to?->uuid, $isKnown ? "Return {$return->number}" : "Unknown, came with {$return->number}");
+                $to                   = $isKnown ? $bay : (Warehouses::defaultLocation($house, 'quarantine') ?? $bay);
+                $row                  = self::bring($return, $line, $got, $to?->uuid, $isKnown ? "Return {$return->number}" : "Unknown, came with {$return->number}");
                 $line->inventory_uuid = $row->uuid;
                 // unknown goods are decided in quality control, not on this return
                 $isKnown || $line->results = [['id' => (string) Str::uuid(), 'quantity' => $got, 'grade' => null, 'disposition' => 'quarantine', 'location_uuid' => $to?->uuid, 'files' => [], 'is_posted' => true, 'is_credited' => true, 'at' => now()->toIso8601String()]];
@@ -345,7 +344,7 @@ class SalesReturns
                     }
                     continue;
                 }
-                $name  = Fulfilment::thing($line->product, $line->variant)['name'];
+                $name   = Fulfilment::thing($line->product, $line->variant)['name'];
                 $drafts = collect((array) $data['lines'][$line->uuid])->map(fn ($result) => [
                     'id'            => (string) Str::uuid(), 'quantity' => max(0, (int) data_get($result, 'quantity')), 'grade' => in_array(data_get($result, 'grade'), self::GRADES, true) ? $result['grade'] : null, 'remark' => trim((string) data_get($result, 'remark')) ?: null, 'disposition' => in_array(data_get($result, 'disposition'), self::DISPOSITIONS, true) ? $result['disposition'] : null,
                     'location_uuid' => data_get($result, 'location_uuid') ?: null, 'files' => array_values(array_filter((array) data_get($result, 'files'), 'is_string')), 'is_posted' => false,
@@ -358,7 +357,7 @@ class SalesReturns
                         if (!$result['grade'] || !$result['disposition']) {
                             throw new \RuntimeException("{$name} needs a grade and a decision.");
                         }
-                        $done = self::put($return, $line, $result);
+                        $done                                            = self::put($return, $line, $result);
                         $result['disposition'] === 'restock' && $again[] = $line->product_uuid;
 
                         return array_merge($result, $done, ['is_posted' => true, 'at' => now()->toIso8601String(), 'by' => session('user')]);
@@ -567,7 +566,7 @@ class SalesReturns
         $return->loadMissing(['lines.product', 'lines.variant', 'salesOrder.customer', 'warehouse']);
         $order  = $return->salesOrder;
         $pickup = Delivery::find($return->fleetops_order_uuid);
-        $bins   = \Fleetbase\Pallet\Models\BinLocation::withOnly(['zone'])->whereIn('uuid', $return->lines->flatMap(fn ($line) => collect((array) $line->results)->pluck('location_uuid'))->filter()->unique())->get()->keyBy('uuid');
+        $bins   = BinLocation::withOnly(['zone'])->whereIn('uuid', $return->lines->flatMap(fn ($line) => collect((array) $line->results)->pluck('location_uuid'))->filter()->unique())->get()->keyBy('uuid');
 
         return self::row($return) + [
             'order_window' => self::window($order), 'contact' => Backorders::contact($order), 'warehouse' => ['uuid' => $return->warehouse_uuid, 'name' => $return->warehouse?->name], 'window' => [StockControl::at($return->window_start), StockControl::at($return->window_end)], 'settle_as' => $return->settle_as, 'fee_percent' => (float) $return->fee_percent, 'note' => $return->note, 'files' => self::files((array) data_get($return->meta, 'files')), 'carrier' => data_get($return->meta, 'carrier'), 'tracking_number' => data_get($return->meta, 'tracking_number'), 'carrier_label' => CarrierShipping::ofReturn($return),

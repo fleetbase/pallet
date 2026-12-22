@@ -312,7 +312,7 @@ class SupplierPrices
             $theirs = $values['supplier_sku'] ?? null;
             $ours   = $values['sku'] ?? null;
             $by     = match (true) {
-                isset($choices[$index])                                                     => 'choice',
+                isset($choices[$index])                                                      => 'choice',
                 $theirs && isset($byTheirs[mb_strtolower($theirs)])                          => 'supplier_sku',
                 $ours && isset($byOurs[mb_strtolower($ours)])                                => 'sku',
                 $theirs && isset($byOurs[mb_strtolower($theirs)])                            => 'sku',
@@ -469,7 +469,7 @@ class SupplierPrices
                 $values = $item['values'];
                 $row    = self::rowOf($supplier, Product::where('uuid', $item['product_uuid'])->firstOrFail());
                 $list   = array_filter([
-                    'unit_cost'    => $values['price'] ?? $row->unit_cost, 'currency' => $meta['currency'], 'price_list' => $meta['name'], 'valid_from' => $meta['valid_from'], 'pack_size' => $values['pack']['size'] ?? null, 'pack_name' => $values['pack']['name'] ?? null,
+                    'unit_cost'          => $values['price'] ?? $row->unit_cost, 'currency' => $meta['currency'], 'price_list' => $meta['name'], 'valid_from' => $meta['valid_from'], 'pack_size' => $values['pack']['size'] ?? null, 'pack_name' => $values['pack']['name'] ?? null,
                     'min_order_quantity' => $values['moq'] ?? null, 'lead_time_days' => $values['lead_time'] ?? null, 'supplier_sku' => $values['supplier_sku'] ?? null,
                 ], fn ($value) => $value !== null) + ['valid_to' => $meta['valid_to'], 'price_breaks' => $values['breaks'] ?: null];
                 $before[] = ['product_uuid' => $row->product_uuid, 'unit_cost' => $row->unit_cost, 'currency' => $row->currency, 'price_list' => $row->price_list];

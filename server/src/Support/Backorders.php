@@ -73,9 +73,9 @@ class Backorders
         })->filter(function ($row) use ($by) {
             $text = mb_strtolower(trim((string) ($by['query'] ?? '')));
             $kind = match (true) {
-                !$row['decision']                                        => 'undecided',
+                !$row['decision']                                            => 'undecided',
                 ($row['decision']['substitute']['status'] ?? '') === 'asked' => 'asked',
-                default                                                  => $row['decision']['kind'],
+                default                                                      => $row['decision']['kind'],
             };
 
             return (empty($by['decision']) || $by['decision'] === $kind) && (empty($by['covered']) || ($by['covered'] === 'po') === (bool) $row['cover']) && (empty($by['warehouse']) || $by['warehouse'] === ($row['warehouse']['uuid'] ?? null)) && (empty($by['channel']) || $by['channel'] === $row['order']['channel'])
@@ -86,7 +86,7 @@ class Backorders
     /** What the three cards under the list say. */
     public static function summary(Collection $rows): array
     {
-        $part = fn ($some) => ['orders' => $some->pluck('order.uuid')->unique()->count(), 'units' => (int) $some->sum('short'), 'lines' => $some->count()];
+        $part  = fn ($some) => ['orders' => $some->pluck('order.uuid')->unique()->count(), 'units' => (int) $some->sum('short'), 'lines' => $some->count()];
         $asked = $rows->filter(fn ($row) => ($row['decision']['substitute']['status'] ?? '') === 'asked');
         $po    = $rows->diffKeys($asked)->filter(fn ($row) => $row['cover'] && $row['decision']);
 
@@ -221,7 +221,7 @@ class Backorders
                 return self::offer($order, $item, $short, $data);
             }
             if ($kind === 'complete') {
-                $to = !empty($data['ship_by']) ? Carbon::parse($data['ship_by']) : ($cover && $cover['expected'] ? Carbon::parse($cover['expected'])->addDay() : null);
+                $to                  = !empty($data['ship_by']) ? Carbon::parse($data['ship_by']) : ($cover && $cover['expected'] ? Carbon::parse($cover['expected'])->addDay() : null);
                 $base['ship_by_was'] = $order->expected_delivery_at ? Carbon::parse($order->expected_delivery_at)->format('Y-m-d') : null;
                 $order->fill(['allow_partial' => false] + ($to ? ['expected_delivery_at' => $to] : []))->save();
             } elseif ($kind === 'partial') {
@@ -283,8 +283,8 @@ class Backorders
     public static function agree(SalesOrder $order, SalesOrderItem $item, string $how = 'phone'): array
     {
         return DB::transaction(function () use ($order, $item, $how) {
-            $item               = self::asked($item);
-            $decision           = $item->decision;
+            $item                   = self::asked($item);
+            $decision               = $item->decision;
             $decision['substitute'] = array_diff_key(array_merge($decision['substitute'], ['status' => 'approved', 'how' => $how, 'answered_at' => now()->toIso8601String()]), ['token' => 1]);
             $item->update(['decision' => $decision]);
             Selling::log($order, 'Substitute approved', 'status', ['line' => data_get($decision, 'substitute.original.name'), 'with' => Selling::line($item)['name'], 'how' => $how]);

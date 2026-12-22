@@ -10,11 +10,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * Wave rules somebody kept to use again.
  *
- * @property ?string $uuid
- * @property ?string $name
- * @property ?array $rules
- * @property ?array $options
- * @property ?string $created_by_uuid
+ * @property ?string                     $uuid
+ * @property ?string                     $name
+ * @property ?array                      $rules
+ * @property ?array                      $options
+ * @property ?string                     $created_by_uuid
  * @property ?\Illuminate\Support\Carbon $created_at
  */
 class WaveTemplate extends Model

@@ -13,25 +13,25 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * A carton of an order. `status`: open or closed. Sizes are in centimetres and weights in kilograms.
  *
- * @property ?string $uuid
- * @property ?string $public_id
- * @property ?string $sales_order_uuid
- * @property ?string $packing_uuid
- * @property ?string $shipment_uuid
- * @property ?string $warehouse_uuid
- * @property ?int $number
- * @property ?string $status
- * @property ?string $box
- * @property ?float $length
- * @property ?float $width
- * @property ?float $height
- * @property ?float $weight
- * @property ?float $expected_weight
- * @property ?string $accepted_by_uuid
+ * @property ?string                     $uuid
+ * @property ?string                     $public_id
+ * @property ?string                     $sales_order_uuid
+ * @property ?string                     $packing_uuid
+ * @property ?string                     $shipment_uuid
+ * @property ?string                     $warehouse_uuid
+ * @property ?int                        $number
+ * @property ?string                     $status
+ * @property ?string                     $box
+ * @property ?float                      $length
+ * @property ?float                      $width
+ * @property ?float                      $height
+ * @property ?float                      $weight
+ * @property ?float                      $expected_weight
+ * @property ?string                     $accepted_by_uuid
  * @property ?\Illuminate\Support\Carbon $closed_at
- * @property ?string $closed_by_uuid
+ * @property ?string                     $closed_by_uuid
  * @property ?\Illuminate\Support\Carbon $label_printed_at
- * @property ?array $meta
+ * @property ?array                      $meta
  * @property ?\Illuminate\Support\Carbon $created_at
  */
 class Package extends Model

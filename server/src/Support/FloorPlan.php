@@ -20,7 +20,7 @@ class FloorPlan
 {
     public const KINDS = ['zone', 'rack', 'dock'];
     /** Metres: how far from the corner a shape may stand, and how small or large it may be. */
-    public const REACH = 2000;
+    public const REACH    = 2000;
     public const SMALLEST = 0.5;
     public const LARGEST  = 1000;
 
@@ -130,8 +130,8 @@ class FloorPlan
 
         DB::transaction(function () use ($warehouse, $kept, $at) {
             // only this key of `meta` is written, on the row as it is now: rules, docks and labels live beside it
-            $row    = Warehouse::withOnly([])->where('uuid', $warehouse->uuid)->lockForUpdate()->firstOrFail();
-            $before = count((array) data_get($row->meta, 'floor_plan.shapes', []));
+            $row       = Warehouse::withOnly([])->where('uuid', $warehouse->uuid)->lockForUpdate()->firstOrFail();
+            $before    = count((array) data_get($row->meta, 'floor_plan.shapes', []));
             $row->meta = array_merge((array) $row->meta, ['floor_plan' => ['version' => 1, 'unit' => 'm', 'shapes' => $kept, 'saved_at' => $at, 'saved_by_uuid' => session('user')]]);
             $row->save();
             $warehouse->meta = $row->meta;

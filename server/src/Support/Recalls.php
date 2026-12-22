@@ -93,7 +93,7 @@ class Recalls
         $batch->loadMissing('product');
 
         return strtr($text, [
-            '{name}'  => ($recipient['name'] ?? null) ?: 'there', '{units}' => number_format((int) ($recipient['units'] ?? 0)), '{product}' => $batch->product?->name ?? 'the product', '{lot}' => $batch->batch_number,
+            '{name}'   => ($recipient['name'] ?? null) ?: 'there', '{units}' => number_format((int) ($recipient['units'] ?? 0)), '{product}' => $batch->product?->name ?? 'the product', '{lot}' => $batch->batch_number,
             '{orders}' => implode(', ', (array) ($recipient['orders'] ?? [])) ?: 'your order', '{company}' => self::company($batch),
         ]);
     }

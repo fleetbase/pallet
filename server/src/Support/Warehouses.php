@@ -29,11 +29,11 @@ class Warehouses
     public const OPEN_PURCHASE = ['pending', 'approved', 'ordered', 'sent', 'confirmed', 'partial', 'partially_received'];
     /** The open purchase orders whose units are on their way: an approved one is not with the supplier yet. */
     public const INCOMING_PURCHASE = ['pending', 'ordered', 'sent', 'confirmed', 'partial', 'partially_received'];
-    public const OPEN_SALES    = ['pending', 'confirmed', 'processing', 'partial', 'partially_fulfilled', 'allocated'];
-    public const OPEN_PICKING  = ['pending', 'released', 'assigned', 'in_progress'];
-    public const OPEN_COUNTS   = ['pending', 'scheduled', 'in_progress', 'counted', 'review'];
-    public const OPEN_TRANSFER = ['requested', 'pending', 'approved', 'in_transit', 'shipped'];
-    public const IN_TRANSIT    = ['in_transit', 'shipped'];
+    public const OPEN_SALES        = ['pending', 'confirmed', 'processing', 'partial', 'partially_fulfilled', 'allocated'];
+    public const OPEN_PICKING      = ['pending', 'released', 'assigned', 'in_progress'];
+    public const OPEN_COUNTS       = ['pending', 'scheduled', 'in_progress', 'counted', 'review'];
+    public const OPEN_TRANSFER     = ['requested', 'pending', 'approved', 'in_transit', 'shipped'];
+    public const IN_TRANSIT        = ['in_transit', 'shipped'];
 
     /** Zones a new warehouse can start with: code, name, type, temperature controlled. */
     public const STARTS = [

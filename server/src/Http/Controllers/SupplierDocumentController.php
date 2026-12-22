@@ -63,7 +63,7 @@ class SupplierDocumentController extends Controller
         $shown  = $rows->forPage($page, $limit)->values();
 
         return response()->json(['data' => $shown, 'meta' => [
-            'total' => $rows->count(), 'from' => $shown->isEmpty() ? null : ($page - 1) * $limit + 1, 'to' => $shown->isEmpty() ? null : ($page - 1) * $limit + $shown->count(), 'current_page' => $page, 'last_page' => max(1, (int) ceil($rows->count() / $limit)), 'per_page' => $limit,
+            'total'  => $rows->count(), 'from' => $shown->isEmpty() ? null : ($page - 1) * $limit + 1, 'to' => $shown->isEmpty() ? null : ($page - 1) * $limit + $shown->count(), 'current_page' => $page, 'last_page' => max(1, (int) ceil($rows->count() / $limit)), 'per_page' => $limit,
             'active' => $rows->where('status', 'active')->count(), 'values' => $values, 'on_time' => ($rated = $rows->whereNotNull('on_time'))->isEmpty() ? null : (int) round($rated->avg('on_time')),
         ]]);
     }

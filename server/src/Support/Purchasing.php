@@ -48,7 +48,7 @@ class Purchasing
     public static function stage(PurchaseOrder $order, ?int $lines = null): string
     {
         return match ($order->status) {
-            null, '', 'pending' => ($lines ?? $order->items->count()) > 0 ? 'sent' : 'draft',
+            null, '', 'pending'  => ($lines ?? $order->items->count()) > 0 ? 'sent' : 'draft',
             'ordered'            => 'sent',
             'partially_received' => 'partial',
             default              => $order->status,
@@ -78,7 +78,7 @@ class Purchasing
             $whole = round((int) data_get($line, 'quantity', 0) * (float) data_get($line, 'unit_cost', 0));
             $kept  = self::net($line);
             $gross += $whole;
-            $net   += $kept;
+            $net += $kept;
             $units += (int) data_get($line, 'quantity', 0);
             $rate   = (float) data_get($line, 'tax_rate', 0);
             if ($rate > 0) {
@@ -413,9 +413,9 @@ class Purchasing
             $after  = self::snapshot($copy);
             $again  = self::needsApprovalAgain($before['totals']['total'], $after['totals']['total']);
             $result = [
-                'changes' => self::changes($before, $after), 'before' => Arr::only($before['totals'], ['total', 'tax', 'taxes']), 'after' => Arr::only($after['totals'], ['total', 'tax', 'taxes']),
-                'percent' => $before['totals']['total'] > 0 ? round(($after['totals']['total'] - $before['totals']['total']) / $before['totals']['total'] * 100, 1) : null,
-                'limit'   => (float) PalletSettings::get('purchasing.approval.again_over', 5), 'needs_approval' => $again, 'steps' => $again ? PurchaseApprovals::plan($copy->fresh()) : [],
+                'changes'  => self::changes($before, $after), 'before' => Arr::only($before['totals'], ['total', 'tax', 'taxes']), 'after' => Arr::only($after['totals'], ['total', 'tax', 'taxes']),
+                'percent'  => $before['totals']['total'] > 0 ? round(($after['totals']['total'] - $before['totals']['total']) / $before['totals']['total'] * 100, 1) : null,
+                'limit'    => (float) PalletSettings::get('purchasing.approval.again_over', 5), 'needs_approval' => $again, 'steps' => $again ? PurchaseApprovals::plan($copy->fresh()) : [],
                 'incoming' => collect(self::changes($before, $after))->whereNotNull('line')->whereIn('field', ['quantity', 'added', 'removed'])->map(fn ($row) => ['line' => $row['line'], 'units' => (int) ($row['field'] === 'quantity' ? $row['to'] - $row['from'] : ($row['field'] === 'added' ? $row['to']['quantity'] : -1 * $row['from']['quantity']))])->values()->all(),
             ];
         } finally {
@@ -541,7 +541,7 @@ class Purchasing
     public static function moveExpected(PurchaseOrder $order, string $date, ?string $why = null): void
     {
         $from                         = $order->expected_delivery_at?->format('Y-m-d');
-        $order->expected_delivery_at = Carbon::parse($date);
+        $order->expected_delivery_at  = Carbon::parse($date);
         $order->save();
         self::log($order, 'Expected date moved', 'changed', ['changes' => [['line' => null, 'field' => 'expected_at', 'from' => $from, 'to' => $order->expected_delivery_at->format('Y-m-d'), 'value' => 0]]], $why);
     }

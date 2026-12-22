@@ -16,47 +16,47 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * `status`: waiting (handed over, stock leaves when the driver collects), held (it could not be posted), shipped,
  * delivered or cancelled. `method`: own_fleet, carrier or pickup. `post_at`: collection or now.
  *
- * @property ?string $uuid
- * @property ?string $public_id
- * @property ?string $number
- * @property ?string $sales_order_uuid
- * @property ?string $warehouse_uuid
- * @property ?string $customer_uuid
- * @property ?string $status
- * @property ?string $method
- * @property ?string $post_at
- * @property ?string $carrier
- * @property ?string $service
- * @property ?string $tracking_number
- * @property ?string $tracking_url
- * @property ?float $price
- * @property ?float $insured
- * @property ?string $currency
+ * @property ?string                     $uuid
+ * @property ?string                     $public_id
+ * @property ?string                     $number
+ * @property ?string                     $sales_order_uuid
+ * @property ?string                     $warehouse_uuid
+ * @property ?string                     $customer_uuid
+ * @property ?string                     $status
+ * @property ?string                     $method
+ * @property ?string                     $post_at
+ * @property ?string                     $carrier
+ * @property ?string                     $service
+ * @property ?string                     $tracking_number
+ * @property ?string                     $tracking_url
+ * @property ?float                      $price
+ * @property ?float                      $insured
+ * @property ?string                     $currency
  * @property ?\Illuminate\Support\Carbon $ship_on
  * @property ?\Illuminate\Support\Carbon $expected_at
  * @property ?\Illuminate\Support\Carbon $window_start
  * @property ?\Illuminate\Support\Carbon $window_end
- * @property ?string $dock
- * @property ?string $fleetops_order_uuid
- * @property ?string $driver
- * @property ?int $units
- * @property ?string $created_by_uuid
+ * @property ?string                     $dock
+ * @property ?string                     $fleetops_order_uuid
+ * @property ?string                     $driver
+ * @property ?int                        $units
+ * @property ?string                     $created_by_uuid
  * @property ?\Illuminate\Support\Carbon $posted_at
- * @property ?string $posted_by_uuid
+ * @property ?string                     $posted_by_uuid
  * @property ?\Illuminate\Support\Carbon $delivered_at
- * @property ?array $problem
- * @property ?array $approval
- * @property ?array $meta
+ * @property ?array                      $problem
+ * @property ?array                      $approval
+ * @property ?array                      $meta
  * @property ?\Illuminate\Support\Carbon $created_at
- * @property ?string $carrier_key the carrier an extension brought, when it booked this; null when the carrier was typed
- * @property ?string $carrier_account_uuid
- * @property ?string $carrier_kind parcel or courier
- * @property ?string $carrier_reference the carrier's own id of the booking
- * @property ?string $carrier_state booking, booked or voided
- * @property ?string $carrier_status where the carrier says it is: see Carriers\TrackingStatus
+ * @property ?string                     $carrier_key          the carrier an extension brought, when it booked this; null when the carrier was typed
+ * @property ?string                     $carrier_account_uuid
+ * @property ?string                     $carrier_kind         parcel or courier
+ * @property ?string                     $carrier_reference    the carrier's own id of the booking
+ * @property ?string                     $carrier_state        booking, booked or voided
+ * @property ?string                     $carrier_status       where the carrier says it is: see Carriers\TrackingStatus
  * @property ?\Illuminate\Support\Carbon $carrier_status_at
  * @property ?\Illuminate\Support\Carbon $tracked_at
- * @property ?array $carrier_data
+ * @property ?array                      $carrier_data
  */
 class Shipment extends Model
 {

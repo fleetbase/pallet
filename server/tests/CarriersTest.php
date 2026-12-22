@@ -6,9 +6,8 @@ use Fleetbase\Carriers\Tracking;
 use Fleetbase\Carriers\TrackingEvent;
 use Fleetbase\Carriers\TrackingStatus;
 use Fleetbase\Carriers\WebhookRequest;
-use Fleetbase\Pallet\Http\Controllers\CarrierController;
-use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Models\CarrierAccount;
+use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\CarrierDocument;
 use Fleetbase\Pallet\Models\CarrierEvent;
 use Fleetbase\Pallet\Models\Inventory;
@@ -66,7 +65,7 @@ beforeEach(function () {
         $bin     = BinLocation::create(['company_uuid' => $this->company, 'warehouse_uuid' => $this->warehouse->uuid, 'bin_number' => 'B-' . Str::random(4), 'barcode' => 'BIN-' . Str::random(6)]);
         $row     = Inventory::create(['company_uuid' => $this->company, 'product_uuid' => $product->uuid, 'warehouse_uuid' => $this->warehouse->uuid, 'bin_location_uuid' => $bin->uuid, 'quantity' => 8, 'reserved_quantity' => 0, 'available_quantity' => 8, 'status' => 'active', 'unit_cost' => 300]);
         $order   = SalesOrder::create(['company_uuid' => $this->company, 'warehouse_uuid' => $this->warehouse->uuid, 'currency' => 'SGD', 'status' => 'confirmed', 'allow_partial' => true, 'order_number' => 'SO-' . Str::upper(Str::random(8)),
-            'ship_to'      => $shipTo + ['name' => 'Ada Tan', 'line' => '10 Bayfront Avenue', 'city' => 'Singapore', 'postcode' => '018956', 'country' => 'SG', 'lat' => 1.2834, 'lng' => 103.8607, 'phone' => '+6560000000']]);
+            'ship_to'                                 => $shipTo + ['name' => 'Ada Tan', 'line' => '10 Bayfront Avenue', 'city' => 'Singapore', 'postcode' => '018956', 'country' => 'SG', 'lat' => 1.2834, 'lng' => 103.8607, 'phone' => '+6560000000']]);
         SalesOrderItem::create(['company_uuid' => $this->company, 'sales_order_uuid' => $order->uuid, 'product_uuid' => $product->uuid, 'warehouse_uuid' => $this->warehouse->uuid, 'quantity' => $units, 'quantity_fulfilled' => 0, 'unit_price' => 1000, 'status' => 'pending']);
         $list = PickList::where('uuid', Picking::make([$order->uuid])['lists'][0]['uuid'])->first();
         Picking::start($list);
@@ -187,13 +186,13 @@ test('carriers: an account can use credentials another product keeps, without a 
 test('carriers: rates come from every connected account, and one that fails does not stop the others', function () {
     Carriers::register(FakeParcelCarrier::class);
     Carriers::register(FakeCourier::class);
-    $parcel  = ($this->connect)('test-parcel', ['name' => 'Parcel main']);
-    $broken  = ($this->connect)('test-parcel', ['name' => 'Parcel second']);
-    $courier = ($this->connect)('test-courier');
-    [$order] = ($this->packed)();
+    $parcel                                                 = ($this->connect)('test-parcel', ['name' => 'Parcel main']);
+    $broken                                                 = ($this->connect)('test-parcel', ['name' => 'Parcel second']);
+    $courier                                                = ($this->connect)('test-courier');
+    [$order]                                                = ($this->packed)();
     FakeParcelCarrier::$fails["rates:{$broken->public_id}"] = CarrierException::refused('No service to this postcode.');
-    $sheet = Shipping::sheet($order);
-    $found = ($this->rates)($order);
+    $sheet                                                  = Shipping::sheet($order);
+    $found                                                  = ($this->rates)($order);
     expect($sheet['carriers']['installed'])->toBe(2)->and(array_column($sheet['carriers']['accounts'], 'name'))->toBe(['Parcel main', 'Parcel second', 'Test Courier'])
         ->and($found['asked'])->toBe(3)->and(array_column($found['rates'], 'service'))->toBe(['bike', 'economy', 'express'])->and(array_column($found['rates'], 'price'))->toBe([1200, 1250, 2600])
         ->and(array_column($found['rates'], 'currency'))->toBe(['SGD', 'EUR', 'EUR'])->and($found['rates'][1]['account'])->toBe(['id' => $parcel->public_id, 'name' => 'Parcel main'])->and($found['rates'][0]['kind'])->toBe('courier')
@@ -240,9 +239,9 @@ test('carriers: rates are refused in plain words when a carrier lacks what it ne
 
 test('carriers: booking a rate makes the shipment with its cost, tracking and a label a carton, once', function () {
     Carriers::register(FakeParcelCarrier::class);
-    $account = ($this->connect)('test-parcel', ['options' => ['label_format' => 'zpl']]);
+    $account       = ($this->connect)('test-parcel', ['options' => ['label_format' => 'zpl']]);
     [$order, $row] = ($this->packed)();
-    $told = [];
+    $told          = [];
     Extensions::add(Extensions::SHIPMENT_EVENTS, 'test', function (Shipment $shipment, string $event) use (&$told) { $told[] = [$event, $shipment->price === null ? null : (int) $shipment->price, $shipment->tracking_number]; });
     $rate     = collect(($this->rates)($order)['rates'])->firstWhere('service', 'express');
     $shipment = Shipping::ship($order, ['method' => 'carrier', 'rate' => $rate['id'], 'price' => 1, 'carrier' => 'Typed over', 'tracking_number' => 'TYPED']);
@@ -295,8 +294,8 @@ test('carriers: a rate is booked as it was quoted, for the cartons it was quoted
 test('carriers: when the carrier refuses the booking nothing ships, and the cartons wait for another try', function () {
     Carriers::register(FakeParcelCarrier::class);
     ($this->connect)('test-parcel');
-    [$order, $row] = ($this->packed)();
-    $rate = ($this->rates)($order)['rates'][0];
+    [$order, $row]                    = ($this->packed)();
+    $rate                             = ($this->rates)($order)['rates'][0];
     FakeParcelCarrier::$fails['book'] = CarrierException::refused('The receiver’s postcode is not served.');
     expect(fn () => Shipping::ship($order, ['method' => 'carrier', 'rate' => $rate['id']]))->toThrow(RuntimeException::class, 'Test Parcel: The receiver’s postcode is not served.');
     $failed = Shipment::first();
@@ -304,7 +303,7 @@ test('carriers: when the carrier refuses the booking nothing ships, and the cart
         ->and(Package::where('sales_order_uuid', $order->uuid)->whereNull('shipment_uuid')->count())->toBe(1)->and(Shipping::refusal($order->fresh()))->toBeNull();
 
     FakeParcelCarrier::$fails = [];
-    $shipment = Shipping::ship($order->fresh(), ['method' => 'carrier', 'rate' => $rate['id']]);
+    $shipment                 = Shipping::ship($order->fresh(), ['method' => 'carrier', 'rate' => $rate['id']]);
     expect($shipment->status)->toBe('shipped')->and($shipment->carrier_state)->toBe('booked')->and((int) $row->fresh()->quantity)->toBe(3);
 });
 
@@ -312,7 +311,7 @@ test('carriers: a carrier that does not answer may have taken it: the shipment w
     Carriers::register(FakeParcelCarrier::class);
     ($this->connect)('test-parcel');
     [$order, $row] = ($this->packed)();
-    $rate = ($this->rates)($order)['rates'][0];
+    $rate          = ($this->rates)($order)['rates'][0];
     // a driver that breaks is not a refusal by the carrier: its own text does not reach the screen, and nobody knows what the carrier did
     FakeParcelCarrier::$fails['book'] = new ErrorException('cURL error 28 with a key in it');
     expect(fn () => Shipping::ship($order, ['method' => 'carrier', 'rate' => $rate['id']]))->toThrow(Fleetbase\Pallet\Support\CarrierUnanswered::class, 'did not answer, so it is not known whether it took');
@@ -329,10 +328,10 @@ test('carriers: a carrier that does not answer may have taken it: the shipment w
     expect(array_map(fn ($call) => $call[2]->reference, ($this->calls)('book')))->toBe([$waiting->uuid, $waiting->uuid])->and(array_column(($this->calls)('find'), 2))->toBe([$waiting->uuid]);
 
     // it had taken it the first time: asked by the reference it says so, and it is not booked again
-    FakeParcelCarrier::$fails = [];
-    FakeParcelCarrier::$finds = true;
+    FakeParcelCarrier::$fails                    = [];
+    FakeParcelCarrier::$finds                    = true;
     FakeParcelCarrier::$bookings[$waiting->uuid] = new Fleetbase\Carriers\Booking('BK-FIRST', 'TRKFIRST', null, [new Fleetbase\Carriers\Label('pdf', 'the first label', null, 'CTN-1', 'TRK-CTN-1')], 2600, 'EUR', 'express');
-    $booked = CarrierShipping::bookAgain($waiting->fresh());
+    $booked                                      = CarrierShipping::bookAgain($waiting->fresh());
     expect(($this->calls)('book'))->toHaveCount(2)->and($booked->carrier_reference)->toBe('BK-FIRST')->and($booked->carrier_state)->toBe('booked')->and($booked->status)->toBe('shipped')->and((int) $row->fresh()->quantity)->toBe(3)
         ->and(data_get($booked->carrier_data, 'unanswered_at'))->toBeNull()->and(Shipping::show($booked)['booking']['is_unanswered'])->toBeFalse()->and(CarrierDocument::where('shipment_uuid', $booked->uuid)->count())->toBe(1);
 });
@@ -340,39 +339,39 @@ test('carriers: a carrier that does not answer may have taken it: the shipment w
 test('carriers: a carrier that cannot be asked by reference is booked again with the same one, and another rate first asks the first carrier', function () {
     Carriers::register(FakeParcelCarrier::class);
     ($this->connect)('test-parcel');
-    [$order] = ($this->packed)();
-    $rates = ($this->rates)($order)['rates'];
+    [$order]                          = ($this->packed)();
+    $rates                            = ($this->rates)($order)['rates'];
     FakeParcelCarrier::$fails['book'] = CarrierException::unavailable();
     expect(fn () => Shipping::ship($order, ['method' => 'carrier', 'rate' => $rates[0]['id']]))->toThrow(Fleetbase\Pallet\Support\CarrierUnanswered::class);
-    $waiting = Shipment::first();
+    $waiting                  = Shipment::first();
     FakeParcelCarrier::$fails = [];
     // somebody chooses another rate: the first carrier had taken it, so that booking stands and no second one is made
-    FakeParcelCarrier::$finds = true;
+    FakeParcelCarrier::$finds                    = true;
     FakeParcelCarrier::$bookings[$waiting->uuid] = new Fleetbase\Carriers\Booking('BK-FIRST', 'TRKFIRST');
-    $other  = collect(CarrierShipping::rates($order->fresh(), Package::where('shipment_uuid', $waiting->uuid)->get())['rates'])->firstWhere('service', $rates[0]['service'] === 'express' ? 'economy' : 'express');
-    $booked = CarrierShipping::bookAgain($waiting->fresh(), ['rate' => $other['id']]);
+    $other                                       = collect(CarrierShipping::rates($order->fresh(), Package::where('shipment_uuid', $waiting->uuid)->get())['rates'])->firstWhere('service', $rates[0]['service'] === 'express' ? 'economy' : 'express');
+    $booked                                      = CarrierShipping::bookAgain($waiting->fresh(), ['rate' => $other['id']]);
     expect($booked->carrier_reference)->toBe('BK-FIRST')->and(($this->calls)('book'))->toHaveCount(1)->and($booked->service)->not->toBe($other['service_name']);
     // a shipment that waits unanswered can be cancelled here: the words say to look at the carrier first
-    [$again] = ($this->packed)();
-    FakeParcelCarrier::$finds = false;
+    [$again]                          = ($this->packed)();
+    FakeParcelCarrier::$finds         = false;
     FakeParcelCarrier::$fails['book'] = CarrierException::unavailable();
     expect(fn () => Shipping::ship($again, ['method' => 'carrier', 'rate' => ($this->rates)($again)['rates'][0]['id']]))->toThrow(Fleetbase\Pallet\Support\CarrierUnanswered::class, 'own account before shipping another way');
     FakeParcelCarrier::$fails = [];
-    $second = Shipment::orderByDesc('id')->first();
-    $done   = CarrierShipping::bookAgain($second);
+    $second                   = Shipment::orderByDesc('id')->first();
+    $done                     = CarrierShipping::bookAgain($second);
     expect($done->carrier_state)->toBe('booked')->and(array_column(($this->calls)('find'), 2))->toContain($second->uuid)->and(collect(($this->calls)('book'))->filter(fn ($call) => $call[2]->reference === $second->uuid))->toHaveCount(2);
 });
 
 test('carriers: times keep their moment whatever zone the carrier gave them in', function () {
     Carriers::register(FakeParcelCarrier::class);
     ($this->connect)('test-parcel');
-    [$order] = ($this->packed)();
+    [$order]  = ($this->packed)();
     $shipment = Shipping::ship($order, ['method' => 'carrier', 'rate' => ($this->rates)($order)['rates'][0]['id']]);
     CarrierEvent::where('shipment_uuid', $shipment->uuid)->update(['occurred_at' => now()->subDay()]);
-    $at = Illuminate\Support\Carbon::parse(now()->subHours(2)->setTimezone('+08:00')->format('Y-m-d\TH:i:sP'));
+    $at                          = Illuminate\Support\Carbon::parse(now()->subHours(2)->setTimezone('+08:00')->format('Y-m-d\TH:i:sP'));
     FakeParcelCarrier::$tracking = new Tracking(TrackingStatus::IN_TRANSIT, [new TrackingEvent(TrackingStatus::IN_TRANSIT, 'Picked up', $at)], Illuminate\Support\Carbon::parse(now()->addDay()->setTimezone('-05:00')->format('Y-m-d\TH:i:sP')));
-    $shipment = CarrierTracking::poll($shipment->fresh())->fresh();
-    $event    = CarrierEvent::where('shipment_uuid', $shipment->uuid)->where('source', 'poll')->first();
+    $shipment                    = CarrierTracking::poll($shipment->fresh())->fresh();
+    $event                       = CarrierEvent::where('shipment_uuid', $shipment->uuid)->where('source', 'poll')->first();
     expect($at->getOffset())->toBe(8 * 3600)->and(abs($event->occurred_at->getTimestamp() - $at->getTimestamp()))->toBeLessThan(2)->and(abs($shipment->carrier_status_at->getTimestamp() - $at->getTimestamp()))->toBeLessThan(2)
         ->and(abs($shipment->expected_at->getTimestamp() - now()->addDay()->getTimestamp()))->toBeLessThan(5);
 });
@@ -380,7 +379,7 @@ test('carriers: times keep their moment whatever zone the carrier gave them in',
 test('carriers: updates that arrive out of order change nothing, and a booking the carrier cancelled to replace it comes back under the new reference', function () {
     Carriers::register(FakeParcelCarrier::class);
     ($this->connect)('test-parcel');
-    [$order] = ($this->packed)();
+    [$order]  = ($this->packed)();
     $shipment = Shipping::ship($order, ['method' => 'carrier', 'rate' => ($this->rates)($order)['rates'][0]['id']]);
     $old      = $shipment->carrier_reference;
     $push     = fn (Tracking $update) => CarrierTracking::push('test-parcel', $this->company, $update);
@@ -413,7 +412,7 @@ test('carriers: updates that arrive out of order change nothing, and a booking t
 test('carriers: a pickup gets the parcels of its booking and can be taken back, alone or with the booking', function () {
     Carriers::register(FakeParcelCarrier::class);
     ($this->connect)('test-parcel');
-    [$order] = ($this->packed)();
+    [$order]  = ($this->packed)();
     $shipment = Shipping::ship($order, ['method' => 'carrier', 'rate' => ($this->rates)($order)['rates'][0]['id']]);
     $window   = ['from' => now()->addHour()->toIso8601String(), 'until' => now()->addHours(4)->toIso8601String()];
     $with     = CarrierShipping::pickup($shipment, $window);
@@ -439,7 +438,7 @@ test('carriers: a pickup gets the parcels of its booking and can be taken back, 
 });
 
 test('carriers: tracking numbers a parcel, papers that come later, customs choices and what a carrier needs of the sender', function () {
-    Carriers::register($driver = new class() extends FakeParcelCarrier {
+    Carriers::register($driver = new class extends FakeParcelCarrier {
         public static array $needs = [];
 
         public function profile(): Fleetbase\Carriers\CarrierProfile
@@ -452,6 +451,7 @@ test('carriers: tracking numbers a parcel, papers that come later, customs choic
         public function book(Fleetbase\Carriers\Account $account, Fleetbase\Carriers\ShipmentRequest $request, Fleetbase\Carriers\Rate $rate): Fleetbase\Carriers\Booking
         {
             $this->called('book', $account, $request, $rate);
+
             // one file for every parcel: their numbers come beside it
             return new Fleetbase\Carriers\Booking('BK-ONE', 'WAYBILL1', null, [new Fleetbase\Carriers\Label('pdf', 'every label')], parcels: array_combine(array_map(fn ($parcel) => $parcel->reference, $request->parcels), array_map(fn ($parcel) => 'PIECE-' . $parcel->reference, $request->parcels)));
         }
@@ -468,7 +468,7 @@ test('carriers: tracking numbers a parcel, papers that come later, customs choic
     // across a border the receiver pays them unless somebody says otherwise, and what was said is booked with
     $order->update(['ship_to' => ['country' => 'MY', 'city' => 'Johor Bahru', 'postcode' => '80000'] + (array) $order->ship_to]);
     ($this->rates)($order->fresh());
-    $rate = ($this->rates)($order->fresh(), ['incoterm' => 'ddp', 'export_reason' => 'Sample'])['rates'][0];
+    $rate             = ($this->rates)($order->fresh(), ['incoterm' => 'ddp', 'export_reason' => 'Sample'])['rates'][0];
     [, $usual, $said] = array_column(($this->calls)('rates'), 2);
     expect([$usual->incoterm, $usual->exportReason, $said->incoterm, $said->exportReason])->toBe(['DAP', 'sale', 'DDP', 'sample'])->and(CarrierShipping::forSheet($order->fresh())['is_abroad'])->toBeTrue();
     $shipment = Shipping::ship($order->fresh(), ['method' => 'carrier', 'rate' => $rate['id']]);
@@ -488,7 +488,7 @@ test('carriers: tracking numbers a parcel, papers that come later, customs choic
 
     // what a carrier needs of the sender is asked for in words
     $driver::$needs = [Fleetbase\Carriers\Requirement::FROM_CITY, Fleetbase\Carriers\Requirement::FROM_PHONE];
-    [$next] = ($this->packed)();
+    [$next]         = ($this->packed)();
     DB::table('places')->where('company_uuid', $this->company)->update(['city' => null]);
     expect(($this->rates)(SalesOrder::where('uuid', $next->uuid)->first())['failures'][0]['message'])->toContain('Ship DC’s address has no city. Add it to the warehouse.')->toContain('has no phone number');
     DB::table('places')->where('company_uuid', $this->company)->update(['city' => 'Singapore', 'phone' => '+6561111111']);
@@ -498,7 +498,7 @@ test('carriers: tracking numbers a parcel, papers that come later, customs choic
 test('carriers: an account can be connected with a note, and an extension with its own listener gets the account by its id', function () {
     Carriers::register(FakeParcelCarrier::class);
     FakeParcelCarrier::$says = CarrierException::notice('Test Parcel could not reach this server, so shipments are followed by asking.');
-    $account = ($this->connect)('test-parcel');
+    $account                 = ($this->connect)('test-parcel');
     expect($account->status)->toBe('connected')->and(CarrierAccounts::shape($account))->note->toBe('Test Parcel could not reach this server, so shipments are followed by asking.')->status->toBe('connected');
     // saved again without the trouble, the note goes
     FakeParcelCarrier::$says = null;
@@ -519,12 +519,12 @@ test('carriers: an account can be connected with a note, and an extension with i
 test('carriers: voiding a booking tells the carrier and takes the shipment back, or says why it cannot', function () {
     Carriers::register(FakeParcelCarrier::class);
     ($this->connect)('test-parcel');
-    [$order, $row] = ($this->packed)();
-    $shipment = Shipping::ship($order, ['method' => 'carrier', 'rate' => ($this->rates)($order)['rates'][0]['id']]);
+    [$order, $row]                      = ($this->packed)();
+    $shipment                           = Shipping::ship($order, ['method' => 'carrier', 'rate' => ($this->rates)($order)['rates'][0]['id']]);
     FakeParcelCarrier::$fails['cancel'] = CarrierException::refused('It was collected already.');
     expect(fn () => CarrierShipping::void($shipment->fresh()))->toThrow(RuntimeException::class, 'Test Parcel: It was collected already.')->and($shipment->fresh()->carrier_state)->toBe('booked');
     FakeParcelCarrier::$fails = [];
-    $did = CarrierShipping::void($shipment->fresh());
+    $did                      = CarrierShipping::void($shipment->fresh());
     expect($did['then'])->toBe('undone')->and(($this->calls)('cancel'))->toHaveCount(2)->and(($this->calls)('cancel')[1][2])->toBe($shipment->carrier_reference)
         ->and($did['shipment']->fresh())->status->toBe('cancelled')->carrier_state->toBe('voided')->carrier_status->toBe('cancelled')
         ->and((int) $row->fresh()->quantity)->toBe(8)->and(CarrierDocument::where('shipment_uuid', $shipment->uuid)->count())->toBe(0)
@@ -545,14 +545,14 @@ test('carriers: tracking is asked on demand and by the job, events are kept once
     Carriers::register(FakeParcelCarrier::class);
     ($this->connect)('test-parcel');
     [$order] = ($this->packed)();
-    $told = [];
+    $told    = [];
     Extensions::add(Extensions::SHIPMENT_EVENTS, 'test', function (Shipment $shipment, string $event) use (&$told) { $told[] = $event; });
     $shipment = Shipping::ship($order, ['method' => 'carrier', 'rate' => ($this->rates)($order)['rates'][0]['id']]);
     // it was booked yesterday
     CarrierEvent::where('shipment_uuid', $shipment->uuid)->update(['occurred_at' => now()->subDay()]);
-    $picked   = new TrackingEvent(TrackingStatus::IN_TRANSIT, 'Picked up', now()->subHours(3), 'PU', 'Singapore');
+    $picked                      = new TrackingEvent(TrackingStatus::IN_TRANSIT, 'Picked up', now()->subHours(3), 'PU', 'Singapore');
     FakeParcelCarrier::$tracking = new Tracking(TrackingStatus::IN_TRANSIT, [$picked], now()->addDays(2));
-    $shipment = CarrierTracking::poll($shipment->fresh());
+    $shipment                    = CarrierTracking::poll($shipment->fresh());
     expect($shipment->carrier_status)->toBe('in_transit')->and($shipment->status)->toBe('shipped')->and($shipment->tracked_at)->not->toBeNull()->and($shipment->expected_at->isSameDay(now()->addDays(2)))->toBeTrue();
     // the same answer again adds nothing
     CarrierTracking::poll($shipment->fresh());
@@ -572,8 +572,8 @@ test('carriers: tracking is asked on demand and by the job, events are kept once
     FakeParcelCarrier::$fails = [];
 
     FakeParcelCarrier::$tracking = new Tracking(TrackingStatus::DELIVERED, [new TrackingEvent(TrackingStatus::DELIVERED, 'Delivered to A. Tan', now()->subMinutes(5), 'OK')], proof: ['signed_by' => 'A. Tan']);
-    $shipment = CarrierTracking::poll($shipment->fresh());
-    $shown    = Shipping::show($shipment);
+    $shipment                    = CarrierTracking::poll($shipment->fresh());
+    $shown                       = Shipping::show($shipment);
     expect($shipment->status)->toBe('delivered')->and($shipment->delivered_at)->not->toBeNull()->and($shipment->carrier_status)->toBe('delivered')
         ->and($shown['booking'])->can_track->toBeFalse()->proof->toBe(['signed_by' => 'A. Tan'])->and(array_column($shown['booking']['events'], 'text'))->toBe(['Delivered to A. Tan', 'Address not found', 'Picked up', 'Label made by Test Parcel'])
         ->and(CarrierTracking::due())->toHaveCount(0)->and(CarrierShipping::voidRefusal($shipment))->toContain('was delivered')
@@ -587,8 +587,8 @@ test('carriers: tracking is asked on demand and by the job, events are kept once
 
 test('carriers: a webhook is taken only with the carrier’s signature, and moves the shipment it names', function () {
     Carriers::register(FakeParcelCarrier::class);
-    $account = ($this->connect)('test-parcel');
-    [$order] = ($this->packed)();
+    $account  = ($this->connect)('test-parcel');
+    [$order]  = ($this->packed)();
     $shipment = Shipping::ship($order, ['method' => 'carrier', 'rate' => ($this->rates)($order)['rates'][0]['id']]);
     $body     = ['events' => [['reference' => $shipment->carrier_reference, 'status' => 'out_for_delivery', 'text' => 'With the courier', 'at' => now()->subMinutes(10)->toIso8601String(), 'id' => 'evt-1']]];
     session(['company' => null]);
@@ -610,7 +610,7 @@ test('carriers: a webhook is taken only with the carrier’s signature, and move
     // by tracking number, through the address itself; a carrier's challenge is answered as it asks
     $done     = ['events' => [['tracking_number' => $shipment->tracking_number, 'status' => 'delivered', 'text' => 'Delivered', 'at' => now()->toIso8601String(), 'id' => 'evt-2']]];
     $request  = Request::create("/carriers/test-parcel/webhook/{$account->public_id}", 'POST', [], [], [], ['HTTP_X_TEST_SIGNATURE' => hash_hmac('sha256', json_encode($done), 'right'), 'CONTENT_TYPE' => 'application/json'], json_encode($done));
-    $response = app(\Fleetbase\Http\Controllers\CarrierWebhookController::class)->handle($request, 'test-parcel', $account->public_id);
+    $response = app(Fleetbase\Http\Controllers\CarrierWebhookController::class)->handle($request, 'test-parcel', $account->public_id);
     expect($response->getStatusCode())->toBe(200)->and($shipment->fresh())->status->toBe('delivered')->carrier_status->toBe('delivered');
     expect(CarrierTracking::webhook('test-parcel', $account->public_id, ($this->signed)($account, ['challenge' => 'abc'])))->toBe([200, ['challenge' => 'abc']]);
     // Pallet not using an account any more does not stop what it booked from being followed; an account that is
@@ -618,18 +618,18 @@ test('carriers: a webhook is taken only with the carrier’s signature, and move
     session(['company' => $this->company]);
     CarrierAccounts::save(['is_enabled' => false], $account->public_id);
     expect(CarrierTracking::webhook('test-parcel', $account->public_id, ($this->signed)($account, $body))[0])->toBe(200)->and($account->fresh()->is_enabled)->toBeTrue();
-    \Fleetbase\Carriers\Accounts::save(['is_enabled' => false], $account->public_id);
+    Fleetbase\Carriers\Accounts::save(['is_enabled' => false], $account->public_id);
     expect(CarrierTracking::webhook('test-parcel', $account->public_id, ($this->signed)($account, $body))[0])->toBe(404);
     expect(collect(app('router')->getRoutes()->getRoutes())->contains(fn ($route) => str_contains($route->uri(), 'carriers/{carrier}/webhook/{account}')))->toBeTrue();
 });
 
 test('carriers: a courier booking has a driver and no label, waits for the collection, and leaves stock when the driver has it', function () {
     Carriers::register(FakeCourier::class);
-    $account = ($this->connect)('test-courier');
+    $account       = ($this->connect)('test-courier');
     [$order, $row] = ($this->packed)();
-    $rate     = ($this->rates)($order)['rates'][0];
-    $shipment = Shipping::ship($order, ['method' => 'carrier', 'rate' => $rate['id']]);
-    $shown    = Shipping::show($shipment);
+    $rate          = ($this->rates)($order)['rates'][0];
+    $shipment      = Shipping::ship($order, ['method' => 'carrier', 'rate' => $rate['id']]);
+    $shown         = Shipping::show($shipment);
     expect($rate)->kind->toBe('courier')->has_labels->toBeFalse()->price->toBe(1200)
         ->and($shipment->status)->toBe('waiting')->and($shipment->post_at)->toBe('collection')->and($shipment->carrier_kind)->toBe('courier')->and($shipment->tracking_number)->toBeNull()->and($shipment->tracking_url)->toStartWith('https://track.test/live/')
         ->and((int) $row->fresh()->quantity)->toBe(8)->and($shown['booking'])->documents->toBe([])->driver->toBeNull()->status->toBe('pending')
@@ -643,7 +643,7 @@ test('carriers: a courier booking has a driver and no label, waits for the colle
     CarrierTracking::apply($shipment->fresh(), new Tracking(TrackingStatus::PENDING, [], amount: 1350, currency: 'SGD', newReference: 'ORD-REPLACED'), 'webhook');
     expect($shipment->fresh())->carrier_reference->toBe('ORD-REPLACED')->carrier_state->toBe('booked')->and((int) $shipment->fresh()->price)->toBe(1350);
     FakeParcelCarrier::$tracking = new Tracking(TrackingStatus::IN_TRANSIT, [new TrackingEvent(TrackingStatus::IN_TRANSIT, 'Picked up', now()->subMinute())], null, $driver);
-    $shipment = CarrierTracking::poll($shipment->fresh());
+    $shipment                    = CarrierTracking::poll($shipment->fresh());
     expect($shipment->status)->toBe('shipped')->and($shipment->posted_at)->not->toBeNull()->and((int) $row->fresh()->quantity)->toBe(3)->and(data_get($shipment->carrier_data, 'driver.name'))->toBe('Wei');
 
     // the courier calls it off itself: the booking is gone, the shipment stays to be booked again or cancelled
@@ -665,7 +665,7 @@ test('carriers: a courier booking has a driver and no label, waits for the colle
 test('carriers: a shipment whose carrier was typed can be booked afterwards, and a pickup can be asked for', function () {
     Carriers::register(FakeParcelCarrier::class);
     ($this->connect)('test-parcel');
-    [$order] = ($this->packed)();
+    [$order]  = ($this->packed)();
     $shipment = Shipping::ship($order, ['method' => 'carrier', 'carrier' => 'Any Post']);
     $rate     = collect(CarrierShipping::rates($order->fresh(), Package::where('shipment_uuid', $shipment->uuid)->get())['rates'])->firstWhere('service', 'express');
     $booked   = CarrierShipping::bookAgain($shipment->fresh(), ['rate' => $rate['id']]);
@@ -747,7 +747,7 @@ test('carriers: connecting needs the settings permission, buying a label the shi
 });
 
 test('carriers: a carrier without rates is booked at what it charges afterwards', function () {
-    Carriers::register(new class() extends FakeParcelCarrier {
+    Carriers::register(new class extends FakeParcelCarrier {
         protected string $key  = 'test-flat';
         protected string $name = 'Test Flat';
 

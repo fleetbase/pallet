@@ -200,6 +200,7 @@ class OrderAllocation
         if (!$transfer || data_get($item->decision, 'transfer.status') === 'arrived') {
             return 0;
         }
+
         // while it waits for approval the order still holds the units itself
         return in_array(StockTransfer::withOnly([])->where('uuid', $transfer)->value('status'), ['approved', 'in_transit', 'shipped'], true) ? (int) data_get($item->decision, 'transfer.units') : 0;
     }
@@ -259,8 +260,8 @@ class OrderAllocation
      * Which rows an order would hold, line by line, and why each is taken or passed over.
      *
      * @param array{rule?: string, min_shelf_days?: ?int, respect_earlier?: bool, use_others?: bool, again?: bool, takes?: array<string, array<string, int>>, anyway?: string[], lines?: string[]} $with
-     *                                                                                                                                                                                            `takes` (by hand): units per stock row, per line; `anyway`: rows to hold although a count froze
-     *                                                                                                                                                                                            them; `again`: let the order's own holds go first and start over
+     *                                                                                                                                                                                                   `takes` (by hand): units per stock row, per line; `anyway`: rows to hold although a count froze
+     *                                                                                                                                                                                                   them; `again`: let the order's own holds go first and start over
      */
     public static function plan(SalesOrder $order, array $with = [], bool $lock = false): array
     {
@@ -344,10 +345,10 @@ class OrderAllocation
             $line['short'] = max(0, $left);
             $line['take']  = (int) array_sum(array_column($rows, 'take'));
             $line['basis'] = match (true) {
-                !$rows || !collect($rows)->contains('usable', true) => 'none',
-                $state['rule'] === 'fifo'                           => 'fifo',
+                !$rows || !collect($rows)->contains('usable', true)             => 'none',
+                $state['rule'] === 'fifo'                                       => 'fifo',
                 collect($rows)->contains(fn ($row) => $row['expires'] !== null) => 'fefo',
-                default                                             => 'fifo_no_expiry',
+                default                                                         => 'fifo_no_expiry',
             };
 
             return $line;
@@ -388,13 +389,13 @@ class OrderAllocation
                 'on_hand'        => (int) $row->quantity, 'held' => max(0, (int) $row->reserved_quantity - ($state['back'][$row->uuid] ?? 0)), 'free' => $free, 'soft' => (int) ($soft[$row->uuid] ?? 0), 'take' => 0, 'is_elsewhere' => false, 'gives_way' => 0, 'count' => $count,
                 'usable'         => $isOpen && !$isShort,
                 'why'            => match (true) {
-                    $isOpen && $isShort                              => 'skipped',
-                    $isOpen                                          => null,
-                    $count !== null                                  => 'counted',
+                    $isOpen && $isShort                                 => 'skipped',
+                    $isOpen                                             => null,
+                    $count !== null                                     => 'counted',
                     !in_array($row->status, StockControl::USABLE, true) => 'quarantined',
-                    $shelf['state'] === 'expired'                    => 'expired',
-                    $stop !== null                                   => 'blocked',
-                    default                                          => 'stopped',
+                    $shelf['state'] === 'expired'                       => 'expired',
+                    $stop !== null                                      => 'blocked',
+                    default                                             => 'stopped',
                 },
             ];
         })->all();
@@ -420,11 +421,11 @@ class OrderAllocation
             if (!$row['usable']) {
                 continue;
             }
-            $kept        = $state['respect'] ? min($row['free'], max(0, $earlier[$key] ?? 0)) : 0;
+            $kept          = $state['respect'] ? min($row['free'], max(0, $earlier[$key] ?? 0)) : 0;
             $earlier[$key] = ($earlier[$key] ?? 0) - $kept;
-            $row['kept'] = $kept;
-            $row['take'] = min($left, $row['free'] - $kept);
-            $row['why']  = match (true) {
+            $row['kept']   = $kept;
+            $row['take']   = min($left, $row['free'] - $kept);
+            $row['why']    = match (true) {
                 $row['take'] > 0                                     => $first ? ($row['expires'] && $state['rule'] !== 'fifo' ? 'first' : 'oldest') : 'next',
                 $kept > 0 && $kept === $row['free'] && $left > 0     => 'earlier',
                 $row['free'] < 1                                     => 'held',
@@ -451,12 +452,12 @@ class OrderAllocation
             }
             $lot  = $row['lot'] ?? $row['location'] ?? 'This row';
             $kind = match (true) {
-                $row['why'] === 'counted' && empty($row['anyway'])                                   => 'counted',
+                $row['why'] === 'counted' && empty($row['anyway'])                                    => 'counted',
                 in_array($row['why'], ['quarantined', 'expired', 'blocked', 'stopped'], true)         => 'stopped',
                 $row['take'] - $row['gives_way'] > $row['free']                                       => 'free',
                 $customer > 0 && $row['days_left'] !== null && $row['days_left'] < $customer          => 'customer',
                 $row['days_left'] !== null && $row['days_left'] < $days                               => 'shelf',
-                default                                                                              => null,
+                default                                                                               => null,
             };
             if ($kind) {
                 $issues[] = ['line' => $line['uuid'], 'row' => $row['inventory_uuid'], 'kind' => $kind, 'message' => match ($kind) {
@@ -565,9 +566,9 @@ class OrderAllocation
     {
         $stock = Inventory::where('uuid', $row['inventory_uuid'])->lockForUpdate()->firstOrFail();
         $hold  = InventoryReservation::create([
-            'company_uuid'   => $order->company_uuid, 'created_by_uuid' => session('user'), 'product_uuid' => $stock->product_uuid, 'variant_uuid' => $stock->variant_uuid, 'inventory_uuid' => $stock->uuid, 'warehouse_uuid' => $stock->warehouse_uuid, 'batch_uuid' => $stock->batch_uuid,
+            'company_uuid'     => $order->company_uuid, 'created_by_uuid' => session('user'), 'product_uuid' => $stock->product_uuid, 'variant_uuid' => $stock->variant_uuid, 'inventory_uuid' => $stock->uuid, 'warehouse_uuid' => $stock->warehouse_uuid, 'batch_uuid' => $stock->batch_uuid,
             'sales_order_uuid' => $order->uuid, 'sales_order_item_uuid' => $line['uuid'], 'customer_uuid' => $order->customer_uuid, 'customer_type' => $order->customer_type, 'quantity' => $row['take'], 'status' => 'active', 'type' => 'hard',
-            'meta'           => array_filter(['source' => 'pallet', 'never_expires' => true, 'ships_from' => $row['why'] === 'second' ? 'there' : null, 'after_count' => !empty($row['anyway']) ? data_get($row, 'count.number') : null]),
+            'meta'             => array_filter(['source' => 'pallet', 'never_expires' => true, 'ships_from' => $row['why'] === 'second' ? 'there' : null, 'after_count' => !empty($row['anyway']) ? data_get($row, 'count.number') : null]),
         ]);
         Holds::reserve($stock, (int) $row['take'], Holds::reference($hold) + ['reason' => "For {$order->order_number}", 'sales_order' => $order->order_number, 'sales_order_item_uuid' => $line['uuid'], 'available_after' => (int) $stock->available_quantity - (int) $row['take']]);
         $hold->logAuditEvent(AuditEventType::RESERVATION, 'Hold Created', 'created', null, ['units' => (int) $row['take'], 'type' => 'hard', 'sales_order' => $order->order_number]);
@@ -594,7 +595,7 @@ class OrderAllocation
                     continue;
                 }
                 try {
-                    $done = self::allocate(SalesOrder::where('uuid', $entry['uuid'])->firstOrFail(), ['lines' => $lines, 'short' => 'ask', 'from' => $from]);
+                    $done                          = self::allocate(SalesOrder::where('uuid', $entry['uuid'])->firstOrFail(), ['lines' => $lines, 'short' => 'ask', 'from' => $from]);
                     $done['held'] > 0 && $served[] = ['order' => $entry['order_number'], 'held' => $done['held']];
                 } catch (\RuntimeException $failed) {
                     // one order that cannot be served does not keep the others waiting

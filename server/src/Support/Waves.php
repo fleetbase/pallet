@@ -9,7 +9,6 @@ use Fleetbase\Pallet\Models\InventoryReservation;
 use Fleetbase\Pallet\Models\PickList;
 use Fleetbase\Pallet\Models\PickListItem;
 use Fleetbase\Pallet\Models\SalesOrder;
-use Fleetbase\Pallet\Models\SalesOrderItem;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Models\Wave;
 use Illuminate\Support\Carbon;
@@ -337,7 +336,7 @@ class Waves
             OrderAllocation::allocate($order, ['short' => 'ask', 'from' => $for]);
         }
         $ready = self::match($warehouse, [], [], $ids)['orders']->map(fn ($order) => ['stops' => collect($order['stops'])->whereNotNull('hold_uuid')->values()->all()] + $order)->filter(fn ($order) => $order['stops']);
-        $lists = self::lists($ready, $grouping, $options)->map(function ($plan) use ($warehouse, $attributes, $ready) {
+        $lists = self::lists($ready, $grouping, $options)->map(function ($plan) use ($warehouse, $attributes) {
             $only = $plan['orders'] === 1 ? $plan['items'][0]['order_uuid'] : null;
             $list = PickList::create(array_merge([
                 'company_uuid'     => session('company'), 'warehouse_uuid' => $warehouse->uuid, 'sales_order_uuid' => $only, 'pick_list_number' => Fulfilment::next('PL-', 'pallet_pick_lists', 'pick_list_number'), 'type' => 'discrete', 'priority' => 5, 'zone' => $plan['zone']['uuid'] ?? null,

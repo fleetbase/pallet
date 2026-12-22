@@ -224,7 +224,7 @@ class CarrierTracking
             $new['status_event_at'] = self::local($last->occurredAt)->toIso8601String();
         }
         $shipment->fill(array_filter($isLate ? [] : [
-            'carrier_status' => $status, 'carrier_status_at' => $status !== $was ? ($last?->status === $status ? self::local($last->occurredAt) : now()) : null, 'expected_at' => self::local($tracking->arrivesAt), 'tracking_url' => $tracking->trackingUrl,
+            'carrier_status'    => $status, 'carrier_status_at' => $status !== $was ? ($last?->status === $status ? self::local($last->occurredAt) : now()) : null, 'expected_at' => self::local($tracking->arrivesAt), 'tracking_url' => $tracking->trackingUrl,
             'carrier_reference' => $tracking->newReference, 'price' => $tracking->amount, 'currency' => $tracking->amount !== null && $tracking->currency ? strtoupper($tracking->currency) : null,
         ], fn ($value) => $value !== null) + ($isBack ? ['carrier_state' => 'booked', 'meta' => array_merge((array) $shipment->meta, ['is_bought' => true])] : []) + ['carrier_data' => array_merge(array_diff_key($data, $isBack ? ['voided_by' => 1] : []), $new)])->save();
         $tracking->documents && CarrierShipping::keepNew($tracking->documents, $shipment);

@@ -11,7 +11,6 @@ use Fleetbase\Pallet\Models\InventoryReservation;
 use Fleetbase\Pallet\Models\PickList;
 use Fleetbase\Pallet\Models\PickListItem;
 use Fleetbase\Pallet\Models\Product;
-use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\SalesOrderItem;
 use Fleetbase\Pallet\Models\Shipment;
 use Fleetbase\Pallet\Models\StockTransaction;
@@ -152,8 +151,8 @@ test('allocation: the lot that expires first goes first, short ones are passed o
 test('allocation: older orders keep their share unless told otherwise, and stale numbers are refused', function () {
     $product = ($this->product)();
     ($this->stock)($product, 20);
-    $older = ($this->order)([[$product, 15]]);
-    $order = ($this->order)([[$product, 10]]);
+    $older             = ($this->order)([[$product, 15]]);
+    $order             = ($this->order)([[$product, 10]]);
     $order->timestamps = false;
     $order->forceFill(['created_at' => now()->addMinute()])->saveQuietly();
 

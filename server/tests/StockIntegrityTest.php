@@ -46,7 +46,7 @@ function shipLine(SalesOrder $order, SalesOrderItem $item, int $quantity)
 }
 
 test('shipping an order uses up its hold', function () {
-    $f = integrityFixture();
+    $f              = integrityFixture();
     $row            = $f['row'](20);
     [$order, $item] = $f['order'](12);
     $hold           = $f['hold']($order, $row, 12);
@@ -59,7 +59,7 @@ test('shipping an order uses up its hold', function () {
 });
 
 test('a part shipment keeps the rest held, and the order ending releases it', function () {
-    $f = integrityFixture();
+    $f              = integrityFixture();
     $row            = $f['row'](20);
     [$order, $item] = $f['order'](12);
     $hold           = $f['hold']($order, $row, 12);
@@ -75,7 +75,7 @@ test('a part shipment keeps the rest held, and the order ending releases it', fu
 });
 
 test('an order never ships stock another order holds, and a refusal moves nothing', function () {
-    $f = integrityFixture();
+    $f              = integrityFixture();
     $row            = $f['row'](10);
     [$first]        = $f['order'](8);
     $hold           = $f['hold']($first, $row, 8);
@@ -90,7 +90,7 @@ test('an order never ships stock another order holds, and a refusal moves nothin
 });
 
 test('a line ships from as many rows as it takes, earliest expiry first', function () {
-    $f = integrityFixture();
+    $f              = integrityFixture();
     $late           = $f['row'](6, ['expiry_date_at' => now()->addYear()]);
     $soon           = $f['row'](4, ['expiry_date_at' => now()->addMonth()]);
     [$order, $item] = $f['order'](7);
@@ -118,7 +118,7 @@ test('a transfer takes the lot it names and lands it on the same lot', function 
 });
 
 test('a transfer across lots keeps each lot, and cancelling puts units back where they were', function () {
-    $f = integrityFixture();
+    $f    = integrityFixture();
     $one  = $f['row'](3, ['lot_number' => 'L-1', 'expiry_date_at' => now()->addMonth()]);
     $two  = $f['row'](5, ['lot_number' => 'L-2', 'expiry_date_at' => now()->addYear()]);
     $to   = Warehouse::create(['company_uuid' => $f['company'], 'name' => 'B', 'code' => 'B-' . uniqid()]);

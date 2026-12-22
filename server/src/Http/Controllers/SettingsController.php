@@ -3,8 +3,8 @@
 namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
-use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\InventoryReservation;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Support\PalletSettings;
 use Illuminate\Http\Request;
 
@@ -71,11 +71,11 @@ class SettingsController extends Controller
         $openWithoutExpiry = InventoryReservation::where('company_uuid', session('company'))->where('status', 'active')->whereNull('expires_at')->count();
 
         return [
-            'settings' => PalletSettings::all(),
-            'defaults' => PalletSettings::defaults(),
+            'settings'         => PalletSettings::all(),
+            'defaults'         => PalletSettings::defaults(),
             'company_currency' => PalletSettings::companyCurrency(),
-            'applied'  => PalletSettings::APPLIED,
-            'can_edit' => $this->canEdit($request),
+            'applied'          => PalletSettings::APPLIED,
+            'can_edit'         => $this->canEdit($request),
             // what to tell somebody who may only read them
             'refusal'  => Access::refusal('update setting'),
             'counts'   => ['open_holds_without_expiry' => $openWithoutExpiry],

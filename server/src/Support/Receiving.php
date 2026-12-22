@@ -402,9 +402,9 @@ class Receiving
         $warehouse = $order->warehouse;
 
         return match (true) {
-            in_array($order->status, self::ENDED, true)            => "Purchase order [{$order->public_id}] cannot be received because its status is '{$order->status}'.",
+            in_array($order->status, self::ENDED, true)                                            => "Purchase order [{$order->public_id}] cannot be received because its status is '{$order->status}'.",
             in_array($stage, ['draft', 'awaiting_approval'], true) && $order->status !== 'pending' => "{$order->order_number} is not approved yet, so nothing can be received against it.",
-            default                                                => $warehouse ? Warehouses::refusal($warehouse, 'receive') : Access::refusal('receive purchase-order'),
+            default                                                                                => $warehouse ? Warehouses::refusal($warehouse, 'receive') : Access::refusal('receive purchase-order'),
         };
     }
 
@@ -466,10 +466,10 @@ class Receiving
 
         // made empty and received into, so the one movement it has carries the order
         return Inventory::create([
-            'company_uuid'  => $order->company_uuid, 'created_by_uuid' => session('user'), 'supplier_uuid' => $order->supplier_uuid, 'product_uuid' => $item->product_uuid, 'variant_uuid' => $item->variant_uuid, 'batch_uuid' => $batch?->uuid,
+            'company_uuid'   => $order->company_uuid, 'created_by_uuid' => session('user'), 'supplier_uuid' => $order->supplier_uuid, 'product_uuid' => $item->product_uuid, 'variant_uuid' => $item->variant_uuid, 'batch_uuid' => $batch?->uuid,
             'warehouse_uuid' => $move['warehouse'], 'bin_location_uuid' => $move['bin']?->uuid, 'zone_uuid' => $move['zone'], 'quantity' => 0, 'available_quantity' => 0, 'reserved_quantity' => 0, 'unit_cost' => $move['unit_cost'], 'lot_number' => $move['lot'], 'serial_number' => $move['serial'],
             'expiry_date_at' => $move['expires'] ? Carbon::parse($move['expires']) : null, 'manufactured_date_at' => $move['made'] ? Carbon::parse($move['made']) : null, 'received_at' => now(), 'comments' => $move['note'], 'status' => $move['state'] === 'available' ? 'active' : StockControl::HELD,
-            'damaged'       => $move['state'] === 'damaged' ? $move['quantity'] : 0, 'meta' => $move['why'] ? ['held_for' => $move['why'], 'receipt' => $receipt->number, 'order' => $order->order_number] : ($move['shelf'] ? ['use_first' => true] : null),
+            'damaged'        => $move['state'] === 'damaged' ? $move['quantity'] : 0, 'meta' => $move['why'] ? ['held_for' => $move['why'], 'receipt' => $receipt->number, 'order' => $order->order_number] : ($move['shelf'] ? ['use_first' => true] : null),
         ]);
     }
 

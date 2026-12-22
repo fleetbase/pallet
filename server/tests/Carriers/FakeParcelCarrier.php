@@ -52,7 +52,7 @@ class FakeParcelCarrier extends BaseCarrier
 
     public static function reset(): void
     {
-        static::$calls = static::$bookings = static::$fails = static::$shared = [];
+        static::$calls    = static::$bookings = static::$fails = static::$shared = [];
         static::$tracking = static::$says = null;
         static::$finds    = false;
     }
@@ -136,6 +136,7 @@ class FakeParcelCarrier extends BaseCarrier
     public function book(Account $account, ShipmentRequest $request, Rate $rate): Booking
     {
         $this->called('book', $account, $request, $rate);
+
         // the request's reference is the idempotency key: the same booking comes back
         return static::$bookings[$request->reference] ??= new Booking(
             reference: 'BK-' . strtoupper(substr(sha1($request->reference), 0, 8)),

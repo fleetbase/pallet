@@ -22,8 +22,8 @@ use Fleetbase\Pallet\Models\Wave;
 use Fleetbase\Pallet\Notifications\WarehouseMention;
 use Fleetbase\Pallet\Support\Extensions;
 use Fleetbase\Pallet\Support\Locations;
-use Fleetbase\Pallet\Support\WarehouseFields;
 use Fleetbase\Pallet\Support\PalletSettings;
+use Fleetbase\Pallet\Support\WarehouseFields;
 use Fleetbase\Pallet\Support\Warehouses;
 use Fleetbase\Pallet\Support\WarehouseTimeline;
 use Illuminate\Http\Request;
@@ -233,15 +233,15 @@ class WarehouseDocumentController extends Controller
         $place = $warehouse->place;
 
         return [
-            'uuid'       => $warehouse->uuid, 'public_id' => $warehouse->public_id, 'name' => $warehouse->name, 'code' => $warehouse->code, 'description' => $warehouse->description, 'type' => $warehouse->type, 'status' => $warehouse->status,
-            'is_default' => (bool) $warehouse->is_default, 'is_3pl' => (bool) $place?->is_3pl, 'capacity' => (float) $warehouse->capacity, 'capacity_from' => data_get($warehouse->meta, 'capacity_from', 'set'), 'floor_area_sqm' => $warehouse->floor_area_sqm,
-            'timezone'   => $warehouse->timezone, 'phone' => $warehouse->phone, 'email' => $warehouse->email, 'after_hours' => data_get($warehouse->meta, 'after_hours'),
-            'manager'    => $warehouse->manager ? ['uuid' => $warehouse->manager->uuid, 'name' => $warehouse->manager->name] : null,
-            'hours'      => Warehouses::hours($warehouse), 'has_hours' => Warehouses::hasHours($warehouse), 'metadata' => (object) data_get($warehouse->meta, 'data', []),
-            'point'      => Warehouses::point($warehouse),
+            'uuid'                => $warehouse->uuid, 'public_id' => $warehouse->public_id, 'name' => $warehouse->name, 'code' => $warehouse->code, 'description' => $warehouse->description, 'type' => $warehouse->type, 'status' => $warehouse->status,
+            'is_default'          => (bool) $warehouse->is_default, 'is_3pl' => (bool) $place?->is_3pl, 'capacity' => (float) $warehouse->capacity, 'capacity_from' => data_get($warehouse->meta, 'capacity_from', 'set'), 'floor_area_sqm' => $warehouse->floor_area_sqm,
+            'timezone'            => $warehouse->timezone, 'phone' => $warehouse->phone, 'email' => $warehouse->email, 'after_hours' => data_get($warehouse->meta, 'after_hours'),
+            'manager'             => $warehouse->manager ? ['uuid' => $warehouse->manager->uuid, 'name' => $warehouse->manager->name] : null,
+            'hours'               => Warehouses::hours($warehouse), 'has_hours' => Warehouses::hasHours($warehouse), 'metadata' => (object) data_get($warehouse->meta, 'data', []),
+            'point'               => Warehouses::point($warehouse),
             'custom_field_values' => WarehouseFields::listed($warehouse),
-            'place'      => $place ? ['public_id' => $place->public_id, 'name' => $place->name, 'street1' => $place->street1, 'street2' => $place->street2, 'building' => $place->building, 'district' => $place->district, 'city' => $place->city, 'province' => $place->province, 'postal_code' => $place->postal_code, 'country' => $place->country] : null,
-            'created_at' => $warehouse->created_at, 'updated_at' => $warehouse->updated_at,
+            'place'               => $place ? ['public_id' => $place->public_id, 'name' => $place->name, 'street1' => $place->street1, 'street2' => $place->street2, 'building' => $place->building, 'district' => $place->district, 'city' => $place->city, 'province' => $place->province, 'postal_code' => $place->postal_code, 'country' => $place->country] : null,
+            'created_at'          => $warehouse->created_at, 'updated_at' => $warehouse->updated_at,
         ];
     }
 

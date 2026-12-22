@@ -4,7 +4,6 @@ namespace Fleetbase\Pallet\Http\Controllers;
 
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\User;
-use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Models\BinLocation;
 use Fleetbase\Pallet\Models\CycleCount;
 use Fleetbase\Pallet\Models\CycleCountItem;
@@ -13,6 +12,7 @@ use Fleetbase\Pallet\Models\PickList;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Models\WarehouseMember;
 use Fleetbase\Pallet\Notifications\CountAssigned;
+use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Support\CountPlans;
 use Fleetbase\Pallet\Support\Counts;
 use Fleetbase\Pallet\Support\PalletSettings;

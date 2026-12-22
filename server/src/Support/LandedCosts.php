@@ -89,7 +89,7 @@ class LandedCosts
         $order = array_keys($exact);
         usort($order, fn ($a, $b) => ($exact[$b] - $whole[$b]) <=> ($exact[$a] - $whole[$a]));
         foreach (array_slice($order, 0, max(0, $rest)) as $key) {
-            ++$whole[$key];
+            $whole[$key]++;
         }
 
         return $whole;
@@ -114,10 +114,10 @@ class LandedCosts
                 $problems[] = "{$name}: enter an amount.";
             }
             $weights = match ($by) {
-                'quantity' => $lines->mapWithKeys(fn ($line) => [$line['item'] => $line['units']])->all(),
+                'quantity'         => $lines->mapWithKeys(fn ($line) => [$line['item'] => $line['units']])->all(),
                 'weight', 'volume' => $lines->mapWithKeys(fn ($line) => [$line['item'] => ($line[$by] ?? 0) * $line['units']])->all(),
-                'manual'   => $lines->mapWithKeys(fn ($line) => [$line['item'] => max(0, (float) data_get($cost, "shares.{$line['item']}", 0))])->all(),
-                default    => $lines->mapWithKeys(fn ($line) => [$line['item'] => $line['value']])->all(),
+                'manual'           => $lines->mapWithKeys(fn ($line) => [$line['item'] => max(0, (float) data_get($cost, "shares.{$line['item']}", 0))])->all(),
+                default            => $lines->mapWithKeys(fn ($line) => [$line['item'] => $line['value']])->all(),
             };
             if (in_array($by, ['weight', 'volume'], true) && ($none = $lines->whereNull($by)->pluck('name'))->isNotEmpty()) {
                 $problems[] = "{$name}: {$none->implode(', ')} " . ($none->count() === 1 ? 'has' : 'have') . " no {$by}, so it cannot be split by {$by}.";
@@ -202,7 +202,7 @@ class LandedCosts
             $units           = min($left, (int) $row->quantity);
             $row->unit_cost  = round((float) (StockControl::cost($row) ?? 0) + $each * $units / (int) $row->quantity, 4);
             $row->save();
-            $left  -= $units;
+            $left -= $units;
             $done[] = ['uuid' => $row->uuid, 'units' => $units, 'amount' => round($each * $units, 4)];
         }
 
@@ -252,11 +252,11 @@ class LandedCosts
         $value  = (float) DB::table('pallet_receipts')->where('purchase_order_uuid', $order->uuid)->where('status', 'posted')->sum('value');
 
         return [
-            'currency' => PalletSettings::currency(), 'order_currency' => $order->currency, 'order_total' => Purchasing::totalsOf($order)['total'], 'received_value' => $value, 'receipts' => DB::table('pallet_receipts')->where('purchase_order_uuid', $order->uuid)->where('status', 'posted')->count(),
-            'landed'   => (float) $posted->sum('amount'), 'types' => $posted->pluck('type')->unique()->values()->all(), 'to_stock' => (float) $posted->sum('to_stock'), 'to_used' => (float) $posted->sum('to_used'), 'used_units' => (int) $used, 'landed_total' => $value + (float) $posted->sum('amount'),
+            'currency'  => PalletSettings::currency(), 'order_currency' => $order->currency, 'order_total' => Purchasing::totalsOf($order)['total'], 'received_value' => $value, 'receipts' => DB::table('pallet_receipts')->where('purchase_order_uuid', $order->uuid)->where('status', 'posted')->count(),
+            'landed'    => (float) $posted->sum('amount'), 'types' => $posted->pluck('type')->unique()->values()->all(), 'to_stock' => (float) $posted->sum('to_stock'), 'to_used' => (float) $posted->sum('to_used'), 'used_units' => (int) $used, 'landed_total' => $value + (float) $posted->sum('amount'),
             'is_locked' => in_array(Purchasing::stage($order), ['closed', 'closed_short', 'cancelled'], true),
-            'costs'    => $costs->map(fn ($cost) => ['uuid' => $cost->uuid, 'type' => $cost->type, 'billed_by' => $cost->billed_by, 'invoice' => $cost->invoice, 'amount' => $cost->amount, 'tax_name' => $cost->tax_name, 'allocate_by' => $cost->allocate_by, 'on' => $cost->allocate_by === 'manual' ? $cost->allocations->map(fn ($part) => $items->get($part->purchase_order_item_uuid)?->product?->name)->filter()->values()->all() : [], 'status' => $cost->status, 'posted_at' => $cost->posted_at?->toIso8601String(), 'posted_by' => StockControl::person($cost->posted_by_uuid)['name'] ?? null, 'reversed_at' => $cost->reversed_at?->toIso8601String()])->all(),
-            'history'  => AverageCost::history(['order' => $order->uuid], 100),
+            'costs'     => $costs->map(fn ($cost) => ['uuid' => $cost->uuid, 'type' => $cost->type, 'billed_by' => $cost->billed_by, 'invoice' => $cost->invoice, 'amount' => $cost->amount, 'tax_name' => $cost->tax_name, 'allocate_by' => $cost->allocate_by, 'on' => $cost->allocate_by === 'manual' ? $cost->allocations->map(fn ($part) => $items->get($part->purchase_order_item_uuid)?->product?->name)->filter()->values()->all() : [], 'status' => $cost->status, 'posted_at' => $cost->posted_at?->toIso8601String(), 'posted_by' => StockControl::person($cost->posted_by_uuid)['name'] ?? null, 'reversed_at' => $cost->reversed_at?->toIso8601String()])->all(),
+            'history'   => AverageCost::history(['order' => $order->uuid], 100),
         ];
     }
 }

@@ -64,7 +64,7 @@ class SupplierScore
     public static function of(Supplier $supplier, ?Collection $rows = null): array
     {
         $rows ??= self::deliveries([$supplier->uuid]);
-        $days = $rows->where('is_first', true)->pluck('days')->filter(fn ($days) => $days !== null);
+        $days  = $rows->where('is_first', true)->pluck('days')->filter(fn ($days) => $days !== null);
         $ended = DB::table('pallet_purchase_orders as o')->join('pallet_purchase_order_items as i', 'i.purchase_order_uuid', '=', 'o.uuid')->where('o.company_uuid', $supplier->company_uuid)->where('o.supplier_uuid', $supplier->uuid)->whereNull('o.deleted_at')->whereNull('i.deleted_at')->whereIn('o.status', ['received', 'closed', 'closed_short'])->selectRaw('sum(i.quantity) as ordered, sum(case when i.quantity_received > i.quantity then i.quantity else coalesce(i.quantity_received, 0) end) as received')->first();
 
         return [

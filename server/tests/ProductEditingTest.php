@@ -1,7 +1,7 @@
 <?php
 
-use Fleetbase\Models\CustomField;
 use Fleetbase\Models\Category;
+use Fleetbase\Models\CustomField;
 use Fleetbase\Pallet\Http\Controllers\ProductBulkController;
 use Fleetbase\Pallet\Http\Controllers\ProductCategoryController;
 use Fleetbase\Pallet\Http\Controllers\ProductController;
@@ -15,9 +15,9 @@ use Fleetbase\Pallet\Models\StockAdjustment;
 use Fleetbase\Pallet\Models\StockTransaction;
 use Fleetbase\Pallet\Models\Warehouse;
 use Fleetbase\Pallet\Support\ProductFields;
-use Fleetbase\Pallet\Support\WarehouseFields;
 use Fleetbase\Pallet\Support\ProductImport;
 use Fleetbase\Pallet\Support\StockAdjustments;
+use Fleetbase\Pallet\Support\WarehouseFields;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;

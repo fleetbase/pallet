@@ -149,7 +149,7 @@ class CarrierAccounts
 
     /**
      * @param array{carrier?: string, name?: ?string, values?: array, credentials_source?: ?string, is_sandbox?: bool, is_enabled?: bool, is_default?: bool, warehouses?: string[], options?: array} $data
-     *                                                                                                                                                                                                      `is_enabled`, `is_default` and `warehouses` are Pallet's own: turning an account off here leaves it on for the other modules.
+     *                                                                                                                                                                                                     `is_enabled`, `is_default` and `warehouses` are Pallet's own: turning an account off here leaves it on for the other modules
      */
     public static function save(array $data, ?string $id = null): CarrierAccount
     {

@@ -13,8 +13,8 @@ beforeEach(function () {
     $this->company = (string) Str::uuid();
     session(['company' => $this->company]);
     DB::table('companies')->insert(['uuid' => $this->company, 'name' => 'Fleetbase', 'currency' => 'SGD']);
-    $this->from = Warehouse::create(['company_uuid' => $this->company, 'name' => 'Settings A', 'code' => 'SA-' . uniqid()]);
-    $this->to   = Warehouse::create(['company_uuid' => $this->company, 'name' => 'Settings B', 'code' => 'SB-' . uniqid()]);
+    $this->from     = Warehouse::create(['company_uuid' => $this->company, 'name' => 'Settings A', 'code' => 'SA-' . uniqid()]);
+    $this->to       = Warehouse::create(['company_uuid' => $this->company, 'name' => 'Settings B', 'code' => 'SB-' . uniqid()]);
     $this->transfer = fn (?string $company = null) => StockTransfer::create(['company_uuid' => $company ?? $this->company, 'from_warehouse_uuid' => $this->from->uuid, 'to_warehouse_uuid' => $this->to->uuid, 'status' => 'pending']);
 });
 

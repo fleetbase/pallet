@@ -16,36 +16,36 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * `status`: expected, received, inspecting, to_credit, closed or cancelled. `method`: drop_off, fleetops or carrier.
  * `settle_as`: credit_note, refund or replace.
  *
- * @property ?string $uuid
- * @property ?string $public_id
- * @property ?string $number
- * @property ?string $sales_order_uuid
- * @property ?string $customer_uuid
- * @property ?string $warehouse_uuid
- * @property ?string $status
- * @property ?string $method
+ * @property ?string                     $uuid
+ * @property ?string                     $public_id
+ * @property ?string                     $number
+ * @property ?string                     $sales_order_uuid
+ * @property ?string                     $customer_uuid
+ * @property ?string                     $warehouse_uuid
+ * @property ?string                     $status
+ * @property ?string                     $method
  * @property ?\Illuminate\Support\Carbon $window_start
  * @property ?\Illuminate\Support\Carbon $window_end
- * @property ?string $fleetops_order_uuid
- * @property ?string $settle_as
- * @property ?float $fee_percent
- * @property ?int $units
- * @property ?int $received_units
- * @property ?string $currency
- * @property ?string $created_by_uuid
+ * @property ?string                     $fleetops_order_uuid
+ * @property ?string                     $settle_as
+ * @property ?float                      $fee_percent
+ * @property ?int                        $units
+ * @property ?int                        $received_units
+ * @property ?string                     $currency
+ * @property ?string                     $created_by_uuid
  * @property ?\Illuminate\Support\Carbon $received_at
- * @property ?string $received_by_uuid
- * @property ?string $received_dock
+ * @property ?string                     $received_by_uuid
+ * @property ?string                     $received_dock
  * @property ?\Illuminate\Support\Carbon $inspected_at
- * @property ?string $inspected_by_uuid
- * @property ?string $note
- * @property ?string $credit_number
- * @property ?float $credit_net
- * @property ?float $credit_tax
- * @property ?float $credit_total
+ * @property ?string                     $inspected_by_uuid
+ * @property ?string                     $note
+ * @property ?string                     $credit_number
+ * @property ?float                      $credit_net
+ * @property ?float                      $credit_tax
+ * @property ?float                      $credit_total
  * @property ?\Illuminate\Support\Carbon $credited_at
- * @property ?string $credited_by_uuid
- * @property ?array $meta
+ * @property ?string                     $credited_by_uuid
+ * @property ?array                      $meta
  * @property ?\Illuminate\Support\Carbon $created_at
  */
 class SalesReturn extends Model

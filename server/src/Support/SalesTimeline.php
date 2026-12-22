@@ -50,7 +50,7 @@ class SalesTimeline
         $bins  = DB::table('pallet_bin_locations')->whereIn('uuid', $rows->pluck('bin_location_uuid')->filter()->unique())->pluck('bin_number', 'uuid');
 
         return $rows->toBase()->map(fn ($row) => [
-            'id' => $row->public_id, 'at' => Carbon::parse($row->transaction_date_at ?? $row->created_at)->toIso8601String(), 'type' => $row->transaction_type, 'product' => $row->product?->name, 'product_uuid' => $row->product_uuid, 'lot' => $row->lot_number, 'warehouse' => $names[$row->destination_uuid] ?? null, 'location' => $bins[$row->bin_location_uuid] ?? null,
+            'id'    => $row->public_id, 'at' => Carbon::parse($row->transaction_date_at ?? $row->created_at)->toIso8601String(), 'type' => $row->transaction_type, 'product' => $row->product?->name, 'product_uuid' => $row->product_uuid, 'lot' => $row->lot_number, 'warehouse' => $names[$row->destination_uuid] ?? null, 'location' => $bins[$row->bin_location_uuid] ?? null,
             'units' => (int) $row->quantity, 'on_hand' => $row->balance_after, 'available' => data_get($row->meta, 'available_after'), 'hold' => data_get($row->meta, 'reservation'), 'by' => StockControl::person($row->created_by_uuid)['name'] ?? null,
         ]);
     }

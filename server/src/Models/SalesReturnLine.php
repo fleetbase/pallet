@@ -11,27 +11,27 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * One line of a return: what was sent, what came back, and what inspection decided in `results`.
  *
- * @property ?string $uuid
- * @property ?string $sales_return_uuid
- * @property ?string $sales_order_item_uuid
- * @property ?string $product_uuid
- * @property ?string $variant_uuid
- * @property ?string $lot_number
- * @property ?string $batch_uuid
- * @property ?int $shipped
- * @property ?int $expected
- * @property ?int $received
- * @property ?int $closed_short
- * @property ?string $reason
- * @property ?string $condition
- * @property bool $is_extra
- * @property ?array $results
- * @property ?string $inventory_uuid
- * @property ?float $unit_price
- * @property ?float $unit_cost
- * @property ?float $fee
- * @property ?float $credit
- * @property ?array $meta
+ * @property ?string                     $uuid
+ * @property ?string                     $sales_return_uuid
+ * @property ?string                     $sales_order_item_uuid
+ * @property ?string                     $product_uuid
+ * @property ?string                     $variant_uuid
+ * @property ?string                     $lot_number
+ * @property ?string                     $batch_uuid
+ * @property ?int                        $shipped
+ * @property ?int                        $expected
+ * @property ?int                        $received
+ * @property ?int                        $closed_short
+ * @property ?string                     $reason
+ * @property ?string                     $condition
+ * @property bool                        $is_extra
+ * @property ?array                      $results
+ * @property ?string                     $inventory_uuid
+ * @property ?float                      $unit_price
+ * @property ?float                      $unit_cost
+ * @property ?float                      $fee
+ * @property ?float                      $credit
+ * @property ?array                      $meta
  * @property ?\Illuminate\Support\Carbon $created_at
  */
 class SalesReturnLine extends Model

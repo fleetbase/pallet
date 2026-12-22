@@ -20,7 +20,7 @@ class Zpl
 
     /**
      * @param array{width: int|float, height: int|float} $size
-     * @param array<int, array<string, mixed>>            $labels each may carry `copies`
+     * @param array<int, array<string, mixed>>           $labels each may carry `copies`
      */
     public static function labels(string $kind, array $size, array $labels, int $dpmm = 8): string
     {

@@ -181,13 +181,13 @@ class Suppliers
         $open     = self::openOrders($supplier);
 
         return [
-            'uuid'      => $supplier->uuid, 'public_id' => $supplier->public_id, 'name' => $supplier->name, 'code' => $supplier->internal_id, 'tax_number' => $supplier->business_id, 'type' => in_array($supplier->type, self::TYPES, true) ? $supplier->type : null, 'status' => self::stage($supplier->status),
-            'email'     => $supplier->email, 'phone' => $supplier->phone, 'website_url' => $supplier->website_url, 'country' => $supplier->country, 'notes' => $supplier->notes, 'hold_reason' => data_get($supplier->meta, 'hold_reason'), 'is_own' => str_starts_with((string) $supplier->public_id, 'supplier_'),
-            'terms'     => $terms, 'currency' => self::currency($supplier), 'company_over_receipt' => (float) PalletSettings::get('receiving.over_tolerance', 5), 'contacts' => PurchaseDocument::contacts($supplier),
-            'address'   => self::address(self::place($supplier->place_uuid)), 'billing' => data_get($supplier->meta, 'billing_same') ? 'same' : self::address(self::place(data_get($supplier->meta, 'billing_place_uuid'))),
-            'figures'   => ['open_orders' => $open->count(), 'open_value' => $row['open_value'] ?? [], 'spend' => SupplierScore::spend($supplier), 'on_time' => $score['on_time'], 'on_time_count' => $score['on_time_count'], 'deliveries' => $score['deliveries'], 'lead' => $score['lead'], 'fill' => $score['fill'], 'damaged' => $score['damaged']],
-            'preferred' => $products->where('is_preferred', true)->count(), 'preferred_products' => $products->where('is_preferred', true)->pluck('product_uuid')->values(), 'payables' => self::payables($supplier),
-            'counts'    => ['products' => $products->count(), 'orders' => PurchaseDocument::rows()->where('pallet_purchase_orders.supplier_uuid', $supplier->uuid)->count(), 'documents' => DB::table('files')->where('company_uuid', $supplier->company_uuid)->where('subject_uuid', $supplier->uuid)->whereNull('deleted_at')->count(), 'activity' => count(self::activity($supplier))],
+            'uuid'            => $supplier->uuid, 'public_id' => $supplier->public_id, 'name' => $supplier->name, 'code' => $supplier->internal_id, 'tax_number' => $supplier->business_id, 'type' => in_array($supplier->type, self::TYPES, true) ? $supplier->type : null, 'status' => self::stage($supplier->status),
+            'email'           => $supplier->email, 'phone' => $supplier->phone, 'website_url' => $supplier->website_url, 'country' => $supplier->country, 'notes' => $supplier->notes, 'hold_reason' => data_get($supplier->meta, 'hold_reason'), 'is_own' => str_starts_with((string) $supplier->public_id, 'supplier_'),
+            'terms'           => $terms, 'currency' => self::currency($supplier), 'company_over_receipt' => (float) PalletSettings::get('receiving.over_tolerance', 5), 'contacts' => PurchaseDocument::contacts($supplier),
+            'address'         => self::address(self::place($supplier->place_uuid)), 'billing' => data_get($supplier->meta, 'billing_same') ? 'same' : self::address(self::place(data_get($supplier->meta, 'billing_place_uuid'))),
+            'figures'         => ['open_orders' => $open->count(), 'open_value' => $row['open_value'] ?? [], 'spend' => SupplierScore::spend($supplier), 'on_time' => $score['on_time'], 'on_time_count' => $score['on_time_count'], 'deliveries' => $score['deliveries'], 'lead' => $score['lead'], 'fill' => $score['fill'], 'damaged' => $score['damaged']],
+            'preferred'       => $products->where('is_preferred', true)->count(), 'preferred_products' => $products->where('is_preferred', true)->pluck('product_uuid')->values(), 'payables' => self::payables($supplier),
+            'counts'          => ['products' => $products->count(), 'orders' => PurchaseDocument::rows()->where('pallet_purchase_orders.supplier_uuid', $supplier->uuid)->count(), 'documents' => DB::table('files')->where('company_uuid', $supplier->company_uuid)->where('subject_uuid', $supplier->uuid)->whereNull('deleted_at')->count(), 'activity' => count(self::activity($supplier))],
             'archive_refusal' => self::archiveRefusal($supplier, $open), 'created_at' => $supplier->created_at?->toIso8601String(), 'updated_at' => $supplier->updated_at?->toIso8601String(),
         ];
     }
@@ -241,11 +241,11 @@ class Suppliers
             $near  = 0.0;
             similar_text($name, $other, $near);
             $why = match (true) {
-                $code !== '' && $code === mb_strtolower((string) $row->internal_id)                                                      => 'code',
-                $tax !== '' && $tax === preg_replace('/\W+/', '', mb_strtolower((string) $row->business_id))                             => 'tax_number',
+                $code !== '' && $code === mb_strtolower((string) $row->internal_id)                                                       => 'code',
+                $tax !== '' && $tax === preg_replace('/\W+/', '', mb_strtolower((string) $row->business_id))                              => 'tax_number',
                 mb_strlen($name) > 2 && ($name === $other || $near >= 82 || (mb_strlen($name) > 5 && str_starts_with($other, $name)))     => 'name',
-                $domain && $domain === self::domain($row->email)                                                                         => 'email',
-                default                                                                                                                  => null,
+                $domain && $domain === self::domain($row->email)                                                                          => 'email',
+                default                                                                                                                   => null,
             };
 
             return $why ? ['uuid' => $row->uuid, 'id' => $row->public_id, 'name' => $row->name, 'code' => $row->internal_id, 'why' => $why] : null;
@@ -316,7 +316,7 @@ class Suppliers
             }
             $meta = (array) $supplier->meta;
             if (array_key_exists('terms', $data)) {
-                $terms = array_merge((array) ($meta['terms'] ?? []), self::cleanTerms((array) $data['terms']));
+                $terms         = array_merge((array) ($meta['terms'] ?? []), self::cleanTerms((array) $data['terms']));
                 $meta['terms'] = array_filter($terms, fn ($value) => $value !== null && $value !== '');
             }
             if (array_key_exists('contacts', $data)) {

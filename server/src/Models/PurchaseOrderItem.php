@@ -145,20 +145,20 @@ class PurchaseOrderItem extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'meta'              => Json::class,
-        'expiry_date'       => 'date',
-        'received_at'       => 'datetime',
-        'quantity'          => 'integer',
-        'quantity_received' => 'integer',
-        'unit_price'        => 'decimal:4',
-        'unit_cost'         => 'decimal:4',
-        'total_price'       => 'decimal:4',
-        'discount'          => 'float',
-        'tax_rate'          => 'float',
-        'position'          => 'integer',
+        'meta'               => Json::class,
+        'expiry_date'        => 'date',
+        'received_at'        => 'datetime',
+        'quantity'           => 'integer',
+        'quantity_received'  => 'integer',
+        'unit_price'         => 'decimal:4',
+        'unit_cost'          => 'decimal:4',
+        'total_price'        => 'decimal:4',
+        'discount'           => 'float',
+        'tax_rate'           => 'float',
+        'position'           => 'integer',
         'confirmed_quantity' => 'integer',
-        'closed_short'      => 'integer',
-        'confirmed_for_at'  => 'datetime',
+        'closed_short'       => 'integer',
+        'confirmed_for_at'   => 'datetime',
     ];
 
     protected static function booted(): void

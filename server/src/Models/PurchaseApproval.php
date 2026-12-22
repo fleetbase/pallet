@@ -14,25 +14,25 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * withdrawn or expired. `candidates` are the people who may decide it; `approver_uuid` is the
  * one who was asked.
  *
- * @property string                          $uuid
- * @property string                          $purchase_order_uuid
- * @property int                             $revision
- * @property int                             $step
- * @property ?string                         $rule
- * @property ?string                         $who
- * @property ?array                          $candidates
- * @property ?string                         $approver_uuid
- * @property ?string                         $requested_by_uuid
- * @property ?string                         $message
- * @property string                          $status
- * @property ?string                         $decided_by_uuid
- * @property ?\Illuminate\Support\Carbon     $decided_at
- * @property ?string                         $reason
- * @property ?string                         $comment
- * @property bool                            $keeps_earlier
- * @property ?string                         $token
- * @property ?\Illuminate\Support\Carbon     $asked_at
- * @property ?\Illuminate\Support\Carbon     $expires_at
+ * @property string                      $uuid
+ * @property string                      $purchase_order_uuid
+ * @property int                         $revision
+ * @property int                         $step
+ * @property ?string                     $rule
+ * @property ?string                     $who
+ * @property ?array                      $candidates
+ * @property ?string                     $approver_uuid
+ * @property ?string                     $requested_by_uuid
+ * @property ?string                     $message
+ * @property string                      $status
+ * @property ?string                     $decided_by_uuid
+ * @property ?\Illuminate\Support\Carbon $decided_at
+ * @property ?string                     $reason
+ * @property ?string                     $comment
+ * @property bool                        $keeps_earlier
+ * @property ?string                     $token
+ * @property ?\Illuminate\Support\Carbon $asked_at
+ * @property ?\Illuminate\Support\Carbon $expires_at
  */
 class PurchaseApproval extends Model
 {

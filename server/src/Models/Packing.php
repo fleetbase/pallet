@@ -12,18 +12,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Packing one order: at which station, what turned up that does not belong, how its slip prints.
  * `status`: open or finished.
  *
- * @property ?string $uuid
- * @property ?string $sales_order_uuid
- * @property ?string $warehouse_uuid
- * @property ?string $status
- * @property ?string $station
- * @property ?string $started_by_uuid
- * @property ?string $finished_by_uuid
+ * @property ?string                     $uuid
+ * @property ?string                     $sales_order_uuid
+ * @property ?string                     $warehouse_uuid
+ * @property ?string                     $status
+ * @property ?string                     $station
+ * @property ?string                     $started_by_uuid
+ * @property ?string                     $finished_by_uuid
  * @property ?\Illuminate\Support\Carbon $finished_at
- * @property ?array $extras
- * @property bool $hide_prices
+ * @property ?array                      $extras
+ * @property bool                        $hide_prices
  * @property ?\Illuminate\Support\Carbon $slip_printed_at
- * @property ?array $meta
+ * @property ?array                      $meta
  * @property ?\Illuminate\Support\Carbon $created_at
  */
 class Packing extends Model

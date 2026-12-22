@@ -2,7 +2,6 @@
 
 namespace Fleetbase\Pallet\Support;
 
-use Fleetbase\Models\Company;
 use Fleetbase\Carriers\Address;
 use Fleetbase\Carriers\Booking;
 use Fleetbase\Carriers\Capability;
@@ -17,8 +16,8 @@ use Fleetbase\Carriers\Requirement;
 use Fleetbase\Carriers\ShipmentRequest;
 use Fleetbase\Carriers\TrackingStatus;
 use Fleetbase\Models\CarrierAccount;
+use Fleetbase\Models\Company;
 use Fleetbase\Pallet\Models\CarrierDocument;
-use Fleetbase\Pallet\Models\CarrierEvent;
 use Fleetbase\Pallet\Models\Package;
 use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\SalesReturn;
@@ -54,7 +53,7 @@ class CarrierShipping
         $zone  = $warehouse?->timezone ?: PalletSettings::get('general.timezone') ?: ($point ? Warehouses::timezoneAt($point['lat'], $point['lng'], $place?->country) : null);
 
         return Address::fromArray([
-            'name' => $warehouse?->name, 'company' => Company::where('uuid', $warehouse?->company_uuid ?? session('company'))->value('name'), 'line1' => $place?->street1, 'line2' => $place?->street2, 'city' => $place?->city, 'state' => $place?->province, 'postcode' => $place?->postal_code,
+            'name'    => $warehouse?->name, 'company' => Company::where('uuid', $warehouse?->company_uuid ?? session('company'))->value('name'), 'line1' => $place?->street1, 'line2' => $place?->street2, 'city' => $place?->city, 'state' => $place?->province, 'postcode' => $place?->postal_code,
             'country' => $place?->country, 'phone' => $place?->phone, 'lat' => $point['lat'] ?? null, 'lng' => $point['lng'] ?? null, 'timezone' => $zone,
         ]);
     }
@@ -101,15 +100,15 @@ class CarrierShipping
     }
 
     /**
-     * @param Collection<int, Package> $packages
+     * @param Collection<int, Package>                                                                                                                   $packages
      * @param array{ship_on?: ?string, insured?: mixed, service?: ?string, window_start?: ?string, window_end?: ?string, pod?: ?string, options?: array} $data
-     *                                                                                                                                                         `options` is by carrier key: a driver gets only what its own form asked (`options[its key]`)
+     *                                                                                                                                                             `options` is by carrier key: a driver gets only what its own form asked (`options[its key]`)
      */
     public static function request(SalesOrder $order, Collection $packages, CarrierAccount $account, CarrierProfile $profile, array $data, string $reference): ShipmentRequest
     {
         $order->loadMissing(['items', 'customer', 'warehouse.place']);
-        $packages = \Illuminate\Database\Eloquent\Collection::make($packages->all())->loadMissing(['items.product', 'items.variant']);
-        $at = fn (string $key) => empty($data[$key]) ? null : Carbon::parse($data[$key]);
+        $packages               = \Illuminate\Database\Eloquent\Collection::make($packages->all())->loadMissing(['items.product', 'items.variant']);
+        $at                     = fn (string $key) => empty($data[$key]) ? null : Carbon::parse($data[$key]);
         [$from, $to]            = [self::origin($order->warehouse), self::destination($order)];
         [$incoterm, $exporting] = self::border($from, $to, $data);
 
@@ -211,7 +210,7 @@ class CarrierShipping
      * listed all the same. With `account`, only that one is asked: the screen asks each on its own, so a slow
      * carrier holds nobody up.
      *
-     * @param Collection<int, Package> $packages
+     * @param Collection<int, Package>                                                                                                                   $packages
      * @param array{account?: ?string, ship_on?: ?string, insured?: mixed, window_start?: ?string, window_end?: ?string, pod?: ?string, options?: array} $data
      *
      * @return array{rates: array, failures: array, asked: int}
@@ -278,7 +277,7 @@ class CarrierShipping
         ], now()->addMinutes(self::QUOTE_MINUTES));
 
         return [
-            'id' => $id, 'account' => ['id' => $account->public_id, 'name' => $account->name], 'service' => $rate->service, 'service_name' => $rate->serviceName, 'price' => $isUnpriced ? null : $rate->amount, 'currency' => strtoupper($rate->currency), 'arrives_at' => $arrives?->toIso8601String(), 'transit_days' => $rate->transitDays,
+            'id'         => $id, 'account' => ['id' => $account->public_id, 'name' => $account->name], 'service' => $rate->service, 'service_name' => $rate->serviceName, 'price' => $isUnpriced ? null : $rate->amount, 'currency' => strtoupper($rate->currency), 'arrives_at' => $arrives?->toIso8601String(), 'transit_days' => $rate->transitDays,
             'is_tracked' => $rate->isTracked, 'note' => $rate->note, 'expires_at' => $rate->expiresAt?->toIso8601String(), 'is_late' => (bool) ($arrives && $order->expected_delivery_at && $arrives->copy()->startOfDay()->gt(Carbon::parse($order->expected_delivery_at)->startOfDay())),
         ] + array_diff_key(self::named($account), ['id' => 1, 'name' => 1]);
     }
@@ -383,7 +382,7 @@ class CarrierShipping
             throw new \RuntimeException("{$shipment->number} has no rate to book.");
         }
         [$request, $rate, $account, $driver, $profile] = self::asked($shipment);
-        $data = (array) $shipment->carrier_data;
+        $data                                          = (array) $shipment->carrier_data;
         if ($missing = self::missing($profile, $request)) {
             throw new \RuntimeException(implode(' ', $missing));
         }
@@ -482,8 +481,8 @@ class CarrierShipping
             $data = [];
         }
         if (!empty($data['rate'])) {
-            $chosen = self::chosen((string) $data['rate'], $shipment->salesOrder, Package::where('shipment_uuid', $shipment->uuid)->get());
-            $fields = self::fields($chosen);
+            $chosen                            = self::chosen((string) $data['rate'], $shipment->salesOrder, Package::where('shipment_uuid', $shipment->uuid)->get());
+            $fields                            = self::fields($chosen);
             $fields['carrier_data']['attempt'] = (int) data_get($shipment->carrier_data, 'attempt') + ($shipment->carrier_reference ? 1 : 0);
             $shipment->fill($fields + ['carrier_reference' => null, 'carrier_status' => null, 'tracking_number' => null, 'tracking_url' => null, 'expected_at' => $chosen['arrives_at'] ? Carbon::parse($chosen['arrives_at']) : $shipment->expected_at])->save();
         }
@@ -506,7 +505,7 @@ class CarrierShipping
     public static function bookRefusal(Shipment $shipment): ?string
     {
         return match (true) {
-            $shipment->method !== 'carrier'                                          => "{$shipment->number} does not go with a carrier.",
+            $shipment->method !== 'carrier'                                           => "{$shipment->number} does not go with a carrier.",
             in_array($shipment->status, ['cancelled', 'delivered'], true)             => "{$shipment->number} is " . ($shipment->status === 'cancelled' ? 'cancelled.' : 'delivered.'),
             $shipment->carrier_reference && $shipment->carrier_state === 'booked'     => "{$shipment->number} is booked with {$shipment->carrier} already. Void that booking first.",
             default                                                                   => Fulfilment::refusal('ship sales-order'),
@@ -741,13 +740,13 @@ class CarrierShipping
         $profile = $driver->profile();
         $order   = $return->salesOrder->loadMissing(['customer', 'items']);
         $return->loadMissing(['lines.product', 'lines.variant', 'warehouse.place']);
-        $number  = fn ($value) => is_numeric($value) && (float) $value > 0 ? (float) $value : null;
-        $items   = $return->lines->map(fn ($line) => new ParcelItem(Fulfilment::thing($line->product, $line->variant)['name'], (int) $line->expected, $line->variant?->sku ?: $line->product?->sku, $line->unit_price === null ? null : (int) round((float) $line->unit_price), Fulfilment::kilos($line->product, $line->variant), self::customs($line->product, 'hs_code'), self::customs($line->product, 'country_of_origin'), self::customs($line->product, 'customs_description')))->values()->all();
-        $parcels = collect((array) ($data['parcels'] ?? [[]]))->values()->map(fn ($parcel, $index) => new Parcel('RTN-' . ($index + 1), $number(data_get($parcel, 'weight')), $number(data_get($parcel, 'length')), $number(data_get($parcel, 'width')), $number(data_get($parcel, 'height')), $index ? 0 : (int) array_sum(array_map(fn (ParcelItem $item) => (int) $item->unitValue * $item->quantity, $items)), $index ? null : (implode(', ', array_unique(array_map(fn (ParcelItem $item) => $item->name, $items))) ?: null), $index ? [] : $items))->all();
-        $service = ($data['service'] ?? null) ?: data_get($account->options, 'default_service');
+        $number                 = fn ($value) => is_numeric($value) && (float) $value > 0 ? (float) $value : null;
+        $items                  = $return->lines->map(fn ($line) => new ParcelItem(Fulfilment::thing($line->product, $line->variant)['name'], (int) $line->expected, $line->variant?->sku ?: $line->product?->sku, $line->unit_price === null ? null : (int) round((float) $line->unit_price), Fulfilment::kilos($line->product, $line->variant), self::customs($line->product, 'hs_code'), self::customs($line->product, 'country_of_origin'), self::customs($line->product, 'customs_description')))->values()->all();
+        $parcels                = collect((array) ($data['parcels'] ?? [[]]))->values()->map(fn ($parcel, $index) => new Parcel('RTN-' . ($index + 1), $number(data_get($parcel, 'weight')), $number(data_get($parcel, 'length')), $number(data_get($parcel, 'width')), $number(data_get($parcel, 'height')), $index ? 0 : (int) array_sum(array_map(fn (ParcelItem $item) => (int) $item->unitValue * $item->quantity, $items)), $index ? null : (implode(', ', array_unique(array_map(fn (ParcelItem $item) => $item->name, $items))) ?: null), $index ? [] : $items))->all();
+        $service                = ($data['service'] ?? null) ?: data_get($account->options, 'default_service');
         [$from, $to]            = [self::destination($order), self::origin($return->warehouse)];
         [$incoterm, $exporting] = self::border($from, $to, ['incoterm' => $data['incoterm'] ?? null, 'export_reason' => $data['export_reason'] ?? 'return']);
-        $request = new ShipmentRequest(
+        $request                = new ShipmentRequest(
             $return->uuid . ($kept ? '-' . ((int) data_get($kept, 'attempt') + 1) : ''), (string) $return->number, $from, $to, $parcels ?: [new Parcel('RTN-1')], $return->currency ?: PalletSettings::currency(), now(), null, $service,
             data_get($account->options, 'label_format') ?: ($profile->labelFormats[0] ?? null), data_get($account->options, 'label_size') ?: ($profile->sizeCodes()[0] ?? null), null, null, null, null, true, [], $incoterm, $exporting,
         );
@@ -762,7 +761,7 @@ class CarrierShipping
         $tracking = $booking->trackingNumber ?? ($booking->trackingNumbers()[0] ?? null);
         DB::transaction(function () use ($return, $booking, $tracking, $profile, $account, $driver, $kept, $service, $order) {
             $return->update(['method' => 'carrier', 'meta' => array_merge((array) $return->meta, ['carrier' => $profile->name, 'tracking_number' => $tracking, 'carrier_key' => $profile->key, 'carrier_label' => [
-                'carrier_key' => $profile->key, 'carrier' => $profile->name, 'account' => $account->name, 'account_uuid' => $account->uuid, 'reference' => $booking->reference, 'service' => $profile->serviceName($booking->service ?? $service), 'tracking_number' => $tracking,
+                'carrier_key'  => $profile->key, 'carrier' => $profile->name, 'account' => $account->name, 'account_uuid' => $account->uuid, 'reference' => $booking->reference, 'service' => $profile->serviceName($booking->service ?? $service), 'tracking_number' => $tracking,
                 'tracking_url' => $booking->trackingUrl ?? ($tracking ? $driver->trackingUrl($tracking, CarrierAccounts::context($account, $profile)) : null), 'price' => $booking->amount, 'currency' => $booking->currency ? strtoupper($booking->currency) : null, 'made_at' => now()->toIso8601String(), 'attempt' => (int) data_get($kept, 'attempt') + ($kept ? 1 : 0), 'meta' => $booking->meta,
             ]])]);
             self::keep($booking->labels, null, $return);
@@ -811,9 +810,9 @@ class CarrierShipping
         $isLive   = $isBooked && $profile && $account && !$account->trashed();
 
         return [
-            'key'       => $shipment->carrier_key, 'name' => $shipment->carrier, 'kind' => $shipment->carrier_kind, 'logo' => $profile?->logo, 'account' => $account?->name, 'is_installed' => $profile !== null, 'reference' => $shipment->carrier_reference, 'state' => $shipment->carrier_state, 'status' => $shipment->carrier_status, 'status_at' => StockControl::at($shipment->carrier_status_at),
-            'tracked_at' => StockControl::at($shipment->tracked_at), 'tracking_numbers' => array_values((array) ($data['tracking_numbers'] ?? [])), 'driver' => $data['driver'] ?? null, 'proof' => $data['proof'] ?? null, 'pickup' => $data['pickup'] ?? null, 'documents' => self::documents($shipment), 'events' => CarrierTracking::events($shipment),
-            'can_track' => $isLive && $profile->can(Capability::TRACK) && !TrackingStatus::isFinal($shipment->carrier_status), 'can_void' => $isLive && $profile->can(Capability::CANCEL), 'can_pickup' => $isLive && $profile->can(Capability::PICKUP) && !$shipment->delivered_at && empty($data['pickup']), 'void_refusal' => $isBooked ? self::voidRefusal($shipment) : null,
+            'key'               => $shipment->carrier_key, 'name' => $shipment->carrier, 'kind' => $shipment->carrier_kind, 'logo' => $profile?->logo, 'account' => $account?->name, 'is_installed' => $profile !== null, 'reference' => $shipment->carrier_reference, 'state' => $shipment->carrier_state, 'status' => $shipment->carrier_status, 'status_at' => StockControl::at($shipment->carrier_status_at),
+            'tracked_at'        => StockControl::at($shipment->tracked_at), 'tracking_numbers' => array_values((array) ($data['tracking_numbers'] ?? [])), 'driver' => $data['driver'] ?? null, 'proof' => $data['proof'] ?? null, 'pickup' => $data['pickup'] ?? null, 'documents' => self::documents($shipment), 'events' => CarrierTracking::events($shipment),
+            'can_track'         => $isLive && $profile->can(Capability::TRACK) && !TrackingStatus::isFinal($shipment->carrier_status), 'can_void' => $isLive && $profile->can(Capability::CANCEL), 'can_pickup' => $isLive && $profile->can(Capability::PICKUP) && !$shipment->delivered_at && empty($data['pickup']), 'void_refusal' => $isBooked ? self::voidRefusal($shipment) : null,
             'can_cancel_pickup' => $isLive && !empty($data['pickup']) && $profile->can(Capability::PICKUP_CANCEL), 'pickup_left' => $data['pickup_left'] ?? null, 'is_unanswered' => self::isUnanswered($shipment), 'incoterm' => is_string($term = data_get($data, 'asked.incoterm')) ? strtoupper($term) : null, 'export_reason' => is_string($why = data_get($data, 'asked.export_reason')) ? strtolower($why) : null,
         ];
     }

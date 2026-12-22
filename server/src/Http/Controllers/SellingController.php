@@ -13,12 +13,12 @@ use Fleetbase\Pallet\Models\SalesOrder;
 use Fleetbase\Pallet\Models\SalesOrderItem;
 use Fleetbase\Pallet\Models\SalesTemplate;
 use Fleetbase\Pallet\Notifications\SalesMention;
-use Fleetbase\Pallet\Support\Customers;
 use Fleetbase\Pallet\Support\Access;
 use Fleetbase\Pallet\Support\Backorders;
+use Fleetbase\Pallet\Support\Customers;
 use Fleetbase\Pallet\Support\Extensions;
-use Fleetbase\Pallet\Support\Holds;
 use Fleetbase\Pallet\Support\Fulfilment;
+use Fleetbase\Pallet\Support\Holds;
 use Fleetbase\Pallet\Support\OrderAllocation;
 use Fleetbase\Pallet\Support\PalletSettings;
 use Fleetbase\Pallet\Support\ProductTimeline;
@@ -172,7 +172,7 @@ class SellingController extends Controller
             $number  = fn ($key) => is_numeric($request->input($key)) ? max(0, (float) $request->input($key)) : null;
             $terms   = CustomerTerm::firstOrNew(['company_uuid' => session('company'), 'customer_uuid' => $contact->uuid]);
             $terms->fill([
-                'price_list' => $request->input('price_list') ?: null, 'credit_limit' => $number('credit_limit'), 'currency' => PalletSettings::currency(), 'min_shelf_days' => $number('min_shelf_days'),
+                'price_list'    => $request->input('price_list') ?: null, 'credit_limit' => $number('credit_limit'), 'currency' => PalletSettings::currency(), 'min_shelf_days' => $number('min_shelf_days'),
                 'allow_partial' => $request->boolean('allow_partial', true), 'delivery_method' => in_array($request->input('delivery_method'), Selling::METHODS, true) ? $request->input('delivery_method') : null,
             ])->save();
 

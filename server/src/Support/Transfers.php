@@ -693,7 +693,7 @@ class Transfers
             $row  = match ($answer) {
                 'return' => Inventory::with('binLocation')->where('uuid', data_get($item->meta, 'allocations.0.inventory_uuid'))->first(),
                 // of the rows it was picked from, the one with the most left to correct
-                'correct' => Inventory::with('binLocation')->whereIn('uuid', collect((array) data_get($item->meta, 'allocations'))->pluck('inventory_uuid')->filter())->orderByDesc('available_quantity')->first(),
+                'correct'                             => Inventory::with('binLocation')->whereIn('uuid', collect((array) data_get($item->meta, 'allocations'))->pluck('inventory_uuid')->filter())->orderByDesc('available_quantity')->first(),
                 'write_off', 'quarantine', 'supplier' => Inventory::with('binLocation')->where('uuid', collect((array) data_get($item->meta, 'rows'))->last(fn ($part) => $part['damaged'])['inventory_uuid'] ?? null)->first(),
                 'found', 'back'                       => Inventory::with('binLocation')->where('uuid', collect((array) data_get($item->meta, 'rows'))->last(fn ($part) => !$part['damaged'])['inventory_uuid'] ?? null)->first(),
                 'receive', 'link'                     => Inventory::with('binLocation')->where('product_uuid', $item->product_uuid)->where('variant_uuid', $item->variant_uuid)->where('warehouse_uuid', $transfer->to_warehouse_uuid)->whereIn('status', StockControl::USABLE)->orderByDesc('quantity')->first(),

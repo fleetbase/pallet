@@ -86,7 +86,7 @@ test('accepted extra units are all received and the line records how many were o
 
 test('units received without a lot or bin do not merge into a row that has one', function () {
     [$po, $item, $warehouse, $product] = makePurchaseOrderFixture(10);
-    $lotted = Inventory::create(['company_uuid' => $po->company_uuid, 'product_uuid' => $product->uuid, 'warehouse_uuid' => $warehouse->uuid, 'lot_number' => 'L-1', 'quantity' => 5, 'status' => 'active']);
+    $lotted                            = Inventory::create(['company_uuid' => $po->company_uuid, 'product_uuid' => $product->uuid, 'warehouse_uuid' => $warehouse->uuid, 'lot_number' => 'L-1', 'quantity' => 5, 'status' => 'active']);
 
     (new PurchaseOrderController())->receive(receiveRequest([['uuid' => $item->uuid, 'quantity_received' => 4]]), $po->uuid);
 

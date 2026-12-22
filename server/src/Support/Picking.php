@@ -147,14 +147,14 @@ class Picking
             foreach ($found as $order) {
                 $houses = $order->items->map(fn ($item) => $item->warehouse_uuid ?? $order->warehouse_uuid)->concat(OrderAllocation::holdsOf($order)->filter(fn ($hold) => data_get($hold->meta, 'ships_from') === 'there')->pluck('warehouse_uuid'))->filter()->unique();
                 $lists  = $houses->flatMap(function ($uuid) use ($order, $options, &$skipped) {
-                    $house = Warehouses::find($uuid);
+                    $house   = Warehouses::find($uuid);
                     $built   = Waves::build($house, [$order->uuid], in_array($options['grouping'] ?? null, Waves::GROUPINGS, true) ? $options['grouping'] : 'order', ['pickers' => array_filter([$options['assigned_to_uuid'] ?? null])], ['priority' => $options['priority'] ?? null]);
                     $skipped = array_merge($skipped, $built['skipped']);
 
                     return $built['lists'];
                 });
                 $lists->isEmpty() && !collect($skipped)->contains('number', $order->order_number) && $skipped[] = ['number' => $order->order_number, 'why' => "Nothing on {$order->order_number} can be picked now."];
-                $made = $made->concat($lists);
+                $made                                                                                           = $made->concat($lists);
             }
             if ($made->isEmpty()) {
                 throw new \RuntimeException($skipped ? implode(' ', array_column($skipped, 'why')) : 'Choose the orders to pick.');

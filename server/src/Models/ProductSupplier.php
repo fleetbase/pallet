@@ -105,7 +105,6 @@ class ProductSupplier extends Model
         return $price;
     }
 
-
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_uuid', 'uuid');
