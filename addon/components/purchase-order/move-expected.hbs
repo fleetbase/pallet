@@ -1,0 +1,9 @@
+<PkHead @icon="calendar" @title={{t "pallet.ui.purchasing.move-the-expected-date"}} @sub={{this.sub}} @onClose={{@cancel}} />
+<form class="pk-po-flow" {{on "submit" this.save}}>
+    <div class="pk-flow-body">
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.purchasing.expected"}} <em>*</em></span><input type="date" class="pk-in" data-autofocus value={{this.draft.date}} {{on "change" (this.bind "draft" "date")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.purchasing.why"}}</span><input type="text" class="pk-in" maxlength="255" placeholder={{t "pallet.ui.purchasing.for-example-supplier-called-truck-delayed"}} value={{this.draft.reason}} {{on "input" (this.bind "draft" "reason")}} /><span class="pk-hint">{{t "pallet.ui.purchasing.kept-in-the-activity-of-the"}}</span></label>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.purchasing.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.draft.date)}}>{{t "pallet.ui.purchasing.move-2"}}</button></footer>
+</form>

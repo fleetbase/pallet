@@ -1,0 +1,16 @@
+<PkList @list={{this}} @title={{t "pallet.ui.lots.quality-control"}} @searchPlaceholder={{t "pallet.ui.lots.search-lots-in-quality-control"}} ...attributes>
+    <:actions><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.lots.export"}}</button></:actions>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="search" @size={{13}} />{{if this.isQueue (t "pallet.ui.lots.inspect") (t "pallet.ui.lots.open")}}</button>
+        {{#if row.batch_id}}<button type="button" class="pk-mi" {{on "click" (fn this.openLot row)}}><PkIcon @name="layers" @size={{13}} />{{t "pallet.ui.lots.open-lot"}}</button>{{/if}}
+        {{#if row.from.link}}<button type="button" class="pk-mi" {{on "click" (fn this.openSource row)}}><PkIcon @name="external" @size={{13}} />{{t "pallet.ui.lots.open-reference" reference=row.from.reference}}</button>{{/if}}
+    </:menu>
+    <:below>{{#if this.error}}<div class="pk-ctl-under"><div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div></div>{{/if}}</:below>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="shield" @size={{20}} /></span>
+            <b>{{if this.isQueue (t "pallet.ui.lots.nothing-waits-for-quality-control") (t "pallet.ui.lots.nothing-here")}}</b>
+            <span>{{if this.isQueue (t "pallet.ui.lots.units-come-here-when-they-are") (t "pallet.ui.lots.what-was-decided-about-held-units")}}</span>
+        </div>
+    </:empty>
+</PkList>

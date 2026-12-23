@@ -1,0 +1,127 @@
+<div class="pk-col pk-g14">
+    {{#if (or this.loadError (and this.error (not this.draft)))}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.loadError this.error}}</div>{{/if}}
+    <section class="pk-card">
+        <header class="pk-ch"><b>{{t "pallet.ui.producttabs.suppliers"}}</b><span class="pk-meta">{{#if this.rows.length}}{{t "pallet.ui.producttabs.count-preferred-one-preferred" count=this.rows.length preferred=(if this.preferred 1 0)}}{{else if this.data}}{{t "pallet.ui.producttabs.none-yet"}}{{/if}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{not this.data}} {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.producttabs.add-supplier"}}</button></header>
+        <table class="pk-t pk-tight pk-ptab-suppliers">
+            <thead><tr><th><span class="pk-ptab-sr">{{t "pallet.ui.producttabs.preferred"}}</span></th><th class="pk-fill">{{t "pallet.ui.producttabs.supplier"}}</th><th>{{t "pallet.ui.producttabs.supplier-sku"}}</th><th>{{t "pallet.ui.producttabs.lead-time"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.moq"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.pack"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.last-cost"}}</th><th>{{t "pallet.ui.producttabs.currency"}}</th><th>{{t "pallet.ui.producttabs.last-ordered"}}</th><th></th></tr></thead>
+            <tbody>
+                {{#each this.rows key="id" as |row|}}
+                    {{#if row.isEditing}}
+                        <tr class="pk-sel" {{on "keydown" this.onKeydown}}>
+                            <td></td><td class="pk-fill pk-strong">{{row.name}}</td>
+                            <td><input placeholder={{t "pallet.ui.hints.their-code-for-it"}} class="pk-in" aria-label={{t "pallet.ui.producttabs.supplier-sku"}} data-autofocus value={{this.draft.supplier_sku}} {{on "input" (this.bind "draft" "supplier_sku")}} /></td>
+                            <td><span class="pk-in"><input placeholder="0" type="number" min="0" aria-label={{t "pallet.ui.producttabs.lead-time-in-days"}} value={{this.draft.lead_time_days}} {{on "input" (this.bind "draft" "lead_time_days" "int")}} /><span class="pk-u">{{t "pallet.ui.producttabs.days"}}</span></span></td>
+                            <td><input placeholder="0" type="number" min="0" class="pk-in pk-num-in" aria-label={{t "pallet.ui.producttabs.moq"}} value={{this.draft.min_order_quantity}} {{on "input" (this.bind "draft" "min_order_quantity" "int")}} /></td>
+                            <td><input placeholder="0" type="number" min="1" class="pk-in pk-num-in" aria-label={{t "pallet.ui.producttabs.pack"}} value={{this.draft.pack_size}} {{on "input" (this.bind "draft" "pack_size" "int")}} /></td>
+                            <td><PkMoney @compact={{true}} @class="pk-num-in" @value={{this.draft.cost}} @currency={{this.costCurrency}} @onChange={{this.setter "draft" "cost"}} aria-label={{t "pallet.ui.producttabs.cost"}} /></td>
+                            <td>{{this.draft.currency}}</td>
+                            <td colspan="2" class="pk-r pk-ptab-acts"><button type="button" class="pk-btn pk-sm" {{on "click" this.cancel}}>{{t "pallet.ui.producttabs.cancel"}}</button> <button type="button" class="pk-btn pk-p pk-sm" disabled={{this.busy}} {{on "click" this.save}}>{{t "pallet.ui.producttabs.save"}}</button></td>
+                        </tr>
+                    {{else}}
+                        <tr class={{if row.isShown "pk-sel"}}>
+                            <td><input type="radio" class="pk-rd" name="preferred-{{@doc.id}}" aria-label={{t "pallet.ui.producttabs.make-name-the-preferred-supplier" name=row.name}} checked={{row.is_preferred}} disabled={{this.busy}} {{on "change" (fn this.prefer row)}} /></td>
+                            <td class="pk-fill pk-strong"><button type="button" class="pk-ptab-name" title={{row.name}} {{on "click" (fn this.show row)}}><span class="pk-thumb pk-rowthumb"><PkIcon @name="users" /></span><span class="pk-ell">{{row.name}}</span></button></td>
+                            <td class="pk-mono">{{or row.supplier_sku "—"}}</td><td>{{#if (is-empty row.lead_time_days)}}—{{else}}{{t "pallet.ui.producttabs.count-days" count=row.lead_time_days}}{{/if}}</td><td class="pk-r">{{this.f.num row.min_order_quantity "—"}}</td><td class="pk-r">{{this.f.num row.pack_size "—"}}</td><td class="pk-r">{{this.f.money row.cost row.currency}}</td><td>{{or row.currency "—"}}</td>
+                            <td>{{#if row.last_ordered_at}}{{this.f.date row.last_ordered_at}}{{else}}<span class="pk-muted">{{t "pallet.ui.producttabs.never"}}</span>{{/if}}</td>
+                            <td class="pk-r pk-ptab-acts">{{#if row.is_preferred}}<span class="pk-b pk-ok">{{t "pallet.ui.producttabs.preferred"}}</span>{{/if}}
+                                <PkMenu @class="pk-ib" @label={{t "pallet.ui.producttabs.more-for-name" name=row.name}} @align="end">
+                                    <:button><PkIcon @name="more" @size={{14}} /></:button>
+                                    <:default>
+                                        <button type="button" class="pk-mi" {{on "click" (fn this.edit row)}}><PkIcon @name="pencil" />{{t "pallet.ui.producttabs.edit-terms"}}</button>
+                                        {{#unless row.is_preferred}}<button type="button" class="pk-mi" {{on "click" (fn this.prefer row)}}><PkIcon @name="check" />{{t "pallet.ui.producttabs.make-preferred"}}</button>{{/unless}}
+                                        {{#if row.supplier_id}}<button type="button" class="pk-mi" {{on "click" (fn this.openSupplier row)}}><PkIcon @name="external" />{{t "pallet.ui.producttabs.open-supplier"}}</button>{{/if}}
+                                        {{#unless (eq row.id "legacy")}}<hr /><button type="button" class="pk-mi pk-crit" {{on "click" (fn this.remove row)}}><PkIcon @name="trash" />{{t "pallet.ui.producttabs.remove"}}</button>{{/unless}}
+                                    </:default>
+                                </PkMenu>
+                            </td>
+                        </tr>
+                    {{/if}}
+                {{else}}
+                    {{#if this.data}}<tr><td colspan="10" class="pk-muted">{{t "pallet.ui.producttabs.no-supplier-yet-add-one-to"}}</td></tr>{{/if}}
+                {{/each}}
+            </tbody>
+        </table>
+        {{#if (and this.draft (not this.editing))}}
+            <form class="pk-cardnote pk-ptab-add" {{on "submit" this.save}} {{on "keydown" this.onKeydown}}>
+                <div class="pk-ptab-grow2"><PkPick @endpoint="suppliers" @icon="search" @value={{this.draft.supplier}} @onPick={{this.setter "draft" "supplier"}} @placeholder={{t "pallet.ui.producttabs.search-suppliers"}} /></div>
+                <input class="pk-in" placeholder={{t "pallet.ui.producttabs.supplier-sku"}} aria-label={{t "pallet.ui.producttabs.supplier-sku"}} value={{this.draft.supplier_sku}} {{on "input" (this.bind "draft" "supplier_sku")}} />
+                <span class="pk-in"><input type="number" min="0" placeholder={{t "pallet.ui.producttabs.lead"}} aria-label={{t "pallet.ui.producttabs.lead-time-in-days"}} value={{this.draft.lead_time_days}} {{on "input" (this.bind "draft" "lead_time_days" "int")}} /><span class="pk-u">{{t "pallet.ui.producttabs.days"}}</span></span>
+                <input type="number" min="0" class="pk-in" placeholder={{t "pallet.ui.producttabs.moq"}} aria-label={{t "pallet.ui.producttabs.minimum-order-quantity"}} value={{this.draft.min_order_quantity}} {{on "input" (this.bind "draft" "min_order_quantity" "int")}} />
+                <input type="number" min="1" class="pk-in" placeholder={{t "pallet.ui.producttabs.pack"}} aria-label={{t "pallet.ui.producttabs.units-in-a-pack"}} value={{this.draft.pack_size}} {{on "input" (this.bind "draft" "pack_size" "int")}} />
+                <PkMoney @value={{this.draft.cost}} @currency={{this.costCurrency}} @onChange={{this.setter "draft" "cost"}} placeholder={{t "pallet.ui.producttabs.cost"}} aria-label={{t "pallet.ui.producttabs.cost"}} />
+                <button type="button" class="pk-btn" {{on "click" this.cancel}}>{{t "pallet.ui.producttabs.cancel"}}</button>
+                <button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.draft.supplier)}}>{{if (eq this.busy "save") (t "pallet.ui.producttabs.adding") (t "pallet.ui.producttabs.add")}}</button>
+            </form>
+        {{/if}}
+        {{#if (and this.draft this.error)}}<div class="pk-cardnote"><div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div></div>{{/if}}
+        <p class="pk-hint pk-cardnote">{{t "pallet.ui.producttabs.preferred-drives-create-po-and-the"}} {{if this.rules.update_cost (t "pallet.ui.producttabs.last-cost-updates-from-each-suppliers") (t "pallet.ui.producttabs.last-cost-stays-as-entered-receipts")}}</p>
+    </section>
+
+    <div class="pk-ptab-wide">
+        <div class="pk-col pk-g14">
+            <section class="pk-card">
+                <header class="pk-ch"><b>{{t "pallet.ui.producttabs.cost-by-supplier"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.receipts-2"}}</span></header>
+                <table class="pk-t pk-tight">
+                    <thead><tr><th>{{t "pallet.ui.producttabs.received"}}</th><th>{{t "pallet.ui.producttabs.purchase-order"}}</th><th class="pk-fill">{{t "pallet.ui.producttabs.supplier"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.qty"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.unit-cost"}}</th></tr></thead>
+                    <tbody>
+                        {{#each this.receipts as |row|}}
+                            <tr><td title={{this.f.when row.received_at}}>{{this.f.when row.received_at}}</td><td><button type="button" class="pk-mono pk-lk" {{on "click" (fn this.openRoute "orders.purchase-orders.details" row.order_id)}}>{{row.order}}</button></td><td class="pk-fill" title={{row.supplier}}>{{row.supplier}}</td><td class="pk-r">{{this.f.num row.quantity}}</td><td class="pk-r">{{this.f.money row.unit_cost row.currency}}</td></tr>
+                        {{else}}
+                            <tr><td colspan="5" class="pk-muted">{{if this.data (t "pallet.ui.producttabs.nothing-received-from-these-suppliers-yet") (t "pallet.ui.producttabs.reading")}}</td></tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </section>
+            <section class="pk-card">
+                <header class="pk-ch"><b>{{t "pallet.ui.producttabs.open-purchase-orders"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{not this.source}} {{on "click" (fn this.createOrder this.suggested)}}><PkIcon @name="plus" />{{if (and this.source (not this.source.is_preferred)) (t "pallet.ui.producttabs.create-po-from-the-cheapest") (t "pallet.ui.producttabs.create-po-from-preferred")}}</button></header>
+                {{#if this.orders.length}}
+                    <table class="pk-t pk-tight">
+                        <thead><tr><th>{{t "pallet.ui.producttabs.purchase-order"}}</th><th class="pk-fill">{{t "pallet.ui.producttabs.supplier"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.to-come"}}</th><th>{{t "pallet.ui.producttabs.expected"}}</th><th>{{t "pallet.ui.producttabs.status"}}</th></tr></thead>
+                        <tbody>
+                            {{#each this.orders key="id" as |order|}}<tr><td><button type="button" class="pk-mono pk-lk" {{on "click" (fn this.openRoute "orders.purchase-orders.details" order.id)}}>{{order.number}}</button></td><td class="pk-fill" title={{order.supplier}}>{{order.supplier}}</td><td class="pk-r">{{this.f.num order.units}}</td><td>{{this.f.date order.expected_at}}</td><td><span class="pk-b {{this.f.tone order.status}}">{{this.f.label order.status}}</span></td></tr>{{/each}}
+                        </tbody>
+                    </table>
+                {{else}}
+                    <p class="pk-pad pk-muted pk-para">{{t "pallet.ui.producttabs.none-open-for-this-product"}}</p>
+                {{/if}}
+            </section>
+        </div>
+        <section class="pk-card">
+            {{#if this.shown}}
+                <header class="pk-ch"><b class="pk-ell" title={{this.shown.name}}>{{this.shown.name}}</b><span class="pk-sp"></span>{{#if this.shown.supplier_id}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.openSupplier this.shown)}}><PkIcon @name="external" />{{t "pallet.ui.producttabs.open"}}</button>{{/if}}</header>
+                <div class="pk-pad pk-kv">
+                    <div><span>{{t "pallet.ui.producttabs.type"}}</span><span>{{this.f.label this.shown.type}}</span></div>
+                    <div><span>{{t "pallet.ui.producttabs.internal-id"}}</span><span class="pk-mono">{{or this.shown.internal_id "—"}}</span></div>
+                    <div><span>{{t "pallet.ui.producttabs.contact"}}</span><span class="pk-ell">{{or this.shown.email this.shown.phone "—"}}</span></div>
+                    <div><span>{{t "pallet.ui.producttabs.open-pos"}}</span><span class="pk-ell">{{this.shown.open_orders.length}}{{#if this.shown.open_orders.length}}{{#let (get this.shown.open_orders "0") as |order|}} · <button type="button" class="pk-lk" {{on "click" (fn this.openRoute "orders.purchase-orders.details" order.id)}}>{{order.number}}</button>{{/let}}{{/if}}</span></div>
+                    <div><span>{{t "pallet.ui.producttabs.products-supplied"}}</span><span>{{this.shown.products_supplied}}</span></div>
+                    <div><span>{{t "pallet.ui.producttabs.on-time-rate"}}</span><span>{{#if this.shown.on_time}}{{t "pallet.ui.producttabs.rate-of-count-orders" rate=this.shown.on_time.rate count=this.shown.on_time.orders}}{{else}}<span class="pk-muted">{{t "pallet.ui.producttabs.no-expected-dates"}}</span>{{/if}}</span></div>
+                </div>
+            {{else}}
+                <header class="pk-ch"><b>{{t "pallet.ui.producttabs.supplier"}}</b></header><p class="pk-pad pk-muted pk-para">{{t "pallet.ui.producttabs.add-a-supplier-to-see-its"}}</p>
+            {{/if}}
+        </section>
+    </div>
+
+    <div class="pk-ptab-two">
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.reorder-suggestion"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn @doc.edit "reorder")}}>{{if this.reorderPoint (t "pallet.ui.producttabs.change") (t "pallet.ui.producttabs.set-a-reorder-point")}}</button></header>
+            <div class="pk-pad pk-col pk-g10">
+                {{#if this.isLow}}
+                    <p class="pk-para"><b>{{t "pallet.ui.producttabs.available-count-at-or-below-the" count=(this.f.num this.product.available_stock) point=(this.f.num this.reorderPoint)}}</b> {{#if this.orders.length}}{{t "pallet.ui.producttabs.there-is-already-an-open-purchase"}}{{/if}}</p>
+                    <div><button type="button" class="pk-btn pk-p pk-sm pk-ptab-long" {{on "click" (fn this.createOrder this.suggested)}}><PkIcon @name="plus" /><span class="pk-ell">{{#if this.source}}{{t "pallet.ui.producttabs.create-po-for-count-from-supplier" count=(this.f.num this.suggested) supplier=this.source.name}}{{else}}{{t "pallet.ui.producttabs.create-po-for-count" count=(this.f.num this.suggested)}}{{/if}}</span></button></div>
+                {{else if this.reorderPoint}}
+                    <p class="pk-para">{{t "pallet.ui.producttabs.available-count-above-the-point-of" count=(this.f.num this.product.available_stock) point=(this.f.num this.reorderPoint)}}</p>
+                {{else}}
+                    <p class="pk-para pk-muted">{{t "pallet.ui.producttabs.no-reorder-point-so-no-suggestion"}}</p>
+                {{/if}}
+            </div>
+        </section>
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.rules"}}</b></header>
+            {{#each this.ruleRows key="key" as |row|}}
+                <div class="pk-keyrow"><div class="pk-col pk-grow"><b>{{row.label}}</b><span class="pk-meta">{{row.note}}</span></div><button type="button" class="pk-tg {{if row.isOn 'pk-on'}}" role="switch" aria-checked={{if row.isOn "true" "false"}} aria-label={{row.label}} disabled={{not this.data}} {{on "click" (fn this.toggleRule row)}}></button></div>
+            {{/each}}
+        </section>
+    </div>
+</div>

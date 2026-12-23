@@ -1,0 +1,18 @@
+<span class="pk-in {{@class}}" ...attributes>
+    <PkIcon @name="search" />
+    <input type="text" autocomplete="off" value={{this.text}} placeholder={{@placeholder}} aria-label={{@label}} {{did-insert this.setInput}} {{on "focus" this.open}} {{on "click" this.open}} {{on "input" this.type}} {{on "keydown" this.onKeydown}} />
+    <kbd class="pk-so-key">⌘</kbd><kbd class="pk-so-key">↵</kbd>
+</span>
+{{#if this.isOpen}}
+    <div class="pk pk-pop pk-so-find" popover="manual" {{did-insert this.place}} {{did-update this.settle this.rows}} {{will-destroy this.unplace}}>
+        {{#if this.loadError}}<div class="pk-pop-note">{{this.loadError}}</div>
+        {{else}}
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.selling.product"}}</th><th scope="col">{{t "pallet.ui.selling.sku"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.free-here"}}</th><th scope="col">{{t "pallet.ui.selling.elsewhere"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.price"}}</th></tr></thead>
+                <tbody>{{#each this.hits key="key" as |hit|}}<tr class="pk-click {{if hit.isOn 'pk-sel'}}" {{on "click" (fn this.pick hit.row)}}><td><span class="pk-row pk-g8"><span class="pk-thumb pk-rowthumb">{{#if hit.photo}}<img src={{hit.photo}} alt="" />{{else}}<PkIcon @name="box" @size={{11}} />{{/if}}</span><span class="pk-ell pk-so-name" title={{hit.name}}>{{hit.name}}</span></span></td><td class="pk-mono">{{or hit.sku "—"}}</td><td class="pk-r {{unless hit.free 'pk-t-crit'}}">{{this.f.num hit.free}}</td><td class="pk-muted">{{hit.other}}</td><td class="pk-r">{{this.f.money hit.unit_price @currency}}</td></tr>{{/each}}</tbody>
+            </table>
+            {{#if this.isNone}}<div class="pk-pop-note">{{t "pallet.ui.selling.no-product-fits-that"}}</div>{{/if}}
+            <div class="pk-so-findfoot"><kbd class="pk-so-key">↵</kbd> {{t "pallet.ui.selling.add"}} · <kbd class="pk-so-key">↑↓</kbd> {{t "pallet.ui.selling.move"}}</div>
+        {{/if}}
+    </div>
+{{/if}}

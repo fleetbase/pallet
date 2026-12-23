@@ -1,0 +1,1 @@
+{{#each (array @model) key="public_id" as |model|}}<WarehouseZone::Document @id={{model.public_id}} @model={{model}} @controller={{this}} @edit={{this.editing}} />{{/each}}

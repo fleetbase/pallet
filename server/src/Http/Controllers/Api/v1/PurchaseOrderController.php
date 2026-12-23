@@ -151,7 +151,7 @@ class PurchaseOrderController extends Controller
      * Receive stock against the order.
      *
      * Delegates to the console's implementation rather than repeating it. That is
-     * where the row locking, the cap at outstanding quantity, the ledger entries and
+     * where the row locking, the refusal of units beyond the order, the ledger entries and
      * the partial-versus-complete status transitions live, and a second copy of that
      * logic would be a second thing to keep correct.
      *
@@ -170,7 +170,7 @@ class PurchaseOrderController extends Controller
             return $item;
         })->all();
 
-        $delegated = Request::create($request->getPathInfo(), 'POST', ['items' => $items]);
+        $delegated = Request::create($request->getPathInfo(), 'POST', ['items' => $items, 'accept_over' => $request->boolean('accept_over')]);
         $delegated->setLaravelSession($request->session());
         $delegated->setRouteResolver($request->getRouteResolver());
 
@@ -269,7 +269,7 @@ class PurchaseOrderController extends Controller
                 'quantity_received' => 0,
                 'unit_price'        => $unitPrice,
                 'unit_cost'         => data_get($item, 'unit_cost'),
-                'total_price'       => $unitPrice === null ? null : $unitPrice * $quantity,
+                'total_price'       => ($lineCost = data_get($item, 'unit_cost') ?? $unitPrice) === null ? null : $lineCost * $quantity,
                 'status'            => 'pending',
             ];
         }

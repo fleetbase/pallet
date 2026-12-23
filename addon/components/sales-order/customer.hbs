@@ -1,0 +1,24 @@
+<form class="pk-so-flow" {{on "submit" this.save}}>
+    <PkHead @icon="users" @title={{if this.isNew (t "pallet.ui.selling.new-customer") (t "pallet.ui.selling.customer-details")}} @sub={{if this.isNew (t "pallet.ui.selling.kept-with-the-customers-in-fleet") this.customer.name}} @onClose={{@cancel}} />
+    <div class="pk-flow-body">
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.name"}} <em>*</em></span><input type="text" class="pk-in" maxlength="180" value={{this.draft.name}} placeholder={{t "pallet.ui.selling.company-or-person"}} data-autofocus {{on "input" (this.bind "draft" "name")}} /></label>
+        <div class="pk-fields pk-2">
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.email"}}</span><input type="email" class="pk-in" value={{this.draft.email}} placeholder={{t "pallet.ui.selling.orders-customer-com"}} autocomplete="off" {{on "input" (this.bind "draft" "email")}} /><span class="pk-hint">{{t "pallet.ui.selling.order-confirmations-and-recall-notices-go"}}</span></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.phone"}}</span><input type="tel" class="pk-in" value={{this.draft.phone}} placeholder={{t "pallet.ui.selling.n-65-6123-4567"}} autocomplete="off" {{on "input" (this.bind "draft" "phone")}} /></label>
+        </div>
+        {{#if this.places.length}}
+            <div class="pk-fld"><span>{{t "pallet.ui.selling.addresses"}}</span>{{#each this.places key="id" as |place|}}<span class="pk-in pk-v"><PkIcon @name="pin" /><span class="pk-ell" title={{place.text}}>{{place.text}}</span></span>{{/each}}</div>
+        {{/if}}
+        <h3 class="pk-so-part">{{if this.places.length (t "pallet.ui.selling.another-address") (t "pallet.ui.selling.address")}}</h3>
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.street"}}</span><input type="text" class="pk-in" value={{this.address.line}} placeholder={{t "pallet.ui.selling.street-and-number"}} {{on "input" (this.bind "address" "line")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.unit-floor-or-building"}}</span><input type="text" class="pk-in" value={{this.address.line2}} placeholder={{t "pallet.ui.selling.optional"}} {{on "input" (this.bind "address" "line2")}} /></label>
+        <div class="pk-fields pk-3">
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.city"}}</span><input type="text" class="pk-in" value={{this.address.city}} placeholder={{t "pallet.ui.selling.city"}} {{on "input" (this.bind "address" "city")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.postcode"}}</span><input type="text" class="pk-in" value={{this.address.postcode}} placeholder={{t "pallet.ui.selling.postcode"}} {{on "input" (this.bind "address" "postcode")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.country"}}</span><input type="text" class="pk-in" value={{this.address.country}} placeholder={{t "pallet.ui.selling.country"}} {{on "input" (this.bind "address" "country")}} /></label>
+        </div>
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.note"}}</span><textarea class="pk-in" rows="2" value={{this.draft.note}} placeholder={{t "pallet.ui.selling.optional-anything-to-know-about-this"}} {{on "input" (this.bind "draft" "note")}}></textarea></label>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{this.busy}}>{{if this.isNew (t "pallet.ui.selling.add-customer") (t "pallet.ui.selling.save-customer")}}</button></footer>
+</form>

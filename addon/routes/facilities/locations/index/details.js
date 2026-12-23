@@ -1,10 +1,15 @@
-import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
+import PkDocRoute from '../../../../utils/pk-doc-route';
 
-export default class LocationsIndexDetailsRoute extends Route {
-    @service store;
+export default class LocationsIndexDetailsRoute extends PkDocRoute {
+    path = 'bin-locations';
+    key = 'bin_location';
 
-    model({ public_id }) {
-        return this.store.findRecord('bin-location', public_id);
+    nameOf(record) {
+        return record.bin_number;
+    }
+
+    resetController(controller) {
+        super.resetController(...arguments);
+        controller.editing = false;
     }
 }

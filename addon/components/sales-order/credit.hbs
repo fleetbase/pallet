@@ -1,0 +1,14 @@
+<form class="pk-so-flow" {{on "submit" this.send}}>
+    <PkHead @icon="shield" @tone="pk-warn" @title={{if @args.isMine (t "pallet.ui.selling.approve-the-credit") (t "pallet.ui.selling.ask-for-credit-approval")}} @sub={{@args.customer}} @onClose={{@cancel}} />
+    <div class="pk-flow-body">
+        <div class="pk-card pk-pad pk-kv">
+            <div><span>{{t "pallet.ui.selling.credit-limit"}}</span><b>{{this.money this.credit.limit}}</b></div>
+            <div><span>{{t "pallet.ui.selling.open-orders"}}</span><b>{{this.money this.credit.open}}</b></div>
+            <div><span>{{t "pallet.ui.selling.with-this-order"}}</span><b>{{this.money this.credit.after}}</b></div>
+            <div><span>{{t "pallet.ui.selling.over-the-limit"}}</span><b class="pk-t-crit">{{this.money this.credit.over}}</b></div>
+        </div>
+        <label class="pk-fld"><span>{{t "pallet.ui.selling.why"}}</span><input type="text" class="pk-in" value={{this.why}} placeholder={{t "pallet.ui.selling.they-pay-the-august-invoice-on"}} data-autofocus {{on "input" (this.set "why")}} /></label>
+        <span class="pk-hint">{{if @args.isMine (t "pallet.ui.selling.you-may-approve-sales-orders-so") (t "pallet.ui.selling.the-order-is-saved-as-a")}}</span>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.back"}}</button><button type="submit" class="pk-btn pk-p">{{if @args.isMine (t "pallet.ui.selling.approve-the-credit-2") (t "pallet.ui.selling.send-the-request")}}</button></footer>
+</form>

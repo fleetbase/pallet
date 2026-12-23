@@ -1,0 +1,24 @@
+<PkHead @icon="check" @title={{t "pallet.ui.variants.review-count-changes-on-variants-variants" count=this.changes.length variants=this.variants}} @sub={{if this.problems.length (t "pallet.ui.variants.count-cells-need-fixing-before-saving" count=this.problems.length) (t "pallet.ui.variants.nothing-is-saved-until-you-do")}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    <table class="pk-t">
+        <thead><tr><th class="pk-fill">{{t "pallet.ui.variants.variant"}}</th><th>{{t "pallet.ui.variants.field"}}</th><th>{{t "pallet.ui.variants.old"}}</th><th>{{t "pallet.ui.variants.new"}}</th></tr></thead>
+        <tbody>
+            {{#each this.changes key="key" as |change|}}
+                <tr class={{if change.problem "pk-badrow"}}><td class="pk-fill" title={{change.variant}}>{{change.variant}}</td><td>{{change.label}}</td><td class="pk-muted pk-ptab-cut {{if change.isMono 'pk-mono'}}" title={{change.from}}>{{change.from}}</td><td class="pk-strong pk-ptab-cut {{if change.isMono 'pk-mono'}}" title={{change.to}}>{{change.to}}</td></tr>
+            {{/each}}
+        </tbody>
+    </table>
+    {{#each this.problems as |problem|}}
+        <div class="pk-callout pk-crit"><PkIcon @name="warning" /><span><b>{{problem.variant}}:</b> {{problem.message}} {{#if problem.suggestion}}<button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" (fn this.fix problem)}}>{{t "pallet.ui.variants.use-value" value=problem.suggestion}}</button>{{/if}}</span></div>
+    {{/each}}
+    {{#if this.problems.length}}<p class="pk-hint">{{t "pallet.ui.variants.fix-it-or-leave-it-out"}}</p>{{/if}}
+    {{#each this.lifts key="field" as |lift|}}
+        <label class="pk-callout pk-info pk-ptab-lift"><input type="checkbox" class="pk-cb" checked={{lift.isOn}} {{on "change" (fn this.toggleLift lift)}} /><span>{{t "pallet.ui.variants.all-count-names-now-equal-value" count=lift.count names=lift.names value=lift.text}} <b>{{t "pallet.ui.variants.set-the-field-to-value" field=lift.single value=lift.text}}</b> {{t "pallet.ui.variants.instead-so-the-variants-keep-inheriting"}}</span></label>
+    {{/each}}
+</div>
+<footer class="pk-foot">
+    {{#if this.problems.length}}<button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.drop}}>{{t "pallet.ui.variants.drop-count-bad-cells" count=this.problems.length}}</button>{{/if}}
+    <span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.variants.back-to-sheet"}}</button>
+    <button type="button" class="pk-btn pk-p" data-autofocus disabled={{or this.busy (not this.count)}} {{on "click" this.save}}><PkIcon @name="check" />{{#if (eq this.busy "save")}}{{t "pallet.ui.variants.saving"}}{{else}}{{t "pallet.ui.variants.save-count-changes" count=this.count}}{{/if}}</button>
+</footer>

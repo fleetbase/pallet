@@ -1,0 +1,133 @@
+{{! template-lint-disable no-nested-interactive }}
+{{! one control is drawn per label, chosen by the field }}
+<PkHead @icon="warehouse" @title={{if this.isNew (t "pallet.ui.warehouseform.new-warehouse") (or this.info.warehouse.name (t "pallet.ui.warehouseform.edit-warehouse"))}} @sub={{if this.isNew (t "pallet.ui.warehouseform.pallet-facilities") this.info.warehouse.public_id}} @onClose={{@cancel}}>
+    {{#if this.isNew}}<span class="pk-b pk-neu">{{t "pallet.ui.warehouseform.draft"}}</span>{{else}}<span class="pk-b pk-info">{{t "pallet.ui.warehouseform.editing"}}</span>{{/if}}
+</PkHead>
+{{#if this.loadError}}<div class="pk-flow-body"><div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.loadError}}</div></div>{{/if}}
+{{#if this.draft}}
+    {{! template-lint-disable no-invalid-interactive }}
+    <div class="pk-wh-form {{if this.isNew 'is-new'}}" {{on "keydown" this.onKey}}>
+        <div class="pk-wh-parts" {{did-insert this.setRoot}}>
+            {{#if (or this.error this.shownIssues.length)}}
+                <div class="pk-callout pk-crit pk-wh-issues"><PkIcon @name="warning" /><span>{{#if this.error}}{{this.error}}{{else}}<b>{{t "pallet.ui.warehouseform.count-issues-stop-saving" count=this.shownIssues.length}}</b> {{#each this.shownIssues key="key" as |issue|}}<button type="button" class="pk-lk" {{on "click" (fn this.goTo issue.key)}}>{{issue.text}}</button> {{/each}}{{/if}}</span></div>
+            {{/if}}
+            <section>
+                <div class="pk-sec">{{t "pallet.ui.warehouseform.warehouse"}}<span class="pk-meta">{{t "pallet.ui.warehouseform.what-it-is-called-and-what"}}</span></div>
+                <div class="pk-fields">
+                    <label class="pk-fld pk-wide" data-part="name"><span>{{t "pallet.ui.warehouseform.name"}} <b class="pk-t-crit">*</b></span><input placeholder={{t "pallet.ui.hints.singapore-distribution-center"}} type="text" class="pk-in {{if this.shown.name 'pk-bad'}}" value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} />{{#if this.shown.name}}<span class="pk-err">{{this.shown.name}}</span>{{/if}}</label>
+                    <label class="pk-fld" data-part="code"><span>{{t "pallet.ui.warehouseform.code"}}</span><input type="text" class="pk-in pk-mono {{if this.shown.code 'pk-bad' (if this.codeNote 'pk-wh-warned')}}" value={{this.draft.code}} placeholder="SG-DC-02" {{on "input" (this.bind "draft" "code")}} />
+                        {{#if this.shown.code}}<span class="pk-err">{{this.shown.code}}</span>{{else if this.codeNote}}<span class="pk-hint pk-t-warn">{{this.codeNote}}</span>{{else}}<span class="pk-hint">{{t "pallet.ui.warehouseform.unique-it-is-on-labels-pick"}}</span>{{/if}}</label>
+                    <label class="pk-fld" data-part="type"><span>{{t "pallet.ui.warehouseform.type"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "type")}}>{{#each this.types key="id" as |type|}}<option value={{type.id}} selected={{eq type.id this.draft.type}}>{{type.label}}</option>{{/each}}</select><span class="pk-hint">{{t "pallet.ui.warehouseform.cold-storage-and-hazmat-need-an"}}</span></label>
+                    <label class="pk-fld" data-part="status"><span>{{t "pallet.ui.warehouseform.status"}}</span><select class="pk-in {{if this.shown.status 'pk-bad'}}" {{on "change" (this.bind "draft" "status")}}>{{#each this.statuses key="id" as |status|}}<option value={{status.id}} selected={{eq status.id this.draft.status}}>{{status.label}}</option>{{/each}}</select>{{#if this.shown.status}}<span class="pk-err">{{this.shown.status}}</span>{{/if}}</label>
+                    <label class="pk-fld pk-wide"><span>{{t "pallet.ui.warehouseform.description"}}</span><textarea class="pk-in" rows="2" value={{this.draft.description}} placeholder={{t "pallet.ui.warehouseform.optional"}} {{on "input" (this.bind "draft" "description")}}></textarea></label>
+                </div>
+                {{#if this.showsLinks}}
+                    <div class="pk-card pk-wh-links">
+                        <div class="pk-ch"><b>{{t "pallet.ui.warehouseform.what-still-points-at-this-warehouse"}}</b><span class="pk-sp"></span>{{#if this.info.closing}}<span class="pk-b pk-warn">{{t "pallet.ui.warehouseform.blocks-closed"}}</span>{{/if}}</div>
+                        <table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.warehouseform.what"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.warehouseform.count"}}</th><th scope="col">{{t "pallet.ui.warehouseform.fix"}}</th></tr></thead>
+                            <tbody>{{#each this.pointers key="what" as |row|}}<tr><td class="pk-fill">{{row.what}}</td><td class="pk-r">{{row.count}}</td><td>{{#if row.fix}}<button type="button" class="pk-lk" {{on "click" row.run}}>{{row.fix}}</button>{{else}}—{{/if}}</td></tr>{{/each}}</tbody></table>
+                        <p class="pk-cardnote pk-hint">{{t "pallet.ui.warehouseform.inactive-keeps-the-stock-and-hides"}}</p>
+                    </div>
+                {{/if}}
+            </section>
+            <section data-part="place">
+                <div class="pk-sec">{{t "pallet.ui.warehouseform.place"}}<span class="pk-meta">{{t "pallet.ui.warehouseform.one-search-fills-the-address-and"}}</span></div>
+                {{#if this.shown.place}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.shown.place}}</div>{{/if}}
+                <div class="pk-wh-find"><span class="pk-in"><PkIcon @name="search" /><input type="search" autocomplete="off" value={{this.query}} placeholder={{t "pallet.ui.warehouseform.search-an-address"}} aria-label={{t "pallet.ui.warehouseform.search-an-address"}} {{on "input" this.search}} {{on "keydown" this.searchKey}} /></span>
+                    {{#if this.found}}<div class="pk-card">{{#each this.found as |row|}}<button type="button" class="pk-mi" {{on "click" (fn this.choose row)}}><PkIcon @name="pin" @size={{13}} /><span class="pk-ell">{{row.text}}</span></button>{{else}}<p class="pk-pad pk-muted">{{t "pallet.ui.warehouseform.no-address-found-type-it-below"}}</p>{{/each}}</div>{{/if}}</div>
+                <Warehouse::PlaceMap @point={{this.point}} @note={{t "pallet.ui.warehouseform.search-an-address-or-click-where"}} @onMove={{this.movePin}} />
+                <div class="pk-fields pk-4">
+                    <label class="pk-fld pk-wh-span2"><span>{{t "pallet.ui.warehouseform.street"}}</span><input placeholder={{t "pallet.ui.hints.street-and-number"}} type="text" class="pk-in" value={{this.draft.street1}} {{on "input" (this.bind "draft" "street1")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.building"}}</span><input placeholder={{t "pallet.ui.hints.building"}} type="text" class="pk-in" value={{this.draft.building}} {{on "input" (this.bind "draft" "building")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.unit"}}</span><input placeholder={{t "pallet.ui.hints.unit-or-floor"}} type="text" class="pk-in" value={{this.draft.street2}} {{on "input" (this.bind "draft" "street2")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.district"}}</span><input placeholder={{t "pallet.ui.hints.district"}} type="text" class="pk-in" value={{this.draft.district}} {{on "input" (this.bind "draft" "district")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.city"}}</span><input placeholder={{t "pallet.ui.hints.city"}} type="text" class="pk-in" value={{this.draft.city}} {{on "input" (this.bind "draft" "city")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.state-or-province"}}</span><input placeholder={{t "pallet.ui.hints.state-or-province"}} type="text" class="pk-in" value={{this.draft.province}} {{on "input" (this.bind "draft" "province")}} /></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.postal-code"}}</span><input placeholder={{t "pallet.ui.hints.postal-code"}} type="text" class="pk-in" value={{this.draft.postal_code}} {{on "input" (this.bind "draft" "postal_code")}} /></label>
+                    <div class="pk-fld pk-wh-span2"><span>{{t "pallet.ui.warehouseform.country"}}</span><PkPick @name={{t "pallet.ui.warehouseform.country"}} @options={{this.countries}} @value={{this.countryPick}} @meta={{this.codeOf}} @allowClear={{true}} @placeholder={{t "pallet.ui.warehouseform.choose-a-country"}} @onPick={{this.pickCountry}} /></div>
+                    <div class="pk-fld pk-wh-span2" data-part="timezone"><span>{{t "pallet.ui.warehouseform.time-zone"}}</span><PkPick @name={{t "pallet.ui.warehouseform.time-zone"}} @options={{this.zones}} @value={{this.zonePick}} @allowClear={{true}} @placeholder={{t "pallet.ui.warehouseform.choose-a-time-zone"}} @onPick={{this.pickZone}} />{{#if this.shown.timezone}}<span class="pk-err">{{this.shown.timezone}}</span>{{else if this.isZoneFromPin}}<span class="pk-hint">{{t "pallet.ui.warehouseform.from-the-place"}}</span>{{/if}}</div>
+                    {{#if this.showsPoint}}
+                        <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.latitude"}}</span><input placeholder="0" type="number" step="any" class="pk-in pk-mono" value={{this.draft.lat}} {{on "change" (this.bind "draft" "lat" "number")}} /></label>
+                        <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.longitude"}}</span><input placeholder="0" type="number" step="any" class="pk-in pk-mono" value={{this.draft.lng}} {{on "change" (this.bind "draft" "lng" "number")}} /></label>
+                    {{/if}}
+                </div>
+                <div class="pk-row pk-g12"><span class="pk-mono pk-meta">{{if this.hasPin (concat this.draft.lat ", " this.draft.lng) (t "pallet.ui.warehouseform.no-pin-yet")}}</span><button type="button" class="pk-lk" {{on "click" (fn (this.set "showsPoint") (not this.showsPoint))}}>{{if this.showsPoint (t "pallet.ui.warehouseform.hide-coordinates") (t "pallet.ui.warehouseform.enter-coordinates")}}</button>{{#if this.hasPin}}<button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" this.fillFromPin}}>{{t "pallet.ui.warehouseform.fill-the-address-from-the-pin"}}</button>{{/if}}</div>
+            </section>
+            <section>
+                <div class="pk-sec">{{t "pallet.ui.warehouseform.contacts"}}</div>
+                <div class="pk-fields pk-3">
+                    <label class="pk-fld" data-part="phone"><span>{{t "pallet.ui.warehouseform.phone"}}</span><input placeholder={{t "pallet.ui.hints.phone-number"}} type="tel" class="pk-in" value={{this.draft.phone}} {{on "input" (this.bind "draft" "phone")}} /></label>
+                    <label class="pk-fld" data-part="email"><span>{{t "pallet.ui.warehouseform.email"}}</span><input placeholder="warehouse@company.com" type="email" class="pk-in {{if this.shown.email 'pk-bad'}}" value={{this.draft.email}} {{on "input" (this.bind "draft" "email")}} />{{#if this.shown.email}}<span class="pk-err">{{this.shown.email}}</span>{{/if}}</label>
+                    <div class="pk-fld" data-part="manager"><span>{{t "pallet.ui.warehouseform.manager"}}</span><PkPick @name={{t "pallet.ui.warehouseform.manager"}} @endpoint="warehouses/people" @value={{this.draft.manager}} @meta={{this.emailOf}} @allowClear={{true}} @clearLabel={{t "pallet.ui.warehouseform.nobody"}} @placeholder={{t "pallet.ui.warehouseform.nobody"}} @onPick={{this.setter "draft" "manager"}} /><span class="pk-hint">{{t "pallet.ui.warehouseform.has-every-ability-at-this-warehouse"}}</span></div>
+                    <label class="pk-fld pk-wide"><span>{{t "pallet.ui.warehouseform.after-hours"}}</span><input type="text" class="pk-in" value={{this.draft.after_hours}} placeholder={{t "pallet.ui.warehouseform.who-to-call-when-it-is"}} {{on "input" (this.bind "draft" "after_hours")}} /></label>
+                </div>
+            </section>
+            <section data-part="hours">
+                <div class="pk-sec">{{t "pallet.ui.warehouseform.operating-hours"}}<span class="pk-meta">{{this.draft.timezone}}</span><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.copyMonday}}>{{t "pallet.ui.warehouseform.copy-monday-to-weekdays"}}</button><button type="button" class="pk-lk" {{on "click" this.alwaysOpen}}>{{t "pallet.ui.warehouseform.open-24-7"}}</button></div>
+                {{#if this.shown.hours}}<span class="pk-err">{{this.shown.hours}}</span>{{/if}}
+                <table class="pk-t pk-c pk-tight pk-wh-hourtable"><thead><tr><th scope="col">{{t "pallet.ui.warehouseform.day"}}</th><th scope="col">{{t "pallet.ui.warehouseform.open"}}</th><th scope="col">{{t "pallet.ui.warehouseform.opens"}}</th><th scope="col">{{t "pallet.ui.warehouseform.closes"}}</th><th scope="col">{{t "pallet.ui.warehouseform.receiving-from"}}</th><th scope="col">{{t "pallet.ui.warehouseform.receiving-until"}}</th></tr></thead>
+                    <tbody>{{#each this.hours key="day" as |day|}}<tr><td class="pk-strong">{{day.label}}</td><td><button type="button" role="switch" aria-checked={{if day.open "true" "false"}} aria-label={{t "pallet.ui.warehouseform.day-is-open" day=day.label}} class="pk-tg {{if day.open 'pk-on'}}" {{on "click" (fn this.toggleDay day)}}></button></td>
+                        {{#if day.open}}
+                            <td><input type="time" class="pk-in" aria-label={{t "pallet.ui.warehouseform.day-opens" day=day.label}} value={{day.from}} {{on "change" (fn this.setTime day "from")}} /></td><td><input type="time" class="pk-in" aria-label={{t "pallet.ui.warehouseform.day-closes" day=day.label}} value={{day.to}} {{on "change" (fn this.setTime day "to")}} /></td>
+                            <td><input type="time" class="pk-in" aria-label={{t "pallet.ui.warehouseform.day-receiving-from" day=day.label}} value={{day.receive_from}} {{on "change" (fn this.setTime day "receive_from")}} /></td><td><input type="time" class="pk-in" aria-label={{t "pallet.ui.warehouseform.day-receiving-until" day=day.label}} value={{day.receive_to}} {{on "change" (fn this.setTime day "receive_to")}} /></td>
+                        {{else}}<td colspan="4" class="pk-muted">{{t "pallet.ui.warehouseform.closed"}}</td>{{/if}}</tr>{{/each}}</tbody></table>
+            </section>
+            <section data-part="capacity">
+                <div class="pk-sec">{{t "pallet.ui.warehouseform.capacity"}}<span class="pk-meta">{{t "pallet.ui.warehouseform.counted-in-unit-set-in-settings" unit=this.info.unit}}</span></div>
+                <div class="pk-fields pk-3">
+                    <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.capacity"}}</span><span class="pk-in {{if this.shown.capacity 'pk-bad'}}"><input type="number" min="0" disabled={{this.isWorkedOut}} value={{if this.isWorkedOut this.info.locations_capacity this.draft.capacity}} placeholder={{if this.isWorkedOut (t "pallet.ui.warehouseform.from-locations")}} {{on "input" (this.bind "draft" "capacity" "number")}} /><span class="pk-u">{{this.info.unit}}</span></span>{{#if this.shown.capacity}}<span class="pk-err">{{this.shown.capacity}}</span>{{/if}}</label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.warehouseform.floor-area"}}</span><span class="pk-in"><input placeholder="0" type="number" min="0" step="any" value={{this.draft.floor_area_sqm}} {{on "input" (this.bind "draft" "floor_area_sqm" "number")}} /><span class="pk-u">m²</span></span>{{#if this.shown.floor_area_sqm}}<span class="pk-err">{{this.shown.floor_area_sqm}}</span>{{/if}}</label>
+                    <div class="pk-fld"><span>{{t "pallet.ui.warehouseform.docks"}}</span><span class="pk-in pk-wh-read">{{if this.isNew 0 this.info.docks}}</span><span class="pk-hint">{{if this.isNew (t "pallet.ui.warehouseform.add-docks-after-saving") (t "pallet.ui.warehouseform.changed-under-docks-and-staging")}}</span></div>
+                </div>
+                <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.isWorkedOut}} {{on "change" this.flipCapacity}} />{{t "pallet.ui.warehouseform.work-capacity-out-from-its-locations"}}<span class="pk-muted">{{t "pallet.ui.warehouseform.stays-true-as-locations-change"}}</span></label>
+            </section>
+            <section>
+                <div class="pk-sec">{{t "pallet.ui.warehouseform.flags"}}</div>
+                <div class="pk-wh-flag" data-part="is_default"><button type="button" role="switch" aria-checked={{if this.draft.is_default "true" "false"}} aria-label={{t "pallet.ui.warehouseform.default-warehouse"}} class="pk-tg {{if this.draft.is_default 'pk-on'}}" {{on "click" (fn this.flip "is_default")}}></button><span><b>{{t "pallet.ui.warehouseform.default-warehouse"}}</b><span class="pk-hint">{{t "pallet.ui.warehouseform.used-when-a-receipt-sales-order"}}</span>
+                    {{#if this.shown.is_default}}<span class="pk-err">{{this.shown.is_default}} {{t "pallet.ui.warehouseform.set-status-to-active-first"}}</span>{{#if this.other}}<button type="button" class="pk-lk" {{on "click" this.makeOtherDefault}}>{{t "pallet.ui.warehouseform.make-name-the-default" name=this.other.name}}</button>{{/if}}{{else if this.defaultNote}}<span class="pk-hint pk-t-info">{{this.defaultNote}}</span>{{/if}}</span></div>
+                <div class="pk-wh-flag"><button type="button" role="switch" aria-checked={{if this.draft.is_3pl "true" "false"}} aria-label={{t "pallet.ui.warehouseform.operated-by-a-third-party-3pl"}} class="pk-tg {{if this.draft.is_3pl 'pk-on'}}" {{on "click" (fn this.flip "is_3pl")}}></button><span><b>{{t "pallet.ui.warehouseform.operated-by-a-third-party-3pl"}}</b><span class="pk-hint">{{t "pallet.ui.warehouseform.its-stock-still-counts-as-yours"}}</span></span></div>
+                {{#if this.isNew}}<div class="pk-wh-flag"><button type="button" role="switch" aria-checked={{if this.isActive "true" "false"}} aria-label={{t "pallet.ui.warehouseform.can-receive-and-ship-now"}} class="pk-tg {{if this.isActive 'pk-on'}}" {{on "click" this.toggleActive}}></button><span><b>{{t "pallet.ui.warehouseform.can-receive-and-ship-now"}}</b><span class="pk-hint">{{t "pallet.ui.warehouseform.off-keeps-it-out-of-order"}}</span></span></div>{{/if}}
+            </section>
+            {{#if this.isNew}}
+                <section>
+                    <div class="pk-sec">{{t "pallet.ui.warehouseform.start-with"}}<span class="pk-meta">{{t "pallet.ui.warehouseform.zones-made-when-you-save"}}</span></div>
+                    <div class="pk-wh-starts">{{#each this.starts key="id" as |one|}}<label class={{if (eq one.id this.start) "is-on"}}><input type="radio" class="pk-rd" name="start" checked={{eq one.id this.start}} {{on "change" (fn (this.set "start") one.id)}} /><span><b>{{one.label}}</b><span class="pk-hint">{{one.note}}</span></span></label>{{/each}}</div>
+                    <span class="pk-hint">{{t "pallet.ui.warehouseform.the-locations-inside-the-zones-are"}}</span>
+                </section>
+            {{/if}}
+            <section data-part="custom">
+                <div class="pk-sec">{{t "pallet.ui.warehouseform.custom-fields-and-metadata"}}</div>
+                <PkCustomFields @for="warehouse" @edit={{true}} @manage={{true}} @values={{this.info.warehouse.custom_field_values}} @version={{this.customRound}} @bad={{this.isCustomBad}} @onChange={{this.setCustom}} @onReady={{this.customReady}} />
+                {{#each this.draft.metadata key="@index" as |row index|}}<div class="pk-row pk-g8"><input type="text" class="pk-in pk-mono pk-grow" aria-label={{t "pallet.ui.warehouseform.key"}} placeholder={{t "pallet.ui.warehouseform.key"}} value={{row.key}} {{on "change" (fn this.setMeta index "key")}} /><input type="text" class="pk-in pk-grow" aria-label={{t "pallet.ui.warehouseform.value"}} placeholder={{t "pallet.ui.warehouseform.value"}} value={{row.value}} {{on "change" (fn this.setMeta index "value")}} /><button type="button" class="pk-ib" aria-label={{t "pallet.ui.warehouseform.remove-this-key"}} {{on "click" (fn this.dropMeta index)}}><PkIcon @name="x" @size={{12}} /></button></div>{{/each}}
+                <button type="button" class="pk-lk pk-wh-start pk-wh-add" {{on "click" this.addMeta}}><PkIcon @name="plus" @size={{11}} /> {{t "pallet.ui.warehouseform.add-a-metadata-key"}}</button>
+            </section>
+        </div>
+        {{#if this.isNew}}
+            <aside class="pk-wh-aside">
+                <b>{{t "pallet.ui.warehouseform.before-you-save"}}</b>
+                {{#each this.checklist key="key" as |row|}}<button type="button" class="pk-wh-check {{if row.isDone 'is-done'}}" {{on "click" (fn this.goTo row.key)}}><PkIcon @name={{if row.isDone "check" "x"}} @size={{13}} />{{row.label}}{{#if row.note}}<span class="pk-meta pk-ell">{{row.note}}</span>{{/if}}</button>{{/each}}
+                <hr />
+                <b>{{t "pallet.ui.warehouseform.after-saving"}}</b>
+                <ul><li>{{t "pallet.ui.warehouseform.make-locations"}}</li><li>{{t "pallet.ui.warehouseform.add-docks"}}</li><li>{{t "pallet.ui.warehouseform.set-rules"}}</li><li>{{t "pallet.ui.warehouseform.print-location-labels"}}</li></ul>
+                <hr />
+                <p class="pk-hint">{{t "pallet.ui.warehouseform.the-new-warehouse-opens-at-its"}}</p>
+            </aside>
+        {{/if}}
+    </div>
+    <footer class="pk-foot">
+        {{#if this.isNew}}
+            <span class="pk-meta">{{if this.issues.length (t "pallet.ui.warehouseform.a-name-is-all-it-needs") (t "pallet.ui.warehouseform.ready-to-create")}}</span><span class="pk-sp"></span>
+            <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.warehouseform.cancel"}}</button>
+            <button type="button" class="pk-btn" disabled={{or this.busy (not this.canSave)}} {{on "click" this.submit}}>{{t "pallet.ui.warehouseform.create"}}</button>
+            <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canSave)}} {{on "click" this.saveWithLocations}}>{{t "pallet.ui.warehouseform.create-and-set-up-locations"}}</button>
+        {{else}}
+            {{#if this.changes.length}}<b>{{t "pallet.ui.warehouseform.count-unsaved-changes" count=this.changes.length}}</b><span class="pk-meta pk-ell">{{this.changeNames}}</span>{{else}}<span class="pk-meta">{{t "pallet.ui.warehouseform.nothing-changed-yet"}}</span>{{/if}}
+            {{#if this.issues.length}}<span class="pk-b pk-crit">{{t "pallet.ui.warehouseform.count-issues" count=this.issues.length}}</span>{{/if}}
+            <span class="pk-sp"></span>
+            <button type="button" class="pk-btn" disabled={{not this.changes.length}} {{on "click" this.discard}}>{{t "pallet.ui.warehouseform.discard"}}</button>
+            <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canSave)}} {{on "click" this.submit}}><PkIcon @name="check" />{{t "pallet.ui.warehouseform.save-changes"}}</button>
+        {{/if}}
+    </footer>
+{{else}}
+    <div class="pk-flow-body"><span class="pk-sk"></span><span class="pk-sk"></span></div>
+{{/if}}

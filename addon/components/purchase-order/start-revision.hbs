@@ -1,0 +1,6 @@
+<PkHead @icon="pencil" @title={{t "pallet.ui.purchasing.edit-a-sent-order"}} @sub={{if this.order this.sub}} @tone="pk-warn pk-toned" @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if this.loadError}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.loadError}}</span></div>{{/if}}
+    {{#if this.order}}<ul class="pk-po-checks">{{#each this.notes key="icon" as |note|}}<li><PkIcon @name={{note.icon}} @size={{13}} />{{note.text}}</li>{{/each}}</ul>{{else if (not this.loadError)}}<span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.purchasing.cancel"}}</button><button type="button" class="pk-btn pk-p" data-autofocus disabled={{not this.order}} {{on "click" this.start}}><PkIcon @name="pencil" />{{t "pallet.ui.purchasing.edit-as-revision-number" number=this.next}}</button></footer>

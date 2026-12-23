@@ -1,0 +1,35 @@
+{{#if this.isMerge}}
+    <PkHead @icon="merge" @title={{t "pallet.ui.categories.merge-name-into-another-category" name=this.category.name}} @sub={{if this.preview this.sub}} @onClose={{@cancel}} />
+{{else}}
+    <PkHead @icon="trash" @tone="pk-crit pk-toned" @title={{t "pallet.ui.categories.delete-name" name=this.category.name}} @sub={{if this.preview this.sub}} @onClose={{@cancel}} />
+{{/if}}
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.preview}}
+        {{#if this.isMerge}}
+            <label class="pk-fld"><span>{{t "pallet.ui.categories.merge-into"}}</span><select class="pk-in" {{on "change" (this.set "into")}}><option value="" selected={{not this.into}}>{{t "pallet.ui.categories.choose-a-category"}}</option>{{#each this.targets key="uuid" as |place|}}<option value={{place.uuid}} selected={{eq place.uuid this.into}}>{{place.name}}</option>{{/each}}</select><span class="pk-hint">{{t "pallet.ui.categories.its-products-and-subcategories-go-there"}}</span></label>
+        {{else}}
+            {{#if this.preview.children.length}}
+                <div class="pk-col pk-g8"><b>{{t "pallet.ui.categories.subcategories-names" names=this.childNames}}</b>
+                    <label class="pk-row pk-g8"><input type="radio" name="children-to" class="pk-rd" checked={{eq this.childrenTo "parent"}} {{on "change" (fn this.setChildren "parent")}} />{{#if this.parentName}}{{t "pallet.ui.categories.move-them-up-to-name" name=this.parentName}}{{else}}{{t "pallet.ui.categories.move-them-up-to-the-top"}}{{/if}}</label>
+                    <label class="pk-row pk-g8"><input type="radio" name="children-to" class="pk-rd" checked={{eq this.childrenTo "delete"}} {{on "change" (fn this.setChildren "delete")}} />{{t "pallet.ui.categories.delete-them-too"}}</label>
+                </div>
+            {{/if}}
+            {{#if this.moving}}
+                <label class="pk-fld"><span>{{t "pallet.ui.categories.move-its-count-products-to" count=this.moving}}</span><select class="pk-in" {{on "change" this.setProducts}}><option value="" selected={{not this.productsTo}}>{{t "pallet.ui.categories.uncategorised-2"}}</option>{{#each this.places key="uuid" as |place|}}<option value={{place.uuid}} selected={{eq place.uuid this.productsTo}}>{{place.name}}</option>{{/each}}</select></label>
+            {{/if}}
+        {{/if}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.categories.result"}}</b><span class="pk-meta">{{t "pallet.ui.categories.preview"}}</span></div><div class="pk-kv pk-pad pk-pedit-pad">{{#each this.result key="@index" as |row|}}<div><span>{{row.name}}</span><span class={{if row.isGone "pk-t-crit"}}>{{row.text}}</span></div>{{/each}}</div></section>
+        {{#if this.isMerge}}
+            <span class="pk-row pk-g8 pk-meta"><PkIcon @name="trash" @size={{12}} />{{t "pallet.ui.categories.or"}} <button type="button" class="pk-lk" {{on "click" (fn this.setMerge false)}}>{{t "pallet.ui.categories.delete-it-and-choose-where-things"}}</button></span>
+        {{else if this.targets.length}}
+            <span class="pk-row pk-g8 pk-meta"><PkIcon @name="merge" @size={{12}} />{{t "pallet.ui.categories.or"}} <button type="button" class="pk-lk" {{on "click" (fn this.setMerge true)}}>{{t "pallet.ui.categories.merge-it-into-another-category"}}</button> {{t "pallet.ui.categories.instead"}}</span>
+        {{/if}}
+    {{else if (not this.loadError)}}
+        {{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    <span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.categories.cancel"}}</button>
+    {{#if this.isMerge}}<button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.into)}} {{on "click" this.save}}><PkIcon @name="merge" />{{t "pallet.ui.categories.merge"}}</button>{{else}}<button type="button" class="pk-btn pk-danger" disabled={{or this.busy (not this.preview)}} {{on "click" this.save}}><PkIcon @name="trash" />{{t "pallet.ui.categories.delete-category"}}</button>{{/if}}
+</footer>

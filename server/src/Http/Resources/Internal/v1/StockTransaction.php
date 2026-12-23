@@ -41,6 +41,7 @@ class StockTransaction extends FleetbaseResource
             'batch_uuid'             => $this->batch_uuid,
             'batch'                  => $this->whenLoaded('batch', fn () => new Batch($this->batch)),
             'inventory_uuid'         => $this->inventory_uuid,
+            'location_name'          => $this->when(isset($this->location_name), fn () => $this->location_name),
             'inventory'              => $this->whenLoaded('inventory', fn () => new Inventory($this->inventory)),
 
             // Where it came from and went to

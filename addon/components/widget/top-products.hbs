@@ -1,10 +1,10 @@
-<div class="pallet-dashboard-widget flex h-full min-h-0 flex-col overflow-hidden rounded-md border bg-white shadow-sm dark:bg-gray-800" ...attributes>
+<div class="pallet-t-surface pallet-dashboard-widget flex h-full min-h-0 flex-col overflow-hidden rounded-md border shadow-sm" ...attributes>
     <div class="pallet-widget-header">
         <div>
             <div class="pallet-widget-title">{{t "widgets.titles.top-movers"}}</div>
             <div class="pallet-widget-subtitle">{{t "widgets.subtitles.top-movers"}}</div>
         </div>
-        <FaIcon @icon="arrow-trend-up" class="text-gray-400" />
+        <FaIcon @icon="arrow-trend-up" class="pallet-t-muted" />
     </div>
     <div class="pallet-widget-scroll-body">
         {{#if this.loadTopProducts.isRunning}}
@@ -22,27 +22,20 @@
             <div class="space-y-2">
             {{#each this.productBars as |product index|}}
                 <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-400 dark:text-gray-500 w-4 flex-shrink-0 text-right">
+                    <span class="pallet-t-muted text-xs w-4 flex-shrink-0 text-right">
                         {{add index 1}}
                     </span>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between mb-0.5">
-                            <span class="text-xs font-medium text-gray-700 dark:text-gray-300 truncate">
+                            <span class="pallet-t-text text-xs font-medium truncate">
                                 {{n-a product.name}}
                             </span>
-                            <span class="text-xs text-gray-500 dark:text-gray-400 ml-2 flex-shrink-0">
+                            <span class="pallet-t-muted text-xs ml-2 flex-shrink-0">
                                 {{product.movement_count}}
                                 moves
                             </span>
                         </div>
-                        <div class="grid grid-cols-10 gap-0.5">
-                            {{#each product.filledSegments}}
-                                <div class="h-1.5 rounded-full bg-indigo-500"></div>
-                            {{/each}}
-                            {{#each product.emptySegments}}
-                                <div class="h-1.5 rounded-full bg-gray-100 dark:bg-gray-700"></div>
-                            {{/each}}
-                        </div>
+                        <div class="pallet-meter"><span class="pallet-meter-fill is-indigo" style={{product.meterStyle}}></span></div>
                     </div>
                 </div>
             {{/each}}

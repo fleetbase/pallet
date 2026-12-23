@@ -1,0 +1,12 @@
+<PkMenu @class="pk-so-mark" @align="end" @plain={{true}} @width={{400}} @label={{t "pallet.ui.selling.what-each-status-means"}}>
+    <:button><PkIcon @name="info" @size={{11}} /></:button>
+    <:default as |close|>
+        <div class="pk-so-legend">
+            <div class="pk-ch"><b>{{t "pallet.ui.selling.status-says-what-happens-next"}}</b><span class="pk-sp"></span><button type="button" class="pk-ib" aria-label={{t "pallet.ui.selling.close"}} {{on "click" close}}><PkIcon @name="x" @size={{12}} /></button></div>
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.selling.status"}}</th><th scope="col">{{t "pallet.ui.selling.next"}}</th></tr></thead>
+                <tbody>{{#each this.rows key="text" as |row|}}<tr><td><PkCell @cell={{row}} /></td><td>{{row.next}}</td></tr>{{/each}}</tbody>
+            </table>
+        </div>
+    </:default>
+</PkMenu>

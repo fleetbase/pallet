@@ -1,0 +1,12 @@
+<PkHead @icon="user" @title={{if @args.member @args.member.user.name (t "pallet.ui.warehousedoc.add-member")}} @sub={{@args.warehouse.name}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    {{#unless @args.member}}<div class="pk-fld"><span>{{t "pallet.ui.warehousedoc.person"}}</span><PkPick @name={{t "pallet.ui.warehousedoc.person"}} @endpoint="warehouses/people" @value={{this.draft.user}} @meta={{this.emailOf}} @placeholder={{t "pallet.ui.warehousedoc.choose-somebody"}} @onPick={{this.setter "draft" "user"}} /></div>{{/unless}}
+    <div class="pk-fields">
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.role-here"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "role")}}>{{#each @args.roles as |role|}}<option value={{role}} selected={{eq role this.draft.role}}>{{@args.roleName role}}</option>{{/each}}</select></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.shift"}}</span><input type="text" class="pk-in" value={{this.draft.shift}} placeholder={{t "pallet.ui.warehousedoc.mon-fri-08-17"}} {{on "input" (this.bind "draft" "shift")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.warehousedoc.device"}}</span><input type="text" class="pk-in" value={{this.draft.device}} placeholder={{t "pallet.ui.warehousedoc.handheld-scanner"}} {{on "input" (this.bind "draft" "device")}} /></label>
+    </div>
+    {{#if @args.zones.length}}<fieldset class="pk-fld"><span>{{t "pallet.ui.warehousedoc.zones-they-work-in"}}</span><div class="pk-checks">{{#each @args.zones key="uuid" as |zone|}}<label class="pk-row"><input type="checkbox" class="pk-cb" checked={{this.includes this.draft.zones zone.uuid}} {{on "change" (fn this.toggleZone zone.uuid)}} />{{or zone.code zone.name}}</label>{{/each}}</div><span class="pk-hint">{{t "pallet.ui.warehousedoc.none-ticked-means-all-of-them"}}</span></fieldset>{{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.warehousedoc.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.draft.user)}} {{on "click" this.save}}>{{if @args.member (t "pallet.ui.warehousedoc.save") (t "pallet.ui.warehousedoc.add-member")}}</button></footer>

@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
+import meterWidth from '../../utils/meter-width';
 
 export default class WidgetStockValueComponent extends Component {
     @service fetch;
@@ -35,20 +36,9 @@ export default class WidgetStockValueComponent extends Component {
     }
 
     get warehouseBars() {
+        const max = this.maxValue;
         return this.warehouses.map((warehouse) => {
-            const filledCount = this.segmentCount(warehouse.value ?? 0);
-
-            return {
-                ...warehouse,
-                filledSegments: Array.from({ length: filledCount }),
-                emptySegments: Array.from({ length: 10 - filledCount }),
-            };
+            return { ...warehouse, meterStyle: meterWidth(warehouse.value ?? 0, max) };
         });
-    }
-
-    segmentCount(value) {
-        if (!this.maxValue) return 0;
-
-        return Math.max(0, Math.min(10, Math.round((value / this.maxValue) * 10)));
     }
 }

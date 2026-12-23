@@ -1,0 +1,22 @@
+<PkHead @icon="shield" @title={{if this.isEdit (t "pallet.ui.purchasing.edit-rule") (t "pallet.ui.purchasing.add-rule")}} @sub={{t "pallet.ui.purchasing.the-rule-that-names-the-order"}} @onClose={{@cancel}} />
+<form class="pk-po-flow" {{on "submit" this.save}}>
+    <div class="pk-flow-body">
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.purchasing.applies-to"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "kind")}}><option value="total" selected={{not this.isFirst}}>{{t "pallet.ui.purchasing.orders-by-their-total"}}</option><option value="first" selected={{this.isFirst}}>{{t "pallet.ui.purchasing.the-first-order-with-a-supplier"}}</option></select>{{#if this.isFirst}}<span class="pk-hint">{{t "pallet.ui.purchasing.comes-on-top-of-the-rule"}}</span>{{/if}}</label>
+        <div class="pk-fields">
+            {{#unless this.isFirst}}
+                <label class="pk-fld"><span>{{t "pallet.ui.purchasing.over"}}</span><PkMoney @value={{this.draft.from}} @onChange={{this.setter "draft" "from"}} placeholder="0" /></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.purchasing.up-to"}}</span><PkMoney @value={{this.draft.to}} @onChange={{this.setter "draft" "to"}} placeholder={{t "pallet.ui.purchasing.no-limit"}} /></label>
+            {{/unless}}
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.ship-to"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "warehouse_uuid")}}><option value="">{{t "pallet.ui.purchasing.any-warehouse"}}</option>{{#each this.body.warehouses key="uuid" as |row|}}<option value={{row.uuid}} selected={{eq row.uuid this.draft.warehouse_uuid}}>{{row.name}}</option>{{/each}}</select></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.purchasing.supplier"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "supplier_uuid")}}><option value="">{{t "pallet.ui.purchasing.any-supplier"}}</option>{{#each this.body.suppliers key="uuid" as |row|}}<option value={{row.uuid}} selected={{eq row.uuid this.draft.supplier_uuid}}>{{row.name}}</option>{{/each}}</select></label>
+            <label class="pk-fld pk-wide"><span>{{t "pallet.ui.purchasing.category"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "category_uuid")}}><option value="">{{t "pallet.ui.purchasing.any-category"}}</option>{{#each this.body.categories key="uuid" as |row|}}<option value={{row.uuid}} selected={{eq row.uuid this.draft.category_uuid}}>{{row.name}}</option>{{/each}}</select><span class="pk-hint">{{t "pallet.ui.purchasing.counts-when-any-line-of-the"}}</span></label>
+        </div>
+        {{#unless this.isFirst}}<div class="pk-fld"><span>{{t "pallet.ui.purchasing.when-an-order-is-submitted"}}</span>
+            <label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="approval" checked={{this.draft.approval}} {{on "change" (fn this.setApproval true)}} />{{t "pallet.ui.purchasing.it-waits-for-approval"}}</label>
+            <label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="approval" checked={{not this.draft.approval}} {{on "change" (fn this.setApproval false)}} />{{t "pallet.ui.purchasing.it-is-approved-at-once"}}</label>
+        </div>{{/unless}}
+        <span class="pk-hint">{{t "pallet.ui.purchasing.anyone-with-permission-to-approve-purchase"}}</span>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.purchasing.cancel"}}</button><button type="submit" class="pk-btn pk-p">{{if this.isEdit (t "pallet.ui.purchasing.use-it") (t "pallet.ui.purchasing.add-rule")}}</button></footer>
+</form>

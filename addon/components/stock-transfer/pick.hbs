@@ -1,0 +1,41 @@
+{{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+<div class="pk-doc-grid">
+    <div class="pk-ctl-stack">
+        <PkScan @warehouse={{this.record.from.uuid}} @onFound={{this.found}} @label={{t "pallet.ui.transfers.scan-a-product-or-lot-to"}} />
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.transfers.pick"}}</b><span class="pk-meta">{{t "pallet.ui.transfers.from-warehouse" warehouse=this.record.from.name}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.allPicked}}>{{t "pallet.ui.transfers.all-picked-as-ordered"}}</button><button type="button" class="pk-btn pk-sm" disabled={{or this.busy (not this.isCounting)}} {{on "click" this.save}}>{{t "pallet.ui.transfers.save-progress"}}</button></div>
+            <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                <thead><tr><th>#</th><th>{{t "pallet.ui.transfers.product"}}</th><th>{{t "pallet.ui.transfers.lot"}}</th><th>{{t "pallet.ui.transfers.pick-from"}}</th><th class="pk-r">{{t "pallet.ui.transfers.ordered"}}</th><th class="pk-r">{{t "pallet.ui.transfers.picked"}}</th><th>{{t "pallet.ui.transfers.state"}}</th></tr></thead>
+                <tbody>{{#each this.lines key="uuid" as |line|}}<tr class={{if (eq line.uuid this.current) "pk-sel"}}>
+                    <td class="pk-muted">{{line.line}}</td><td class="pk-fill"><PkCell @cell={{hash text=line.product.name icon="box" photo=line.product.photo}} /></td><td>{{#if line.lot}}<span class="pk-chip pk-mono" title={{line.lot}}>{{line.lot}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td><td class="pk-mono">{{line.places}}</td><td class="pk-r">{{this.f.num line.quantity}}</td>
+                    <td class="pk-r"><input placeholder="0" type="number" min="0" max={{line.quantity}} step="1" class="pk-in pk-num-in pk-ctl-qty {{if line.isBad 'pk-bad'}}" aria-label={{t "pallet.ui.transfers.picked"}} value={{line.picked}} {{on "input" (fn this.setPicked line)}} {{on "blur" this.leave}} /></td>
+                    <td><PkCell @cell={{line.state}} /></td>
+                </tr>{{/each}}</tbody>
+            </table></div>
+        </section>
+        {{#each this.short key="uuid" as |line|}}
+            <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.transfers.line-n-is-short-short" n=line.line short=line.short}}</b> {{t "pallet.ui.transfers.picked-of-all-product-were-found" picked=line.picked all=line.quantity product=line.product.name place=line.places}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.accept line)}}>{{t "pallet.ui.transfers.ship-n" n=line.picked}}</button><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.count line)}}>{{t "pallet.ui.transfers.plan-a-count"}}</button></div>
+        {{/each}}
+        <div class="pk-fields">
+            <div class="pk-fld"><span>{{t "pallet.ui.transfers.packages"}}</span><span class="pk-row"><input placeholder="0" type="number" min="0" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.transfers.how-many-packages"}} value={{this.ship.packages}} {{on "input" (this.bind "ship" "packages")}} /><select class="pk-in" aria-label={{t "pallet.ui.transfers.kind-of-package"}} {{on "change" (this.bind "ship" "package_type")}}><option value="pallets" selected={{eq this.ship.package_type "pallets"}}>{{t "pallet.ui.transfers.pallets"}}</option><option value="cartons" selected={{eq this.ship.package_type "cartons"}}>{{t "pallet.ui.transfers.cartons"}}</option><option value="crates" selected={{eq this.ship.package_type "crates"}}>{{t "pallet.ui.transfers.crates"}}</option></select></span></div>
+            <div class="pk-fld"><span>{{t "pallet.ui.transfers.carrier"}}</span><select class="pk-in" aria-label={{t "pallet.ui.transfers.carrier"}} {{on "change" (this.bind "ship" "by")}}><option value="fleet" selected={{this.isOwn}}>{{this.ownFleet}}</option><option value="other" selected={{not this.isOwn}}>{{t "pallet.ui.transfers.another-carrier"}}</option></select>
+                {{#if this.isOwn}}<span class="pk-hint">{{#if this.record.can_dispatch}}{{t "pallet.ui.transfers.creates-a-fleet-ops-order"}}{{else}}{{t "pallet.ui.transfers.no-order-is-created-both-warehouses" missing=(if this.unplaced (concat " (" this.unplaced ")") "")}}{{/if}}</span>{{else}}<input class="pk-in" aria-label={{t "pallet.ui.transfers.carrier-name"}} placeholder={{t "pallet.ui.transfers.carrier-name"}} value={{this.ship.carrier}} {{on "input" (this.bind "ship" "carrier")}} />{{/if}}
+            </div>
+            <label class="pk-fld"><span>{{t "pallet.ui.transfers.tracking"}}</span><input placeholder={{t "pallet.ui.hints.from-the-carrier"}} class="pk-in" value={{this.ship.tracking_number}} {{on "input" (this.bind "ship" "tracking_number")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.transfers.eta"}}</span><input type="datetime-local" class="pk-in" value={{this.ship.eta}} {{on "input" (this.bind "ship" "eta")}} /></label>
+        </div>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.transfers.what-shipping-writes"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.transfers.holds-become-the-shipment"}}</span></div>
+            <table class="pk-t pk-c"><thead><tr><th>{{t "pallet.ui.transfers.ledger"}}</th><th>{{t "pallet.ui.transfers.warehouse"}}</th><th>{{t "pallet.ui.transfers.locations"}}</th><th class="pk-r">{{t "pallet.ui.transfers.change"}}</th></tr></thead><tbody>
+                <tr><td><span class="pk-b pk-vio">{{t "pallet.ui.transfers.transfer-out"}}</span></td><td>{{this.record.from.name}}</td><td class="pk-mono pk-fill" title={{this.places}}>{{this.places}}</td><td class="pk-r pk-t-crit">−{{this.f.num this.units}}</td></tr>
+                <tr><td><span class="pk-b pk-info">{{t "pallet.ui.transfers.in-transit"}}</span></td><td>{{or this.record.from.code this.record.from.name}} → {{or this.record.to.code this.record.to.name}}</td><td class="pk-muted">{{t "pallet.ui.transfers.in-transit-2"}}</td><td class="pk-r pk-t-ok">+{{this.f.num this.units}}</td></tr>
+            </tbody></table>
+        </section>
+    </div>
+    <div class="pk-ctl-stack">
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.progress"}}</b></div><div class="pk-pad pk-ctl-facts"><div><b>{{t "pallet.ui.transfers.picked-of-all" picked=(this.f.num this.pickedUnits) all=(this.f.num this.record.units)}}</b><span>{{t "pallet.ui.transfers.picked-2"}}</span></div><PkBar @value={{this.share}} />{{#each this.facts key="name" as |fact|}}<div><span>{{fact.name}}</span><b>{{fact.value}}</b></div>{{/each}}</div></section>
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.documents"}}</b></div><div class="pk-pad pk-col pk-g8"><button type="button" class="pk-lk pk-row pk-g8" {{on "click" (fn this.print "slip")}}><PkIcon @name="file" @size={{13}} />{{t "pallet.ui.transfers.transfer-slip"}}</button><button type="button" class="pk-lk pk-row pk-g8" {{on "click" (fn this.print "labels")}}><PkIcon @name="barcode" @size={{13}} />{{t "pallet.ui.transfers.pallet-labels"}}</button></div></section>
+        {{#if this.record.notes}}<section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.notes-for-the-picker"}}</b></div><div class="pk-pad">{{this.record.notes}}</div></section>{{/if}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.trail"}}</b></div><div class="pk-pad"><PkTrail @lines={{this.doc.words.trail this.record}} @empty={{t "pallet.ui.transfers.nothing-yet"}} /></div></section>
+    </div>
+</div>

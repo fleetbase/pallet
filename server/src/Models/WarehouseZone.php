@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasMetaAttributes;
 use Fleetbase\Traits\HasPublicId;
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Database\Eloquent\Collection<int, BinLocation>    $binLocations
  * @property Warehouse|null                                                $warehouse
  * @property mixed                                                         $utilization_percentage
+ * @property mixed                                                         $used
  */
 class WarehouseZone extends Model
 {
@@ -44,6 +46,7 @@ class WarehouseZone extends Model
     use HasPublicId;
     use HasApiModelBehavior;
     use HasMetaAttributes;
+    use HasOperationalAuditTrail;
 
     /**
      * The database table used by the model.

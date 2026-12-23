@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
+import meterWidth from '../../utils/meter-width';
 
 export default class WidgetTopProductsComponent extends Component {
     @service fetch;
@@ -33,20 +34,9 @@ export default class WidgetTopProductsComponent extends Component {
     }
 
     get productBars() {
+        const max = this.maxMovement;
         return this.products.map((product) => {
-            const filledCount = this.segmentCount(product.movement_count ?? 0);
-
-            return {
-                ...product,
-                filledSegments: Array.from({ length: filledCount }),
-                emptySegments: Array.from({ length: 10 - filledCount }),
-            };
+            return { ...product, meterStyle: meterWidth(product.movement_count ?? 0, max) };
         });
-    }
-
-    segmentCount(count) {
-        if (!this.maxMovement) return 0;
-
-        return Math.max(0, Math.min(10, Math.round((count / this.maxMovement) * 10)));
     }
 }

@@ -88,6 +88,7 @@ class Wave extends Model
         'completed_at',
         'notes',
         'meta',
+        'name', 'grouping', 'cut_off_at', 'rules', 'options', 'released_at', 'released_by_uuid', 'created_by_uuid',
     ];
 
     /**
@@ -101,6 +102,10 @@ class Wave extends Model
         'scheduled_at' => 'datetime',
         'started_at'   => 'datetime',
         'completed_at' => 'datetime',
+        'cut_off_at'   => 'datetime',
+        'released_at'  => 'datetime',
+        'rules'        => Json::class,
+        'options'      => Json::class,
     ];
 
     /**
@@ -271,8 +276,8 @@ class Wave extends Model
                 ->where('warehouse_uuid', $pickList->warehouse_uuid)
                 ->whereIn('status', ['active', 'available'])
                 ->where('available_quantity', '>', 0)
-                ->orderByRaw('CASE WHEN expiry_date_at IS NULL THEN 1 ELSE 0 END')
-                ->orderBy('expiry_date_at')
+                ->tap(fn ($query) => \Fleetbase\Pallet\Support\Locations::allowing($query, 'picking'))
+                ->tap(fn ($query) => \Fleetbase\Pallet\Support\Lots::order($query, $orderItem->product_uuid, $pickList->warehouse_uuid))
                 ->lockForUpdate()
                 ->first();
 

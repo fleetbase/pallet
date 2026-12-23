@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
+use Fleetbase\Models\File;
 use Fleetbase\Models\Model;
 use Fleetbase\Models\User;
 use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
@@ -10,6 +11,8 @@ use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasPublicId;
 use Fleetbase\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -45,6 +48,13 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Fleetbase\Pallet\Models\User|null $user
  * @property ProductVariant|null                $variant
  * @property Warehouse|null                     $warehouse
+ * @property ?string                            $reason_code
+ * @property ?string                            $note
+ * @property ?\Illuminate\Support\Carbon        $effective_at
+ * @property ?\Illuminate\Support\Carbon        $approved_at
+ * @property ?string                            $approved_by_uuid
+ * @property ?string                            $reversal_of_uuid
+ * @property mixed                              $orphaned
  */
 class StockAdjustment extends Model
 {
@@ -97,6 +107,10 @@ class StockAdjustment extends Model
     protected $fillable = [
         'uuid',
         'public_id',
+        'number',
+        'group_uuid',
+        'reference',
+        'disposal',
         'company_uuid',
         'created_by_uuid',
         'product_uuid',
@@ -106,6 +120,14 @@ class StockAdjustment extends Model
         'assignee_uuid',
         'type',
         'reason',
+        'reason_code',
+        'note',
+        'status',
+        'effective_at',
+        'approved_by_uuid',
+        'approved_at',
+        'reversal_of_uuid',
+        'meta',
         'approval_required',
         'before_quantity',
         'after_quantity',
@@ -122,6 +144,8 @@ class StockAdjustment extends Model
     protected $casts = [
         'meta'              => Json::class,
         'approval_required' => 'boolean',
+        'effective_at'      => 'datetime',
+        'approved_at'       => 'datetime',
     ];
 
     /**
@@ -182,6 +206,30 @@ class StockAdjustment extends Model
         return $this->belongsTo(User::class, 'assignee_uuid', 'uuid');
     }
 
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_uuid', 'uuid');
+    }
+
+    /** The next readable number, in the company's own series. */
+    public static function nextNumber(?string $company): string
+    {
+        $last = (int) substr((string) static::withoutGlobalScopes()->where('company_uuid', $company)->whereNotNull('number')->orderByRaw('length(number) desc')->orderByDesc('number')->value('number'), 4);
+
+        return 'ADJ-' . str_pad((string) ($last + 1), 6, '0', STR_PAD_LEFT);
+    }
+
+    /** The adjustment that undid this one, or asks to. */
+    public function reversal(): HasOne
+    {
+        return $this->hasOne(StockAdjustment::class, 'reversal_of_uuid', 'uuid')->where(fn ($query) => $query->whereNull('status')->orWhere('status', '!=', 'rejected'));
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(File::class, 'subject_uuid', 'uuid');
+    }
+
     /**
      * Boot the model.
      * Automatically logs an operational audit event when a stock adjustment is created.
@@ -190,10 +238,14 @@ class StockAdjustment extends Model
     {
         parent::boot();
 
+        static::creating(function (StockAdjustment $adjustment) {
+            $adjustment->number ??= static::nextNumber($adjustment->company_uuid ?? session('company'));
+        });
+
         static::created(function (StockAdjustment $adjustment) {
             $adjustment->logAuditEvent(
                 AuditEventType::STOCK_ADJUSTMENT,
-                'Stock Adjusted',
+                $adjustment->status === 'pending' ? 'Stock Adjustment Requested' : 'Stock Adjusted',
                 $adjustment->type,
                 $adjustment->reason,
                 [
@@ -204,7 +256,11 @@ class StockAdjustment extends Model
                     'before_quantity' => $adjustment->before_quantity,
                     'after_quantity'  => $adjustment->after_quantity,
                     'quantity_delta'  => $adjustment->quantity,
-                ]
+                    'number'          => $adjustment->number,
+                    'status'          => $adjustment->status,
+                ],
+                ['on_hand' => $adjustment->before_quantity],
+                ['on_hand' => $adjustment->after_quantity]
             );
         });
     }

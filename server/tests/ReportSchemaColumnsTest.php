@@ -34,7 +34,8 @@ test('every registered report column exists on its table', function () {
         $actual = Schema::getColumnListing($tableName);
 
         foreach ($registry->getTable($tableName)->toArray()['columns'] as $column) {
-            if (!in_array($column['name'], $actual, true)) {
+            // a computed column is an expression over the table, not a column of it
+            if (empty($column['computed']) && empty($column['computation']) && !in_array($column['name'], $actual, true)) {
                 $problems[] = "{$tableName}.{$column['name']}";
             }
         }

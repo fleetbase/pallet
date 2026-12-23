@@ -1,0 +1,5 @@
+{{! Table or map: two views of the warehouses list. }}
+<span class="pk-seg">
+    <button type="button" class={{unless @list.isMap "pk-on"}} aria-pressed={{if @list.isMap "false" "true"}} {{on "click" (fn @list.show "")}}>{{t "pallet.ui.warehouses.table"}}</button>
+    <button type="button" class={{if @list.isMap "pk-on"}} aria-pressed={{if @list.isMap "true" "false"}} {{on "click" (fn @list.show "map")}}>{{t "pallet.ui.warehouses.map"}}</button>
+</span>

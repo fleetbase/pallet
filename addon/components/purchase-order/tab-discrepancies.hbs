@@ -1,0 +1,53 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+{{#if this.rows.length}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.receiving.discrepancies"}}</b><i class="pk-cnt">{{this.rows.length}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.receiving.from-receipts-qc-and-the-bill"}}</span><button type="button" class="pk-btn pk-sm" {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.receiving.add"}}</button></div>
+        <table class="pk-t pk-c">
+            <thead><tr><th scope="col">{{t "pallet.ui.receiving.type"}}</th><th scope="col">{{t "pallet.ui.receiving.product"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.qty"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.value"}}</th><th scope="col">{{t "pallet.ui.receiving.resolution"}}</th><th scope="col">{{t "pallet.ui.receiving.status"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.receiving.resolve"}}</span></th></tr></thead>
+            <tbody>{{#each this.rows key="uuid" as |row|}}
+                {{! template-lint-disable no-invalid-interactive }}
+                <tr class="pk-click {{if (eq row.uuid this.current.uuid) 'pk-sel'}}" {{on "click" (fn this.choose row)}}><td><button type="button" class="pk-rcv-state"><span class="pk-b {{row.typeTone}}">{{row.typeName}}</span></button></td><td class="pk-fill"><span class="pk-ell" title={{row.product}}>{{row.product}}</span></td><td class="pk-r">{{this.f.num row.quantity}}</td><td class="pk-r">{{row.valueText}}</td><td><span class="pk-ell pk-rcv-cut" title={{row.how}}>{{row.how}}</span></td><td><span class="pk-b pk-dot {{row.statusTone}}">{{row.statusName}}</span></td>
+                    <td class="pk-r">{{#if row.canSettle}}<PkMenu @class="pk-btn pk-sm" @align="end" @label={{t "pallet.ui.receiving.resolve-discrepancy-number" number=row.number}} @disabled={{this.busy}}><:button>{{t "pallet.ui.receiving.resolve"}}</:button><:default>
+                        {{#if row.canReturn}}<button type="button" class="pk-mi" {{on "click" (fn this.sendBack row)}}><PkIcon @name="return" />{{t "pallet.ui.receiving.return-to-supplier"}}</button>{{/if}}
+                        {{#if (eq row.status "open")}}<button type="button" class="pk-mi" {{on "click" (fn this.settle row "credit")}}><PkIcon @name="calculator" />{{t "pallet.ui.receiving.ask-for-a-credit-keep-stock"}}</button>{{/if}}
+                        {{#if (and row.canWriteOff row.is_held)}}<button type="button" class="pk-mi" {{on "click" (fn this.settle row "write_off")}}><PkIcon @name="pencil" />{{t "pallet.ui.receiving.write-off"}}</button>{{/if}}
+                        {{#if (eq row.status "awaiting_bill")}}<button type="button" class="pk-mi" {{on "click" (fn this.settle row "close")}}><PkIcon @name="check" />{{t "pallet.ui.receiving.the-bill-agrees-close"}}</button>{{else}}<button type="button" class="pk-mi" {{on "click" (fn this.settle row "accept")}}><PkIcon @name="check" />{{t "pallet.ui.receiving.accept-as-is-2"}}</button>{{/if}}
+                        {{#if this.body.supplier.email}}<hr /><a class="pk-mi" href={{this.mailTo row}}><PkIcon @name="mail" />{{t "pallet.ui.receiving.email-the-supplier"}}</a>{{/if}}
+                    </:default></PkMenu>{{/if}}</td></tr>
+            {{/each}}</tbody>
+        </table>
+    </section>
+    <div class="pk-rcv-even">
+        {{#let this.current as |row|}}
+            <section class="pk-card">
+                <div class="pk-ch"><b class="pk-ell">{{row.typeName}} · {{row.product}}{{#if row.receipt}} · {{row.receipt}}{{/if}}</b></div>
+                <div class="pk-pad pk-row pk-wrap pk-g14">
+                    {{#each row.photos key="uuid" as |photo|}}<a class="pk-pedit-photo" href={{photo.url}} target="_blank" rel="noopener noreferrer"><img src={{photo.url}} alt={{photo.name}} /></a>{{/each}}
+                    <dl class="pk-rcv-facts">
+                        <div><dt>{{t "pallet.ui.receiving.reason"}}</dt><dd>{{this.f.text row.reason}}</dd></div><div><dt>{{t "pallet.ui.receiving.where"}}</dt><dd>{{this.f.text row.location}}</dd></div>
+                        <div><dt>{{t "pallet.ui.receiving.reported-by"}}</dt><dd>{{this.f.text row.by}}</dd></div><div><dt>{{t "pallet.ui.receiving.reported"}}</dt><dd>{{this.f.when row.at}}</dd></div>
+                        {{#if row.note}}<div><dt>{{t "pallet.ui.receiving.note"}}</dt><dd>{{row.note}}</dd></div>{{/if}}{{#if row.resolved_at}}<div><dt>{{t "pallet.ui.receiving.settled"}}</dt><dd>{{this.f.when row.resolved_at}}{{#if row.resolved_by}} · {{row.resolved_by}}{{/if}}</dd></div>{{/if}}
+                    </dl>
+                </div>
+            </section>
+        {{/let}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.receiving.supplier-record"}}</b></div>
+            <div class="pk-pad pk-col pk-g8"><span>{{this.supplierName}}: <b>{{t "pallet.ui.receiving.count-damaged-deliveries" count=this.body.supplier.damaged}}</b> {{t "pallet.ui.receiving.in-12-months"}}</span><span class="pk-meta">{{t "pallet.ui.receiving.counts-toward-the-suppliers-quality-rate"}}</span></div>
+        </section>
+    </div>
+{{else if this.body}}
+    <div class="pk-empty"><span class="pk-tile"><PkIcon @name="check" @size={{20}} /></span><b>{{t "pallet.ui.receiving.nothing-was-wrong"}}</b><span>{{t "pallet.ui.receiving.damaged-missing-and-extra-units-show"}}</span><button type="button" class="pk-btn" {{on "click" this.add}}><PkIcon @name="plus" />{{t "pallet.ui.receiving.add-a-discrepancy"}}</button></div>
+{{else if (not this.loadError)}}<span class="pk-sk"></span>{{/if}}
+{{#if this.body}}
+    {{#if this.returns.length}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.receiving.returns-to-the-supplier"}}</b><i class="pk-cnt">{{this.returns.length}}</i><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.sendBack null)}}><PkIcon @name="return" />{{t "pallet.ui.receiving.return-goods"}}</button></div>
+            <table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.receiving.return-2"}}</th><th scope="col">{{t "pallet.ui.receiving.created"}}</th><th scope="col">{{t "pallet.ui.receiving.rma-number"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.units"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.receiving.credit"}}</th><th scope="col">{{t "pallet.ui.receiving.status"}}</th></tr></thead>
+                <tbody>{{#each this.returns key="uuid" as |row|}}
+                    {{! template-lint-disable no-invalid-interactive }}
+                    <tr class="pk-click" {{on "click" (fn this.openReturn row)}}><td><button type="button" class="pk-strong">{{row.number}}</button></td><td>{{this.f.when row.created_at}}</td><td class="pk-fill"><span class="pk-ell">{{this.f.text row.rma_number}}</span></td><td class="pk-r">{{this.f.num row.units}}</td><td class="pk-r">{{if (eq row.credit null) "—" (this.f.money row.credit row.currency)}}</td><td><span class="pk-b pk-dot {{row.tone}}">{{row.statusName}}</span></td></tr>
+                {{/each}}</tbody></table>
+        </section>
+    {{else if this.order.units.received}}<div class="pk-row"><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.sendBack null)}}><PkIcon @name="return" />{{t "pallet.ui.receiving.return-goods-to-the-supplier"}}</button></div>{{/if}}
+{{/if}}

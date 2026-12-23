@@ -1,0 +1,15 @@
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+{{! template-lint-disable no-invalid-interactive }}
+<label class="pk-drop pk-sup-drop pk-sup-slim {{if this.isOver 'pk-over'}}" {{on "dragover" this.over}} {{on "dragleave" this.out}} {{on "drop" this.drop}}><span class="pk-row pk-g8"><PkIcon @name="arrow-up" />{{#if (eq this.busy "add")}}{{t "pallet.ui.suppliers.adding"}}{{else}}<span>{{t "pallet.ui.suppliers.drop-files-or"}} <b class="pk-lk">{{t "pallet.ui.suppliers.browse"}}</b> · {{t "pallet.ui.suppliers.up-to-20-mb-each"}}</span>{{/if}}</span><input type="file" multiple disabled={{this.busy}} aria-label={{t "pallet.ui.suppliers.add-files"}} {{on "change" this.choose}} /></label>
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.suppliers.documents"}}</b><i class="pk-cnt">{{this.files.length}}</i></div>
+    {{#if this.files.length}}
+        <table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.suppliers.file"}}</th><th scope="col">{{t "pallet.ui.suppliers.kind"}}</th><th scope="col">{{t "pallet.ui.suppliers.expires"}}</th><th scope="col">{{t "pallet.ui.suppliers.added"}}</th><th scope="col">{{t "pallet.ui.suppliers.by"}}</th><th scope="col">{{t "pallet.ui.suppliers.size"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.suppliers.actions"}}</span></th></tr></thead>
+            <tbody>{{#each this.files key="uuid" as |file|}}<tr>
+                <td class="pk-fill"><button type="button" class="pk-sup-link" title={{file.name}} {{on "click" (fn this.view file)}}><PkIcon @name={{file.icon}} @size={{13}} /><span class="pk-ell">{{file.name}}</span></button></td>
+                <td><select class="pk-in pk-sup-kind" aria-label={{t "pallet.ui.suppliers.kind"}} disabled={{this.busy}} {{on "change" (fn this.call file)}}>{{#each this.kinds key="id" as |kind|}}<option value={{kind.id}} selected={{eq kind.id file.kind}}>{{kind.label}}</option>{{/each}}</select></td>
+                <td><input type="date" class="pk-in pk-sup-date {{file.endTone}}" aria-label={{t "pallet.ui.suppliers.expires"}} title={{file.endNote}} value={{file.expires_at}} disabled={{this.busy}} {{on "change" (fn this.setEnd file)}} /></td>
+                <td title={{this.f.when file.added_at}}>{{this.f.date file.added_at}}</td><td>{{or file.by "—"}}</td><td>{{file.sizeText}}</td>
+                <td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.suppliers.delete"}} title={{t "pallet.ui.suppliers.delete"}} disabled={{this.busy}} {{on "click" (fn this.remove file)}}><PkIcon @name="trash" @size={{13}} /></button></td></tr>{{/each}}</tbody></table>
+    {{else if this.body}}<div class="pk-empty"><b>{{t "pallet.ui.suppliers.no-files-yet"}}</b><span>{{t "pallet.ui.suppliers.keep-the-contract-certificates-and-quotes"}}</span></div>{{else if (not this.loadError)}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</section>

@@ -52,6 +52,7 @@ class PickList extends Model
     use HasApiModelBehavior;
     use TracksApiCredential;
     use HasMetaAttributes;
+    use \Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 
     /**
      * The database table used by the model.
@@ -93,6 +94,7 @@ class PickList extends Model
         'completed_at',
         'notes',
         'meta',
+        'zone', 'tote', 'station', 'paused_at',
     ];
 
     /**
@@ -104,6 +106,7 @@ class PickList extends Model
         'meta'         => Json::class,
         'started_at'   => 'datetime',
         'completed_at' => 'datetime',
+        'paused_at'    => 'datetime',
         'priority'     => 'integer',
     ];
 
@@ -238,8 +241,9 @@ class PickList extends Model
             throw new \RuntimeException('Pick list cannot be completed without pick items.');
         }
 
-        if ($this->items()->where('status', '!=', 'picked')->exists()) {
-            throw new \RuntimeException('All pick list items must be picked before completing the pick list.');
+        // A short pick is a decision about the line, so it counts as done.
+        if ($this->items()->whereNotIn('status', ['picked', 'short'])->exists()) {
+            throw new \RuntimeException('Every line must be picked or marked short before completing the pick list.');
         }
 
         $this->status       = 'completed';

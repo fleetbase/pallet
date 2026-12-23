@@ -1,0 +1,19 @@
+<PkHead @icon="warning" @tone="pk-warn pk-toned" @title={{t "pallet.ui.productedit.leave-with-count-unsaved-changes" count=this.options.changes.length}} @sub={{or this.options.sub (t "pallet.ui.productedit.they-are-not-saved-yet")}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    <table class="pk-t pk-c pk-pedit-changes">
+        <thead><tr><th>{{t "pallet.ui.productedit.field"}}</th><th>{{t "pallet.ui.productedit.saved"}}</th><th>{{t "pallet.ui.productedit.edited"}}</th></tr></thead>
+        <tbody>
+            {{#each this.options.changes key="key" as |change|}}
+                <tr><td>{{change.label}}</td><td class="pk-muted" title={{change.before}}>{{change.before}}</td><td title={{change.after}}><b>{{change.after}}</b></td></tr>
+            {{/each}}
+        </tbody>
+    </table>
+    <p class="pk-para pk-meta">{{t "pallet.ui.productedit.drafts-are-not-kept-after-you"}}</p>
+</div>
+<footer class="pk-foot">
+    <button type="button" class="pk-btn pk-pedit-danger" disabled={{this.busy}} {{on "click" this.discard}}>{{t "pallet.ui.productedit.discard-and-continue"}}</button>
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productedit.keep-editing"}}</button>
+    <button type="button" class="pk-btn pk-p" data-autofocus disabled={{or this.busy (not this.options.canSave)}} {{on "click" this.save}}><PkIcon @name="check" />{{if this.options.isNew (t "pallet.ui.productedit.create-and-continue") (t "pallet.ui.productedit.save-and-continue")}}</button>
+</footer>

@@ -1,0 +1,15 @@
+<form class="pk-so-flow" {{on "submit" this.save}}>
+    <PkHead @icon="tag" @title={{t "pallet.ui.selling.price-lists"}} @sub={{t "pallet.ui.selling.each-takes-a-share-off-the"}} @onClose={{@cancel}} />
+    <div class="pk-flow-body">
+        {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <div class="pk-card">
+            <table class="pk-t pk-c pk-so-edit">
+                <thead><tr><th scope="col">{{t "pallet.ui.selling.name"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.off-the-price"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.selling.remove"}}</span></th></tr></thead>
+                <tbody>{{#each this.lists key="key" as |list|}}<tr><td class="pk-fill"><input type="text" class="pk-in" maxlength="60" value={{list.name}} placeholder={{t "pallet.ui.selling.trade"}} aria-label={{t "pallet.ui.selling.name"}} {{on "input" (fn this.change list "name")}} /></td><td class="pk-r"><span class="pk-in pk-num-in pk-so-disc"><input placeholder="0" type="number" min="0" max="100" step="any" value={{list.discount}} aria-label={{t "pallet.ui.selling.off-the-price"}} {{on "input" (fn this.change list "discount")}} /><span class="pk-muted">%</span></span></td><td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.selling.remove"}} {{on "click" (fn this.drop list)}}><PkIcon @name="x" @size={{12}} /></button></td></tr>{{/each}}</tbody>
+            </table>
+        </div>
+        <button type="button" class="pk-lk pk-so-more" {{on "click" this.add}}>+ {{t "pallet.ui.selling.add-a-price-list"}}</button>
+        <span class="pk-hint">{{t "pallet.ui.selling.orders-already-written-keep-the-prices"}}</span>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{this.busy}}>{{t "pallet.ui.selling.save-price-lists"}}</button></footer>
+</form>

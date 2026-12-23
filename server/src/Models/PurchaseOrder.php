@@ -8,6 +8,7 @@ use Fleetbase\Models\Company;
 use Fleetbase\Models\Model;
 use Fleetbase\Models\Transaction;
 use Fleetbase\Models\User;
+use Fleetbase\Pallet\Support\Suppliers;
 use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasPublicId;
@@ -42,6 +43,30 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property ?array                                                           $meta
  * @property ?\Illuminate\Support\Carbon                                      $order_created_at
  * @property ?\Illuminate\Support\Carbon                                      $expected_delivery_at
+ * @property ?string                                                          $payment_terms
+ * @property ?string                                                          $incoterms
+ * @property ?string                                                          $ship_via
+ * @property ?string                                                          $supplier_quote
+ * @property ?string                                                          $supplier_reference
+ * @property ?array                                                           $contact
+ * @property ?array                                                           $charges
+ * @property ?string                                                          $supplier_note
+ * @property ?string                                                          $internal_note
+ * @property ?string                                                          $receive_into_uuid
+ * @property ?string                                                          $source
+ * @property ?string                                                          $total
+ * @property ?int                                                             $revision
+ * @property ?string                                                          $revision_state
+ * @property ?bool                                                            $is_incoming
+ * @property ?string                                                          $submitted_by_uuid
+ * @property ?\Illuminate\Support\Carbon                                      $submitted_at
+ * @property ?\Illuminate\Support\Carbon                                      $approved_at
+ * @property ?\Illuminate\Support\Carbon                                      $rejected_at
+ * @property ?\Illuminate\Support\Carbon                                      $sent_at
+ * @property ?string                                                          $sent_to
+ * @property ?string                                                          $send_error
+ * @property ?\Illuminate\Support\Carbon                                      $confirmed_at
+ * @property ?string                                                          $confirm_token
  * @property ?\Illuminate\Support\Carbon                                      $created_at
  * @property ?\Illuminate\Support\Carbon                                      $updated_at
  * @property ?\Illuminate\Support\Carbon                                      $deleted_at
@@ -115,13 +140,34 @@ class PurchaseOrder extends Model
         'status',
         'order_created_at',
         'expected_delivery_at',
+        'payment_terms',
+        'incoterms',
+        'ship_via',
+        'supplier_quote',
+        'supplier_reference',
+        'contact',
+        'charges',
+        'supplier_note',
+        'internal_note',
+        'receive_into_uuid',
+        'source',
+        'total',
+        'revision',
+        'revision_state',
+        'is_incoming',
+        'submitted_at',
+        'submitted_by_uuid',
+        'approved_at',
+        'rejected_at',
+        'sent_at',
+        'sent_to',
+        'send_error',
+        'confirmed_at',
         'created_at',
         'updated_at',
     ];
 
     public $timestamps = true;
-
-    protected $dates = ['expected_delivery_at'];
 
     /**
      * The attributes that should be cast to native types.
@@ -129,7 +175,18 @@ class PurchaseOrder extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'meta' => Json::class,
+        'meta'                 => Json::class,
+        'contact'              => Json::class,
+        'charges'              => Json::class,
+        'is_incoming'          => 'boolean',
+        'revision'             => 'integer',
+        'order_created_at'     => 'datetime',
+        'expected_delivery_at' => 'datetime',
+        'submitted_at'         => 'datetime',
+        'approved_at'          => 'datetime',
+        'rejected_at'          => 'datetime',
+        'sent_at'              => 'datetime',
+        'confirmed_at'         => 'datetime',
     ];
 
     /**
@@ -144,7 +201,7 @@ class PurchaseOrder extends Model
      *
      * @var array<int, string>
      */
-    protected $hidden = [];
+    protected $hidden = ['confirm_token'];
 
     /**
      * @var array<int, string>
@@ -190,11 +247,12 @@ class PurchaseOrder extends Model
     }
 
     /**
-     * Returns the total order value (sum of all item total_prices).
+     * What the order costs: quantity × unit cost over its lines. Read from the cost, not
+     * from total_price, which older lines stored from a unit_price of 0.
      */
     public function getTotalValueAttribute(): float
     {
-        return (float) $this->items()->sum('total_price');
+        return (float) $this->items()->reorder()->toBase()->selectRaw('SUM(quantity * COALESCE(unit_cost, unit_price, 0)) as total')->value('total');
     }
 
     /**
@@ -234,8 +292,9 @@ class PurchaseOrder extends Model
      * This method is called by PurchaseOrderController::receive().
      *
      * @param array $receivedItems Array of received line items with quantities
+     * @param array $about         The receipt it came on: number, delivery note, units
      */
-    public function markAsReceived(array $receivedItems = []): bool
+    public function markAsReceived(array $receivedItems = [], array $about = []): bool
     {
         $this->status = 'received';
         $result       = $this->save();
@@ -250,7 +309,7 @@ class PurchaseOrder extends Model
                 'order_number'   => $this->order_number,
                 'supplier_uuid'  => $this->supplier_uuid,
                 'received_items' => $receivedItems,
-            ]
+            ] + $about
         );
 
         return $result;
@@ -263,8 +322,9 @@ class PurchaseOrder extends Model
      * so filtering by PO_RECEIVED surfaces the whole receiving history.
      *
      * @param array $receivedItems Array of received line items with quantities
+     * @param array $about         The receipt it came on: number, delivery note, units
      */
-    public function markAsPartiallyReceived(array $receivedItems = []): bool
+    public function markAsPartiallyReceived(array $receivedItems = [], array $about = []): bool
     {
         $this->status = 'partial';
         $result       = $this->save();
@@ -278,7 +338,7 @@ class PurchaseOrder extends Model
                 'order_number'   => $this->order_number,
                 'supplier_uuid'  => $this->supplier_uuid,
                 'received_items' => $receivedItems,
-            ]
+            ] + $about
         );
 
         return $result;
@@ -290,7 +350,7 @@ class PurchaseOrder extends Model
 
         static::creating(function ($model) {
             $model->created_at       = now();
-            $model->order_created_at = now();
+            $model->order_created_at ??= now();
 
             // every other numbered record in the module carries its own series —
             // transfers TR-, waves WAVE-, cycle counts CC-, pick lists PL-. Orders
@@ -298,6 +358,13 @@ class PurchaseOrder extends Model
             // detail panel printed the same string in two adjacent fields.
             if (!$model->order_number) {
                 $model->order_number = 'PO-' . strtoupper(uniqid());
+            }
+        });
+
+        // a draft may name a prospective or archived supplier; going on with it may not
+        static::updating(function ($model) {
+            if ($model->isDirty('status') && in_array($model->getOriginal('status'), [null, '', 'draft', 'pending'], true) && in_array($model->status, ['awaiting_approval', 'approved', 'sent'], true) && ($refusal = Suppliers::orderRefusal($model->supplier))) {
+                throw new \RuntimeException($refusal);
             }
         });
     }

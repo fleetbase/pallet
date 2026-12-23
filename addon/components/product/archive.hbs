@@ -1,0 +1,26 @@
+<PkHead @icon="archive" @tone="pk-warn pk-toned" @title={{t "pallet.ui.productflows.archive-name" name=this.product.name}} @sub={{t "pallet.ui.productflows.archiving-keeps-everything-and-takes-it"}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.state}}
+        <div class="pk-kv pk-pedit-kv">
+            <div><span>{{t "pallet.ui.productflows.lists-and-pickers"}}</span><span>{{t "pallet.ui.productflows.hidden-from-products-and-from-new"}}</span></div>
+            <div><span>{{t "pallet.ui.productflows.its-stock"}}</span><span>{{#if this.state.on_hand}}<b>{{t "pallet.ui.productflows.count-units-stay" count=(this.f.num this.state.on_hand)}}</b> {{t "pallet.ui.productflows.in-count-rows-and-in-stock" count=this.rowCount}}{{else}}<span class="pk-muted">{{t "pallet.ui.productflows.none-on-hand"}}</span>{{/if}}</span></div>
+            <div><span>{{t "pallet.ui.productflows.open-orders"}}</span><span>{{#if this.orders}}<span class="pk-b pk-crit">{{t "pallet.ui.productflows.open"}}</span> {{this.orders}}{{else}}{{t "pallet.ui.productflows.none-open-nothing-to-finish-first"}}{{/if}}</span></div>
+            <div><span>{{t "pallet.ui.productflows.reservations"}}</span><span>{{#if this.state.stale_holds.length}}{{t "pallet.ui.productflows.count-stale-holds-of-units" count=this.state.stale_holds.length units=(this.f.num this.staleUnits)}} <span class="pk-b pk-warn">{{t "pallet.ui.productflows.released-on-archive"}}</span>{{else if this.liveHolds}}<span class="pk-b pk-crit">{{t "pallet.ui.productflows.count-active-holds" count=this.liveHolds}}</span>{{else}}<span class="pk-muted">{{t "pallet.ui.productflows.none"}}</span>{{/if}}</span></div>
+            {{#each this.facts as |fact|}}<div><span>{{fact.name}}</span><span class={{if fact.isMuted "pk-muted"}}>{{fact.text}}</span></div>{{/each}}
+            <div><span>{{t "pallet.ui.productflows.restore"}}</span><span>{{t "pallet.ui.productflows.any-time-from-the-archived-view"}}</span></div>
+        </div>
+        {{#if this.state.archive_blocker}}
+            <div class="pk-callout pk-crit"><PkIcon @name="ban" /><span><b>{{t "pallet.ui.productflows.it-cannot-be-archived-yet"}}</b> {{this.state.archive_blocker}}</span></div>
+        {{else if this.state.on_hand}}
+            <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.productflows.it-still-holds"}} <b>{{t "pallet.ui.productflows.count-units" count=(this.f.num this.state.on_hand)}}</b>. {{t "pallet.ui.productflows.archive-is-for-products-you-no"}}</span></div>
+        {{/if}}
+    {{else if (not this.loadError)}}
+        {{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productflows.cancel"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.state) this.state.archive_blocker}} {{on "click" this.archive}}><PkIcon @name="archive" />{{t "pallet.ui.productflows.archive"}}</button>
+</footer>

@@ -1,14 +1,14 @@
-import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
+import PkDocRoute from '../../../../utils/pk-doc-route';
 
-export default class ProductsIndexDetailsRoute extends Route {
-    @service store;
+export default class ProductsIndexDetailsRoute extends PkDocRoute {
+    path = 'products';
+    key = 'product';
 
-    queryParams = {
-        view: { refreshModel: false },
-    };
-
-    model({ public_id }) {
-        return this.store.findRecord('pallet-product', public_id);
+    resetController(controller, isExiting) {
+        super.resetController(...arguments);
+        // Going from one product to the edit sheet of another keeps what the edit route just asked for.
+        if (isExiting || controller.editing === this.currentModel?.public_id) {
+            controller.editing = null;
+        }
     }
 }

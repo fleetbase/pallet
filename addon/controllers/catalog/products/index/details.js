@@ -1,23 +1,7 @@
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
-import { inject as service } from '@ember/service';
 
+/** The product document reads its own record. `editing` is the one to open with the edit sheet on top (the edit route sets it). */
 export default class ProductsIndexDetailsController extends Controller {
-    @service hostRouter;
-
-    @tracked tabs = [
-        {
-            route: 'catalog.products.index.details.index',
-            label: 'Overview',
-        },
-    ];
-
-    get actionButtons() {
-        return [
-            {
-                icon: 'pencil',
-                fn: () => this.hostRouter.transitionTo('console.pallet.catalog.products.index.edit', this.model),
-            },
-        ];
-    }
+    @tracked editing = null;
 }

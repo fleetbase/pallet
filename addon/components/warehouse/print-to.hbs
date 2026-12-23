@@ -1,0 +1,14 @@
+<div class="pk-fld pk-lpr" ...attributes>
+    <span>{{t "pallet.ui.printers.printer"}}<button type="button" class="pk-lk pk-lpr-manage" {{on "click" this.manage}}>{{t "pallet.ui.printers.printers"}}</button></span>
+    <select class="pk-in" aria-label={{t "pallet.ui.printers.printer"}} disabled={{this.busy}} {{on "change" this.choose}}>
+        <option value="" selected={{not this.chosen}}>{{t "pallet.ui.printers.this-computers-print-dialog"}}</option>
+        {{#each this.printers key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.chosen}}>{{one.label}}</option>{{/each}}
+    </select>
+    <span class="pk-hint">{{this.hint}}</span>
+    <div class="pk-row pk-g8 pk-lpr-do">
+        {{#if this.isNetwork}}<button type="button" class="pk-btn pk-sm pk-p" disabled={{or this.busy @disabled}} {{on "click" this.send}}><PkIcon @name="send" />{{if (eq this.busy "send") (t "pallet.ui.printers.sending") (t "pallet.ui.printers.send-to-printer")}}</button>{{/if}}
+        <button type="button" class="pk-btn pk-sm" disabled={{or this.busy @disabled}} title={{t "pallet.ui.printers.the-labels-as-a-zpl-file"}} {{on "click" this.download}}><PkIcon @name="download" />{{t "pallet.ui.printers.download-zpl"}}</button>
+    </div>
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.sent}}<div class="pk-callout pk-ok" role="status"><PkIcon @name="check" /><span>{{t "pallet.ui.printers.count-labels-went-to-name-the" count=this.sent.labels name=this.sent.printer}}</span></div>{{/if}}
+</div>

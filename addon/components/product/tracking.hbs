@@ -1,0 +1,47 @@
+<PkHead @icon="lock" @tone="pk-warn pk-toned" @title={{this.title}} @sub={{if this.plan this.sub}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.plan}}
+        {{#if (and this.asks this.rows.length)}}
+            <div class="pk-scroll pk-pedit-rows">
+                <table class="pk-t pk-c pk-tight">
+                    <thead><tr><th>{{t "pallet.ui.productedit.warehouse"}}</th><th>{{t "pallet.ui.productedit.location"}}</th><th class="pk-r">{{t "pallet.ui.productedit.on-hand"}}</th><th>{{if this.isLot (t "pallet.ui.productedit.current-lot") (if this.isExpiry (t "pallet.ui.productedit.lot") (t "pallet.ui.productedit.serial"))}}</th><th>{{t "pallet.ui.productedit.after"}}</th></tr></thead>
+                    <tbody>
+                        {{#each this.rows key="uuid" as |row|}}
+                            <tr>
+                                <td class="pk-fill" title={{row.warehouse}}>{{row.warehouse}}</td>
+                                <td>{{#if row.location}}{{row.location}}{{else}}<span class="pk-b pk-warn">{{t "pallet.ui.productedit.unbinned"}}</span>{{/if}}</td>
+                                <td class="pk-r">{{this.f.num row.on_hand}}</td>
+                                <td class="pk-mono">{{#let (if this.isSerial row.serial row.lot) as |now|}}{{#if now}}{{now}}{{else}}<span class="pk-muted">{{t "pallet.ui.productedit.none-2"}}</span>{{/if}}{{/let}}</td>
+                                <td>
+                                    {{#if (not row.needs)}}<span class="pk-b pk-ok pk-dot">{{if this.isLot (t "pallet.ui.productedit.keeps-its-lot") (if this.isExpiry (t "pallet.ui.productedit.keeps-its-date") (t "pallet.ui.productedit.keeps-its-serial"))}}</span>
+                                    {{else if this.isSerial}}<span class="pk-b pk-crit">{{t "pallet.ui.productedit.needs-count-serials" count=row.on_hand}}</span>
+                                    {{else if (eq this.rest "block")}}<span class="pk-b pk-warn">{{t "pallet.ui.productedit.blocked-from-picking"}}</span>
+                                    {{else if this.isLot}}<input placeholder="LOT-{yy}{mm}-{seq:4}" class="pk-in pk-mono pk-pedit-lot" aria-label={{t "pallet.ui.productedit.lot-for-warehouse" warehouse=row.warehouse}} value={{row.given.number}} {{on "input" (fn this.give row "number")}} />
+                                    {{else}}<input type="date" class="pk-in pk-pedit-lot" aria-label={{t "pallet.ui.productedit.expiry-date-for-warehouse" warehouse=row.warehouse}} value={{row.given.expires_at}} {{on "input" (fn this.give row "expires_at")}} />{{/if}}
+                                </td>
+                            </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </div>
+            {{#if (and this.missing.length (not this.isSerial))}}
+                <div class="pk-pedit-choices">
+                    <b>{{#if this.isLot}}{{t "pallet.ui.productedit.the-count-units-without-a-lot" count=(this.f.num this.missingUnits)}}{{else}}{{t "pallet.ui.productedit.the-count-units-without-a-date" count=(this.f.num this.missingUnits)}}{{/if}}</b>
+                    <label><input type="radio" name="rest" class="pk-rd" checked={{eq this.rest "now"}} {{on "change" (fn (this.set "rest") "now")}} />{{if this.isLot (t "pallet.ui.productedit.give-them-a-lot-now-above") (t "pallet.ui.productedit.give-them-a-date-now-above")}}</label>
+                    <label><input type="radio" name="rest" class="pk-rd" checked={{eq this.rest "block"}} {{on "change" (fn (this.set "rest") "block")}} />{{if this.isLot (t "pallet.ui.productedit.leave-them-unlotted-and-block-picking") (t "pallet.ui.productedit.leave-them-undated-and-block-picking")}}</label>
+                </div>
+            {{/if}}
+            {{#if (and this.isSerial this.missing.length)}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span><b>{{t "pallet.ui.productedit.not-yet"}}</b> {{t "pallet.ui.productedit.count-units-have-no-serial-of" count=(this.f.num this.missingUnits)}}</span></div>{{/if}}
+        {{/if}}
+        <div class="pk-callout pk-info"><PkIcon @name="info" /><span><b>{{t "pallet.ui.productedit.what-else-changes"}}</b> {{this.effect}} {{this.ordersNote}}</span></div>
+        <span class="pk-hint pk-row pk-g8"><PkIcon @name="history" @size={{12}} /><span>{{t "pallet.ui.productedit.recorded-in-activity-as"}} <code class="pk-pedit-code">{{@args.flag}} <s>{{if @args.value "false" "true"}}</s> → {{if @args.value "true" "false"}}</code></span></span>
+    {{else if (not this.loadError)}}
+        {{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productedit.cancel"}}</button>
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.save}}><PkIcon @name="check" />{{this.accept}}</button>
+</footer>

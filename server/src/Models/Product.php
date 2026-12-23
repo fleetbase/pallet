@@ -4,7 +4,9 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Support\ProductChanges;
 use Fleetbase\Traits\HasApiModelBehavior;
+use Fleetbase\Traits\HasCustomFields;
 use Fleetbase\Traits\HasInternalId;
 use Fleetbase\Traits\HasMetaAttributes;
 use Fleetbase\Traits\HasPublicId;
@@ -74,6 +76,11 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property mixed                                                                 $reserved_stock
  * @property mixed                                                                 $is_out_of_stock
  * @property mixed                                                                 $variant_count
+ * @property ?string                                                               $uom
+ * @property ?int                                                                  $min_quantity
+ * @property ?int                                                                  $max_quantity
+ * @property ?string                                                               $label_template
+ * @property ?array                                                                $stocked_in
  */
 class Product extends Model
 {
@@ -81,6 +88,7 @@ class Product extends Model
     use HasPublicId;
     use HasInternalId;
     use HasApiModelBehavior;
+    use HasCustomFields;
     use HasMetaAttributes;
     use LogsActivity;
 
@@ -120,14 +128,25 @@ class Product extends Model
         'has_variants',
         'is_serialized',
         'is_lot_tracked',
+        'pick_order',
+        'min_ship_days',
+        'min_receive_days',
+        'expiry_warn_days',
+        'on_expiry',
         'is_kit',
         'is_perishable',
         'requires_quality_check',
         'reorder_point',
         'reorder_quantity',
         'shelf_life_days',
+        'min_quantity',
+        'max_quantity',
+        'stocked_in',
+        'label_template',
         'status',
         'slug',
+        'tags',
+        'uom',
         'meta',
     ];
 
@@ -149,6 +168,7 @@ class Product extends Model
      */
     protected $casts = [
         'meta'                   => Json::class,
+        'tags'                   => Json::class,
         'dimensions'             => Json::class,
         'has_variants'           => 'boolean',
         'is_serialized'          => 'boolean',
@@ -167,6 +187,9 @@ class Product extends Model
         'reorder_point'          => 'integer',
         'reorder_quantity'       => 'integer',
         'shelf_life_days'        => 'integer',
+        'min_quantity'           => 'integer',
+        'max_quantity'           => 'integer',
+        'stocked_in'             => Json::class,
     ];
 
     /**
@@ -233,7 +256,7 @@ class Product extends Model
 
     public function files(): HasMany
     {
-        return $this->hasMany(\Fleetbase\Models\File::class, 'subject_uuid', 'uuid')->where('subject_type', 'pallet:product');
+        return $this->hasMany(\Fleetbase\Models\File::class, 'subject_uuid', 'uuid')->whereIn('subject_type', ['pallet:product', static::class]);
     }
 
     public function inventories(): HasMany
@@ -249,6 +272,47 @@ class Product extends Model
     public function kitComponents(): HasMany
     {
         return $this->hasMany(ProductKitComponent::class, 'kit_product_uuid', 'uuid');
+    }
+
+    /** Everyone this product can be bought from, the preferred one first. */
+    public function suppliers(): HasMany
+    {
+        return $this->hasMany(ProductSupplier::class, 'product_uuid', 'uuid')->orderByDesc('is_preferred')->orderBy('created_at');
+    }
+
+    public function warehouseSettings(): HasMany
+    {
+        return $this->hasMany(ProductWarehouseSetting::class, 'product_uuid', 'uuid');
+    }
+
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(InventoryReservation::class, 'product_uuid', 'uuid');
+    }
+
+    /** Bring a deleted product back with the empty rows and variants that went with it. */
+    public function restoreWithRows(): bool
+    {
+        $at = $this->deleted_at;
+        foreach (['inventories', 'batches', 'variants'] as $relation) {
+            $this->{$relation}()->onlyTrashed()->when($at, fn ($query) => $query->where('deleted_at', '>=', $at->copy()->subMinute()))->restore();
+        }
+
+        return (bool) $this->restore();
+    }
+
+    /**
+     * Orders that are still going to move this product.
+     *
+     * @return array{sales: int, purchases: int, transfers: int}
+     */
+    public function openOrders(): array
+    {
+        return [
+            'sales'     => DB::table('pallet_sales_order_items as i')->join('pallet_sales_orders as o', 'o.uuid', '=', 'i.sales_order_uuid')->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereNotIn('o.status', SalesOrder::ENDED)->distinct()->count('o.uuid'),
+            'purchases' => DB::table('pallet_purchase_order_items as i')->join('pallet_purchase_orders as o', 'o.uuid', '=', 'i.purchase_order_uuid')->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereNotIn('o.status', ['received', 'closed', 'closed_short', 'cancelled'])->distinct()->count('o.uuid'),
+            'transfers' => DB::table('pallet_stock_transfer_items as i')->join('pallet_stock_transfers as o', 'o.uuid', '=', 'i.stock_transfer_uuid')->where('i.product_uuid', $this->uuid)->whereNull('i.deleted_at')->whereNull('o.deleted_at')->whereNotIn('o.status', ['completed', 'cancelled'])->distinct()->count('o.uuid'),
+        ];
     }
 
     public function getVariantCountAttribute(): int
@@ -292,6 +356,14 @@ class Product extends Model
     public function getIsOutOfStockAttribute(): bool
     {
         return $this->available_stock <= 0;
+    }
+
+    /** Whether stock of it may be received into a warehouse; with none chosen, all of them. */
+    public function mayBeStockedIn(?string $warehouseUuid): bool
+    {
+        $allowed = array_filter((array) $this->stocked_in);
+
+        return !$allowed || in_array($warehouseUuid, $allowed, true);
     }
 
     public function needsReorder(): bool
@@ -370,7 +442,7 @@ class Product extends Model
      *   - refuse outright while any of that inventory still holds stock, and
      *   - otherwise take the empty inventory rows down with the product.
      *
-     * @throws \Exception when the product still holds stock
+     * @throws \RuntimeException when the product still holds stock, or an open order or a hold uses it
      */
     public function guardAgainstOrphanedStock(): void
     {
@@ -379,7 +451,12 @@ class Product extends Model
         $onHand = (int) $this->inventories()->sum('quantity') + (int) $this->batches()->sum('quantity');
 
         if ($onHand > 0) {
-            throw new \Exception('Cannot delete "' . $this->name . '" while it still holds ' . $onHand . ' units of stock. Adjust the stock to zero first.');
+            throw new \RuntimeException('Cannot delete "' . $this->name . '" while it still holds ' . $onHand . ' units of stock. Adjust the stock to zero first.');
+        }
+
+        // an order or a hold still pointing at it would be left with a line for nothing
+        if ($reason = ProductChanges::deleteBlocker($this)) {
+            throw new \RuntimeException('Cannot delete "' . $this->name . '". ' . $reason);
         }
 
         // Only the product's own records go. Order items, stock transactions,
@@ -436,16 +513,7 @@ class Product extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly([
-                'name',
-                'sku',
-                'description',
-                'unit_price',
-                'unit_cost',
-                'status',
-                'barcode',
-                'has_variants',
-            ])
+            ->logOnly(array_values(array_diff($this->fillable, ['company_uuid', 'created_by_uuid', 'slug', 'meta'])))
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

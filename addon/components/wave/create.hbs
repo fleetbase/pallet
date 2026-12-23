@@ -1,0 +1,94 @@
+<header class="pk-head">
+    <span class="pk-tile"><PkIcon @name="waves" @size={{20}} /></span>
+    <div class="pk-col pk-grow pk-g4">
+        <h2 class="pk-ttl">{{t "pallet.ui.fulfil.new-wave"}}</h2>
+        <div class="pk-row"><span class="pk-b pk-neu pk-dot">{{t "pallet.ui.fulfil.draft"}}</span><span class="pk-b pk-info">{{or this.template.name (t "pallet.ui.fulfil.rules")}}</span></div>
+        <span class="pk-meta">{{t "pallet.ui.fulfil.builds-pick-lists-from-orders-that"}}</span>
+    </div>
+    <button type="button" class="pk-ib" aria-label={{t "common.close"}} {{on "click" @cancel}}><PkIcon @name="x" @size={{14}} /></button>
+</header>
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError this.about.refusal)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError this.about.refusal}}</div>{{/if}}
+    <div class="pk-fields pk-4">
+        <div class="pk-fld"><span>{{t "pallet.ui.fulfil.warehouse"}}</span><PkPick @endpoint="warehouses" @icon="warehouse" @value={{this.house}} @onPick={{this.setHouse}} @name={{t "pallet.ui.fulfil.warehouse"}} /></div>
+        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.name"}}</span><input type="text" class="pk-in" maxlength="120" placeholder={{t "pallet.ui.fulfil.morning-run"}} value={{this.draft.name}} data-autofocus {{on "input" (this.bind "draft" "name")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.start-blank-is-now"}}</span><input type="datetime-local" class="pk-in" value={{this.draft.scheduled_at}} {{on "change" (this.bind "draft" "scheduled_at")}} /></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.cut-off"}}</span><input type="datetime-local" class="pk-in" value={{this.draft.cut_off_at}} {{on "change" (this.bind "draft" "cut_off_at")}} /></label>
+        {{#if this.draft.cut_off_at}}<label class="pk-fld pk-wide"><span>{{t "pallet.ui.fulfil.what-leaves-at-the-cut-off"}}</span><input type="text" class="pk-in" maxlength="120" placeholder={{t "pallet.ui.fulfil.next-van-run"}} value={{this.draft.cut_off_note}} {{on "input" (this.bind "draft" "cut_off_note")}} /></label>{{/if}}
+    </div>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.fulfil.rules"}}</b><span class="pk-sp"></span>
+            {{#if (eq this.naming null)}}
+                {{#if this.about.templates.length}}
+                    <PkMenu @class="pk-btn pk-sm" @align="end">
+                        <:button>{{t "pallet.ui.fulfil.use-a-template"}}<PkIcon @name="chevron-down" /></:button>
+                        <:default as |close|>{{#each this.about.templates key="uuid" as |one|}}<div class="pk-row"><button type="button" class="pk-mi" {{on "click" (fn this.apply one close)}}>{{one.name}}</button><button type="button" class="pk-ib" aria-label={{t "pallet.ui.fulfil.delete-template"}} title={{t "pallet.ui.fulfil.delete-template"}} {{on "click" (fn this.forget one)}}><PkIcon @name="x" @size={{11}} /></button></div>{{/each}}</:default>
+                    </PkMenu>
+                {{/if}}
+                <button type="button" class="pk-btn pk-sm" {{on "click" this.startNaming}}>{{t "pallet.ui.fulfil.save-as-template"}}</button>
+            {{else}}
+                <form class="pk-row pk-ful-naming" {{on "submit" this.keep}}><input type="text" class="pk-in" maxlength="80" aria-label={{t "pallet.ui.fulfil.template-name"}} placeholder={{t "pallet.ui.fulfil.template-name"}} value={{this.naming}} {{on "input" (this.set "naming")}} /><button type="submit" class="pk-btn pk-p pk-sm" disabled={{or this.busy (not this.naming)}}>{{t "pallet.ui.fulfil.save"}}</button><button type="button" class="pk-btn pk-sm" {{on "click" this.stopNaming}}>{{t "pallet.ui.fulfil.cancel"}}</button></form>
+            {{/if}}
+        </div>
+        <div class="pk-pad pk-ful-rules">
+            {{#each this.lines key="key" as |rule|}}
+                <span class="pk-meta">{{rule.word}}</span>
+                <select class="pk-in" aria-label={{t "pallet.ui.fulfil.what-the-rule-looks-at"}} {{on "change" (fn this.setField rule.key)}}>{{#each rule.fields key="id" as |field|}}<option value={{field.id}} selected={{eq field.id rule.field}}>{{field.label}}</option>{{/each}}</select>
+                <select class="pk-in" aria-label={{t "pallet.ui.fulfil.how-it-compares"}} {{on "change" (fn this.setOp rule.key)}}>{{#each rule.ops key="id" as |op|}}<option value={{op.id}} selected={{eq op.id rule.op}}>{{op.label}}</option>{{/each}}</select>
+                {{#if rule.isDate}}
+                    <div class="pk-row pk-g8"><select class="pk-in" aria-label={{t "pallet.ui.fulfil.day"}} {{on "change" (fn this.setDay rule.key)}}>{{#each rule.days key="id" as |day|}}<option value={{day.id}} selected={{eq day.id rule.day}}>{{day.label}}</option>{{/each}}</select>{{#if rule.date}}<input type="date" class="pk-in" aria-label={{t "pallet.ui.fulfil.a-date"}} value={{rule.date}} {{on "change" (fn this.setDate rule.key)}} />{{/if}}</div>
+                {{else}}
+                    <PkMenu @class="pk-in pk-pick" @wrapperClass="pk-pick-wrap" @label={{t "pallet.ui.fulfil.choose-2"}}>
+                        <:button><span class="pk-ell pk-grow">{{rule.text}}</span><PkIcon @name="chevron-down" @size={{10}} /></:button>
+                        <:default>{{#each rule.all key="id" as |one|}}<label class="pk-mi" data-keep><input type="checkbox" class="pk-cb" checked={{one.isOn}} {{on "change" (fn this.toggle rule one.id)}} />{{one.label}}</label>{{else}}<div class="pk-pop-note">{{t "pallet.ui.fulfil.nothing-to-choose-from-here"}}</div>{{/each}}</:default>
+                    </PkMenu>
+                {{/if}}
+                <button type="button" class="pk-ib" aria-label={{t "pallet.ui.fulfil.remove-this-rule"}} title={{t "pallet.ui.fulfil.remove-this-rule"}} {{on "click" (fn this.drop rule.key)}}><PkIcon @name="x" @size={{12}} /></button>
+            {{/each}}
+            {{#if this.canAdd}}<button type="button" class="pk-lk pk-ful-add" {{on "click" this.add}}>{{t "pallet.ui.fulfil.add-rule"}}</button>{{/if}}
+        </div>
+    </section>
+    <div class="pk-fields pk-4">
+        <div class="pk-fld"><span>{{t "pallet.ui.fulfil.grouping"}}</span><div class="pk-seg pk-ful-seg" role="group" aria-label={{t "pallet.ui.fulfil.grouping"}}>{{#each this.groupings key="id" as |one|}}<button type="button" class={{if one.isOn "pk-on"}} aria-pressed={{if one.isOn "true" "false"}} {{on "click" (fn this.group one.id)}}>{{one.label}}</button>{{/each}}</div></div>
+        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.max-orders"}}</span><span class="pk-in"><input placeholder="0" type="number" min="1" value={{this.draft.max_orders}} {{on "input" (this.bind "draft" "max_orders" "int")}} /><i class="pk-u">{{t "pallet.ui.fulfil.orders-2"}}</i></span></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.max-units-per-list"}}</span><span class="pk-in"><input placeholder="0" type="number" min="1" value={{this.draft.max_units}} {{on "input" (this.bind "draft" "max_units" "int")}} /><i class="pk-u">{{t "pallet.ui.fulfil.units-2"}}</i></span></label>
+        <div class="pk-fld"><span>{{t "pallet.ui.fulfil.pickers"}}</span><PkMenu @class="pk-in pk-pick" @wrapperClass="pk-pick-wrap" @label={{t "pallet.ui.fulfil.pickers"}}>
+            <:button><span class="pk-ell pk-grow">{{this.pickerNames}}</span><PkIcon @name="chevron-down" @size={{10}} /></:button>
+            <:default>{{#each this.staff key="uuid" as |person|}}<label class="pk-mi" data-keep><input type="checkbox" class="pk-cb" checked={{person.isOn}} {{on "change" (fn this.togglePicker person)}} />{{person.name}}</label>{{/each}}</:default>
+        </PkMenu></div>
+    </div>
+    <section class="pk-card {{if this.isLooking 'pk-ful-looking'}}">
+        <div class="pk-ch"><b>{{t "pallet.ui.fulfil.matching-orders"}}</b>{{#if this.found}}<i class="pk-cnt">{{this.f.num this.orders.length}}</i>{{/if}}<span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.fulfil.n-left-out" n=(this.f.num this.left.length)}}</span></div>
+        {{#if (or this.orders.length this.left.length)}}
+            <table class="pk-t pk-c">
+                <thead><tr><th></th><th>{{t "pallet.ui.fulfil.order"}}</th><th>{{t "pallet.ui.fulfil.customer"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.lines"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.units"}}</th><th>{{t "pallet.ui.fulfil.zones"}}</th><th>{{t "pallet.ui.fulfil.ship-by"}}</th><th>{{t "pallet.ui.fulfil.delivery"}}</th><th>{{t "pallet.ui.fulfil.can-ship"}}</th></tr></thead>
+                <tbody>
+                    {{#each this.orders key="uuid" as |order|}}<tr>
+                        <td class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{order.isOn}} aria-label={{order.number}} {{on "change" (fn this.tick order)}} /></td>
+                        <td class="pk-mono">{{order.number}}</td><td class="pk-fill {{unless order.customer 'pk-muted'}}">{{or order.customer (t "pallet.ui.fulfil.no-customer")}}</td><td class="pk-r">{{order.lines}}</td><td class="pk-r">{{this.f.num order.units}}</td><td>{{order.zoneNames}}</td><td>{{this.f.date order.ship_by}}</td><td>{{order.method}}</td>
+                        <td><span class="pk-b {{if order.isWhole 'pk-ok' 'pk-warn'}}">{{order.share}}</span></td>
+                    </tr>{{/each}}
+                    {{#if this.left.length}}
+                        <tr class="pk-grp"><td colspan="9" class="pk-meta">{{t "pallet.ui.fulfil.left-out-by-the-rules"}}</td></tr>
+                        {{#each this.left key="uuid" as |order|}}<tr>
+                            <td class="pk-pickcell"><input type="checkbox" class="pk-cb" disabled aria-label={{order.number}} /></td>
+                            <td class="pk-mono">{{order.number}}</td><td class="pk-fill {{unless order.customer 'pk-muted'}}">{{or order.customer (t "pallet.ui.fulfil.no-customer")}}</td><td class="pk-r">{{order.lines}}</td><td class="pk-r">{{this.f.num order.needs}}</td><td>{{order.zoneNames}}</td><td>{{this.f.date order.ship_by}}</td><td>{{order.method}}</td>
+                            <td><span class="pk-b pk-ful-why {{order.reason.tone}}" title={{order.reason.text}}><span class="pk-ell">{{order.reason.text}}</span></span></td>
+                        </tr>{{/each}}
+                    {{/if}}
+                </tbody>
+            </table>
+        {{else if this.found}}
+            <div class="pk-empty"><b>{{t "pallet.ui.fulfil.no-open-order-can-be-picked"}}</b><span>{{t "pallet.ui.fulfil.an-order-shows-up-once-it"}}</span></div>
+        {{else}}
+            <div class="pk-pad"><span class="pk-sk"></span></div>
+        {{/if}}
+    </section>
+</div>
+<footer class="pk-foot">
+    <span class="pk-ell"><b>{{this.f.num this.total.orders}}</b> {{if (eq this.total.orders 1) (t "pallet.ui.fulfil.order-2") (t "pallet.ui.fulfil.orders-2")}}{{#unless (is-empty this.total.lists)}} · <b>{{this.total.lists}}</b> {{if (eq this.total.lists 1) (t "pallet.ui.fulfil.pick-list-2") (t "pallet.ui.fulfil.pick-lists-2")}} {{this.total.zones}}{{/unless}} · <b>{{this.f.num this.total.units}}</b> {{t "pallet.ui.fulfil.units-2"}}</span>
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.fulfil.cancel"}}</button>
+    <button type="button" class="pk-btn" disabled={{or this.busy (not this.isReady)}} {{on "click" this.savePending}}>{{t "pallet.ui.fulfil.save-as-pending"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.preview}}><PkIcon @name="eye" />{{t "pallet.ui.fulfil.preview-release"}}</button>
+</footer>

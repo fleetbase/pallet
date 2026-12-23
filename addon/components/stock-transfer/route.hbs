@@ -1,0 +1,14 @@
+<section class="pk-card pk-ctl-route">
+    <div class="pk-ctl-map">
+        <LeafletMap class="pk-ctl-leaflet" @lat={{get this.centre "0"}} @lng={{get this.centre "1"}} @zoom={{if this.placed.length 10 4}} @zoomControl={{true}} @scrollWheelZoom={{false}} @onLoad={{this.ready}} as |tiles|>
+            <tiles.themed-tile />
+            {{#if this.line}}<tiles.polyline @locations={{this.line}} @color="#6366f1" @weight={{3}} @dashArray="6 8" />{{/if}}
+            {{#each this.placed key="id" as |end|}}<tiles.marker @location={{end.at}} @icon={{end.icon}} />{{/each}}
+        </LeafletMap>
+    </div>
+    <div class="pk-pad pk-col pk-g12">
+        {{#each this.ends key="id" as |end|}}<div class="pk-row pk-g8"><span class="pk-ctl-pin {{end.tone}}"></span><div class="pk-col"><b>{{end.name}}</b><span class="pk-meta">{{end.note}}</span></div></div>{{/each}}
+        {{#if @record.order}}<div class="pk-row pk-g8"><PkIcon @name="truck" @size={{15}} /><div class="pk-col"><b>{{or @record.order.tracking @record.order.id}}</b><span class="pk-meta">{{this.f.label @record.order.status}}{{#if @record.order.driver}} · {{@record.order.driver}}{{/if}}</span></div></div>{{/if}}
+        {{#each this.missing as |name|}}<span class="pk-hint pk-row"><PkIcon @name="pin" @size={{12}} />{{t "pallet.ui.transfers.name-has-no-address-yet-so" name=name}}</span>{{/each}}
+    </div>
+</section>

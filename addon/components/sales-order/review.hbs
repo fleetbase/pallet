@@ -1,0 +1,14 @@
+<PkHead @icon="check" @tone="pk-so-tile" @title={{if @args.allocate (t "pallet.ui.selling.create-and-allocate") (t "pallet.ui.selling.create-the-order")}} @sub={{@args.customer}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#each this.problems as |problem|}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{problem}}</span></div>{{/each}}
+    {{#if this.canGo}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.selling.what-creating-writes"}}</b></div>
+            <div class="pk-pad pk-so-writes">{{#each this.writes as |one|}}<div><span class="pk-b {{one.tone}}">{{one.name}}</span><span>{{#if one.strong}}<b class="pk-mono">{{one.strong}}</b>, {{/if}}{{one.text}}</span>{{#if one.also}}<span class="pk-b pk-warn">{{one.also}}</span>{{/if}}</div>{{/each}}</div>
+        </section>
+        {{#if @args.allocate}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.selling.holds-made-for-a-sales-order"}}</span></div>{{else}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.selling.nothing-is-held-yet-anyone-with"}}</span></div>{{/if}}
+        {{#if this.email}}<label class="pk-row pk-g8 pk-so-check"><input type="checkbox" class="pk-cb" checked={{this.tell}} {{on "change" (this.set "tell")}} /><span>{{t "pallet.ui.selling.email-the-order-confirmation-to-email" email=this.email}}</span></label>{{/if}}
+    {{else if (not (or this.loadError this.plan))}}<span class="pk-sk"></span><span class="pk-sk"></span><span class="pk-sk"></span>{{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.back"}}</button><button type="button" class="pk-btn pk-p" disabled={{not this.canGo}} {{on "click" this.accept}}><PkIcon @name={{if @args.allocate "lock" "check"}} />{{if @args.allocate (t "pallet.ui.selling.create-and-allocate-2") (t "pallet.ui.selling.create")}}</button></footer>

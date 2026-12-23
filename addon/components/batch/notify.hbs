@@ -1,0 +1,62 @@
+<PkHead @icon="mail" @title={{t "pallet.ui.lots.write-to-the-customers"}} @sub={{this.sub}} @onClose={{if (eq this.at 2) this.done @cancel}}><span class="pk-b pk-crit">{{t "pallet.ui.lots.recall"}}</span></PkHead>
+<PkSteps @steps={{this.steps}} @at={{this.at}} @allDone={{eq this.at 2}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.record}}
+        {{#if (eq this.at 0)}}
+            {{#if this.blocked}}<div class="pk-callout pk-warn"><PkIcon @name="lock" /><span>{{this.blocked}}</span></div>{{/if}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.lots.customers-who-received-it"}}</b><i class="pk-cnt">{{this.recipients.length}}</i><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.lots.count-ticked" count=this.chosen.length}}</span></div>
+                <table class="pk-t pk-c pk-tight pk-rcl-people">
+                    <thead><tr><th scope="col" class="pk-rcl-tick"><input type="checkbox" class="pk-cb" aria-label={{t "pallet.ui.lots.all-customers"}} checked={{this.isAll}} disabled={{not this.recipients.length}} {{on "change" this.flipAll}} /></th><th scope="col">{{t "pallet.ui.lots.customer"}}</th><th scope="col">{{t "pallet.ui.lots.email"}}</th><th scope="col">{{t "pallet.ui.lots.orders"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.lots.units"}}</th><th scope="col">{{t "pallet.ui.lots.told"}}</th></tr></thead>
+                    <tbody>
+                        {{#each this.recipients key="email" as |to|}}
+                            <tr><td class="pk-rcl-tick"><input type="checkbox" class="pk-cb" aria-label={{to.shownName}} checked={{to.isOn}} {{on "change" (fn this.flip to)}} /></td><td class="pk-strong"><span class="pk-ell pk-rcl-name" title={{to.shownName}}>{{to.shownName}}</span></td><td class="pk-fill"><span class="pk-ell" title={{to.email}}>{{to.email}}</span></td><td class="pk-mono"><span class="pk-ell pk-rcl-name" title={{to.orderText}}>{{to.orderText}}</span></td><td class="pk-r">{{this.f.num to.units}}</td><td><span class="pk-b {{to.state.tone}}" title={{to.state.note}}>{{to.state.text}}</span></td></tr>
+                        {{else}}
+                            <tr><td colspan="6" class="pk-muted">{{t "pallet.ui.lots.no-customer-on-the-trace-has-2"}}</td></tr>
+                        {{/each}}
+                        {{#each this.others key="shownName" as |one|}}
+                            <tr class="pk-muted"><td class="pk-rcl-tick"><input type="checkbox" class="pk-cb" aria-label={{one.shownName}} disabled /></td><td><span class="pk-ell pk-rcl-name" title={{one.shownName}}>{{one.shownName}}</span></td><td class="pk-fill">{{#if one.phone}}{{t "pallet.ui.lots.no-email-address-call-phone" phone=one.phone}}{{else}}{{t "pallet.ui.lots.no-email-address"}}{{/if}}</td><td class="pk-mono"><span class="pk-ell pk-rcl-name" title={{one.orderText}}>{{one.orderText}}</span></td><td class="pk-r">{{this.f.num one.units}}</td><td>—</td></tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </section>
+            {{#if this.again.length}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.lots.count-ticked-customers-were-already-told" count=this.again.length}}</span></div>{{/if}}
+            <label class="pk-fld"><span>{{t "pallet.ui.lots.subject"}} <em>*</em></span><input type="text" class="pk-in" maxlength="200" value={{this.draft.subject}} placeholder={{t "pallet.ui.lots.recall-of-a-product-lot-number"}} {{on "input" (this.bind "draft" "subject")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.lots.message"}} <em>*</em></span><textarea class="pk-in pk-rcl-text" rows="9" value={{this.draft.message}} placeholder={{t "pallet.ui.lots.what-is-recalled-and-what-the"}} {{on "input" (this.bind "draft" "message")}}></textarea><span class="pk-hint">{{t "pallet.ui.lots.filled-in-for-each-customer"}} <span class="pk-mono">{{this.tokens}}</span></span></label>
+            <span class="pk-meta">{{#if this.recall.reply_to}}{{t "pallet.ui.lots.one-email-to-each-customer-sent" address=this.recall.reply_to}}{{else}}{{t "pallet.ui.lots.one-email-to-each-customer-sent-2"}}{{/if}}</span>
+        {{else if (eq this.at 1)}}
+            <div class="pk-row pk-g8"><b>{{t "pallet.ui.lots.message-now-of-count" now=this.place count=this.previews.length}}</b><span class="pk-sp"></span>{{#if (gt this.previews.length 1)}}<button type="button" class="pk-ib" aria-label={{t "pallet.ui.lots.previous-customer"}} title={{t "pallet.ui.lots.previous-customer"}} {{on "click" (fn this.step -1)}}><PkIcon @name="chevron-left" /></button><button type="button" class="pk-ib" aria-label={{t "pallet.ui.lots.next-customer"}} title={{t "pallet.ui.lots.next-customer"}} {{on "click" (fn this.step 1)}}><PkIcon @name="chevron-right" /></button>{{/if}}</div>
+            {{#if this.current}}
+                <section class="pk-card pk-rcl-mail">
+                    <div class="pk-keyrow"><span>{{t "pallet.ui.lots.to"}}</span><span class="pk-ell" title={{this.current.email}}>{{this.current.email}}</span></div>
+                    <div class="pk-keyrow"><span>{{t "pallet.ui.lots.subject"}}</span><span class="pk-ell pk-strong" title={{this.current.subject}}>{{this.current.subject}}</span></div>
+                    <div class="pk-rcl-body">{{this.current.text}}</div>
+                </section>
+                {{#if this.current.is_told}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.lots.this-customer-was-already-told-and"}}</span></div>{{/if}}
+            {{/if}}
+            <span class="pk-meta">{{t "pallet.ui.lots.nothing-has-been-sent-yet-sending"}}</span>
+        {{else}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.lots.what-happened"}}</b><i class="pk-cnt">{{this.outcome.length}}</i></div>
+                <table class="pk-t pk-c pk-tight">
+                    <thead><tr><th scope="col">{{t "pallet.ui.lots.customer"}}</th><th scope="col">{{t "pallet.ui.lots.email"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.lots.units"}}</th><th scope="col">{{t "pallet.ui.lots.result"}}</th></tr></thead>
+                    <tbody>{{#each this.outcome key="email" as |row|}}<tr><td class="pk-strong"><span class="pk-ell pk-rcl-name" title={{row.name}}>{{row.name}}</span></td><td class="pk-fill"><span class="pk-ell" title={{row.email}}>{{row.email}}</span></td><td class="pk-r">{{this.f.num row.units}}</td><td><span class="pk-b {{row.tone}}" title={{row.note}}>{{row.text}}</span></td></tr>{{/each}}</tbody>
+                </table>
+            </section>
+            {{#if this.result.failed.length}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{t "pallet.ui.lots.count-emails-did-not-go-out" count=this.result.failed.length}}</span></div>{{/if}}
+            <span class="pk-meta">{{t "pallet.ui.lots.kept-on-the-lot-who-was"}}</span>
+        {{/if}}
+    {{else if (not this.loadError)}}
+        {{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if (eq this.at 0)}}
+        <span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.lots.cancel"}}</button><button type="button" class="pk-btn pk-p" disabled={{this.cannotGo}} {{on "click" this.preview}}>{{t "pallet.ui.lots.preview"}}<PkIcon @name="chevron-right" /></button>
+    {{else if (eq this.at 1)}}
+        <button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.back}}><PkIcon @name="chevron-left" />{{t "pallet.ui.lots.back"}}</button><span class="pk-sp"></span><button type="button" class="pk-btn pk-p" disabled={{this.cannotGo}} {{on "click" this.send}}><PkIcon @name="send" />{{#if (eq this.busy "send")}}{{t "pallet.ui.lots.sending"}}{{else}}{{t "pallet.ui.lots.send-to-count-customers" count=this.previews.length}}{{/if}}</button>
+    {{else}}
+        {{#if this.result.failed.length}}<button type="button" class="pk-btn" {{on "click" this.retry}}>{{t "pallet.ui.lots.try-the-failed-ones-again"}}</button>{{/if}}<span class="pk-sp"></span><button type="button" class="pk-btn pk-p" {{on "click" this.done}}>{{t "pallet.ui.lots.done"}}</button>
+    {{/if}}
+</footer>

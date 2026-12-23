@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Support\Purchasing;
 use Fleetbase\Traits\HasPublicId;
 use Fleetbase\Traits\HasUuid;
 use Fleetbase\Traits\TracksApiCredential;
@@ -46,6 +47,14 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property ?string                     $notes
  * @property ?array                      $meta
  * @property ?\Illuminate\Support\Carbon $received_at
+ * @property ?string                     $supplier_sku
+ * @property ?float                      $discount
+ * @property ?string                     $tax_name
+ * @property ?float                      $tax_rate
+ * @property ?int                        $position
+ * @property ?int                        $confirmed_quantity
+ * @property ?\Illuminate\Support\Carbon $confirmed_for_at
+ * @property ?string                     $approver_note
  * @property ?\Illuminate\Support\Carbon $created_at
  * @property ?\Illuminate\Support\Carbon $updated_at
  * @property ?\Illuminate\Support\Carbon $deleted_at
@@ -53,6 +62,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property PurchaseOrder|null          $purchaseOrder
  * @property ProductVariant|null         $variant
  * @property Warehouse|null              $warehouse
+ * @property ?int                        $closed_short
  */
 class PurchaseOrderItem extends Model
 {
@@ -119,6 +129,15 @@ class PurchaseOrderItem extends Model
         'notes',
         'meta',
         'received_at',
+        'supplier_sku',
+        'discount',
+        'tax_name',
+        'tax_rate',
+        'position',
+        'confirmed_quantity',
+        'confirmed_for_at',
+        'approver_note',
+        'closed_short',
     ];
 
     /**
@@ -127,15 +146,28 @@ class PurchaseOrderItem extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'meta'              => Json::class,
-        'expiry_date'       => 'date',
-        'received_at'       => 'datetime',
-        'quantity'          => 'integer',
-        'quantity_received' => 'integer',
-        'unit_price'        => 'decimal:4',
-        'unit_cost'         => 'decimal:4',
-        'total_price'       => 'decimal:4',
+        'meta'               => Json::class,
+        'expiry_date'        => 'date',
+        'received_at'        => 'datetime',
+        'quantity'           => 'integer',
+        'quantity_received'  => 'integer',
+        'unit_price'         => 'decimal:4',
+        'unit_cost'          => 'decimal:4',
+        'total_price'        => 'decimal:4',
+        'discount'           => 'float',
+        'tax_rate'           => 'float',
+        'position'           => 'integer',
+        'confirmed_quantity' => 'integer',
+        'closed_short'       => 'integer',
+        'confirmed_for_at'   => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // a line written on its own keeps the order's total right
+        static::saved(fn (self $item) => ($item->wasRecentlyCreated || $item->wasChanged(['quantity', 'unit_cost', 'unit_price', 'discount', 'tax_rate'])) && Purchasing::retotal($item->purchase_order_uuid));
+        static::deleted(fn (self $item) => Purchasing::retotal($item->purchase_order_uuid));
+    }
 
     /**
      * Relationship: the parent Purchase Order.
@@ -191,20 +223,31 @@ class PurchaseOrderItem extends Model
     }
 
     /**
-     * Returns the outstanding (unreceived) quantity.
+     * What is still expected: ordered, less what came and what was closed short.
      */
     public function getOutstandingQuantityAttribute(): int
     {
-        return max(0, $this->quantity - $this->quantity_received);
+        return max(0, (int) $this->quantity - (int) $this->quantity_received - (int) $this->closed_short);
     }
 
     /**
-     * Recalculate and persist the total_price based on unit_price × quantity.
+     * What one unit of this line costs. A purchase order is bought at unit_cost; lines
+     * written before that column was used carry the figure in unit_price.
+     */
+    public function getLineCostAttribute(): ?float
+    {
+        $cost = $this->unit_cost ?? $this->unit_price;
+
+        return $cost === null ? null : (float) $cost;
+    }
+
+    /**
+     * Set the total_price from what the line costs × quantity.
      */
     public function recalculateTotalPrice(): void
     {
-        if ($this->unit_price !== null && $this->quantity !== null) {
-            $this->total_price = round($this->unit_price * $this->quantity, 4);
+        if ($this->line_cost !== null && $this->quantity !== null) {
+            $this->total_price = round($this->line_cost * $this->quantity, 4);
         }
     }
 

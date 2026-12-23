@@ -1,14 +1,21 @@
-import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
+import PkDocRoute from '../../../utils/pk-doc-route';
 
-export default class SalesOrdersIndexDetailsRoute extends Route {
-    @service store;
+export default class SalesOrdersDetailsRoute extends PkDocRoute {
+    path = 'sales-orders';
+    key = 'sales_order';
 
-    queryParams = {
-        view: { refreshModel: false },
-    };
+    nameOf(record) {
+        return record.order_number ?? record.public_id;
+    }
 
-    model({ public_id }) {
-        return this.store.findRecord('sales-order', public_id);
+    resetController(controller, isExiting) {
+        super.resetController(...arguments);
+        // Going from one order to the sheet of another keeps what the edit route just asked for.
+        if (isExiting || controller.editing === this.currentModel?.public_id) {
+            controller.editing = null;
+        }
+        if (isExiting) {
+            controller.tab = '';
+        }
     }
 }

@@ -1,0 +1,79 @@
+<PkHead @icon={{if this.isMerge "merge" "move"}} @title={{this.title}} @sub={{this.sub}} @onClose={{@cancel}}><PkSteps @steps={{this.steps}} @at={{this.step}} @onGo={{this.back}} /></PkHead>
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if (not this.body)}}
+        <span class="pk-sk"></span>
+    {{else if (not this.body.contents.length)}}
+        <div class="pk-empty"><b>{{t "pallet.ui.locationflows.name-is-empty" name=this.ref.name}}</b><span>{{t "pallet.ui.locationflows.there-is-nothing-to-move-out"}}</span></div>
+    {{else if (eq this.step 0)}}
+        <div class="pk-row pk-wrap pk-g8">
+            <span>{{t "pallet.ui.locationflows.move-to"}}</span>
+            {{#unless this.isMerge}}<span class="pk-seg">{{#each this.ways key="id" as |way|}}<button type="button" class={{if (eq way.id this.way) "pk-on"}} {{on "click" (fn this.goWay way.id)}}>{{way.label}}</button>{{/each}}</span>{{/unless}}
+            {{#if (eq this.way "one")}}<span class="pk-loc-target"><PkPick @endpoint="bin-locations/table" @params={{this.places}} @value={{this.all}} @onPick={{this.sendAll}} @meta={{this.metaOfPlace}} @placeholder={{t "pallet.ui.locationflows.choose-a-location"}} @name={{t "pallet.ui.locationflows.location"}} /></span>{{/if}}
+            <span class="pk-in pk-loc-scan"><PkIcon @name="scan" /><input type="text" value={{this.scan}} placeholder={{t "pallet.ui.locationflows.scan-or-type-a-location"}} aria-label={{t "pallet.ui.locationflows.scan-or-type-a-location"}} {{on "input" (this.set "scan")}} {{on "keydown" this.scanned}} /></span>
+            <span class="pk-sp"></span>
+            {{#if (eq this.way "row")}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.suggest}}>{{t "pallet.ui.locationflows.use-suggestions"}}</button>{{/if}}
+        </div>
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.locationflows.from-name" name=this.ref.name}}</b><span class="pk-sp"></span><span class="pk-meta">{{#if this.isAll}}{{t "pallet.ui.locationflows.all-rows-all-units"}}{{else}}{{t "pallet.ui.locationflows.count-of-all-units" count=(this.f.num this.units) all=(this.f.num this.body.location.on_hand)}}{{/if}}</span></div>
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col" class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{this.isEvery}} aria-label={{t "pallet.ui.locationflows.every-row"}} {{on "change" this.toggleAll}} /></th><th scope="col">{{t "pallet.ui.locationflows.product"}}</th><th scope="col">{{t "pallet.ui.locationflows.sku"}}</th><th scope="col">{{t "pallet.ui.locationflows.lot"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locationflows.here"}}</th><th scope="col">{{t "pallet.ui.locationflows.move"}}</th><th scope="col">{{t "pallet.ui.locationflows.to-2"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.locationflows.fit"}}</span></th></tr></thead>
+                <tbody>
+                    {{#each this.shown key="key" as |line|}}
+                        <tr class={{unless line.isOn "pk-loc-off"}}>
+                            <td class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{line.isOn}} aria-label={{t "pallet.ui.locationflows.move-name" name=line.row.product}} {{on "change" (fn this.toggleLine line)}} /></td>
+                            <td class="pk-fill"><span class="pk-strong pk-ell pk-loc-cut" title={{line.row.product}}>{{line.row.product}}{{#if line.row.variant}} <span class="pk-muted">{{line.row.variant}}</span>{{/if}}</span></td>
+                            <td class="pk-mono pk-loc-short"><span class="pk-ell" title={{line.row.sku}}>{{this.f.text line.row.sku}}</span></td>
+                            <td class="pk-mono pk-loc-short"><span class="pk-ell" title={{line.row.lot}}>{{this.f.text line.row.lot}}</span></td>
+                            <td class="pk-r">{{this.f.num line.row.on_hand}}</td>
+                            <td><input placeholder="0" type="number" min="1" max={{line.row.on_hand}} class="pk-in pk-loc-num" value={{line.quantity}} disabled={{not line.isOn}} aria-label={{t "pallet.ui.locationflows.how-many-of-name" name=line.row.product}} {{on "input" (fn this.setQuantity line)}} /></td>
+                            <td>{{#if (eq this.way "one")}}<span class="pk-mono pk-strong">{{this.f.text line.to.name}}</span>{{else}}<span class="pk-loc-to"><PkPick @endpoint="bin-locations/table" @params={{this.places}} @value={{line.to}} @onPick={{fn this.setTo line}} @meta={{this.metaOfPlace}} @placeholder={{t "pallet.ui.locationflows.choose"}} @disabled={{not line.isOn}} @name={{t "pallet.ui.locationflows.to-2"}} /></span>{{/if}}</td>
+                            <td class={{if line.isOdd (if line.isBad "pk-t-crit" "pk-t-warn") "pk-muted"}}>{{line.fit}}</td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+        {{#each this.problems as |problem|}}
+            <div class="pk-callout {{problem.tone}}"><PkIcon @name="warning" /><span class="pk-grow">{{problem.message}}</span>{{#if problem.other}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.sendTo problem)}}>{{t "pallet.ui.locationflows.send-to-name" name=problem.other.name}}</button>{{/if}}{{#if problem.canSplit}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.split problem)}}>{{t "pallet.ui.locationflows.split"}}</button>{{/if}}{{#unless problem.isStop}}<button type="button" class="pk-btn pk-sm" {{on "click" (fn this.accept problem)}}>{{t "pallet.ui.locationflows.move-it-there-anyway"}}</button>{{/unless}}</div>
+        {{/each}}
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.locationflows.suggested-targets"}}</b></div>
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col">{{t "pallet.ui.locationflows.location"}}</th><th scope="col">{{t "pallet.ui.locationflows.why"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locationflows.free"}}</th><th scope="col">{{t "pallet.ui.locationflows.distance"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.locationflows.use"}}</span></th></tr></thead>
+                <tbody>{{#each this.targets key="uuid" as |place|}}<tr><td class="pk-mono pk-strong">{{place.name}}</td><td class="pk-fill">{{place.why}}</td><td class="pk-r">{{this.f.num place.free}}</td><td>{{place.distance}}</td><td class="pk-r"><button type="button" class="pk-lk" {{on "click" (fn this.use place)}}>{{t "pallet.ui.locationflows.use"}}</button></td></tr>{{else}}<tr><td colspan="5" class="pk-muted">{{#if this.room}}{{t "pallet.ui.locationflows.no-other-location-in-this-warehouse"}}{{else}}<span class="pk-sk"></span>{{/if}}</td></tr>{{/each}}</tbody>
+            </table>
+        </div>
+        <div class="pk-row pk-wrap pk-g14">
+            <span class="pk-row pk-g8"><button type="button" class="pk-tg {{if this.options.holds 'pk-on'}}" role="switch" aria-checked={{if this.options.holds "true" "false"}} aria-label={{t "pallet.ui.locationflows.move-reservations-with-the-stock"}} {{on "click" (fn this.flip "holds")}}></button>{{t "pallet.ui.locationflows.move-reservations-with-the-stock"}}</span>
+            <span class="pk-row pk-g8"><button type="button" class="pk-tg {{if this.options.retire 'pk-on'}}" role="switch" aria-checked={{if this.options.retire "true" "false"}} aria-label={{t "pallet.ui.locationflows.retire-it-when-empty"}} {{on "click" (fn this.flip "retire")}}></button>{{t "pallet.ui.locationflows.retire-name-when-empty" name=this.ref.name}}</span>
+        </div>
+        <label class="pk-fld"><span>{{t "pallet.ui.locationflows.reason"}}</span><input class="pk-in" type="text" maxlength="180" value={{this.reason}} placeholder={{t "pallet.ui.locationflows.shown-in-the-ledger-and-the"}} {{on "input" (this.set "reason")}} /></label>
+    {{else}}
+        <div class="pk-strip">{{#each this.figures as |figure|}}<div><span>{{figure.label}}</span><b>{{figure.value}}</b><i>{{figure.note}}</i></div>{{/each}}</div>
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.locationflows.what-posting-writes"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.locationflows.each-move-is-a-paired-out"}}</span></div>
+            <table class="pk-t pk-c pk-tight">
+                <thead><tr><th scope="col">{{t "pallet.ui.locationflows.movement"}}</th><th scope="col">{{t "pallet.ui.locationflows.product"}}</th><th scope="col">{{t "pallet.ui.locationflows.lot"}}</th><th scope="col">{{t "pallet.ui.locationflows.from"}}</th><th scope="col">{{t "pallet.ui.locationflows.to-2"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locationflows.qty"}}</th><th scope="col">{{t "pallet.ui.locationflows.from-after"}}</th><th scope="col">{{t "pallet.ui.locationflows.to-after"}}</th></tr></thead>
+                <tbody>{{#each this.moves key="key" as |row|}}<tr><td>{{t "pallet.ui.locationflows.move"}}</td><td class="pk-fill"><span class="pk-ell pk-loc-cut" title={{row.product}}>{{row.product}}{{#if row.variant}} <span class="pk-muted">{{row.variant}}</span>{{/if}}</span></td><td class="pk-mono pk-loc-short"><span class="pk-ell" title={{row.lot}}>{{this.f.text row.lot}}</span></td><td class="pk-mono">{{row.from}}</td><td class="pk-mono">{{row.to}}</td><td class="pk-r">{{this.f.num row.quantity}}</td><td><span class="pk-loc-was">{{this.f.num row.was}}</span> → <b class="pk-t-ok">{{this.f.num row.is}}</b></td><td><span class="pk-loc-was">{{this.f.num row.toWas}}</span> → <b class="pk-t-ok">{{this.f.num row.toIs}}</b></td></tr>{{/each}}</tbody>
+            </table>
+        </div>
+        <div class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.locationflows.what-follows"}}</b></div>
+            <table class="pk-t pk-c pk-tight pk-loc-whats"><thead><tr><th scope="col">{{t "pallet.ui.locationflows.follows-the-stock"}}</th><th scope="col">{{t "pallet.ui.locationflows.before"}}</th><th scope="col">{{t "pallet.ui.locationflows.after"}}</th></tr></thead><tbody>{{#each this.after as |line|}}<tr><td>{{line.what}}</td><td><span class="pk-ell pk-loc-cut" title={{line.before}}>{{line.before}}</span></td><td class="pk-fill"><span class="pk-ell pk-loc-cut" title={{line.after}}>{{line.after}}</span></td></tr>{{/each}}</tbody></table>
+        </div>
+        {{#each this.pickers as |pick|}}
+            <div class="pk-callout pk-warn"><PkIcon @name="clock" /><span class="pk-grow"><b>{{t "pallet.ui.locationflows.someone-is-picking-from-name" name=this.ref.name}}</b> {{t "pallet.ui.locationflows.picker-started-list-at-time-and" picker=pick.picker list=pick.number time=(this.f.time pick.started_at) count=pick.quantity}}</span><button type="button" class="pk-lk" {{on "click" @cancel}}>{{t "pallet.ui.locationflows.wait-for-the-pick"}}</button></div>
+        {{/each}}
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if (eq this.step 0)}}
+        {{#if this.problems.length}}<span class="pk-t-crit pk-row"><PkIcon @name="warning" @size={{13}} />{{t "pallet.ui.locationflows.count-issues" count=this.problems.length}}</span>{{else if (and this.body this.lines.length)}}<span class="pk-meta">{{this.missing}}</span>{{/if}}
+        <span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.locationflows.cancel"}}</button>
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.review}}><PkIcon @name="chevron-right" />{{t "pallet.ui.locationflows.review"}}</button>
+    {{else}}
+        <button type="button" class="pk-btn" {{on "click" this.back}}><PkIcon @name="chevron-left" />{{t "pallet.ui.locationflows.back"}}</button><span class="pk-sp"></span>
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.post}}><PkIcon @name="check" />{{t "pallet.ui.locationflows.post-count-moves" count=this.chosen.length}}</button>
+    {{/if}}
+</footer>

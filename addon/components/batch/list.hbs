@@ -1,0 +1,20 @@
+<PkList @list={{this}} @title={{t "pallet.ui.lots.lots"}} @searchPlaceholder={{t "pallet.ui.lots.search-lot-supplier-lot-product-sku"}} ...attributes>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.openQuality}}><PkIcon @name="shield" />{{t "pallet.ui.lots.quality-control"}}{{#if this.counts.queue}}<i class="pk-cnt">{{this.counts.queue}}</i>{{/if}}</button>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.lots.export"}}</button>
+    </:actions>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.lots.open"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.trace row)}}><PkIcon @name="chart" @size={{13}} />{{t "pallet.ui.lots.recall-trace"}}</button>
+        {{#if row.product}}<button type="button" class="pk-mi" {{on "click" (fn this.expiry row)}}><PkIcon @name="calendar" @size={{13}} />{{t "pallet.ui.lots.expiry-and-pick-order"}}</button>{{/if}}
+        <button type="button" class="pk-mi" {{on "click" (fn this.copy row)}}><PkIcon @name="copy" @size={{13}} />{{t "pallet.ui.lots.copy-number"}}</button>
+    </:menu>
+    <:below>{{#if this.error}}<div class="pk-ctl-under"><div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div></div>{{/if}}</:below>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="layers" @size={{20}} /></span>
+            <b>{{if this.isNarrowed (t "pallet.ui.lots.no-lots-match") (t "pallet.ui.lots.no-lots-yet")}}</b>
+            <span>{{if this.isNarrowed (t "pallet.ui.lots.try-another-search-or-clear-the") (t "pallet.ui.lots.a-lot-is-made-when-stock")}}</span>
+        </div>
+    </:empty>
+</PkList>

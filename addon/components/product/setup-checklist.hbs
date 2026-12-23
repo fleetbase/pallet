@@ -1,0 +1,8 @@
+{{#if this.isOpen}}
+    <section class="pk-card pk-pedit-setup">
+        <div class="pk-ch"><b>{{t "pallet.ui.productedit.finish-setting-up"}}</b><span class="pk-meta">{{t "pallet.ui.productedit.done-of-total-done" done=this.done total=this.rows.length}}</span><span class="pk-sp"></span>{{#if this.error}}<span class="pk-err">{{this.error}}</span>{{/if}}<button type="button" class="pk-btn pk-sm pk-ghost" disabled={{this.busy}} {{on "click" this.dismiss}}>{{t "pallet.ui.productedit.hide-this"}}</button></div>
+        {{#each this.rows key="id" as |row|}}
+            <div class="pk-pedit-step {{if row.isDone 'pk-done'}}"><span class="pk-dotstep">{{#if row.isDone}}<PkIcon @name="check" @size={{10}} />{{/if}}</span><span class="pk-col pk-grow"><span>{{row.title}}</span><span class="pk-meta">{{row.note}}</span></span>{{#unless row.isDone}}<button type="button" class="pk-btn pk-sm" {{on "click" row.run}}>{{row.label}}</button>{{/unless}}</div>
+        {{/each}}
+    </section>
+{{/if}}

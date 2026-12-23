@@ -1,0 +1,47 @@
+<PkHead @icon="ban" @tone="pk-so-tile" @title={{if this.isWhole (t "pallet.ui.selling.cancel-number" number=@args.order.number) (t "pallet.ui.selling.cancel-part-of-number" number=@args.order.number)}} @sub={{@args.order.customer.name}} @onClose={{@cancel}}>
+    <PkCell @cell={{this.selling.badge @args.order}} />{{#if this.total}}<span class="pk-b pk-crit">{{t "pallet.ui.selling.count-units" count=this.total}}</span>{{/if}}
+</PkHead>
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if this.found}}
+        {{#if this.refusal}}<div class="pk-callout pk-warn"><PkIcon @name="lock" /><span>{{this.refusal}}</span></div>{{/if}}
+        <div class="pk-row pk-g14"><span class="pk-seg" role="group" aria-label={{t "pallet.ui.selling.what-to-cancel"}}><button type="button" class={{if this.isWhole "pk-on"}} aria-pressed={{if this.isWhole "true" "false"}} {{on "click" (fn this.setWhole true)}}>{{t "pallet.ui.selling.whole-order"}}</button><button type="button" class={{unless this.isWhole "pk-on"}} aria-pressed={{if this.isWhole "false" "true"}} {{on "click" (fn this.setWhole false)}}>{{t "pallet.ui.selling.some-lines-or-units"}}</button></span><span class="pk-meta">{{t "pallet.ui.selling.shipped-units-cannot-be-cancelled-return"}}</span></div>
+        <section class="pk-card">
+            <table class="pk-t pk-c pk-so-cancel">
+                <thead><tr><th scope="col"><span class="sr-only">{{t "pallet.ui.selling.pick"}}</span></th><th scope="col">{{t "pallet.ui.selling.product"}}</th><th scope="col">{{t "pallet.ui.selling.sku"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.ordered"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.shipped"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.picked"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.can-cancel"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.selling.cancel"}}</th><th scope="col">{{t "pallet.ui.selling.holds"}}</th><th scope="col">{{t "pallet.ui.selling.picked-units-2"}}</th></tr></thead>
+                <tbody>{{#each this.lines key="uuid" as |line|}}
+                    <tr class={{if line.units "pk-sel"}}>
+                        <td class="pk-pickcell"><input type="checkbox" class="pk-cb" aria-label={{line.name}} checked={{line.isOn}} disabled={{or this.isWhole line.isOff this.refusal}} {{on "change" (fn this.pick line.line)}} /></td>
+                        <td class="pk-fill"><span class="pk-row pk-g8"><span class="pk-thumb pk-rowthumb"><PkIcon @name="box" @size={{11}} /></span><b class="pk-ell" title={{line.name}}>{{line.name}}</b></span></td>
+                        <td class="pk-mono"><span class="pk-ell pk-so-sku" title={{line.sku}}>{{or line.sku "—"}}</span></td>
+                        <td class="pk-r">{{this.f.num line.ordered}}</td><td class="pk-r">{{this.f.num line.shipped}}</td><td class="pk-r">{{this.f.num line.picked}}</td><td class="pk-r">{{this.f.num line.can}}</td>
+                        <td class="pk-r"><input placeholder="0" type="number" min="0" max={{line.can}} class="pk-in pk-num-in pk-so-take" value={{line.units}} disabled={{or this.isWhole line.isOff this.refusal}} aria-label={{t "pallet.ui.selling.units-of-name-to-cancel" name=line.name}} {{on "change" (fn this.setUnits line.line)}} /></td>
+                        <td class="pk-muted">{{line.holds}}</td>
+                        <td>{{#if line.backText}}<span class="pk-b pk-warn">{{line.backText}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td>
+                    </tr>
+                {{/each}}</tbody>
+            </table>
+        </section>
+        <div class="pk-fields">
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.reason"}} <em>*</em></span><select class="pk-in" disabled={{this.refusal}} {{on "change" (this.set "reason")}}><option value="">{{t "pallet.ui.selling.pick-a-reason"}}</option>{{#each this.found.reasons as |one|}}<option value={{one}} selected={{eq one this.reason}}>{{one}}</option>{{/each}}</select></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.selling.note"}}</span><input type="text" class="pk-in" maxlength="300" value={{this.note}} disabled={{this.refusal}} placeholder={{t "pallet.ui.selling.kept-in-the-history-of-the"}} {{on "input" (this.set "note")}} /></label>
+        </div>
+        {{#if this.pickedLines.length}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.selling.picked-units-2"}}</b><span class="pk-sp"></span><span class="pk-meta">{{#each this.pickedLines key="uuid" as |line at|}}{{if at " · "}}{{this.f.num line.back}} × {{or line.sku line.name}}{{/each}}</span></div>
+                <div class="pk-pad pk-col pk-g8">
+                    <label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="picked" checked={{eq this.picked "return"}} {{on "change" (fn this.setPicked "return")}} />{{#if this.putTo}}{{t "pallet.ui.selling.put-back-to-place-makes-a" place=this.putTo}}{{else}}{{t "pallet.ui.selling.put-back-where-they-came-from"}}{{/if}}</label>
+                    <label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="picked" checked={{eq this.picked "keep"}} {{on "change" (fn this.setPicked "keep")}} />{{t "pallet.ui.selling.keep-them-at-staging-free-for"}}</label>
+                </div>
+            </section>
+        {{/if}}
+        {{#if this.email}}<label class="pk-row pk-g8 pk-so-check"><input type="checkbox" class="pk-cb" checked={{this.tell}} disabled={{this.refusal}} {{on "change" (this.set "tell")}} />{{t "pallet.ui.selling.email-email-that-it-was-cancelled" email=this.email}}</label>{{/if}}
+        {{#if this.writes.length}}<section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.selling.what-cancelling-writes"}}</b></div><div class="pk-pad pk-so-writes">{{#each this.writes as |one|}}<div><span class="pk-b {{one.tone}}">{{one.badge}}</span><span>{{one.text}}</span></div>{{/each}}</div></section>{{/if}}
+    {{else if (not this.loadError)}}{{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if this.total}}<b>{{t "pallet.ui.selling.cancel-count-units-on-lines-lines" count=this.total lines=this.touched}}</b>{{#unless this.reason}}<span class="pk-meta">{{t "pallet.ui.selling.pick-a-reason-first"}}</span>{{/unless}}{{else}}<span class="pk-meta">{{t "pallet.ui.selling.nothing-chosen-yet"}}</span>{{/if}}
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.selling.back"}}</button>
+    <button type="button" class="pk-btn pk-danger" disabled={{not this.canGo}} title={{this.refusal}} {{on "click" this.cancel}}>{{#if this.busy}}{{t "pallet.ui.selling.cancelling"}}{{else}}{{t "pallet.ui.selling.cancel-count-units" count=this.total}}{{/if}}</button>
+</footer>

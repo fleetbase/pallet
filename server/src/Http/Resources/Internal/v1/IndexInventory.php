@@ -30,8 +30,10 @@ class IndexInventory extends FleetbaseResource
     public function toArray($request)
     {
         return [
-            'uuid'               => $this->latest_uuid,
-            'public_id'          => $this->latest_public_id,
+            // Summary rows carry the newest row's identity as an alias; per-warehouse rows
+            // (`by_warehouse=1`) are real rows and use their own.
+            'uuid'               => $this->latest_uuid ?? $this->uuid,
+            'public_id'          => $this->latest_public_id ?? $this->public_id,
             'product_uuid'       => $this->product_uuid,
             'variant_uuid'       => $this->variant_uuid,
             'product'            => $this->whenLoaded('product', $this->product),
@@ -41,6 +43,9 @@ class IndexInventory extends FleetbaseResource
             'supplier_uuid'      => $this->supplier_uuid,
             'supplier'           => $this->whenLoaded('supplier', $this->supplier),
             'warehouse_uuid'     => $this->warehouse_uuid,
+            'bin_location_uuid'  => $this->bin_location_uuid,
+            'bin_location'       => $this->whenLoaded('binLocation', $this->binLocation),
+            'lot_number'         => $this->lot_number,
             'warehouse'          => $this->whenLoaded('warehouse', fn () => new Warehouse($this->warehouse)),
             'status'             => $this->summary_status ?? $this->status,
             // Every field here reads an alias produced by Inventory::scopeSummarizeByProduct.
@@ -57,6 +62,8 @@ class IndexInventory extends FleetbaseResource
             'min_quantity'       => (int) ($this->minimum_quantity ?? $this->min_quantity),
             'comments'           => $this->latest_comments ?? $this->comments,
             'expiry_date_at'     => $this->latest_expiry_date_at ?? $this->expiry_date_at,
+            'received_at'        => $this->received_at,
+            'last_counted_at'    => $this->last_counted_at,
             'updated_at'         => $this->latest_updated_at ?? $this->updated_at,
             'created_at'         => $this->latest_created_at ?? $this->created_at,
         ];

@@ -1,0 +1,16 @@
+{{! The window's tree: the warehouse it is on with its zones, aisles and racks, then the other warehouses. }}
+<BinLocation::Modes @list={{@list}} />
+<span class="pk-in pk-loc-find"><PkIcon @name="search" /><input type="search" value={{@list.find}} placeholder={{t "pallet.ui.locations.find"}} aria-label={{t "pallet.ui.locations.find-a-zone-or-rack"}} {{on "input" (@list.set "find")}} /></span>
+<div role="group" aria-label={{t "pallet.ui.locations.zones-and-locations"}} class="pk-loc-lines">
+    {{#each @list.lines key="id" as |line|}}
+        {{#if line.isRule}}
+            <hr />
+        {{else}}
+            <div class="pk-loc-line {{if line.isOn 'pk-on'}}" data-depth={{line.depth}}>
+                {{#if line.isBranch}}<button type="button" class="pk-loc-twist" aria-expanded={{if line.isOpen "true" "false"}} aria-label={{if line.isOpen (t "pallet.ui.locations.close") (t "pallet.ui.locations.open")}} {{on "click" (fn @list.toggle line)}}><PkIcon @name={{if line.isOpen "chevron-down" "chevron-right"}} @size={{10}} /></button>{{else}}<span class="pk-loc-twist"></span>{{/if}}
+                <button type="button" class="pk-loc-name" aria-current={{if line.isOn "true"}} {{on "click" line.run}}><PkIcon @name={{line.icon}} @size={{13}} /><span class="pk-ell {{if line.isStrong 'pk-strong'}}" title={{line.label}}>{{line.label}}</span><span class="pk-sp"></span><i class="pk-cnt">{{line.count}}</i></button>
+                {{#if line.zone}}<button type="button" class="pk-loc-open" title={{t "pallet.ui.locations.open-the-zone"}} aria-label={{t "pallet.ui.locations.open-the-zone"}} {{on "click" (fn @list.openZone line.zone)}}><PkIcon @name="eye" @size={{12}} /></button>{{/if}}
+            </div>
+        {{/if}}
+    {{/each}}
+</div>

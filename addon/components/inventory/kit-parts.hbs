@@ -1,0 +1,11 @@
+<section class="pk-card" ...attributes>
+    <div class="pk-ch"><b>{{t "pallet.ui.kits.components"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.kits.first-to-expire-is-used-first"}}</span></div>
+    <table class="pk-t pk-c pk-tight">
+        <thead><tr><th scope="col">{{t "pallet.ui.kits.component"}}</th><th scope="col">{{t "pallet.ui.kits.take-from"}}</th><th scope="col">{{t "pallet.ui.kits.lot"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.per-kit"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.needs"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.free"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.kits.makes"}}</th><th scope="col">{{t "pallet.ui.kits.state"}}</th></tr></thead>
+        <tbody>
+            {{#each this.lines key="product_uuid" as |line|}}<tr><td class="pk-fill"><button type="button" class="pk-strong pk-ell" title={{line.name}} {{on "click" (fn this.openRoute "catalog.products.index.details" line.product_id)}}>{{line.name}}</button></td><td class="pk-mono">{{#if line.on_hand}}{{or line.location (t "pallet.ui.kits.unbinned")}}{{#if line.more}} +{{line.more}}{{/if}}{{else}}—{{/if}}</td><td class="pk-mono">{{this.f.text line.lot}}</td><td class="pk-r">{{this.f.num line.per_kit}}</td><td class="pk-r">{{this.f.num line.need}}</td><td class="pk-r">{{this.f.num line.free}}</td><td class="pk-r">{{this.f.num line.builds}}</td><td>{{#if line.short}}<span class="pk-b pk-crit">{{t "pallet.ui.kits.short-count" count=(this.f.num line.short)}}</span>{{else}}<span class="pk-b pk-ok">{{t "pallet.ui.kits.enough"}}</span>{{/if}}</td></tr>
+            {{else}}<tr><td colspan="8" class="pk-muted">{{t "pallet.ui.kits.this-kit-has-no-components-yet"}}</td></tr>{{/each}}
+        </tbody>
+    </table>
+</section>
+{{#if this.tightest}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{this.tightest}}</span></div>{{/if}}

@@ -1,0 +1,15 @@
+<PkList @list={{this}} @title={{t "pallet.ui.adjustments.adjustments"}} @searchPlaceholder={{t "pallet.ui.adjustments.search-number-product-reason"}} @note={{t "pallet.ui.adjustments.an-adjustment-is-never-edited-to"}} @openId={{@controller.open}} ...attributes>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.settings}}><PkIcon @name="gear" />{{t "pallet.ui.adjustments.rules"}}</button>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.adjustments.export"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.startAdjust}}><PkIcon @name="sliders" />{{t "pallet.ui.adjustments.adjust-stock"}}</button>
+    </:actions>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.openIt row)}}><PkIcon @name="eye" />{{t "pallet.ui.adjustments.open"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.ledgerOf row)}}><PkIcon @name="history" />{{t "pallet.ui.adjustments.movements-it-wrote"}}</button>
+        <button type="button" class="pk-mi" disabled={{or (not row.row_id) (not row.product_id)}} {{on "click" (fn this.copyAsNew row)}}><PkIcon @name="copy" />{{t "pallet.ui.adjustments.copy-as-new"}}</button>
+        <hr />
+        <button type="button" class="pk-mi" disabled={{or (not-eq row.state "posted") (not row.row_id)}} {{on "click" (fn this.reverse row)}}><PkIcon @name="undo" />{{t "pallet.ui.adjustments.reverse"}}</button>
+    </:menu>
+    <:empty><div class="pk-empty"><span class="pk-tile"><PkIcon @name="sliders" @size={{20}} /></span><b>{{t "pallet.ui.adjustments.no-adjustments-yet"}}</b><span>{{t "pallet.ui.adjustments.when-stock-on-the-shelf-and"}}</span><button type="button" class="pk-btn pk-p" {{on "click" this.startAdjust}}>{{t "pallet.ui.adjustments.adjust-stock"}}</button></div></:empty>
+</PkList>

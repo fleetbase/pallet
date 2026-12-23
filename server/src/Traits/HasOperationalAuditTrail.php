@@ -29,6 +29,29 @@ use Illuminate\Support\Facades\Auth;
 trait HasOperationalAuditTrail
 {
     /**
+     * The values of the attributes the last save changed, as they were before it.
+     * Kept so an event logged after save() can say what changed from what: every
+     * audit row written before this stored null before and after values.
+     */
+    protected array $auditOriginal = [];
+
+    public static function bootHasOperationalAuditTrail(): void
+    {
+        static::saving(function ($model) {
+            $model->auditOriginal = array_intersect_key($model->getOriginal(), $model->getDirty());
+        });
+    }
+
+    /** Before and after of what the last save changed, without bookkeeping columns. */
+    protected function auditChanges(): array
+    {
+        $after  = \Illuminate\Support\Arr::except($this->getChanges(), ['updated_at', 'created_at', 'meta']);
+        $before = array_intersect_key($this->auditOriginal, $after);
+
+        return [$before, $after];
+    }
+
+    /**
      * Log an operational audit event for this model instance.
      *
      * @param string      $eventType Machine-readable event category (use AuditEventType constants)
@@ -50,7 +73,11 @@ trait HasOperationalAuditTrail
         array $newValues = [],
         ?string $comments = null,
     ): Audit {
-        $performedByUuid = Auth::id() ?? null;
+        $performedByUuid = Auth::id() ?? session('user');
+
+        if (!$oldValues && !$newValues) {
+            [$oldValues, $newValues] = $this->auditChanges();
+        }
 
         return Audit::create([
             'company_uuid'      => $this->company_uuid ?? null,

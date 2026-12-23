@@ -1,0 +1,18 @@
+<div class="pk-row pk-g8 pk-wrap"><div class="pk-seg" role="group" aria-label={{t "pallet.ui.suppliers.which-orders"}}>{{#each this.views key="id" as |view|}}<button type="button" class={{if (eq view.id this.view) "pk-on"}} aria-pressed={{if (eq view.id this.view) "true" "false"}} {{on "click" (fn this.show view.id)}}>{{view.label}} {{view.count}}</button>{{/each}}</div><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{not-eq this.record.status "active"}} {{on "click" (fn @doc.sourcing.newOrder this.record)}}><PkIcon @name="plus" />{{t "pallet.ui.suppliers.new-po"}}</button></div>
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.suppliers.purchase-orders"}}</b><i class="pk-cnt">{{this.rows.length}}</i></div>
+    {{#if this.rows.length}}
+        <table class="pk-t pk-c pk-sup-orders">
+            <thead><tr><th scope="col">{{t "pallet.ui.suppliers.order"}}</th><th scope="col" class="pk-sup-more">{{t "pallet.ui.suppliers.ship-to"}}</th><th scope="col">{{t "pallet.ui.suppliers.status"}}</th><th scope="col">{{t "pallet.ui.suppliers.next-step"}}</th><th scope="col" class="pk-sup-more">{{t "pallet.ui.suppliers.received"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.suppliers.total"}}</th><th scope="col">{{t "pallet.ui.suppliers.expected"}}</th></tr></thead>
+            <tbody>{{#each this.rows key="uuid" as |row|}}<tr>
+                <td><button type="button" class="pk-sup-link pk-mono pk-strong" {{on "click" (fn this.open row)}}>{{row.number}}</button></td>
+                <td class="pk-sup-more"><span class="pk-ell" title={{row.warehouse.name}}>{{or row.warehouse.name "—"}}</span></td>
+                <td><span class="pk-row pk-g8">{{#each row.chips key="text" as |chip|}}<span class="pk-b {{chip.tone}} {{if chip.dot 'pk-dot'}}">{{chip.text}}</span>{{/each}}</span></td>
+                <td>{{#if row.step.isDone}}—{{else}}<button type="button" class="pk-lk {{if row.isChase 'pk-t-crit'}}" {{on "click" (fn this.move row)}}>{{row.step.text}}</button>{{/if}}</td>
+                <td class="pk-sup-more"><span class="pk-row pk-g8">{{#unless (is-empty row.bar)}}<PkBar @value={{row.bar}} @tone={{row.barTone}} class="pk-cellbar" />{{/unless}}{{row.receivedText}}</span></td>
+                <td class="pk-r">{{this.f.money row.total row.currency}}</td><td>{{this.f.date row.expected_at}}</td></tr>{{/each}}</tbody>
+        </table>
+    {{else if this.body}}<div class="pk-empty"><b>{{if (eq this.view "all") (t "pallet.ui.suppliers.no-purchase-orders-yet") (t "pallet.ui.suppliers.none-here")}}</b></div>{{else if (not this.loadError)}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</section>
+{{#if this.orphans}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span class="pk-grow">{{this.orphans}}</span><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.assign}}>{{t "pallet.ui.suppliers.assign-to-this-supplier"}}</button></div>{{/if}}

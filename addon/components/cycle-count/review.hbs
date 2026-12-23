@@ -1,0 +1,36 @@
+{{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+{{#if this.record.refusal}}<div class="pk-callout pk-warn"><PkIcon @name="shield" /><span>{{this.record.refusal}}</span></div>{{/if}}
+{{#if this.record.rejected}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span><b>{{t "pallet.ui.counts.rejected-by-name-at" name=(or this.record.rejected.name "—") at=(this.f.when this.record.rejected.at)}}</b> {{this.record.rejected.why}}</span></div>{{/if}}
+{{#each this.blocked key="item" as |write|}}<div class="pk-callout pk-crit"><PkIcon @name="lock" /><span>{{t "pallet.ui.counts.product-at-place-has-reserved-reserved" product=write.product place=(or write.location "—") reserved=write.reserved after=write.after}}</span></div>{{/each}}
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.counts.lines"}}</b><i class="pk-cnt">{{this.record.lines}}</i><span class="pk-sp"></span><label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.onlyOff}} {{on "change" (this.set "onlyOff")}} />{{t "pallet.ui.counts.only-what-is-off"}}</label></div>
+    <div class="pk-ctl-wide"><table class="pk-t pk-c">
+        <thead><tr>{{#if this.isReview}}<th><span class="sr-only">{{t "pallet.ui.counts.post-this-line"}}</span></th>{{/if}}<th>{{t "pallet.ui.counts.location"}}</th><th>{{t "pallet.ui.counts.product"}}</th><th>{{t "pallet.ui.counts.lot"}}</th><th class="pk-r">{{t "pallet.ui.counts.expected"}}</th><th class="pk-r">{{t "pallet.ui.counts.count-1"}}</th><th class="pk-r">{{t "pallet.ui.counts.recount"}}</th><th class="pk-r">{{t "pallet.ui.counts.final"}}</th><th class="pk-r">{{t "pallet.ui.counts.variance"}}</th><th class="pk-r">{{t "pallet.ui.counts.value"}}</th><th>{{t "pallet.ui.counts.decision"}}</th>{{#if this.isReview}}<th></th>{{/if}}</tr></thead>
+        <tbody>{{#each this.lines key="uuid" as |item|}}<tr class={{if item.isLeft "pk-dim"}}>
+            {{#if this.isReview}}<td>{{#if item.variance}}<input type="checkbox" class="pk-cb" checked={{not item.isLeft}} aria-label={{t "pallet.ui.counts.post-this-line"}} {{on "change" (fn this.flipLeft item)}} />{{/if}}</td>{{/if}}
+            <td class="pk-mono">{{or item.location (t "pallet.ui.counts.unbinned")}}</td><td class="pk-fill">{{or item.product.name (t "pallet.ui.counts.empty-checked")}}</td><td class="pk-mono">{{this.f.text item.lot}}</td><td class="pk-r">{{this.f.num item.expected}}</td><td class="pk-r">{{this.f.num item.count "—"}}</td><td class="pk-r">{{item.second}}</td><td class="pk-r pk-strong">{{this.f.num item.final}}</td><td class="pk-r {{item.tone}}">{{item.change}}</td><td class="pk-r">{{item.worth}}</td><td><span class="pk-b {{item.verdict.tone}}">{{item.verdict.text}}</span></td>
+            {{#if this.isReview}}<td>{{#if item.variance}}<button type="button" class="pk-ib" title={{t "pallet.ui.counts.count-again"}} aria-label={{t "pallet.ui.counts.count-again"}} {{on "click" (fn this.again item)}}><PkIcon @name="refresh" @size={{13}} /></button>{{/if}}</td>{{/if}}
+        </tr>{{else}}<tr><td colspan="11" class="pk-muted">{{t "pallet.ui.counts.everything-matched"}}</td></tr>{{/each}}</tbody>
+    </table></div>
+</section>
+<div class="pk-doc-grid">
+    <div class="pk-ctl-stack">
+        {{#if this.isReview}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.counts.what-posting-writes"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.counts.one-adjustment-for-each-line-that" number=this.record.number}}</span></div>
+                <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                    <thead><tr><th>{{t "pallet.ui.counts.ledger"}}</th><th>{{t "pallet.ui.counts.product"}}</th><th>{{t "pallet.ui.counts.location"}}</th><th>{{t "pallet.ui.counts.lot"}}</th><th class="pk-r">{{t "pallet.ui.counts.change"}}</th><th class="pk-r">{{t "pallet.ui.counts.balance-after"}}</th></tr></thead>
+                    <tbody>{{#each this.writes key="item" as |write|}}<tr><td><span class="pk-b pk-neu">{{t "pallet.ui.counts.count-correction"}}</span></td><td class="pk-fill">{{write.product}}</td><td class="pk-mono">{{or write.location (t "pallet.ui.counts.unbinned")}}</td><td class="pk-mono">{{this.f.text write.lot}}</td><td class="pk-r {{if (lt write.change 0) 'pk-t-crit' 'pk-t-ok'}}">{{this.f.signed write.change}}</td><td class="pk-r pk-strong">{{this.f.num write.after}}</td></tr>{{else}}<tr><td colspan="6" class="pk-muted">{{t "pallet.ui.counts.nothing-stock-already-says-what-was"}}</td></tr>{{/each}}</tbody>
+                </table></div>
+                {{#if this.fresh.length}}<div class="pk-pad pk-hint">{{t "pallet.ui.counts.n-lines-have-no-stock-row" n=this.fresh.length}}</div>{{/if}}
+                {{#if this.moved.length}}<div class="pk-pad pk-hint">{{t "pallet.ui.counts.n-lines-moved-since-the-count" n=this.moved.length}}</div>{{/if}}
+            </section>
+        {{/if}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.counts.trail"}}</b></div><div class="pk-pad"><PkTrail @lines={{this.doc.words.trail this.record}} @empty={{t "pallet.ui.counts.this-record-is-older-than-the"}} /></div></section>
+    </div>
+    <div class="pk-ctl-stack">
+        {{#if this.isReview}}<section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.counts.if-rejected"}}</b></div><div class="pk-pad pk-muted">{{t "pallet.ui.counts.stock-stays-as-it-is-and-2"}}</div></section>{{/if}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.counts.expected-quantities-revealed"}}</b></div><div class="pk-pad pk-col pk-g8">{{#each this.record.reveals as |reveal|}}<span><b>{{reveal.name}}</b> · {{or reveal.location (t "pallet.ui.counts.unbinned")}} · {{this.f.when reveal.at}}<br /><span class="pk-muted">{{reveal.reason}}</span></span>{{else}}<span class="pk-muted">{{if this.record.is_blind (t "pallet.ui.counts.nobody-asked-to-see-them") (t "pallet.ui.counts.this-count-was-not-blind")}}</span>{{/each}}</div></section>
+        <CycleCount::Facts @record={{this.record}} @words={{this.doc.words}} />
+    </div>
+</div>

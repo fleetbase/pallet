@@ -1,0 +1,72 @@
+<div class="pk-doc-grid">
+    <section class="pk-card">
+        <header class="pk-ch"><b>{{t "pallet.ui.producttabs.activity"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.audit-stock-and-comments-in-one"}}</span></header>
+        <div class="pk-ptab-bar">
+            <div class="pk-seg" role="group" aria-label={{t "pallet.ui.producttabs.what-to-show"}}>{{#each this.kinds key="id" as |kind|}}<button type="button" class={{if (eq kind.id this.kind) "pk-on"}} {{on "click" (fn this.showKind kind.id)}}>{{kind.label}} {{kind.count}}</button>{{/each}}</div>
+            <span class="pk-sp"></span>
+            <select class="pk-in pk-ptab-person" aria-label={{t "pallet.ui.producttabs.who"}} {{on "change" this.showPerson}}>
+                <option value="" selected={{is-empty this.person}}>{{t "pallet.ui.producttabs.anyone"}}</option>
+                {{#each this.log.people as |name|}}<option value={{name}} selected={{eq name this.person}}>{{name}}</option>{{/each}}
+            </select>
+            <select class="pk-in pk-ptab-person" aria-label={{t "pallet.ui.producttabs.period"}} {{on "change" this.showDays}}>
+                <option value="" selected={{is-empty this.days}}>{{t "pallet.ui.producttabs.all-time"}}</option>
+                {{#each (array "7" "30" "90" "365") as |days|}}<option value={{days}} selected={{eq days this.days}}>{{t "pallet.ui.producttabs.last-days-days" days=days}}</option>{{/each}}
+            </select>
+            <span class="pk-in pk-ptab-find"><PkIcon @name="search" /><input type="search" value={{this.query}} placeholder={{t "pallet.ui.producttabs.search"}} aria-label={{t "pallet.ui.producttabs.search-the-activity"}} {{on "input" this.find}} /></span>
+        </div>
+        <form class="pk-ptab-comment" {{on "submit" this.post}}>
+            <span class="pk-ptab-me" aria-hidden="true">{{this.initial}}</span>
+            <div class="pk-grow pk-ptab-write">
+                <input type="text" class="pk-in" autocomplete="off" value={{this.comment}} placeholder={{t "pallet.ui.producttabs.add-a-comment-mentions-notify"}} aria-label={{t "pallet.ui.producttabs.add-a-comment"}} {{did-insert this.setField}} {{on "input" this.write}} {{on "keydown" this.onKeydown}} />
+                {{#if this.people.length}}
+                    <div class="pk-ptab-people">{{#each this.people key="uuid" as |person|}}<button type="button" class="pk-mi" {{on "click" (fn this.mention person)}}><PkIcon @name="user" />{{person.name}}</button>{{/each}}</div>
+                {{/if}}
+            </div>
+            <button type="submit" class="pk-btn" disabled={{or this.busy (not this.comment)}}>{{if (eq this.busy "comment") (t "pallet.ui.producttabs.adding") (t "pallet.ui.producttabs.comment")}}</button>
+        </form>
+        {{#if (or this.error this.loadError)}}<div class="pk-pad"><div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div></div>{{/if}}
+        <div class="pk-ptab-timeline">
+            {{#each this.timeline key="key" as |day|}}
+                <h3>{{day.label}}</h3>
+                <div>
+                    {{#each day.events key="id" as |line|}}
+                        <div class="pk-tl">
+                            <span class="pk-tli {{line.tone}}"><PkIcon @name={{line.icon}} /></span>
+                            <div class="pk-col pk-grow pk-ptab-line">
+                                <b>{{line.title}}</b>
+                                <span class="pk-meta">{{line.at}}{{#if line.by}} · {{line.by}}{{/if}}{{#if line.reference}} · <button type="button" class="pk-lk" {{on "click" (fn this.openLink line)}}>{{line.reference}}</button>{{/if}}{{#each line.notes as |note|}} · {{note}}{{/each}}</span>
+                                {{#if line.body}}<p class="pk-para">{{line.body}}</p>{{/if}}
+                                {{#if line.chips.length}}
+                                    <div class="pk-row pk-wrap">
+                                        {{#each line.chips as |chip|}}<span class="pk-diff">{{#if chip.text}}{{chip.text}}{{else}}{{chip.lead}} <span class="pk-old">{{chip.from}}</span> → {{chip.to}}{{/if}}</span>{{/each}}
+                                        {{#if line.rest}}<span class="pk-meta">{{t "pallet.ui.producttabs.and-count-more" count=line.rest}}</span>{{/if}}
+                                    </div>
+                                {{/if}}
+                            </div>
+                        </div>
+                    {{/each}}
+                    {{#if day.rest}}<button type="button" class="pk-lk pk-ptab-rest" {{on "click" (fn this.showDay day.key)}}>{{t "pallet.ui.producttabs.show-count-more-on-day" count=day.rest day=day.short}}</button>{{/if}}
+                </div>
+            {{else}}
+                <div class="pk-empty">{{#if this.log}}<b>{{if this.isFiltered (t "pallet.ui.producttabs.nothing-matches") (t "pallet.ui.producttabs.nothing-has-happened-yet")}}</b>{{#if this.isFiltered}}<button type="button" class="pk-btn pk-sm" {{on "click" this.clear}}>{{t "pallet.ui.producttabs.clear-the-filters"}}</button>{{/if}}{{else}}<span>{{t "pallet.ui.producttabs.reading"}}</span>{{/if}}</div>
+            {{/each}}
+            {{#if this.canMore}}<button type="button" class="pk-btn pk-sm pk-ptab-rest" {{on "click" this.more}}>{{t "pallet.ui.producttabs.show-older"}}</button>{{/if}}
+        </div>
+    </section>
+    <aside class="pk-col pk-g14">
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.filter-by-kind"}}</b></header>
+            <div class="pk-pad pk-col pk-ptab-kinds">
+                {{#each this.choices key="id" as |choice|}}<label class="pk-row"><input type="checkbox" class="pk-cb" checked={{choice.isOn}} {{on "change" (fn this.toggleGroup choice.id)}} /><span class="pk-grow">{{choice.label}}</span><span class="pk-muted">{{choice.count}}</span></label>{{/each}}
+            </div>
+        </section>
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.where-this-comes-from"}}</b></header>
+            <p class="pk-hint pk-pad">{{t "pallet.ui.producttabs.stock-rows-come-from-the-movement"}}</p>
+        </section>
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.export"}}</b></header>
+            <div class="pk-pad pk-row"><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.exportCsv}}><PkIcon @name="download" />{{t "pallet.ui.producttabs.csv"}}</button><button type="button" class="pk-btn pk-sm" disabled={{not this.timeline.length}} {{on "click" this.print}}><PkIcon @name="printer" />{{t "pallet.ui.producttabs.print"}}</button><span class="pk-hint">{{t "pallet.ui.producttabs.what-the-filters-show"}}</span></div>
+        </section>
+    </aside>
+</div>

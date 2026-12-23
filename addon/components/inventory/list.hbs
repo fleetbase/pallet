@@ -1,0 +1,121 @@
+<PkList @list={{this}} @title={{t "pallet.ui.stock.stock"}} @searchPlaceholder={{if (eq this.by "lot") (t "pallet.ui.stock.search-lot-supplier-lot-product") (t "pallet.ui.stock.search-product-sku-lot-location")}} @note={{this.note}} @openId={{@openId}} ...attributes>
+    <:tools>
+        <span class="pk-seg" role="group" aria-label={{t "pallet.ui.stock.group-by"}}>{{#each this.shapes key="id" as |shape|}}<button type="button" class={{if (eq shape.id this.by) "pk-on"}} aria-pressed={{if (eq shape.id this.by) "true" "false"}} {{on "click" (fn this.goBy shape.id)}}>{{shape.label}}</button>{{/each}}</span>
+        {{#if (eq this.shape "expiry")}}
+            <span class="pk-seg" role="group" aria-label={{t "pallet.ui.stock.how-soon"}}>{{#each this.horizons key="id" as |one|}}<button type="button" class={{if one.isOn "pk-on"}} aria-pressed={{if one.isOn "true" "false"}} {{on "click" (fn this.goHorizon one)}}>{{one.label}}</button>{{/each}}</span>
+        {{/if}}
+        <PkMenu @class="pk-btn pk-sm">
+            <:button><PkIcon @name="warehouse" />{{if this.house this.house.name (t "pallet.ui.stock.all-warehouses")}}<PkIcon @name="chevron-down" @size={{10}} /></:button>
+            <:default>
+                <button type="button" class="pk-mi" {{on "click" (fn this.goHouse null)}}>{{t "pallet.ui.stock.all-warehouses"}}</button>
+                {{#each this.houses key="uuid" as |house|}}<button type="button" class="pk-mi" {{on "click" (fn this.goHouse house)}}>{{house.name}}</button>{{/each}}
+            </:default>
+        </PkMenu>
+        {{#if (not-eq this.by "lot")}}
+            <PkMenu @class="pk-btn pk-sm {{if this.asOf 'pk-stk-past'}}" @plain={{true}} @width={{300}}>
+                <:button><PkIcon @name="history" />{{this.asOfLabel}}<PkIcon @name="chevron-down" @size={{10}} /></:button>
+                <:default as |close|>
+                    <div class="pk-col pk-g10 pk-stk-asof">
+                        <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.pickTime null close)}}>{{t "pallet.ui.stock.now"}}</button>
+                        <div class="pk-fields">
+                            <label class="pk-fld"><span>{{t "pallet.ui.stock.date"}}</span><input type="date" class="pk-in" max={{this.today}} value={{this.past.date}} {{on "input" (this.bind "past" "date")}} /></label>
+                            <label class="pk-fld"><span>{{t "pallet.ui.stock.time"}}</span><input type="time" class="pk-in" value={{this.past.time}} {{on "input" (this.bind "past" "time")}} /></label>
+                        </div>
+                        <div class="pk-col">{{#each this.quickTimes key="label" as |quick|}}<button type="button" class="pk-lk pk-stk-left" {{on "click" (fn this.pickTime quick.at close)}}>{{quick.label}}</button>{{/each}}</div>
+                        <span class="pk-hint">{{t "pallet.ui.stock.works-back-through-the-movements-to"}}</span>
+                        <button type="button" class="pk-btn pk-p pk-sm" disabled={{not this.past.date}} {{on "click" (fn this.goPast close)}}>{{t "pallet.ui.stock.show-stock-as-of"}}</button>
+                    </div>
+                </:default>
+            </PkMenu>
+        {{/if}}
+        {{#if (eq this.shape "product")}}<button type="button" class="pk-btn pk-sm {{if this.state.zeros 'pk-stk-past'}}" aria-pressed={{if this.state.zeros "true" "false"}} {{on "click" (fn this.toggleState "zeros")}}>{{t "pallet.ui.stock.rows-at-zero"}}</button>{{/if}}
+        {{#if (eq this.shape "location")}}<button type="button" class="pk-btn pk-sm {{if this.state.empty 'pk-stk-past'}}" aria-pressed={{if this.state.empty "true" "false"}} {{on "click" (fn this.toggleState "empty")}}>{{t "pallet.ui.stock.show-empty"}}</button>{{/if}}
+    </:tools>
+    <:actions>
+        {{#if (eq this.shape "location")}}<button type="button" class="pk-btn pk-sm" {{on "click" this.printPlaces}}><PkIcon @name="printer" />{{t "pallet.ui.stock.print-labels"}}</button>{{/if}}
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.stock.export"}}</button>
+        {{#unless this.asOf}}
+            {{#if (eq this.view "unbinned")}}<button type="button" class="pk-btn pk-sm" {{on "click" this.putAwayAll}}><PkIcon @name="download" />{{t "pallet.ui.stock.put-away"}}</button>{{/if}}
+            <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.startAdjust}}><PkIcon @name="sliders" />{{t "pallet.ui.stock.adjust-stock"}}</button>
+        {{/unless}}
+    </:actions>
+    <:bulk>
+        <span class="pk-vr"></span>
+        {{#if (eq this.shape "low")}}
+            <button type="button" class="pk-btn pk-sm" {{on "click" this.transferPicked}}><PkIcon @name="truck" />{{t "pallet.ui.stock.transfer"}}</button>
+            <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.thresholds this.pickedRows)}}><PkIcon @name="bell" />{{t "pallet.ui.stock.set-reorder-point"}}</button>
+            <button type="button" class="pk-btn pk-p pk-sm" {{on "click" (fn this.replenish this.pickedRows)}}><PkIcon @name="file" />{{t "pallet.ui.stock.create-po-for-count" count=this.pickedCount}}</button>
+        {{else}}
+            <button type="button" class="pk-btn pk-sm" {{on "click" this.transferPicked}}><PkIcon @name="truck" />{{t "pallet.ui.stock.transfer"}}</button>
+            <button type="button" class="pk-btn pk-p pk-sm" {{on "click" (fn this.writeOff this.pickedRows)}}><PkIcon @name="trash" />{{t "pallet.ui.stock.write-off-count" count=this.pickedCount}}</button>
+        {{/if}}
+    </:bulk>
+    <:above>
+        {{#if this.asOf}}
+            <div class="pk-callout pk-info pk-stk-band"><PkIcon @name="history" /><span class="pk-grow"><b>{{t "pallet.ui.stock.stock-as-it-was-on-when" when=this.asOfTime}}</b> {{this.gapNote}}</span><button type="button" class="pk-lk" {{on "click" (fn this.goTime null)}}>{{t "pallet.ui.stock.back-to-now"}}</button></div>
+        {{else if this.counts.unmatched}}
+            <div class="pk-callout pk-warn pk-stk-band"><PkIcon @name="warning" /><span class="pk-grow">{{t "pallet.ui.stock.count-stock-rows-do-not-agree" count=this.counts.unmatched}}</span><button type="button" class="pk-lk" {{on "click" this.reconcile}}>{{t "pallet.ui.stock.reconcile"}}</button></div>
+        {{/if}}
+    </:above>
+    <:body>
+        <table class="pk-t pk-c pk-stk-table">
+            <thead>
+                <tr>
+                    {{#if this.canPick}}<th scope="col" class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{this.isPagePicked}} indeterminate={{this.isPartPicked}} aria-label={{t "pallet.ui.stock.every-row-on-the-page"}} {{on "change" this.togglePage}} /></th>{{/if}}
+                    {{#each this.shownColumns key="id" as |column|}}
+                        <th scope="col" class={{if (eq column.align "r") "pk-r"}} aria-sort={{this.sortOf column}}>{{#if column.sort}}<button type="button" class="pk-sortbtn" {{on "click" (fn this.sortBy column)}}>{{column.label}}<PkIcon @name={{if (eq (this.sortOf column) "descending") "chevron-down" "chevron-up"}} @size={{9}} /></button>{{else}}{{column.label}}{{/if}}</th>
+                    {{/each}}
+                    <th scope="col"><span class="sr-only">{{t "pallet.ui.stock.actions"}}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#if this.isFirstLoad}}
+                    {{#each (array 1 2 3 4 5 6 7 8)}}<tr>{{#each this.shownColumns key="id"}}<td><span class="pk-sk"></span></td>{{/each}}<td></td></tr>{{/each}}
+                {{/if}}
+                {{#each this.lines key="uuid" as |row|}}
+                    {{! template-lint-disable no-invalid-interactive }}
+                    {{#if (and (eq row.kind "group") (eq this.shape "product"))}}
+                        <tr class="pk-click pk-stk-group" tabindex="0" {{on "click" (fn this.openRow row)}} {{on "keydown" (fn this.openKey row)}}>
+                            {{#each this.shownColumns key="id" as |column|}}
+                                <td class={{if (eq column.align "r") "pk-r"}}>{{#if (eq column.id "product")}}<span class="pk-row pk-g8"><button type="button" class="pk-ib pk-stk-fold" aria-expanded={{if (this.isClosed row) "false" "true"}} aria-label={{t "pallet.ui.stock.show-its-rows"}} {{on "click" (fn this.fold row)}}><PkIcon @name={{if (this.isClosed row) "chevron-right" "chevron-down"}} @size={{11}} /></button><PkCell @cell={{this.groupCell column row}} /></span>{{else}}<PkCell @cell={{this.groupCell column row}} />{{/if}}</td>
+                            {{/each}}
+                            <td></td>
+                        </tr>
+                    {{else if (eq row.kind "group")}}
+                        <tr class="pk-stk-group"><td colspan={{this.shownColumns.length}}><span class="pk-row pk-g8"><button type="button" class="pk-ib pk-stk-fold" aria-expanded={{if (this.isClosed row) "false" "true"}} aria-label={{t "pallet.ui.stock.show-its-locations"}} {{on "click" (fn this.fold row)}}><PkIcon @name={{if (this.isClosed row) "chevron-right" "chevron-down"}} @size={{11}} /></button><PkIcon @name="warehouse" /><b>{{row.warehouse}}</b><span class="pk-meta">{{this.houseNote row}}</span></span></td><td></td></tr>
+                    {{else if (eq row.kind "none")}}
+                        <tr><td colspan={{this.columnCount}}><span class="pk-row pk-g8 pk-stk-in"><span class="pk-muted">{{t "pallet.ui.stock.no-stock-and-no-locations"}}</span>{{#unless this.asOf}}<button type="button" class="pk-lk" {{on "click" (fn this.addLocations row)}}>{{t "pallet.ui.stock.add-locations"}}</button>{{/unless}}</span></td></tr>
+                    {{else}}
+                        <tr class="pk-click {{if (or (this.isPicked row) (and @openId (eq @openId row.public_id))) 'pk-sel'}}" tabindex="0" {{on "click" (fn this.openRow row)}} {{on "keydown" (fn this.openKey row)}}>
+                            {{#if this.canPick}}<td class="pk-pickcell"><input type="checkbox" class="pk-cb" checked={{this.isPicked row}} aria-label={{t "pallet.ui.stock.select-this-row"}} {{on "change" (fn this.togglePick row)}} /></td>{{/if}}
+                            {{#each this.shownColumns key="id" as |column|}}
+                                <td class={{if (eq column.align "r") "pk-r"}}>
+                                    {{#if (eq column.id "place")}}
+                                        {{#if row.is_first}}<span class="pk-row pk-g4 pk-stk-in">{{#if row.place.uuid}}<span class={{if row.place.has_zone "pk-muted" "pk-t-warn"}}>{{if row.place.has_zone row.place.zone (t "pallet.ui.stock.no-zone")}}</span><PkIcon @name="chevron-right" @size={{9}} /><button type="button" class="pk-mono pk-strong" {{on "click" (fn this.openLocation row.place)}}>{{row.place.name}}</button>{{else}}<span class="pk-strong">{{t "pallet.ui.stock.unbinned"}}</span>{{/if}}</span>{{/if}}
+                                    {{else if column.isAct}}
+                                        <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.suggest row)}}>{{this.suggestionOf row}}</button>
+                                    {{else if (and (eq column.id "status") (eq row.state "unbinned") (eq this.shape "location") (not this.asOf))}}
+                                        <button type="button" class="pk-lk" {{on "click" (fn this.putAwayRow row)}}>{{t "pallet.ui.stock.put-away"}}</button>
+                                    {{else}}
+                                        <PkCell @cell={{column.cell row}} />
+                                    {{/if}}
+                                </td>
+                            {{/each}}
+                            <td class="pk-r" {{on "click" this.stop}}>{{#unless this.asOf}}<PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.stock.actions"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default><Inventory::Menu @row={{row}} @on={{this}} /></:default></PkMenu>{{/unless}}</td>
+                        </tr>
+                    {{/if}}
+                {{/each}}
+            </tbody>
+        </table>
+    </:body>
+    <:foot>
+        {{#if this.totals}}
+            <span>{{t "pallet.ui.stock.count-rows" count=this.totals.rows}} · {{t "pallet.ui.stock.count-products" count=this.totals.products}} · {{t "pallet.ui.stock.count-warehouses" count=this.totals.warehouses}}</span>
+            <span>{{t "pallet.ui.stock.on-hand"}} <b>{{this.f.num this.totals.on_hand}}</b></span><span>{{t "pallet.ui.stock.reserved"}} <b>{{this.f.num this.totals.reserved}}</b></span><span>{{t "pallet.ui.stock.available"}} <b>{{this.f.num this.totals.available}}</b></span>
+            <span title={{if this.totals.unpriced (t "pallet.ui.stock.some-rows-have-no-cost-so")}}>{{t "pallet.ui.stock.value"}} <b>{{if this.totals.unpriced "≥ "}}{{this.money this.totals.value this.currency}}</b></span>
+        {{/if}}
+    </:foot>
+    <:empty>
+        <div class="pk-empty"><span class="pk-tile"><PkIcon @name="box" @size={{20}} /></span><b>{{if this.asOf (t "pallet.ui.stock.nothing-was-on-hand-then") (t "pallet.ui.stock.no-stock-yet")}}</b><span>{{t "pallet.ui.stock.stock-arrives-by-receiving-a-purchase"}}</span>{{#unless this.asOf}}<button type="button" class="pk-btn pk-p" {{on "click" this.startAdjust}}>{{t "pallet.ui.stock.adjust-stock"}}</button>{{/unless}}</div>
+    </:empty>
+</PkList>

@@ -1,0 +1,18 @@
+<PkHead @icon="warning" @tone="pk-warn pk-toned" @title={{t "pallet.ui.fulfil.short-at-place" place=this.place}} @onClose={{@cancel}} />
+<form class="pk-flow-body" id="pk-ful-short" {{on "submit" this.save}}>
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    <div class="pk-row pk-g12"><b class="pk-ful-place pk-ful-mid">{{this.place}}</b><span class="pk-ell">{{this.here.product.name}} · {{this.f.text this.here.product.sku}} · {{t "pallet.ui.fulfil.want-n" n=this.wants}}</span></div>
+    {{#if this.here.asked}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.fulfil.who-found-n-and-asked-what" who=(this.f.text this.here.asked.name) n=this.here.asked.found}} {{this.here.asked.note}}</span></div>{{/if}}
+    <div class="pk-ful-short">
+        <label class="pk-fld"><span>{{t "pallet.ui.fulfil.found"}}</span><span class="pk-in"><input placeholder="0" type="number" min="0" max={{this.wants}} value={{this.found}} data-autofocus {{on "input" this.setFound}} /><i class="pk-u">{{t "pallet.ui.fulfil.of-n" n=this.wants}}</i></span></label>
+        <div class="pk-fld"><span>{{t "pallet.ui.fulfil.why"}}</span><div class="pk-row pk-ful-chips" role="group" aria-label={{t "pallet.ui.fulfil.why"}}>{{#each this.reasons key="id" as |one|}}<button type="button" class="pk-chip {{if one.isOn 'pk-on'}}" aria-pressed={{if one.isOn "true" "false"}} {{on "click" (fn (this.set "reason") one.id)}}>{{one.label}}</button>{{/each}}</div></div>
+    </div>
+    {{#if this.ways.length}}
+        <fieldset class="pk-ful-asks"><legend class="pk-strong">{{t "pallet.ui.fulfil.the-other-n" n=this.missing}}</legend>
+            {{#each this.ways key="id" as |way|}}<label class="pk-row pk-g8"><input type="radio" class="pk-rd" name="pk-ful-short" checked={{way.isOn}} disabled={{way.isOff}} {{on "change" (fn (this.set "then") way.id)}} /><span class={{if way.isOn "pk-strong"}}>{{way.label}}</span><span class="pk-meta pk-ell">{{way.note}}</span></label>{{/each}}
+        </fieldset>
+        {{#if this.isAsking}}<label class="pk-fld"><span>{{t "pallet.ui.fulfil.what-should-they-know"}}</span><textarea placeholder={{t "pallet.ui.hints.where-you-looked-what-you-found"}} class="pk-in" rows="2" value={{this.note}} {{on "input" (this.set "note")}}></textarea><span class="pk-hint">{{t "pallet.ui.fulfil.anyone-with-permission-to-approve-sales-2"}}</span></label>{{/if}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.fulfil.what-this-writes"}}</b></div><div class="pk-pad pk-ful-writes">{{#each this.writes key="name" as |line|}}<div><span class="pk-b {{line.tone}}">{{line.name}}</span><span>{{line.text}}</span></div>{{/each}}</div></section>
+    {{/if}}
+</form>
+<footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.fulfil.back"}}</button><button type="submit" form="pk-ful-short" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}}><PkIcon @name="check" />{{this.yes}}</button></footer>

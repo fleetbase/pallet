@@ -1,0 +1,11 @@
+{{! See pk-money.js for the contract: the stored amount in, the stored amount out. }}
+{{#each this.fields key="@identity" as |unit|}}
+    <span class="pk-in pk-money {{if @compact 'pk-money-sm'}} {{@class}}" data-currency={{unit}} {{did-update this.sync @value}}>{{yield}}<MoneyInput
+            @value={{this.startFor unit}}
+            @currency={{unit}}
+            @onChange={{this.changed}}
+            autocomplete="off"
+            {{did-insert this.setup}}
+            ...attributes
+        /></span>
+{{/each}}

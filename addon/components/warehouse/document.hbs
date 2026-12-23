@@ -1,0 +1,33 @@
+<PkDoc @doc={{this}} @width="1120px">
+    <:default>
+        <div class="pk-wh-doc">
+            <nav class="pk-nav pk-wh-nav" aria-label={{this.title}}><PkRail @groups={{this.rail}} /></nav>
+            <div class="pk-col pk-g14 pk-wh-main">
+                <div class="pk-strip pk-wh-strip">
+                    {{#each this.strip key="label" as |figure|}}<div><span>{{figure.label}}</span><b class={{figure.tone}}>{{figure.value}}</b><i>{{figure.note}}</i></div>{{/each}}
+                </div>
+                {{#if (eq this.tab "overview")}}
+                    <Warehouse::TabOverview @doc={{this}} />
+                {{else if (eq this.tab "structure")}}
+                    <Warehouse::TabStructure @doc={{this}} />
+                {{else if (eq this.tab "floor")}}
+                    <Warehouse::TabStructure @doc={{this}} @isFloor={{true}} />
+                {{else if (eq this.tab "docks")}}
+                    <Warehouse::TabDocks @doc={{this}} />
+                {{else if (eq this.tab "stock")}}
+                    <Warehouse::TabStock @doc={{this}} />
+                {{else if (eq this.tab "flow")}}
+                    <Warehouse::TabFlow @doc={{this}} />
+                {{else if (eq this.tab "rules")}}
+                    <Warehouse::TabRules @doc={{this}} />
+                {{else if (eq this.tab "labels")}}
+                    <Warehouse::TabLabels @doc={{this}} />
+                {{else if (eq this.tab "staff")}}
+                    <Warehouse::TabStaff @doc={{this}} />
+                {{else if (eq this.tab "activity")}}
+                    <Warehouse::TabActivity @doc={{this}} />
+                {{/if}}
+            </div>
+        </div>
+    </:default>
+</PkDoc>

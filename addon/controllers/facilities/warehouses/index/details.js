@@ -1,23 +1,14 @@
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
-import { inject as service } from '@ember/service';
 
+/**
+ * The warehouse document reads its own record. `tab` is its open section and `find` a location to look for in its
+ * structure, so both are in the URL; `editing` opens it with the edit sheet on top (the edit route sets it).
+ */
 export default class WarehousesIndexDetailsController extends Controller {
-    @service hostRouter;
+    queryParams = ['tab', 'find'];
 
-    @tracked tabs = [
-        {
-            route: 'facilities.warehouses.index.details.index',
-            label: 'Overview',
-        },
-    ];
-
-    get actionButtons() {
-        return [
-            {
-                icon: 'pencil',
-                fn: () => this.hostRouter.transitionTo('console.pallet.facilities.warehouses.index.edit', this.model),
-            },
-        ];
-    }
+    @tracked tab = '';
+    @tracked find = '';
+    @tracked editing = false;
 }

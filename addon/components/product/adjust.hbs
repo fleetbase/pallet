@@ -1,0 +1,116 @@
+<PkHead @icon="sliders" @title={{t "pallet.ui.productflows.adjust-stock"}} @sub={{this.sub}} @onClose={{@cancel}}>
+    {{#if this.preview}}<span class="pk-b {{if this.isReserved 'pk-warn' (if this.needsApproval 'pk-warn' 'pk-info')}}">{{if this.isReserved (t "pallet.ui.productflows.reserved") (if this.needsApproval (t "pallet.ui.productflows.needs-approval") (t "pallet.ui.productflows.preview"))}}</span>{{else if this.product.sku}}<span class="pk-b pk-neu pk-mono">{{this.product.sku}}</span>{{/if}}
+</PkHead>
+<PkSteps @steps={{this.steps}} @at={{this.at}} @onGo={{this.go}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if (not this.stock)}}
+        {{#unless this.loadError}}{{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}{{/unless}}
+    {{else if this.isReserved}}
+        <p class="pk-para">{{t "pallet.ui.productflows.this-leaves"}} <b>{{t "pallet.ui.productflows.count-on-hand" count=(this.f.num this.preview.on_hand.after)}}</b> {{t "pallet.ui.productflows.but"}} <b>{{t "pallet.ui.productflows.count-are-reserved" count=(this.f.num this.preview.reserved)}}</b>{{#if this.holdOrders}} {{t "pallet.ui.productflows.for-orders" orders=this.holdOrders}}{{/if}}.</p>
+        <table class="pk-t pk-c">
+            <thead><tr><th>{{t "pallet.ui.productflows.reservation"}}</th><th class="pk-r">{{t "pallet.ui.productflows.qty"}}</th><th></th></tr></thead>
+            <tbody>{{#each this.preview.holds key="id" as |hold|}}<tr><td class="pk-fill"><span class="pk-mono">{{or hold.order hold.id}}</span>{{#if hold.stale}} <span class="pk-b pk-warn">{{t "pallet.ui.productflows.stale"}}</span>{{/if}}</td><td class="pk-r">{{this.f.num hold.quantity}}</td><td class="pk-r"><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.release hold)}}>{{t "pallet.ui.productflows.release"}}</button></td></tr>{{/each}}</tbody>
+        </table>
+        <span class="pk-hint">{{t "pallet.ui.productflows.releasing-gives-the-units-back-to"}}</span>
+    {{else if this.preview}}
+        {{#if this.preview.refusal}}<div class="pk-callout pk-crit"><PkIcon @name="ban" />{{this.preview.refusal}}</div>
+        {{else if this.needsApproval}}
+            <div class="pk-callout pk-warn"><PkIcon @name="shield" /><span><b>{{t "pallet.ui.productflows.needs-approval-2"}}</b> {{this.preview.approval.reason}} {{t "pallet.ui.productflows.someone-else-approves-it-before-the"}}</span></div>
+            <div class="pk-fields">
+                <div class="pk-fld"><span>{{t "pallet.ui.productflows.approver"}}</span><PkPick @endpoint="products/{{this.product.uuid}}/people" @params={{hash may="approve stock-adjustment"}} @value={{this.approval.person}} @onPick={{this.setPerson}} @allowClear={{true}} @clearLabel={{t "pallet.ui.productflows.anyone-who-can-approve"}} @placeholder={{t "pallet.ui.productflows.anyone-who-can-approve"}} @name={{t "pallet.ui.productflows.approver"}} /></div>
+                <label class="pk-fld"><span>{{t "pallet.ui.productflows.note-to-approver"}}</span><input placeholder={{t "pallet.ui.hints.why-this-needs-to-go-through"}} class="pk-in" value={{this.approval.note}} {{on "input" (this.bind "approval" "note")}} /></label>
+            </div>
+            <span class="pk-hint">{{t "pallet.ui.productflows.until-approved-the-adjustment-shows-pending"}}</span>
+        {{else}}
+            <div class="pk-callout pk-info"><PkIcon @name="eye" /><span><b>{{t "pallet.ui.productflows.what-posting-writes"}}</b> {{t "pallet.ui.productflows.nothing-has-changed-yet"}}</span></div>
+        {{/if}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.productflows.stock-row"}}</b><span class="pk-meta pk-ell" title={{this.rowName}}>{{this.rowName}}</span>{{#if this.isNew}}<span class="pk-b pk-ok">{{t "pallet.ui.productflows.new"}}</span>{{/if}}</div>
+            <table class="pk-t pk-c">
+                <thead><tr><th></th><th class="pk-r">{{t "pallet.ui.productflows.before"}}</th><th class="pk-r">{{t "pallet.ui.productflows.after"}}</th><th class="pk-r">{{t "pallet.ui.productflows.change"}}</th></tr></thead>
+                <tbody>{{#each this.lines key="label" as |line|}}<tr><td>{{line.label}}</td><td class="pk-r">{{line.before}}</td><td class="pk-r">{{#if line.isSame}}{{line.after}}{{else}}<b>{{line.after}}</b>{{/if}}</td><td class="pk-r {{line.tone}}">{{line.change}}</td></tr>{{/each}}</tbody>
+            </table>
+        </section>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.productflows.ledger-row"}}</b></div>
+            <table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.productflows.type"}}</th><th>{{t "pallet.ui.productflows.reference"}}</th><th>{{t "pallet.ui.productflows.lot"}}</th><th class="pk-r">{{t "pallet.ui.productflows.qty"}}</th><th class="pk-r">{{t "pallet.ui.productflows.balance"}}</th></tr></thead>
+                <tbody><tr><td><span class="pk-b pk-neu">{{t "pallet.ui.productflows.adjusted-type" type=this.typeName}}</span></td><td class="pk-muted">{{t "pallet.ui.productflows.given-on-posting"}}</td><td class="pk-mono">{{or this.preview.lot.number "—"}}</td><td class="pk-r">{{this.f.signed this.preview.change}}</td><td class="pk-r"><b>{{this.f.num this.preview.on_hand.after}}</b></td></tr></tbody>
+            </table>
+        </section>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.productflows.also-changes"}}</b></div>
+            <div class="pk-kv pk-pad pk-pedit-pad">
+                <div><span>{{t "pallet.ui.productflows.product-totals"}}</span><span>{{t "pallet.ui.productflows.on-hand-from-to" from=(this.f.num this.preview.product.before) to=(this.f.num this.preview.product.after)}} · {{t "pallet.ui.productflows.available-from-to" from=(this.f.num this.preview.product_available.before) to=(this.f.num this.preview.product_available.after)}}</span></div>
+                {{#if this.preview.lot}}<div><span class="pk-ell" title={{this.preview.lot.number}}>{{t "pallet.ui.productflows.lot-number" number=this.preview.lot.number}}</span><span>{{t "pallet.ui.productflows.from-to-on-hand" from=(this.f.num this.preview.lot.before) to=(this.f.num this.preview.lot.after)}}</span></div>{{/if}}
+                <div><span>{{t "pallet.ui.productflows.stock-value"}}</span><span>{{#if this.value}}{{this.value}}{{else}}<span class="pk-muted">{{t "pallet.ui.productflows.unknown"}}</span> · {{t "pallet.ui.productflows.no-unit-cost-set"}}{{/if}}</span></div>
+                <div><span>{{t "pallet.ui.productflows.approval"}}</span><span class="pk-row pk-g8">{{#if this.preview.approval.required}}<span class="pk-b pk-warn pk-dot">{{t "pallet.ui.productflows.needed"}}</span>{{else}}<span class="pk-b pk-ok pk-dot">{{t "pallet.ui.productflows.not-needed"}}</span><span class="pk-meta">{{this.limits}}</span>{{/if}}</span></div>
+                {{#each this.facts as |fact|}}<div><span>{{fact.name}}</span><span class={{if fact.isMuted "pk-muted"}}>{{fact.text}}</span></div>{{/each}}
+            </div>
+        </section>
+    {{else}}
+        <div class="pk-fld"><span>{{t "pallet.ui.productflows.stock-row"}}</span>
+            <div class="pk-pedit-picks pk-scroll">
+                {{#each this.rows key="uuid" as |row|}}
+                    <label class="pk-pedit-pick {{if (eq row.uuid this.pickedRow) 'pk-on'}}"><input type="radio" name="stock-row" class="pk-rd" checked={{eq row.uuid this.pickedRow}} {{on "change" (fn this.pickRow row.uuid)}} /><b class="pk-ell" title={{row.warehouse.name}}>{{row.warehouse.name}}</b>{{#if row.variant}}<span class="pk-meta pk-ell">{{row.variant.name}}</span>{{/if}}{{#if row.location}}<span class="pk-b pk-neu">{{row.location.name}}</span>{{else}}<span class="pk-b pk-warn">{{t "pallet.ui.productflows.unbinned"}}</span>{{/if}}{{#if row.lot}}<span class="pk-chip pk-mono">{{row.lot}}</span>{{else}}<span class="pk-meta">{{t "pallet.ui.productflows.no-lot"}}</span>{{/if}}<span class="pk-sp"></span><span class="pk-pedit-nowrap">{{t "pallet.ui.productflows.count-on-hand" count=(this.f.num row.on_hand)}}</span></label>
+                {{/each}}
+            </div>
+            {{#if this.isNew}}
+                <div class="pk-pedit-newrow">
+                    <div class="pk-row"><b>{{t "pallet.ui.productflows.a-new-row"}}</b><span class="pk-sp"></span>{{#if this.rows.length}}<button type="button" class="pk-lk" {{on "click" (fn this.pickRow (get this.rows "0.uuid"))}}>{{t "pallet.ui.productflows.use-one-above"}}</button>{{/if}}</div>
+                    <div class="pk-fields">
+                        <div class="pk-fld"><span>{{t "pallet.ui.productflows.warehouse"}}</span><PkPick @endpoint="warehouses" @value={{this.place.warehouse}} @onPick={{fn this.setPlace "warehouse"}} @placeholder={{t "pallet.ui.productflows.choose"}} @name={{t "pallet.ui.productflows.warehouse"}} /></div>
+                        <div class="pk-fld"><span>{{t "pallet.ui.productflows.location"}}</span><PkPick @endpoint="bin-locations" @params={{hash warehouse=this.place.warehouse.uuid}} @label={{this.binName}} @value={{this.place.location}} @onPick={{fn this.setPlace "location"}} @allowClear={{true}} @clearLabel={{t "pallet.ui.productflows.unbinned"}} @placeholder={{t "pallet.ui.productflows.unbinned"}} @disabled={{not this.place.warehouse}} @name={{t "pallet.ui.productflows.location"}} /></div>
+                        {{#if this.needsVariant}}<div class="pk-fld pk-wide"><span>{{t "pallet.ui.productflows.variant"}}</span><PkPick @options={{this.variants}} @value={{this.place.variant}} @onPick={{fn this.setPlace "variant"}} @placeholder={{t "pallet.ui.productflows.choose"}} @name={{t "pallet.ui.productflows.variant"}} /></div>{{/if}}
+                        <label class="pk-fld"><span>{{t "pallet.ui.productflows.lot"}}{{#if this.product.is_lot_tracked}} <b class="pk-t-crit">*</b>{{/if}}</span><input class="pk-in pk-mono" value={{this.place.lot}} placeholder={{if this.product.is_lot_tracked "" (t "pallet.ui.productflows.optional")}} {{on "input" (fn this.setPlace "lot")}} /></label>
+                        <label class="pk-fld"><span>{{t "pallet.ui.productflows.expiry-date"}}{{#if this.product.is_perishable}} <b class="pk-t-crit">*</b>{{/if}}</span><input type="date" class="pk-in" value={{this.place.expires}} {{on "input" (fn this.setPlace "expires")}} /></label>
+                    </div>
+                </div>
+            {{else}}
+                <button type="button" class="pk-lk pk-row pk-g8" {{on "click" (fn this.pickRow "new")}}><PkIcon @name="plus" @size={{11}} />{{t "pallet.ui.productflows.a-new-row-warehouse-location-and"}}</button>
+            {{/if}}
+        </div>
+        <div class="pk-fld"><span>{{t "pallet.ui.productflows.type"}}</span>
+            <div class="pk-seg pk-pedit-seg" role="group" aria-label={{t "pallet.ui.productflows.type"}}>{{#each this.types key="id" as |type|}}<button type="button" class={{if (eq type.id this.draft.type) "pk-on"}} aria-pressed={{if (eq type.id this.draft.type) "true" "false"}} disabled={{type.isOff}} {{on "click" (fn this.setType type.id)}}>{{type.name}}</button>{{/each}}</div>
+            <span class="pk-hint">{{this.typeNote}}</span>
+        </div>
+        <div class="pk-fields pk-3">
+            <label class="pk-fld"><span>{{if (eq this.draft.type "correction") (t "pallet.ui.productflows.counted") (t "pallet.ui.productflows.quantity")}}</span>
+                <span class="pk-in {{if this.isOver 'pk-bad'}}"><input placeholder="0" type="number" min="0" step="1" data-autofocus value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity")}} /><span class="pk-u">{{t "pallet.ui.productflows.units"}}</span></span>
+                {{#if this.isOver}}<span class="pk-err"><PkIcon @name="warning" @size={{12}} />{{t "pallet.ui.productflows.only-count-on-hand-in-this" count=(this.f.num this.before)}}</span>{{else if (not-eq this.after null)}}<span class="pk-hint">{{this.f.num this.before}} → <b>{{this.f.num this.after}}</b> {{t "pallet.ui.productflows.on-hand-2"}}</span>{{/if}}
+            </label>
+            <label class="pk-fld"><span>{{t "pallet.ui.productflows.reason"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "reason")}}><option value="" selected={{not this.draft.reason}}>—</option>{{#each this.reasonPicks as |reason|}}<option value={{reason}} selected={{eq reason this.draft.reason}}>{{reason}}</option>{{/each}}</select></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.productflows.effective"}}</span><input type="datetime-local" class="pk-in" value={{this.draft.effective}} {{on "input" (this.bind "draft" "effective")}} /></label>
+        </div>
+        {{#if this.isOver}}<div class="pk-callout pk-warn"><PkIcon @name="info" /><span>{{t "pallet.ui.productflows.a-row-cannot-go-below-zero"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.setToCount}}>{{t "pallet.ui.productflows.use-set-to-count"}}</button></div>{{/if}}
+        <div class="pk-fields">
+            <label class="pk-fld"><span>{{t "pallet.ui.productflows.note"}}</span><input placeholder={{t "pallet.ui.hints.optional"}} class="pk-in" value={{this.draft.note}} {{on "input" (this.bind "draft" "note")}} /></label>
+            <label class="pk-fld"><span>{{t "pallet.ui.productflows.reference"}}</span><input class="pk-in" value={{this.draft.reference}} placeholder={{t "pallet.ui.productflows.incident-or-delivery-note"}} {{on "input" (this.bind "draft" "reference")}} /></label>
+        </div>
+        {{#if this.asks}}<span class="pk-hint pk-t-warn">{{this.asks}}</span>{{/if}}
+        <div class="pk-row pk-wrap pk-g8">
+            {{#each this.photos as |photo|}}<span class="pk-pedit-photo"><img src={{photo.url}} alt={{photo.name}} /><button type="button" class="pk-ib pk-bd" aria-label={{t "pallet.ui.productflows.take-off"}} title={{t "pallet.ui.productflows.take-off"}} {{on "click" (fn this.removePhoto photo)}}><PkIcon @name="x" @size={{9}} /></button></span>{{/each}}
+            <label class="pk-drop pk-pedit-photo" title={{t "pallet.ui.productflows.add-photos"}}><PkIcon @name={{if this.photos.length "plus" "image"}} /><input type="file" multiple accept="image/jpeg,image/png" aria-label={{t "pallet.ui.productflows.add-photos"}} {{on "change" this.addPhotos}} /></label>
+            <span class="pk-hint">{{t "pallet.ui.productflows.photos-attach-to-the-adjustment-record"}}</span>
+        </div>
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if this.preview}}
+        <button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.go}}>{{t "pallet.ui.productflows.back"}}</button>
+        <span class="pk-sp"></span>
+        {{#if this.isReserved}}
+            {{#if (gt this.most 0)}}<button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.reduce}}>{{if (eq this.draft.type "correction") (t "pallet.ui.productflows.set-to-count-2" count=(this.f.num this.most)) (t "pallet.ui.productflows.reduce-to-count" count=(this.f.num this.most))}}</button>{{/if}}
+            <button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" this.releaseAndPost}}>{{t "pallet.ui.productflows.release-and-post"}}</button>
+        {{else if this.needsApproval}}
+            <button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" this.post}}><PkIcon @name="send" />{{t "pallet.ui.productflows.submit-for-approval"}}</button>
+        {{else}}
+            <button type="button" class="pk-btn pk-p" disabled={{or this.busy this.preview.refusal (not this.preview.change)}} {{on "click" this.post}}><PkIcon @name="check" />{{if this.preview.change (t "pallet.ui.productflows.post-adjustment") (t "pallet.ui.productflows.nothing-to-change")}}</button>
+        {{/if}}
+    {{else}}
+        <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productflows.cancel"}}</button>
+        <span class="pk-sp"></span>
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canPreview)}} {{on "click" this.look}}><PkIcon @name="eye" />{{t "pallet.ui.productflows.preview"}}</button>
+    {{/if}}
+</footer>

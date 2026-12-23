@@ -1,0 +1,117 @@
+<PkHead @icon="download" @title={{t "pallet.ui.productimport.import-products"}} @sub={{t "pallet.ui.productimport.csv-or-excel-creates-new-products"}} @onClose={{@cancel}}>{{#if this.result}}<span class="pk-b pk-ok pk-dot">{{t "pallet.ui.productimport.done"}}</span>{{else if (and (eq this.step 2) this.review.counts.error)}}<span class="pk-b pk-crit">{{t "pallet.ui.productimport.count-errors" count=this.review.counts.error}}</span>{{/if}}</PkHead>
+<PkSteps @steps={{this.steps}} @at={{this.step}} @onGo={{unless this.result this.go}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+
+    {{#if (eq this.step 0)}}
+        <label class="pk-drop pk-pedit-drop {{if this.isOver 'pk-on'}}" {{on "dragover" this.over}} {{on "dragleave" this.out}} {{on "drop" this.drop}}>
+            <PkIcon @name="download" @size={{26}} />
+            <b>{{if (eq this.busy "upload") (t "pallet.ui.productimport.reading-the-file") (t "pallet.ui.productimport.drop-a-file-or-browse")}}</b>
+            <span class="pk-meta">{{t "pallet.ui.productimport.csv-xlsx-up-to-5-000"}}</span>
+            <span class="pk-btn pk-sm">{{t "pallet.ui.productimport.choose-file"}}</span>
+            <input type="file" accept={{this.accepts}} disabled={{this.busy}} {{on "change" this.choose}} />
+        </label>
+        {{#if this.session}}
+            <div class="pk-card pk-pedit-upload"><PkIcon @name="file" @size={{16}} /><b class="pk-ell">{{this.session.file}}</b><span class="pk-meta">{{this.fileNote}}</span><span class="pk-sp"></span><span class="pk-b pk-ok pk-dot">{{t "pallet.ui.productimport.read"}}</span><button type="button" class="pk-ib" title={{t "pallet.ui.productimport.remove"}} aria-label={{t "pallet.ui.productimport.remove"}} {{on "click" this.forget}}><PkIcon @name="x" @size={{12}} /></button></div>
+            <div class="pk-fields">
+                <label class="pk-fld"><span>{{t "pallet.ui.productimport.matching"}}</span><select class="pk-in" {{on "change" (this.bind "options" "mode")}}>{{#each this.modes key="id" as |mode|}}<option value={{mode.id}} selected={{eq mode.id this.options.mode}}>{{mode.name}}</option>{{/each}}</select></label>
+                <div class="pk-fld"><span>{{t "pallet.ui.productimport.currency-for-prices-without-one"}}</span><PkPick @options={{this.currencies}} @value={{this.currencyPick}} @meta={{this.titleOf}} @onPick={{this.setCurrency}} @name={{t "pallet.ui.productimport.currency"}} /></div>
+                <label class="pk-fld"><span>{{t "pallet.ui.productimport.unknown-categories"}}</span><select class="pk-in" {{on "change" (this.bind "options" "unknown_categories")}}>{{#each this.unknowns key="id" as |choice|}}<option value={{choice.id}} selected={{eq choice.id this.options.unknown_categories}}>{{choice.name}}</option>{{/each}}</select></label>
+                <label class="pk-fld"><span>{{t "pallet.ui.productimport.saved-mapping"}}</span><select class="pk-in" disabled={{or this.busy (not this.session.mappings.length)}} {{on "change" this.useSaved}}><option value="" selected={{not this.session.saved}}>{{t "pallet.ui.productimport.none-match-by-column-name"}}</option>{{#each this.session.mappings key="name" as |mapping|}}<option value={{mapping.name}} selected={{eq mapping.name this.session.saved}}>{{mapping.name}}</option>{{/each}}</select><span class="pk-hint">{{this.savedNote}}</span></label>
+            </div>
+        {{/if}}
+        <div class="pk-row pk-g8"><PkIcon @name="download" @size={{13}} /><button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" this.template}}>{{t "pallet.ui.productimport.download-the-template"}}</button><span class="pk-meta">{{t "pallet.ui.productimport.the-exports-import-template-comes-back"}}</span></div>
+        {{#if (and this.last (not this.session))}}<div class="pk-card pk-pedit-upload"><PkIcon @name="history" @size={{15}} /><span class="pk-meta">{{t "pallet.ui.productimport.last-import"}}</span><b class="pk-ell">{{this.last.file}}</b><span class="pk-meta">{{this.lastNote}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.undoLast}}><PkIcon @name="undo" />{{t "pallet.ui.productimport.undo-import"}}</button></div>{{/if}}
+        <div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.productimport.import-never-changes-stock-opening-quantities"}} <b>{{t "pallet.ui.productimport.receive"}}</b> {{t "pallet.ui.productimport.or"}} <b>{{t "pallet.ui.productimport.adjust-stock"}}</b>{{t "pallet.ui.productimport.so-the-ledger-records-them"}}</span></div>
+    {{else if (eq this.step 1)}}
+        <div class="pk-row pk-g8">
+            <span class="pk-b pk-ok">{{t "pallet.ui.productimport.count-mapped" count=this.mapped}}</span>
+            {{#if this.unmapped}}<span class="pk-b pk-warn">{{t "pallet.ui.productimport.count-not-mapped" count=this.unmapped}}</span>{{/if}}
+            {{#if this.ignored}}<span class="pk-b pk-neu">{{t "pallet.ui.productimport.count-ignored" count=this.ignored}}</span>{{/if}}
+            <span class="pk-sp"></span>
+            <PkMenu @class="pk-btn pk-sm" @plain={{true}} @width={{300}} @align="end">
+                <:button><PkIcon @name="save" />{{t "pallet.ui.productimport.save-mapping-as"}}</:button>
+                <:default as |close|>
+                    <div class="pk-pedit-pop"><label class="pk-fld"><span>{{t "pallet.ui.productimport.name"}}</span><input class="pk-in" data-autofocus placeholder={{t "pallet.ui.productimport.price-list-of-a-supplier"}} value={{this.saveName}} {{on "input" (this.set "saveName")}} /></label><button type="button" class="pk-btn pk-p pk-sm" disabled={{or this.busy (not this.saveName)}} {{on "click" (fn this.saveMapping close)}}>{{t "pallet.ui.productimport.save-mapping"}}</button></div>
+                </:default>
+            </PkMenu>
+        </div>
+        <table class="pk-t pk-c pk-pedit-map">
+            <thead><tr><th>{{t "pallet.ui.productimport.file-column"}}</th><th>{{t "pallet.ui.productimport.first-value"}}</th><th></th><th>{{t "pallet.ui.productimport.pallet-field"}}</th><th>{{t "pallet.ui.productimport.source"}}</th></tr></thead>
+            <tbody>
+                {{#each this.columns key="index" as |column|}}
+                    <tr><td class="pk-ell" title={{column.header}}><b>{{or column.header "—"}}</b></td><td class="pk-fill pk-muted" title={{column.sample}}>{{or column.sample "—"}}</td><td class="pk-muted"><PkIcon @name="chevron-right" @size={{11}} /></td>
+                        <td><select class="pk-in pk-sm {{unless column.field 'pk-dirty'}} {{if column.isIgnored 'pk-muted'}}" aria-label={{t "pallet.ui.productimport.field-for-name" name=column.header}} {{on "change" (fn this.setField column.index)}}><option value="" selected={{not column.field}}>{{t "pallet.ui.productimport.choose-a-field"}}</option><option value="ignore" selected={{column.isIgnored}}>{{t "pallet.ui.productimport.ignore-this-column"}}</option>{{#each column.choices key="key" as |choice|}}<option value={{choice.key}} disabled={{choice.isUsed}} selected={{eq choice.key column.field}}>{{choice.label}}</option>{{/each}}</select></td>
+                        <td>{{#if column.source.text}}<span class="pk-b {{column.source.tone}}">{{column.source.text}}</span>{{else}}<span class="pk-muted">{{column.source.note}}</span>{{/if}}</td></tr>
+                {{/each}}
+            </tbody>
+        </table>
+        <span class="pk-row pk-g8 pk-meta"><PkIcon @name="info" @size={{12}} />{{t "pallet.ui.productimport.new-products-need-a-name-the"}} {{this.suggestion}}</span>
+    {{else if (eq this.step 2)}}
+        <div class="pk-strip">
+            <div><span>{{t "pallet.ui.productimport.rows"}}</span><b>{{this.f.num this.review.rows.length}}</b></div>
+            <div><span>{{t "pallet.ui.productimport.new-products"}}</span><b class="pk-t-ok">{{this.f.num this.review.counts.new}}</b></div>
+            <div><span>{{t "pallet.ui.productimport.updates"}}</span><b>{{this.f.num this.review.counts.update}}</b><i>{{t "pallet.ui.productimport.by-sku"}}</i></div>
+            <div><span>{{t "pallet.ui.productimport.errors"}}</span><b>{{this.f.num this.review.counts.error}}</b><i>{{if this.review.counts.error (if this.skipErrors (t "pallet.ui.productimport.will-be-skipped") (t "pallet.ui.productimport.fix-them-first")) (t "pallet.ui.productimport.none")}}</i></div>
+            <div><span>{{t "pallet.ui.productimport.new-categories"}}</span><b>{{this.f.num this.newCategories.length}}</b><i class="pk-ell" title={{this.newCategoryNote}}>{{this.newCategoryNote}}</i></div>
+        </div>
+        <div class="pk-row pk-g8">
+            <div class="pk-seg">{{#each this.filters key="id" as |filter|}}<button type="button" class={{if (eq filter.id this.filter) "pk-on"}} {{on "click" (fn this.setFilter filter.id)}}>{{filter.name}} {{this.f.num filter.count}}</button>{{/each}}</div>
+            <span class="pk-sp"></span>
+            {{#if this.review.counts.error}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.downloadErrors}}><PkIcon @name="download" />{{t "pallet.ui.productimport.download-error-rows"}}</button>{{/if}}
+            <label class="pk-btn pk-sm pk-filebtn"><PkIcon @name="refresh" />{{t "pallet.ui.productimport.fix-in-file-and-re-upload"}}<input type="file" accept={{this.accepts}} disabled={{this.busy}} {{on "change" this.choose}} /></label>
+        </div>
+        <table class="pk-t pk-c pk-pedit-review">
+            <thead><tr><th>{{t "pallet.ui.productimport.row"}}</th><th>{{t "pallet.ui.productimport.name"}}</th><th>{{t "pallet.ui.productimport.sku"}}</th><th>{{t "pallet.ui.productimport.category"}}</th><th class="pk-r">{{t "pallet.ui.productimport.unit-price"}}</th><th>{{t "pallet.ui.productimport.action"}}</th><th>{{t "pallet.ui.productimport.problem"}}</th></tr></thead>
+            <tbody>
+                {{#each this.rows key="line" as |row|}}
+                    <tr class="{{if row.isError 'pk-pedit-bad'}} {{if row.isPreviewed 'pk-pedit-now'}}" {{on "click" (fn this.pickRow row)}}><td class="pk-muted">{{row.line}}</td><td title={{row.name}}>{{or row.name "—"}}</td><td class="pk-mono" title={{row.sku}}>{{or row.sku "—"}}</td><td title={{row.category}}>{{or row.category "—"}}</td><td class="pk-r">{{row.priceText}}</td><td><span class="pk-b pk-dot {{row.tone}}">{{row.action}}</span></td><td class="pk-fill {{if row.isError 'pk-t-crit' (if row.isWarned 'pk-t-warn' 'pk-muted')}}" title={{row.problem}}>{{row.problem}}</td></tr>
+                {{else}}
+                    <tr><td colspan="7" class="pk-muted">{{t "pallet.ui.productimport.no-rows-here"}}</td></tr>
+                {{/each}}
+            </tbody>
+        </table>
+        {{#if this.moreCount}}<button type="button" class="pk-lk" {{on "click" this.more}}>{{t "pallet.ui.productimport.show-more-count-left" count=(this.f.num this.moreCount)}}</button>{{/if}}
+        {{#if this.preview}}<div class="pk-card pk-pedit-diff"><b>{{t "pallet.ui.productimport.update-preview-sku" sku=this.preview.sku}}</b>{{#each this.previewChanges key="key" as |change|}}<span class="pk-pedit-code">{{change.name}} {{#if change.from}}<s>{{change.from}}</s>{{else}}<s>{{t "pallet.ui.productimport.not-set"}}</s>{{/if}} → {{change.to}}</span>{{/each}}</div>{{/if}}
+    {{else if this.result}}
+        {{#if this.undone}}
+            <div class="pk-callout pk-neu"><PkIcon @name="undo" /><span><b>{{t "pallet.ui.productimport.import-undone-for-count-rows" count=this.undone.undone}}</b>{{#if this.undone.kept.length}} {{t "pallet.ui.productimport.kept"}} {{this.keptNote}}{{/if}}</span></div>
+        {{else}}
+            <div class="pk-callout pk-ok"><PkIcon @name="check" /><span><b>{{t "pallet.ui.productimport.imported-count-of-total-rows" count=(this.f.num this.brought) total=(this.f.num this.session.rows)}}</b> {{t "pallet.ui.productimport.in-seconds-s-note" seconds=this.result.seconds note=this.resultNote}}</span></div>
+        {{/if}}
+        <div class="pk-strip">
+            <div><span>{{t "pallet.ui.productimport.created"}}</span><b class="pk-t-ok">{{this.f.num this.counts.created}}</b></div>
+            <div><span>{{t "pallet.ui.productimport.updated"}}</span><b>{{this.f.num this.counts.changed}}</b></div>
+            <div><span>{{t "pallet.ui.productimport.skipped"}}</span><b>{{this.f.num this.left}}</b><i>{{#if this.counts.failed}}{{t "pallet.ui.productimport.count-errors" count=this.counts.failed}}{{/if}}</i></div>
+            <div><span>{{t "pallet.ui.productimport.categories"}}</span><b>+{{this.f.num this.counts.categories}}</b></div>
+        </div>
+        {{#if this.result.rows.length}}
+            <div class="pk-scroll pk-result-rows pk-pedit-fit"><table class="pk-t pk-c"><thead><tr><th>{{t "pallet.ui.productimport.row"}}</th><th>{{t "pallet.ui.productimport.sku"}}</th><th>{{t "pallet.ui.productimport.skipped-because"}}</th></tr></thead><tbody>{{#each this.result.rows key="line" as |row|}}<tr><td class="pk-muted">{{row.line}}</td><td class="pk-mono">{{or row.sku "—"}}</td><td class="pk-fill" title={{row.reason}}>{{row.reason}}</td></tr>{{/each}}</tbody></table></div>
+        {{/if}}
+        <div class="pk-row pk-g8">
+            {{#if this.counts.failed}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.downloadErrors}}><PkIcon @name="download" />{{t "pallet.ui.productimport.download-skipped-rows"}}</button>{{/if}}
+            {{#if (and this.counts.created (not this.undone))}}<button type="button" class="pk-btn pk-sm" {{on "click" this.openCreated}}><PkIcon @name="external" />{{t "pallet.ui.productimport.open-created-products"}}</button>{{/if}}
+            <span class="pk-sp"></span>
+            {{#if (and this.brought (not this.undone))}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.undo}}><PkIcon @name="undo" />{{t "pallet.ui.productimport.undo-import"}}</button><span class="pk-meta">{{this.undoNote}}</span>{{/if}}
+        </div>
+        {{#if (and this.counts.created (not this.undone))}}<div class="pk-callout pk-info"><PkIcon @name="info" /><span>{{t "pallet.ui.productimport.next"}} <b>{{t "pallet.ui.productimport.count-new-products-have-no-stock" count=this.counts.created}}</b>. <button type="button" class="pk-lk" {{on "click" this.receive}}>{{t "pallet.ui.productimport.receive-them-on-a-purchase-order"}}</button>{{t "pallet.ui.productimport.or-record-opening-stock-with-adjust"}}</span></div>{{/if}}
+    {{else}}
+        <div class="pk-empty"><PkIcon @name="download" @size={{20}} /><b>{{t "pallet.ui.productimport.importing-count-rows" count=this.ready}}</b><span>{{t "pallet.ui.productimport.you-can-close-this-the-taskbar"}}</span></div>
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if (eq this.step 0)}}
+        <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productimport.cancel"}}</button><span class="pk-sp"></span>
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.session)}} {{on "click" this.toMap}}><PkIcon @name="chevron-right" />{{t "pallet.ui.productimport.next-map-columns"}}</button>
+    {{else if (eq this.step 1)}}
+        <button type="button" class="pk-btn" {{on "click" (fn this.go 0)}}>{{t "pallet.ui.productimport.back"}}</button><span class="pk-sp"></span>
+        {{#if this.unmapped}}<span class="pk-meta">{{t "pallet.ui.productimport.count-columns-need-a-choice" count=this.unmapped}}</span><button type="button" class="pk-lk" {{on "click" this.ignoreRest}}>{{t "pallet.ui.productimport.ignore-the-rest"}}</button>{{else if (not this.hasKey)}}<span class="pk-meta">{{t "pallet.ui.productimport.map-a-column-to-the-name"}}</span>{{/if}}
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canReview)}} {{on "click" this.toReview}}><PkIcon @name="chevron-right" />{{t "pallet.ui.productimport.next-review"}}</button>
+    {{else if (eq this.step 2)}}
+        <button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" (fn this.go 1)}}>{{t "pallet.ui.productimport.back"}}</button><span class="pk-sp"></span>
+        {{#if this.review.counts.error}}<label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.skipErrors}} {{on "change" (this.set "skipErrors")}} />{{t "pallet.ui.productimport.skip-the-count-error-rows" count=this.review.counts.error}}</label>{{/if}}
+        <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.canImport)}} {{on "click" this.import}}><PkIcon @name="check" />{{t "pallet.ui.productimport.import-count-rows" count=this.ready}}</button>
+    {{else}}
+        <span class="pk-sp"></span><button type="button" class="pk-btn pk-p" {{on "click" @cancel}}>{{t "pallet.ui.productimport.close"}}</button>
+    {{/if}}
+</footer>

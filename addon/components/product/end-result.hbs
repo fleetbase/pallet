@@ -1,0 +1,21 @@
+<PkHead @icon={{if this.refused.length "warning" "check"}} @tone={{if this.refused.length "pk-warn pk-toned" "pk-ok pk-toned"}} @title={{this.title}} @sub={{if this.refused.length (t "pallet.ui.productflows.bulk-delete-count-refused" count=this.refused.length) (t "pallet.ui.productflows.bulk-delete")}} @onClose={{@close}} />
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    {{#if this.archived}}<div class="pk-callout pk-info"><PkIcon @name="archive" />{{this.archiveNote}}</div>{{/if}}
+    <div class="pk-strip">
+        <div><span>{{t "pallet.ui.productflows.deleted"}}</span><b class="pk-t-ok">{{this.deleted}}</b><i>{{t "pallet.ui.productflows.restorable-for-30-days"}}</i></div>
+        <div><span>{{t "pallet.ui.productflows.refused"}}</span><b>{{this.refused.length}}</b><i>{{if this.refused.length (t "pallet.ui.productflows.nothing-about-them-changed") (t "pallet.ui.productflows.none")}}</i></div>
+    </div>
+    <div class="pk-scroll pk-result-rows pk-pedit-fit"><table class="pk-t">
+        <thead><tr><th>{{t "pallet.ui.productflows.product"}}</th><th>{{t "pallet.ui.productflows.sku"}}</th><th>{{t "pallet.ui.productflows.result"}}</th><th>{{t "pallet.ui.productflows.why"}}</th></tr></thead>
+        <tbody>{{#each this.rows key="uuid" as |row|}}<tr><td><span class="pk-row pk-g8"><span class="pk-tile pk-pedit-mini"><PkIcon @name="box" @size={{12}} /></span><b>{{row.name}}</b></span></td><td class="pk-mono">{{or row.sku "—"}}</td><td>{{#if row.isRefused}}<span class="pk-b pk-crit pk-dot">{{t "pallet.ui.productflows.refused"}}</span>{{else}}<span class="pk-b pk-neu">{{t "pallet.ui.productflows.deleted"}}</span>{{/if}}</td><td class="pk-fill" title={{row.reason}}>{{or row.reason "—"}}</td></tr>{{/each}}</tbody>
+    </table></div>
+    <span class="pk-hint">{{t "pallet.ui.productflows.each-product-is-checked-on-its"}}</span>
+</div>
+<footer class="pk-foot">
+    <button type="button" class="pk-btn" {{on "click" this.download}}><PkIcon @name="download" />{{t "pallet.ui.productflows.download-report"}}</button>
+    {{#if this.deleted}}<button type="button" class="pk-btn pk-ghost" {{on "click" this.seeDeleted}}>{{t "pallet.ui.productflows.deleted-products"}}</button>{{/if}}
+    <span class="pk-sp"></span>
+    {{#if (and this.refused.length (not this.archived))}}<button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.archive}}><PkIcon @name="archive" />{{this.archiveLabel}}</button>{{/if}}
+    <button type="button" class="pk-btn pk-p" data-autofocus {{on "click" @close}}>{{t "pallet.ui.productflows.done"}}</button>
+</footer>

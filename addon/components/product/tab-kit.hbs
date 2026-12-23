@@ -1,0 +1,85 @@
+<div class="pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.product.is_kit}}
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.components"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.count-of-most" count=this.rows.length most=this.most}}</span><span class="pk-sp"></span>{{#if this.rows.length}}<button type="button" class="pk-btn pk-sm" aria-pressed={{if this.isEditing "true" "false"}} {{on "click" this.toggleEdit}}>{{if this.isEditing (t "pallet.ui.producttabs.done") (t "pallet.ui.producttabs.edit-components")}}</button>{{/if}}</header>
+            <table class="pk-t pk-tight pk-ptab-kit">
+                <thead><tr><th></th><th class="pk-fill">{{t "pallet.ui.producttabs.component"}}</th><th>{{t "pallet.ui.producttabs.sku"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.qty-per-kit"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.available"}}</th><th class="pk-r">{{t "pallet.ui.producttabs.builds"}}</th><th>{{t "pallet.ui.producttabs.availability"}}</th><th>{{t "pallet.ui.producttabs.incoming"}}</th>{{#if this.isEditing}}<th></th>{{/if}}</tr></thead>
+                <tbody>
+                    {{#each this.rows key="id" as |row|}}
+                        <tr class="{{if row.isDragging 'pk-dim'}} {{if row.isOver 'pk-sel'}}" {{on "dragover" (fn this.passOver row)}} {{on "drop" (fn this.dropOn row)}}>
+                            <td><button type="button" class="pk-grip pk-ptab-grip" draggable="true" title={{t "pallet.ui.producttabs.drag-to-reorder-or-use-the"}} aria-label={{t "pallet.ui.producttabs.move-name" name=row.name}} {{on "dragstart" (fn this.grab row)}} {{on "dragend" this.letGo}} {{on "keydown" (fn this.nudge row)}}><PkIcon @name="grip" /></button></td>
+                            <td class="pk-fill pk-strong"><button type="button" class="pk-ptab-name" title={{row.name}} {{on "click" (fn this.openProduct row)}}><span class="pk-thumb pk-rowthumb"><PkIcon @name="box" /></span><span class="pk-ell">{{row.name}}</span></button></td>
+                            <td class="pk-mono">{{or row.sku "—"}}</td>
+                            <td class="pk-r"><input placeholder="0" type="number" min="1" class="pk-in pk-num-in pk-ptab-per" aria-label={{t "pallet.ui.producttabs.quantity-of-name-per-kit" name=row.name}} value={{row.quantity}} disabled={{this.busy}} {{on "change" (fn this.setQuantity row)}} /></td>
+                            <td class="pk-r">{{this.f.num row.available}}</td><td class="pk-r pk-strong">{{this.f.num row.builds}}</td><td><span class="pk-b pk-dot {{row.state.tone}}">{{row.state.text}}</span></td>
+                            <td>{{#if row.incoming}}<button type="button" class="pk-lk pk-mono" title={{t "pallet.ui.producttabs.count-on-the-way" count=(this.f.num row.incoming.units)}} {{on "click" (fn this.openRoute "orders.purchase-orders.details" row.incoming.order_id)}}>{{row.incoming.order}}</button>{{else}}—{{/if}}</td>
+                            {{#if this.isEditing}}<td class="pk-r"><button type="button" class="pk-ib" title={{t "pallet.ui.producttabs.remove"}} aria-label={{t "pallet.ui.producttabs.remove-name" name=row.name}} disabled={{this.busy}} {{on "click" (fn this.remove row)}}><PkIcon @name="trash" /></button></td>{{/if}}
+                        </tr>
+                    {{else}}
+                        <tr><td colspan="8" class="pk-muted">{{if this.kit (t "pallet.ui.producttabs.no-components-yet-add-the-products") (t "pallet.ui.producttabs.reading")}}</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+            <div class="pk-cardnote pk-row">
+                {{#if this.canAdd}}
+                    <div class="pk-ptab-addpart"><PkPick @endpoint="products" @icon="search" @meta={{this.skuOf}} @onPick={{this.add}} @placeholder={{t "pallet.ui.producttabs.add-a-component"}} /></div>
+                    <span class="pk-hint">{{t "pallet.ui.producttabs.a-kit-cant-contain-itself-or"}}</span>
+                {{else}}
+                    <span class="pk-hint">{{t "pallet.ui.producttabs.a-kit-holds-at-most-most" most=this.most}}</span>
+                {{/if}}
+            </div>
+            {{#if this.rows.length}}<p class="pk-hint pk-cardnote">{{this.limit}}</p>{{/if}}
+        </section>
+        <div class="pk-ptab-wide">
+            <div class="pk-col pk-g14">
+                <section class="pk-card">
+                    <header class="pk-ch"><b>{{t "pallet.ui.producttabs.kit-stock"}}</b><span class="pk-meta">{{t "pallet.ui.producttabs.how-this-kit-is-stocked"}}</span></header>
+                    <div class="pk-strip pk-flush">{{#each this.strip as |figure|}}<div><span>{{figure.label}}</span><b>{{this.f.num figure.value}}</b><i title={{figure.note}}>{{figure.note}}</i></div>{{/each}}</div>
+                    <div class="pk-pad pk-row">
+                        <button type="button" class="pk-btn pk-sm" disabled={{not this.canBuild}} {{on "click" (fn this.build "assemble")}}><PkIcon @name="kit" />{{t "pallet.ui.producttabs.assemble-kits"}}</button>
+                        <button type="button" class="pk-btn pk-sm" disabled={{not this.canTakeApart}} {{on "click" (fn this.build "disassemble")}}>{{t "pallet.ui.producttabs.disassemble"}}</button>
+                        <span class="pk-hint">{{t "pallet.ui.producttabs.assembling-uses-up-components-and-adds"}}</span>
+                    </div>
+                </section>
+                <section class="pk-card">
+                    <header class="pk-ch"><b>{{t "pallet.ui.producttabs.used-in-other-kits"}}</b></header>
+                    {{#each this.kit.uses key="id" as |row|}}
+                        <div class="pk-keyrow"><button type="button" class="pk-lk pk-ell pk-grow pk-ptab-left" {{on "click" (fn this.openRoute "catalog.products.index.details" row.id)}}>{{row.name}}</button><span class="pk-meta">{{t "pallet.ui.producttabs.count-per-kit" count=row.quantity}}</span></div>
+                    {{else}}
+                        <p class="pk-pad pk-muted pk-para">{{t "pallet.ui.producttabs.name-is-not-a-component-of" name=this.product.name}}</p>
+                    {{/each}}
+                </section>
+            </div>
+            <div class="pk-col pk-g14">
+                <section class="pk-card">
+                    <header class="pk-ch"><b>{{t "pallet.ui.producttabs.kit-rules"}}</b></header>
+                    {{#each this.rules key="key" as |row|}}
+                        <div class="pk-keyrow"><div class="pk-col pk-grow"><b>{{row.label}}</b><span class="pk-meta">{{row.note}}</span></div><button type="button" class="pk-tg {{if row.isOn 'pk-on'}}" role="switch" aria-checked={{if row.isOn "true" "false"}} aria-label={{row.label}} disabled={{not this.kit}} {{on "click" (fn this.toggleRule row)}}></button></div>
+                    {{/each}}
+                    <div class="pk-keyrow"><div class="pk-col pk-grow"><b>{{t "pallet.ui.producttabs.price"}}</b><span class="pk-meta">{{this.priceNote}}</span></div><span class="pk-b pk-neu">{{t "pallet.ui.producttabs.own"}}</span></div>
+                </section>
+                {{#if this.product.variant_count}}
+                    <section class="pk-card">
+                        <header class="pk-ch"><b>{{t "pallet.ui.producttabs.variants-and-kits"}}</b></header>
+                        <p class="pk-hint pk-pad">{{t "pallet.ui.producttabs.the-components-are-the-same-for" count=this.product.variant_count}}</p>
+                    </section>
+                {{/if}}
+            </div>
+        </div>
+    {{else}}
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.this-product-is-not-a-kit"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-p pk-sm" disabled={{or @doc.isArchived this.kit.blockers.length}} {{on "click" @doc.convert}}><PkIcon @name="kit" />{{t "pallet.ui.producttabs.convert-to-kit"}}</button></header>
+            <p class="pk-pad pk-para">{{t "pallet.ui.producttabs.a-kit-is-sold-as-one"}}</p>
+            {{#each this.kit.blockers as |blocker|}}<div class="pk-keyrow"><PkIcon @name="warning" /><span class="pk-grow">{{blocker.message}}</span></div>{{/each}}
+        </section>
+        <section class="pk-card">
+            <header class="pk-ch"><b>{{t "pallet.ui.producttabs.used-in-other-kits"}}</b></header>
+            {{#each this.kit.uses key="id" as |row|}}
+                <div class="pk-keyrow"><button type="button" class="pk-lk pk-ell pk-grow pk-ptab-left" {{on "click" (fn this.openRoute "catalog.products.index.details" row.id)}}>{{row.name}}</button><span class="pk-meta">{{t "pallet.ui.producttabs.count-per-kit" count=row.quantity}}</span></div>
+            {{else}}
+                <p class="pk-pad pk-muted pk-para">{{#if this.kit}}{{t "pallet.ui.producttabs.name-is-not-a-component-of" name=this.product.name}}{{else}}{{t "pallet.ui.producttabs.reading"}}{{/if}}</p>
+            {{/each}}
+        </section>
+    {{/if}}
+</div>

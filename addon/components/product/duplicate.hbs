@@ -1,0 +1,28 @@
+<PkHead @icon="copy" @title={{t "pallet.ui.productflows.duplicate-name" name=this.product.name}} @sub={{t "pallet.ui.productflows.makes-a-new-product-from-this"}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    <div class="pk-fields">
+        <label class="pk-fld"><span>{{t "pallet.ui.productflows.name"}} <b class="pk-t-crit">*</b></span><input placeholder={{t "pallet.ui.hints.name-of-the-copy"}} class="pk-in" data-autofocus value={{this.draft.name}} {{on "input" (this.bind "draft" "name")}} /></label>
+        <div class="pk-fld"><span>{{t "pallet.ui.productflows.sku"}} <b class="pk-t-crit">*</b></span>
+            <span class="pk-in {{if this.answer (if this.answer.available 'pk-good' 'pk-bad')}}"><input placeholder={{t "pallet.ui.hints.leave-empty-to-make-one"}} aria-label={{t "pallet.ui.productflows.sku"}} value={{this.draft.sku}} {{on "input" (this.bind "draft" "sku")}} />{{#if this.answer.available}}<span class="pk-u pk-t-ok pk-pedit-good">{{t "pallet.ui.productflows.available-2"}}<PkIcon @name="check" @size={{11}} /></span>{{/if}}</span>
+            {{#if (and this.answer (not this.answer.available))}}<span class="pk-err">{{t "pallet.ui.productflows.used-by-name" name=this.answer.used_by.name}}{{#if this.answer.suggestion}} · <button type="button" class="pk-lk" {{on "click" this.useSku}}>{{t "pallet.ui.productflows.use-sku" sku=this.answer.suggestion}}</button>{{/if}}</span>{{else if this.series}}<span class="pk-hint">{{this.series}}</span>{{/if}}
+        </div>
+    </div>
+    {{#if this.source}}
+        <div class="pk-pedit-choices"><b>{{t "pallet.ui.productflows.copy"}}</b>{{#each this.parts key="id" as |part|}}<label class={{if part.isOff "pk-pedit-off"}}><input type="checkbox" class="pk-cb" checked={{part.isOn}} disabled={{part.isOff}} {{on "change" (fn this.toggle part.id)}} />{{part.name}}{{#if part.note}}<span class="pk-meta pk-ell">{{part.note}}</span>{{/if}}</label>{{/each}}</div>
+        <div class="pk-callout pk-neu"><PkIcon @name="info" /><span><b>{{t "pallet.ui.productflows.never-copied"}}</b> {{t "pallet.ui.productflows.stock-lots-movements-reservations-barcode-must"}}</span></div>
+        <div class="pk-row pk-g16">
+            <label class="pk-row pk-g8"><input type="radio" name="copy-status" class="pk-rd" checked={{eq this.draft.status "draft"}} {{on "change" (fn this.setStatus "draft")}} />{{t "pallet.ui.productflows.start-as-draft"}}</label>
+            <label class="pk-row pk-g8"><input type="radio" name="copy-status" class="pk-rd" checked={{eq this.draft.status "active"}} {{on "change" (fn this.setStatus "active")}} />{{t "pallet.ui.productflows.active"}}</label>
+            <span class="pk-sp"></span>
+            <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.draft.open}} {{on "change" (this.bind "draft" "open")}} />{{t "pallet.ui.productflows.open-it-in-edit"}}</label>
+        </div>
+    {{else if (not this.loadError)}}
+        {{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productflows.cancel"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.save}}><PkIcon @name="copy" />{{t "pallet.ui.productflows.duplicate"}}</button>
+</footer>

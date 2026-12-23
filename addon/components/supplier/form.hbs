@@ -1,52 +1,25 @@
-<div class="form-wrapper" ...attributes>
-    <ContentPanel @title={{t "supplier.sections.details"}} @open={{true}} @wrapperClass="bordered-top">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs no-input-group-padding">
-            <InputGroup @name={{t "common.name"}} @wrapperClass="col-span-2">
-                <Input @value={{@resource.name}} @type="text" class="w-full form-input" placeholder={{t "supplier.fields.name"}} disabled={{cannot-write @resource}} />
-            </InputGroup>
-            <InputGroup @name={{t "common.email"}}>
-                <Input @value={{@resource.email}} @type="email" class="w-full form-input" placeholder={{t "common.email"}} disabled={{cannot-write @resource}} />
-            </InputGroup>
-            <InputGroup @name={{t "common.phone"}}>
-                <PhoneInput @value={{@resource.phone}} class="form-input w-full" disabled={{cannot-write @resource}} />
-            </InputGroup>
-            <InputGroup @name={{t "supplier.fields.type"}}>
-                <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                    <PowerSelect
-                        @options={{this.typeOptions}}
-                        @selected={{find-by "value" @resource.type this.typeOptions}}
-                        @onChange={{set-model-attr @resource "type"}}
-                        @placeholder={{t "supplier.fields.select-type"}}
-                        @triggerClass="form-select form-input"
-                        @disabled={{cannot-write @resource}}
-                        as |option|
-                    >
-                        {{option.label}}
-                    </PowerSelect>
-                </div>
-            </InputGroup>
-            <InputGroup @name={{t "common.status"}}>
-                <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                    <PowerSelect
-                        @options={{this.statusOptions}}
-                        @selected={{find-by "value" @resource.status this.statusOptions}}
-                        @onChange={{set-model-attr @resource "status"}}
-                        @placeholder={{t "common.select-status"}}
-                        @triggerClass="form-select form-input"
-                        @disabled={{cannot-write @resource}}
-                        as |option|
-                    >
-                        {{option.label}}
-                    </PowerSelect>
-                </div>
-            </InputGroup>
-            <InputGroup @name={{t "common.description"}} @wrapperClass="col-span-2">
-                <Textarea @value={{@resource.description}} class="w-full form-input" placeholder={{t "common.description"}} disabled={{cannot-write @resource}} />
-            </InputGroup>
-        </div>
-    </ContentPanel>
-    <CustomField::Yield @subject={{@resource}} @wrapperClass="bordered-top" />
-    <ContentPanel @title={{t "common.metadata"}} @open={{true}} @wrapperClass="bordered-top">
-        <MetadataEditor @value={{@resource.meta}} @onChange={{fn (mut @resource.meta)}} />
-    </ContentPanel>
-</div>
+{{#let @form as |typed|}}
+    {{#if @doc.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{@doc.error}}</span></div>{{/if}}
+    <section class="pk-card pk-pad"><div class="pk-sec">{{t "pallet.ui.suppliers.terms"}}</div><Supplier::FormTerms @form={{typed}} /></section>
+    {{#if typed.effects.length}}
+        <section class="pk-card pk-pad pk-sup-effects"><div class="pk-sec">{{t "pallet.ui.suppliers.what-these-changes-do"}}</div>
+            <ul>{{#each typed.effects key="text" as |effect|}}<li><PkIcon @name={{effect.icon}} @size={{13}} /><span>{{effect.text}}</span></li>{{/each}}</ul></section>
+    {{/if}}
+    <section class="pk-card pk-pad"><div class="pk-sec">{{t "pallet.ui.suppliers.status"}}</div>
+        <div class="pk-fields pk-3">
+            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.status"}}</span><select class="pk-in" {{on "change" (typed.type "status")}}>{{#each typed.statuses key="id" as |status|}}<option value={{status.id}} selected={{eq status.id typed.draft.status}}>{{status.name}}</option>{{/each}}</select></label>
+            <div class="pk-fld"><span>{{t "pallet.ui.suppliers.preferred-for"}}</span>
+                <PkMenu @class="pk-in pk-sup-pref" @label={{t "pallet.ui.suppliers.preferred-for"}}><:button><span class="pk-grow">{{this.preferredText}}</span><PkIcon @name="chevron-down" @size={{12}} /></:button><:default>
+                    {{#each typed.preferredRows key="product_uuid" as |row|}}<label class="pk-mi"><input type="checkbox" class="pk-cb" checked={{row.isOn}} {{on "change" (fn typed.flipPreferred row)}} /><span class="pk-ell">{{row.name}}</span><span class="pk-end pk-meta">{{row.sku}}</span></label>{{else}}<p class="pk-pad pk-muted">{{t "pallet.ui.suppliers.it-supplies-no-products-yet-add"}}</p>{{/each}}
+                </:default></PkMenu></div>
+            <label class="pk-fld"><span>{{t "pallet.ui.suppliers.hold-reason"}}</span><input type="text" class="pk-in" maxlength="200" disabled={{not-eq typed.draft.status "on_hold"}} value={{typed.draft.hold_reason}} placeholder={{t "pallet.ui.suppliers.only-when-on-hold"}} {{on "input" (typed.type "hold_reason")}} /></label>
+        </div></section>
+    <section class="pk-card pk-pad"><div class="pk-sec">{{t "pallet.ui.suppliers.identity"}}</div><Supplier::FormIdentity @form={{typed}} /></section>
+    <section class="pk-card pk-pad"><div class="pk-sec">{{t "pallet.ui.suppliers.address"}}</div><Supplier::FormAddress @form={{typed}} /></section>
+    <section class="pk-card pk-pad"><div class="pk-sec">{{t "pallet.ui.suppliers.receiving"}}</div><Supplier::FormReceiving @form={{typed}} /></section>
+    <section class="pk-card pk-pad"><label class="pk-fld"><span>{{t "pallet.ui.suppliers.notes"}}</span><textarea placeholder={{t "pallet.ui.hints.only-your-team-sees-this"}} class="pk-in" rows="3" maxlength="2000" value={{typed.draft.notes}} {{on "input" (typed.type "notes")}}></textarea></label></section>
+    <section class="pk-card pk-pad pk-sup-danger"><b>{{t "pallet.ui.suppliers.danger-zone"}}</b>
+        {{#if (eq this.record.status "active")}}<button type="button" class="pk-btn pk-sm" {{on "click" this.hold}}><PkIcon @name="ban" />{{t "pallet.ui.suppliers.put-on-hold"}}</button>{{/if}}
+        {{#if (not-eq this.record.status "archived")}}<button type="button" class="pk-btn pk-sm" disabled={{this.record.archive_refusal}} {{on "click" this.archive}}><PkIcon @name="archive" />{{t "pallet.ui.suppliers.archive"}}</button>{{/if}}
+        <span class="pk-meta">{{#if this.record.archive_refusal}}{{this.record.archive_refusal}}{{else}}{{t "pallet.ui.suppliers.archive-is-refused-while-pos-are"}}{{/if}}</span></section>
+{{/let}}

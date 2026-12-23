@@ -1,0 +1,22 @@
+<PkHead @icon="calendar" @title={{t "pallet.ui.counts.count-programme"}} @sub={{t "pallet.ui.counts.products-are-classed-by-the-value"}} @onClose={{@cancel}}><span class="pk-b pk-dot {{if this.draft.on 'pk-ok' 'pk-neu'}}">{{if this.draft.on (t "pallet.ui.counts.on") (t "pallet.ui.counts.off")}}</span></PkHead>
+<div class="pk-flow-body">
+    {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div>{{/if}}
+    <section class="pk-card">
+        <div class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.counts.plan-counts-by-themselves"}}</b><span class="pk-meta">{{t "pallet.ui.counts.each-night-for-what-is-due"}}</span></span><button type="button" class="pk-tg {{if this.draft.on 'pk-on'}}" role="switch" aria-checked={{if this.draft.on "true" "false"}} aria-label={{t "pallet.ui.counts.plan-counts-by-themselves"}} {{on "click" (fn this.flip "on")}}></button></div>
+        <label class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.counts.how-far-ahead"}}</b><span class="pk-meta">{{t "pallet.ui.counts.a-count-is-made-this-many"}}</span></span><span class="pk-in pk-ctl-unit"><input placeholder="0" type="number" min="0" max="30" value={{this.draft.lead_days}} {{on "input" (this.bind "draft" "lead_days" "int")}} /><span class="pk-u">{{t "pallet.ui.counts.days"}}</span></span></label>
+    </section>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.counts.how-often"}}</b></div>
+        {{#each this.classes key="class" as |row|}}<label class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.counts.class-name" name=row.class}}</b><span class="pk-meta">{{row.note}} · {{t "pallet.ui.counts.n-products-now" n=row.products}}</span></span><span class="pk-in pk-ctl-unit"><input placeholder="0" type="number" min="1" max="1095" value={{row.days}} {{on "input" (this.bind "draft" row.class "int")}} /><span class="pk-u">{{t "pallet.ui.counts.days"}}</span></span></label>{{/each}}
+    </section>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.counts.warehouses"}}</b><span class="pk-meta">{{t "pallet.ui.counts.none-chosen-means-every-warehouse-that"}}</span></div>
+        {{#each this.places key="uuid" as |row|}}<label class="pk-ctl-rule"><span>{{row.name}}</span><input type="checkbox" class="pk-cb" checked={{row.isOn}} {{on "change" (fn this.flipPlace row)}} /></label>{{/each}}
+    </section>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.counts.rules-for-these-counts"}}</b></div>
+        <div class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.counts.blind-count"}}</b><span class="pk-meta">{{t "pallet.ui.counts.counters-never-see-the-expected-quantity"}}</span></span><button type="button" class="pk-tg {{if this.draft.blind 'pk-on'}}" role="switch" aria-checked={{if this.draft.blind "true" "false"}} aria-label={{t "pallet.ui.counts.blind-count"}} {{on "click" (fn this.flip "blind")}}></button></div>
+        <div class="pk-ctl-rule"><span class="pk-col"><b>{{t "pallet.ui.counts.freeze-locations-while-counting"}}</b><span class="pk-meta">{{t "pallet.ui.counts.picks-and-put-away-wait-receipts"}}</span></span><button type="button" class="pk-tg {{if this.draft.freeze 'pk-on'}}" role="switch" aria-checked={{if this.draft.freeze "true" "false"}} aria-label={{t "pallet.ui.counts.freeze-locations-while-counting"}} {{on "click" (fn this.flip "freeze")}}></button></div>
+    </section>
+</div>
+<footer class="pk-foot"><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.counts.cancel"}}</button><span class="pk-sp"></span><button type="button" class="pk-btn pk-p" disabled={{this.busy}} {{on "click" this.save}}><PkIcon @name="check" />{{t "pallet.ui.counts.save-programme"}}</button></footer>

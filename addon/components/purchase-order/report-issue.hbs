@@ -1,0 +1,15 @@
+<PkHead @icon="warning" @title={{t "pallet.ui.receiving.add-a-discrepancy"}} @sub={{this.order.number}} @onClose={{@cancel}} />
+<form {{on "submit" this.save}}>
+    <div class="pk-flow-body pk-col pk-g14">
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.receiving.what-is-wrong"}}</span><select class="pk-in" data-autofocus {{on "change" (this.bind "draft" "type")}}>{{#each this.types key="id" as |type|}}<option value={{type.id}} selected={{eq type.id this.draft.type}}>{{type.name}}</option>{{/each}}</select></label>
+        <label class="pk-fld"><span>{{t "pallet.ui.receiving.line"}} <em>*</em></span><select class="pk-in" {{on "change" this.chooseLine}}><option value="" selected={{not this.draft.item}}>{{t "pallet.ui.receiving.choose-a-line"}}</option>{{#each this.order.lines key="uuid" as |line|}}<option value={{line.uuid}} selected={{eq line.uuid this.draft.item}}>{{line.name}}</option>{{/each}}</select></label>
+        <div class="pk-fields">
+            <label class="pk-fld"><span>{{t "pallet.ui.receiving.units"}} <em>*</em></span><input placeholder="0" type="number" min="1" step="1" class="pk-in" value={{this.draft.quantity}} {{on "input" (this.bind "draft" "quantity")}} /></label>
+            {{#if (eq this.draft.type "price")}}<label class="pk-fld"><span>{{t "pallet.ui.receiving.price-on-the-bill-symbol" symbol=(this.f.symbol this.order.currency)}} <em>*</em></span><PkMoney @value={{this.draft.billed}} @currency={{this.order.currency}} @onChange={{this.setter "draft" "billed"}} />{{#if this.line}}<span class="pk-hint">{{t "pallet.ui.receiving.ordered-at-price" price=(this.f.money this.line.unit_cost this.order.currency)}}</span>{{/if}}</label>{{/if}}
+        </div>
+        <label class="pk-fld"><span>{{t "pallet.ui.receiving.reason"}}</span><input placeholder={{t "pallet.ui.hints.what-does-not-match"}} class="pk-in" maxlength="500" list="pk-rcv-reasons" value={{this.draft.reason}} {{on "input" (this.bind "draft" "reason")}} /></label>
+        <datalist id="pk-rcv-reasons">{{#each @args.reasons as |reason|}}<option value={{reason}}></option>{{/each}}</datalist>
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.receiving.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}}><PkIcon @name="check" />{{t "pallet.ui.receiving.add-discrepancy"}}</button></footer>
+</form>

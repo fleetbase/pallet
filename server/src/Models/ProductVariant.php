@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string                                                  $name
  * @property ?string                                                  $sku
  * @property ?string                                                  $barcode
+ * @property ?string                                                  $photo_uuid
  * @property ?array                                                   $option_values
  * @property ?string                                                  $currency
  * @property ?string                                                  $unit_cost
@@ -74,6 +75,7 @@ class ProductVariant extends Model
         'name',
         'sku',
         'barcode',
+        'photo_uuid',
         'option_values',
         'currency',
         'unit_cost',
@@ -119,6 +121,12 @@ class ProductVariant extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_uuid', 'uuid');
+    }
+
+    /** An image of its own. Without one it shows the product's. */
+    public function photo(): BelongsTo
+    {
+        return $this->belongsTo(\Fleetbase\Models\File::class, 'photo_uuid', 'uuid');
     }
 
     public function inventories(): HasMany

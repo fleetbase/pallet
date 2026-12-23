@@ -1,0 +1,39 @@
+<PkHead @icon="printer" @title={{t "pallet.ui.productflows.print-labels"}} @sub={{this.sub}} @onClose={{@cancel}}>{{#if (and (not this.isMany) this.first.sku)}}<span class="pk-b pk-neu pk-mono">{{this.first.sku}}</span>{{/if}}</PkHead>
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.lines}}
+        <div class="pk-pedit-labels">
+            <div class="pk-col pk-g14">
+                <div class="pk-fields">
+                    <label class="pk-fld"><span>{{t "pallet.ui.productflows.template"}}</span><select class="pk-in" {{on "change" (this.set "template")}}>{{#each this.templates key="id" as |size|}}<option value={{size.id}} selected={{eq size.id this.template}}>{{size.name}}</option>{{/each}}</select></label>
+                    <Warehouse::PrintTo @kind="product" @size={{this.size}} @labels={{this.zpl}} @count={{this.total}} @fileName={{this.fileName}} @disabled={{or this.busy (not this.total) this.isTooMany}} @onSent={{this.sentTo}} />
+                </div>
+                <div class="pk-pedit-choices"><b>{{t "pallet.ui.productflows.how-many"}}</b>{{#each this.ways key="id" as |way|}}<label><input type="radio" name="how" class="pk-rd" checked={{eq way.id this.how}} {{on "change" (fn this.setHow way.id)}} />{{way.name}}{{#if way.count}}<span class="pk-meta">· {{way.count}}</span>{{/if}}</label>{{/each}}</div>
+                <div class="pk-scroll pk-pedit-rows">
+                    <table class="pk-t pk-c pk-tight">
+                        <thead><tr>{{#if this.isMany}}<th>{{t "pallet.ui.productflows.product"}}</th>{{/if}}<th>{{t "pallet.ui.productflows.row"}}</th><th>{{t "pallet.ui.productflows.lot"}}</th><th class="pk-r">{{t "pallet.ui.productflows.labels"}}</th></tr></thead>
+                        <tbody>{{#each this.rows key="key" as |row|}}<tr>{{#if this.isMany}}<td title={{row.product.name}}><b>{{row.product.name}}</b></td>{{/if}}<td class="pk-fill" title={{row.place}}>{{row.place}}</td><td class={{if row.lot "pk-mono" "pk-muted"}} title={{row.lot}}>{{or row.lot (t "pallet.ui.productflows.no-lot")}}</td><td class="pk-r"><input placeholder="0" type="number" min="0" step="1" class="pk-in pk-num-in pk-pedit-count" aria-label={{t "pallet.ui.productflows.labels-for-place" place=row.place}} value={{row.count}} {{on "change" (fn this.setCount row)}} /></td></tr>{{/each}}</tbody>
+                    </table>
+                </div>
+                <div class="pk-fld"><span>{{t "pallet.ui.productflows.on-the-label"}}</span><div class="pk-row pk-wrap pk-g12">{{#each this.parts key="id" as |part|}}<label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{part.isOn}} {{on "change" (fn this.setPart part.id)}} />{{part.name}}</label>{{/each}}</div></div>
+                {{#if (and this.show.barcode this.uncoded.length)}}
+                    <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{#if this.isMany}}{{t "pallet.ui.productflows.count-products-have-no-barcode" count=this.uncoded.length}}{{else}}{{t "pallet.ui.productflows.no-barcode"}}{{/if}}</b> {{t "pallet.ui.productflows.the-label-prints-a-code-128"}} <button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" this.makeBarcodes}}>{{if this.isMany (t "pallet.ui.productflows.generate-ean-13-codes") (t "pallet.ui.productflows.generate-an-ean-13")}}</button> {{t "pallet.ui.productflows.to-print-a-retail-barcode"}}</span></div>
+                {{/if}}
+                {{#if this.unprintable}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{t "pallet.ui.productflows.a-label-has-no-sku-or"}}</div>{{/if}}
+                {{#if this.isTooMany}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{t "pallet.ui.productflows.that-is-over-count-labels-print" count=(this.f.num this.most)}}</div>{{/if}}
+            </div>
+            <div class="pk-col pk-g8">
+                <div class="pk-row pk-g8"><b>{{#if this.current}}{{t "pallet.ui.productflows.preview-now-of-count" now=this.place count=this.printed.length}}{{else}}{{t "pallet.ui.productflows.preview"}}{{/if}}</b><span class="pk-sp"></span>{{#if (gt this.printed.length 1)}}<button type="button" class="pk-ib" aria-label={{t "pallet.ui.productflows.previous-label"}} title={{t "pallet.ui.productflows.previous-label"}} {{on "click" (fn this.step -1)}}><PkIcon @name="chevron-left" /></button><button type="button" class="pk-ib" aria-label={{t "pallet.ui.productflows.next-label"}} title={{t "pallet.ui.productflows.next-label"}} {{on "click" (fn this.step 1)}}><PkIcon @name="chevron-right" /></button>{{/if}}</div>
+                <div class="pk-pedit-desk">{{#if this.drawing}}<div class="pk-lbl pk-pedit-paper" style={{this.paper}}>{{this.drawing}}</div>{{else}}<span class="pk-meta">{{t "pallet.ui.productflows.no-labels-yet-set-a-number"}}</span>{{/if}}</div>
+                <span class="pk-meta">{{t "pallet.ui.productflows.width-height-mm" width=this.size.width height=this.size.height}}</span>
+            </div>
+        </div>
+    {{else if (not this.loadError)}}
+        {{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productflows.cancel"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.total) this.isTooMany}} {{on "click" this.print}}><PkIcon @name="printer" />{{t "pallet.ui.productflows.print-count-labels" count=this.total}}</button>
+</footer>

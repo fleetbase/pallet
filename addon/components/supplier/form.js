@@ -1,14 +1,20 @@
-import Component from '@glimmer/component';
-import { tracked } from '@glimmer/tracking';
+import PkComponent from '../../utils/pk-component';
 
-export default class SupplierFormComponent extends Component {
-    @tracked typeOptions = [
-        { label: 'Manufacturer', value: 'manufacturer' },
-        { label: 'Distributor', value: 'distributor' },
-        { label: 'Wholesaler', value: 'wholesaler' },
-    ];
-    @tracked statusOptions = [
-        { label: 'Active', value: 'active' },
-        { label: 'Inactive', value: 'inactive' },
-    ];
+/** The fields of a supplier while its document is edited. What is typed lives in `@form`, so the document's save bar can read it. */
+export default class SupplierFormComponent extends PkComponent {
+    get form() {
+        return this.args.form;
+    }
+
+    get record() {
+        return this.args.form.record;
+    }
+
+    get preferredText() {
+        return this.intl.t('pallet.ui.suppliers.count-products', { count: this.form.draft.preferred.length });
+    }
+
+    hold = () => this.args.doc.sourcing.hold(this.record);
+
+    archive = () => this.args.doc.sourcing.archive(this.record);
 }

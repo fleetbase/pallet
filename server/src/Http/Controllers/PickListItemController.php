@@ -112,6 +112,33 @@ class PickListItemController extends PalletResourceController
         return new PickListItemResource($item->fresh(['product', 'variant', 'inventory', 'binLocation']));
     }
 
+    /**
+     * Short pick: fewer than requested (or none) with the reason. "Not at location"
+     * is the one that means the stock record is wrong; the client offers a count there.
+     *
+     * POST pick-list-items/{id}/short { quantity_picked, reason }
+     */
+    public function markShort(Request $request, string $id)
+    {
+        $item   = PickListItem::where('company_uuid', session('company'))->where(fn ($where) => $where->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
+        $reason = $request->input('reason');
+        if (!in_array($reason, ['not_at_location', 'damaged', 'wrong_product', 'lot_expired', 'other'])) {
+            return response()->error('Say why it is short: not at location, damaged, wrong product, lot expired or other.', 422);
+        }
+        $picked = max(0, min((int) $request->input('quantity_picked', 0), (int) $item->quantity_requested));
+        if ($item->pickList?->status !== 'in_progress') {
+            return response()->error('Items can only be picked while the pick list is in progress.', 422);
+        }
+        $item->quantity_picked = $picked;
+        $item->status          = 'short';
+        $item->picked_at       = now();
+        $item->picked_by_uuid  = session('user');
+        $item->meta            = array_merge((array) $item->meta, ['short_reason' => $reason, 'short_by' => (int) $item->quantity_requested - $picked]);
+        $item->save();
+
+        return response()->json(['status' => 'short', 'picked' => $picked, 'short' => (int) $item->quantity_requested - $picked, 'reason' => $reason]);
+    }
+
     public function markPicked(Request $request, string $id)
     {
         $item           = $this->findItem($id);

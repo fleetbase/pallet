@@ -3,9 +3,10 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
+import { money } from '../../utils/pk-format';
 
 export default class WidgetPalletKpiTileComponent extends Component {
-    @service fetch;
+    @service palletDashboard;
     @service intl;
     @service hostRouter;
 
@@ -64,11 +65,8 @@ export default class WidgetPalletKpiTileComponent extends Component {
         const locale = this.intl.primaryLocale ?? 'en-us';
 
         if (this.metric.format === 'currency') {
-            return new Intl.NumberFormat(locale, {
-                style: 'currency',
-                currency: this.metric.currency ?? 'USD',
-                maximumFractionDigits: 0,
-            }).format(Number(value));
+            // kept in cents, like every amount in Pallet
+            return money(value, this.metric.currency);
         }
 
         return new Intl.NumberFormat(locale).format(Number(value));
@@ -79,12 +77,16 @@ export default class WidgetPalletKpiTileComponent extends Component {
     }
 
     get accentClass() {
-        return `pallet-kpi-accent-${this.args.accent ?? 'blue'}`;
+        const accent = this.args.accent ?? 'blue';
+        // A warning tile (red, orange, amber) that counts something is an alert: on the canvas it is
+        // tinted and outlined as the home dashboard's tiles are when their figure needs attention.
+        const alerting = ['red', 'orange', 'amber'].includes(accent) && Number(this.metric.value) > 0;
+        return `pallet-kpi-accent-${accent}${alerting ? ' is-alert' : ''}`;
     }
 
     @task *load() {
         try {
-            this.data = yield this.fetch.get('metrics/kpis', {}, { namespace: 'pallet/int/v1' });
+            this.data = yield this.palletDashboard.loadKpis();
             this.error = null;
         } catch (error) {
             this.error = error?.message ?? 'Unable to load KPI';

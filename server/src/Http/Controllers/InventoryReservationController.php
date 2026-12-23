@@ -73,6 +73,7 @@ class InventoryReservationController extends PalletResourceController
                     ->when($warehouseUuid, fn ($query) => $query->where('warehouse_uuid', $warehouseUuid))
                     ->whereIn('status', ['active', 'available'])
                     ->where('available_quantity', '>=', $quantity)
+                    ->tap(fn ($query) => \Fleetbase\Pallet\Support\Locations::allowing($query, 'picking'))
                     ->orderByRaw('CASE WHEN expiry_date_at IS NULL THEN 1 ELSE 0 END')
                     ->orderBy('expiry_date_at')
                     ->lockForUpdate()

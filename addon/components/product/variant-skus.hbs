@@ -1,0 +1,22 @@
+<PkHead @icon="tag" @title={{t "pallet.ui.variants.fill-sku-pattern"}} @sub={{@args.product.name}} @onClose={{@cancel}} />
+<form class="pk-contents" {{on "submit" this.save}}>
+    <div class="pk-flow-body">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+        <label class="pk-fld"><span>{{t "pallet.ui.variants.sku-pattern"}}</span><input placeholder="{sku}-{option}" class="pk-in pk-mono {{if this.strangers 'pk-bad'}}" data-autofocus value={{this.pattern}} {{on "input" this.setPattern}} /></label>
+        <div class="pk-row pk-wrap">{{#each this.chips as |chip|}}<button type="button" class="pk-chip pk-mono" {{on "click" (fn this.addPart chip)}}>{{chip}}</button>{{/each}}<span class="pk-sp"></span>
+            <div class="pk-seg" role="group" aria-label={{t "pallet.ui.variants.which-variants"}}><button type="button" class={{if (eq this.scope "empty") "pk-on"}} {{on "click" (fn this.setScope "empty")}}>{{t "pallet.ui.variants.only-without-a-sku"}}</button><button type="button" class={{if (eq this.scope "all") "pk-on"}} {{on "click" (fn this.setScope "all")}}>{{t "pallet.ui.variants.all-variants"}}</button></div>
+        </div>
+        {{#if this.strangers}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span>{{t "pallet.ui.variants.no-option-is-called-names" names=this.strangers}}</span></div>{{/if}}
+        <div class="pk-ptab-codes">
+            {{#each this.codes as |row|}}<label class="pk-row"><span class="pk-ell pk-grow" title={{row.option}}>{{row.value}}</span><input placeholder={{t "pallet.ui.hints.code"}} class="pk-in pk-mono" aria-label={{t "pallet.ui.variants.code-of-value" value=row.value}} value={{row.code}} {{on "change" (fn this.setCode row)}} /></label>{{/each}}
+        </div>
+        <table class="pk-t">
+            <thead><tr><th class="pk-fill">{{t "pallet.ui.variants.variant"}}</th><th>{{t "pallet.ui.variants.old"}}</th><th>{{t "pallet.ui.variants.new"}}</th><th></th></tr></thead>
+            <tbody>
+                {{#each this.rows key="uuid" as |row|}}<tr class={{if row.problem "pk-badrow" (if row.isSame "pk-dim")}}><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-mono pk-muted pk-ptab-cut" title={{row.from}}>{{or row.from "—"}}</td><td class="pk-mono">{{or row.sku "—"}}</td><td class="pk-ptab-cut" title={{row.problem.message}}>{{#if row.problem}}<span class="pk-t-crit">{{row.problem.message}}</span>{{else if row.isSame}}{{t "pallet.ui.variants.same"}}{{/if}}</td></tr>
+                {{else}}<tr><td colspan="4" class="pk-muted">{{t "pallet.ui.variants.every-variant-has-a-sku-choose"}}</td></tr>{{/each}}
+            </tbody>
+        </table>
+    </div>
+    <footer class="pk-foot"><span class="pk-hint">{{t "pallet.ui.variants.printed-labels-and-channels-keep-the"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.variants.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}}>{{#if (eq this.busy "save")}}{{t "pallet.ui.variants.saving"}}{{else}}{{t "pallet.ui.variants.write-count-skus" count=this.changes.length}}{{/if}}</button></footer>
+</form>

@@ -1,0 +1,37 @@
+{{#if (or this.error this.places.refusal)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.places.refusal}}</div>{{/if}}
+<div class="pk-doc-grid">
+    <div class="pk-ctl-stack">
+        <PkScan @warehouse={{this.record.to.uuid}} @onFound={{this.found}} @label={{t "pallet.ui.transfers.scan-to-receive"}} @autofocus={{true}} />
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.transfers.receive-at-warehouse" warehouse=this.record.to.name}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.asShipped}}>{{t "pallet.ui.transfers.receive-all-as-shipped"}}</button></div>
+            <div class="pk-ctl-wide"><table class="pk-t pk-c">
+                <thead><tr><th>#</th><th>{{t "pallet.ui.transfers.product"}}</th><th>{{t "pallet.ui.transfers.lot"}}</th><th class="pk-r">{{t "pallet.ui.transfers.shipped"}}</th><th class="pk-r">{{t "pallet.ui.transfers.received"}}</th><th class="pk-r">{{t "pallet.ui.transfers.damaged"}}</th><th class="pk-r">{{t "pallet.ui.transfers.difference"}}</th><th>{{t "pallet.ui.transfers.put-to"}}</th></tr></thead>
+                <tbody>{{#each this.lines key="uuid" as |line|}}<tr class={{if (eq line.uuid this.current) "pk-sel"}}>
+                    <td class="pk-muted">{{line.line}}</td><td class="pk-fill"><PkCell @cell={{hash text=line.product.name icon="box" photo=line.product.photo}} /></td><td>{{#if line.lot}}<span class="pk-chip pk-mono" title={{line.lot}}>{{line.lot}}</span>{{else}}<span class="pk-muted">—</span>{{/if}}</td><td class="pk-r">{{this.f.num line.waiting}}</td>
+                    <td class="pk-r"><input placeholder="0" type="number" min="0" step="1" class="pk-in pk-num-in pk-ctl-qty" aria-label={{t "pallet.ui.transfers.received"}} value={{line.received}} {{on "input" (fn this.type line "received")}} /></td>
+                    <td class="pk-r"><input placeholder="0" type="number" min="0" step="1" class="pk-in pk-num-in pk-ctl-qty {{if line.isWrong 'pk-bad'}}" aria-label={{t "pallet.ui.transfers.damaged"}} value={{line.damaged}} {{on "input" (fn this.type line "damaged")}} /></td>
+                    <td class="pk-r">{{#each line.parts as |part|}}<b class={{part.tone}}>{{part.text}}</b> {{else}}{{#if line.isCounted}}<PkIcon @name="check" @size={{13}} class="pk-t-ok" />{{else}}<span class="pk-muted">—</span>{{/if}}{{/each}}</td>
+                    <td><span class="pk-ctl-bin"><PkPick @endpoint="bin-locations" @params={{hash warehouse=this.record.to.uuid}} @label={{this.binName}} @value={{line.place}} @onPick={{fn this.place line}} @allowClear={{true}} @clearLabel={{t "pallet.ui.transfers.unbinned"}} @placeholder={{t "pallet.ui.transfers.unbinned"}} @name={{t "pallet.ui.transfers.put-to"}} /></span></td>
+                </tr>{{/each}}</tbody>
+            </table></div>
+        </section>
+        {{#if (and this.totals.received this.differences)}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{t "pallet.ui.transfers.n-lines-differ-from-what-shipped" n=this.differences}}</b> {{t "pallet.ui.transfers.you-can-receive-now-and-resolve"}}</span></div>{{/if}}
+        <div class="pk-fields">
+            <label class="pk-fld"><span>{{t "pallet.ui.transfers.seal-and-condition"}}</span><textarea placeholder={{t "pallet.ui.hints.seal-number-damage-anything-unusual"}} class="pk-in" rows="2" value={{this.condition}} {{on "input" (this.set "condition")}}></textarea></label>
+            <div class="pk-fld"><span>{{t "pallet.ui.transfers.photos"}}</span><div class="pk-row pk-wrap pk-g8">
+                {{#each this.kept key="uuid" as |photo|}}<img class="pk-ctl-photo" src={{photo.url}} alt={{photo.name}} />{{/each}}
+                {{#each this.photos key="url" as |photo|}}<button type="button" class="pk-ctl-photo" title={{t "pallet.ui.transfers.take-off"}} aria-label={{t "pallet.ui.transfers.take-off"}} {{on "click" (fn this.removePhoto photo)}}><img src={{photo.url}} alt={{photo.name}} /></button>{{/each}}
+                <label class="pk-drop pk-ctl-photo" title={{t "pallet.ui.transfers.add-photos"}}><PkIcon @name="image" /><input type="file" class="sr-only" multiple accept="image/jpeg,image/png" aria-label={{t "pallet.ui.transfers.add-photos"}} {{on "change" this.addPhotos}} /></label>
+            </div></div>
+        </div>
+    </div>
+    <div class="pk-ctl-stack">
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.summary"}}</b></div><div class="pk-pad pk-ctl-facts">{{#each this.facts key="name" as |fact|}}<div><span>{{fact.name}}</span><b class={{fact.tone}}>{{fact.value}}</b></div>{{/each}}</div></section>
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.what-receiving-writes"}}</b></div><div class="pk-pad pk-col pk-g8">
+            <span>{{t "pallet.ui.transfers.to-good-on-hand-at-the" to=this.record.to.name good=(this.f.signed this.totals.good)}}{{#if this.totals.damaged}}, {{t "pallet.ui.transfers.n-held-backplace" n=(this.f.num this.totals.damaged) place=(if this.places.damaged (concat " · " this.places.damaged.name) "")}}{{/if}}.</span>
+            <span>{{t "pallet.ui.transfers.in-transit-before-after" before=(this.f.num this.totals.shipped) after=(this.f.num this.totals.short)}}</span>
+            {{#if this.totals.over}}<span class="pk-muted">{{t "pallet.ui.transfers.the-n-over-are-received-and" n=(this.f.num this.totals.over)}}</span>{{/if}}
+        </div></section>
+        <section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.transfers.receiver"}}</b></div><div class="pk-pad pk-row pk-g8"><PkIcon @name="user" @size={{13}} /><b>{{this.currentUser.name}}</b><span class="pk-muted">· {{this.record.to.name}}</span></div></section>
+    </div>
+</div>

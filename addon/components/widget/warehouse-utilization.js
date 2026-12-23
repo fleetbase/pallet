@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
+import meterWidth from '../../utils/meter-width';
 
 export default class WidgetWarehouseUtilizationComponent extends Component {
     @service fetch;
@@ -19,14 +20,8 @@ export default class WidgetWarehouseUtilizationComponent extends Component {
     }
 
     get rows() {
-        return this.warehouses.map((warehouse) => {
-            const filled = Math.max(0, Math.min(10, Math.round(((warehouse.units ?? 0) / this.maxUnits) * 10)));
-            return {
-                ...warehouse,
-                filledSegments: Array.from({ length: filled }),
-                emptySegments: Array.from({ length: 10 - filled }),
-            };
-        });
+        const max = this.maxUnits;
+        return this.warehouses.map((warehouse) => ({ ...warehouse, meterStyle: meterWidth(warehouse.units ?? 0, max) }));
     }
 
     @task *load() {

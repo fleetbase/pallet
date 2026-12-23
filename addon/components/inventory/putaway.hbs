@@ -1,0 +1,85 @@
+<div class="pk pk-stk-put {{if @close 'is-sheet'}}" ...attributes>
+    {{#if @close}}<PkHead @icon="download" @title={{t "pallet.ui.moves.put-away"}} @sub={{this.row.warehouse}} @onClose={{@cancel}} />{{/if}}
+    {{#unless this.only}}
+        <aside class="pk-stk-queue">
+            <div class="pk-tabs" role="tablist">
+                <button type="button" role="tab" class={{unless this.house "pk-on"}} aria-selected={{if this.house "false" "true"}} {{on "click" (fn this.goHouse null)}}>{{t "pallet.ui.moves.all"}}</button>
+                {{#each this.houses key="uuid" as |house|}}<button type="button" role="tab" class={{if (eq house.uuid this.house) "pk-on"}} aria-selected={{if (eq house.uuid this.house) "true" "false"}} {{on "click" (fn this.goHouse house.uuid)}}><span class="pk-ell">{{house.name}}</span><i class="pk-cnt">{{house.waiting}}</i></button>{{/each}}
+            </div>
+            <div class="pk-stk-waiting">
+                <table class="pk-t pk-c pk-tight">
+                    <thead><tr><th scope="col">{{t "pallet.ui.moves.product"}}</th><th scope="col">{{t "pallet.ui.moves.lot"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.moves.qty"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.moves.waiting"}}</th></tr></thead>
+                    <tbody>
+                        {{! template-lint-disable no-invalid-interactive }}
+                        {{#each this.waiting key="uuid" as |row|}}<tr class="pk-click {{if (eq row.uuid this.row.uuid) 'pk-sel'}}" {{on "click" (fn this.choose row)}}><td class="pk-fill"><button type="button" class="pk-strong pk-ell" title={{row.product}}>{{row.product}}</button></td><td class="pk-mono">{{this.f.text row.lot}}</td><td class="pk-r">{{this.f.num row.quantity}}</td><td class="pk-r">{{t "pallet.ui.moves.days-d" days=row.days}}</td></tr>
+                        {{else}}<tr><td colspan="4" class="pk-muted">{{#if this.queue}}{{t "pallet.ui.moves.everything-has-a-location"}}{{else}}<span class="pk-sk"></span>{{/if}}</td></tr>{{/each}}
+                    </tbody>
+                </table>
+            </div>
+            <div class="pk-strip pk-flush pk-stk-tally"><div><span>{{t "pallet.ui.moves.waiting"}}</span><b>{{this.waiting.length}}</b></div><div><span>{{t "pallet.ui.moves.units"}}</span><b>{{this.f.num this.units}}</b></div><div><span>{{t "pallet.ui.moves.oldest"}}</span><b>{{t "pallet.ui.moves.days-d" days=this.oldest}}</b></div><div><span>{{t "pallet.ui.moves.today"}}</span><b>{{this.f.num this.queue.today.units}}</b></div></div>
+            <span class="pk-hint pk-pad">{{t "pallet.ui.moves.oldest-first-stock-without-a-location"}}</span>
+        </aside>
+    {{/unless}}
+    <div class="pk-stk-work pk-flow-body pk-col pk-g14">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+        {{#if this.done}}
+            <div class="pk-callout pk-ok"><PkIcon @name="check" /><span class="pk-grow"><b>{{t "pallet.ui.moves.put-away-count-name" count=(this.f.num this.done.moved) name=this.done.row.product}}</b> {{this.done.places}}</span><button type="button" class="pk-lk" {{on "click" this.print}}>{{t "pallet.ui.moves.print-labels"}}</button><button type="button" class="pk-btn pk-sm" {{on "click" this.undo}}><PkIcon @name="undo" />{{t "pallet.ui.moves.undo"}}</button></div>
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.moves.what-the-ledger-says"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.moves.on-hand-has-not-changed"}}</span></div>
+                <table class="pk-t pk-c pk-tight"><thead><tr><th scope="col">{{t "pallet.ui.moves.product"}}</th><th scope="col">{{t "pallet.ui.moves.location"}}</th><th scope="col">{{t "pallet.ui.moves.lot"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.moves.change"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.moves.balance"}}</th></tr></thead><tbody>{{#each this.done.ledger key="id" as |line|}}<tr><td class="pk-fill"><span class="pk-ell">{{line.product}}</span></td><td class="pk-mono">{{or line.location (t "pallet.ui.moves.unbinned")}}</td><td class="pk-mono">{{this.f.text line.lot}}</td><td class="pk-r">{{this.f.signed line.quantity}}</td><td class="pk-r">{{this.f.num line.balance "—"}}</td></tr>{{/each}}</tbody></table>
+            </section>
+        {{/if}}
+        {{#if this.row}}
+            <section class="pk-card pk-pad pk-row pk-wrap pk-g14">
+                <span class="pk-tile pk-sm"><PkIcon @name="box" /></span>
+                <div class="pk-col pk-grow"><b class="pk-ell">{{this.row.product}}{{#if this.row.variant}} · {{this.row.variant}}{{/if}}</b><span class="pk-meta pk-ell">{{#if this.row.sku}}<span class="pk-mono">{{this.row.sku}}</span> · {{/if}}{{#if this.row.lot}}<span class="pk-mono">{{this.row.lot}}</span> · {{/if}}{{or this.row.location (t "pallet.ui.moves.unbinned")}} · {{this.row.warehouse}}</span></div>
+                <label class="pk-row pk-g8">{{t "pallet.ui.moves.quantity"}}<input placeholder="0" type="number" min="1" max={{this.row.available}} step="1" class="pk-in pk-stk-num" value={{this.quantity}} {{did-insert this.setCount}} {{on "change" this.setQuantity}} /><span class="pk-meta">{{t "pallet.ui.moves.of-count" count=(this.f.num this.row.available)}}</span></label>
+            </section>
+            {{#if this.row.reserved}}<div class="pk-callout pk-info"><PkIcon @name="lock" /><span>{{t "pallet.ui.moves.count-more-are-reserved-and-stay" count=this.row.reserved}}</span></div>{{/if}}
+        {{/if}}
+        <form class="pk-col pk-g8" {{on "submit" this.submit}}>
+            <span class="pk-scanbox {{if this.refused 'pk-bad'}}"><PkIcon @name="scan" @size={{18}} /><input type="text" autocomplete="off" value={{this.code}} placeholder={{if this.row (t "pallet.ui.moves.scan-the-location") (t "pallet.ui.moves.scan-an-item-a-lot-or")}} aria-label={{if this.row (t "pallet.ui.moves.scan-the-location") (t "pallet.ui.moves.scan-an-item-a-lot-or")}} {{did-insert this.setScan}} {{on "input" (this.set "code")}} /><span class="pk-kbdh">Enter</span></span>
+            {{#unless this.only}}<span class="pk-row pk-g8 pk-meta"><span class="pk-kbdh">F2</span>{{t "pallet.ui.moves.type"}}<span class="pk-kbdh">Esc</span>{{t "pallet.ui.moves.clear"}}<span class="pk-kbdh">Q</span>{{t "pallet.ui.moves.quantity-2"}}</span>{{/unless}}
+        </form>
+        {{#if this.refused}}<div class="pk-callout pk-crit"><PkIcon @name="ban" /><span><b class="pk-mono">{{this.refused.name}}</b> · {{this.refused.message}}</span></div>{{/if}}
+        {{#if this.row}}
+            {{#if this.suggestion}}
+                <section class="pk-card pk-stk-best">
+                    <div class="pk-ch"><b>{{t "pallet.ui.moves.suggested"}}</b><span class="pk-b pk-ok">{{t "pallet.ui.moves.best-fit"}}</span></div>
+                    <div class="pk-row pk-wrap pk-pad pk-g14"><b class="pk-mono pk-stk-bin">{{this.suggestion.name}}</b><span class="pk-grow">{{#if this.suggestion.zone}}{{this.suggestion.zone}} · {{/if}}{{t "pallet.ui.moves.free-of-capacity-free" free=(this.f.num this.suggestion.free) capacity=(this.f.num this.suggestion.capacity)}}{{#if this.suggestion.why}} · {{this.suggestion.why}}{{/if}}</span><button type="button" class="pk-btn pk-p pk-sm" disabled={{this.busy}} {{on "click" (fn this.use this.suggestion)}}>{{t "pallet.ui.moves.use-it"}}</button></div>
+                </section>
+            {{/if}}
+            {{#if this.splits.length}}
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.moves.goes-to"}}</b><span class="pk-sp"></span><span class="pk-b {{if this.left 'pk-warn' 'pk-ok'}}">{{t "pallet.ui.moves.placed-of-count-placed" placed=(this.f.num this.placed) count=(this.f.num this.quantity)}}</span></div>
+                    <table class="pk-t pk-c pk-tight">
+                        <thead><tr><th scope="col">{{t "pallet.ui.moves.location"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.moves.free"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.moves.put-here"}}</th><th scope="col">{{t "pallet.ui.moves.full-after"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.moves.take-off"}}</span></th></tr></thead>
+                        <tbody>{{#each this.splits key="uuid" as |split|}}<tr><td class="pk-mono pk-strong">{{split.name}}</td><td class="pk-r">{{this.f.num split.free}}</td><td class="pk-r"><input placeholder="0" type="number" min="1" step="1" class="pk-in pk-stk-num" value={{split.quantity}} aria-label={{t "pallet.ui.moves.how-many-in-name" name=split.name}} {{on "change" (fn this.setSplit split)}} /></td><td><PkCell @cell={{hash bar=(this.fillOf split) barTone=(this.fillTone split) text=(this.f.pct (this.fillOf split))}} /></td><td class="pk-r"><button type="button" class="pk-ib" aria-label={{t "pallet.ui.moves.take-off"}} title={{t "pallet.ui.moves.take-off"}} {{on "click" (fn this.unplace split)}}><PkIcon @name="x" @size={{11}} /></button></td></tr>{{/each}}</tbody>
+                    </table>
+                </section>
+                {{#if this.left}}<span class="pk-hint">{{t "pallet.ui.moves.scan-another-location-for-the-other" count=(this.f.num this.left)}}</span>{{/if}}
+            {{/if}}
+            {{#each this.asks key="message" as |ask|}}<div class="pk-callout pk-warn"><PkIcon @name="warning" /><span class="pk-grow">{{ask.message}}</span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.allow ask)}}>{{t "pallet.ui.moves.allow"}}</button></div>{{/each}}
+            {{#if (and this.others.length this.left)}}
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.moves.other-locations"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.moves.same-warehouse-only"}}</span></div>
+                    <table class="pk-t pk-c pk-tight">
+                        <thead><tr><th scope="col">{{t "pallet.ui.moves.location"}}</th><th scope="col">{{t "pallet.ui.moves.zone"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.moves.free"}}</th><th scope="col">{{t "pallet.ui.moves.holds-now"}}</th><th scope="col">{{t "pallet.ui.moves.note"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.moves.use-it"}}</span></th></tr></thead>
+                        <tbody>{{#each this.others key="uuid" as |place|}}<tr><td class="pk-mono pk-strong">{{place.name}}</td><td class={{unless place.zone "pk-t-warn"}}>{{or place.zone (t "pallet.ui.moves.no-zone")}}</td><td class="pk-r">{{this.f.num place.free}}</td><td><span class="pk-ell pk-stk-cut">{{or place.holds (t "pallet.ui.moves.empty")}}</span></td><td class="pk-fill pk-muted"><span class="pk-ell" title={{place.but}}>{{place.but}}</span></td><td class="pk-r">{{#if place.usable}}<button type="button" class="pk-lk" {{on "click" (fn this.use place)}}>{{t "pallet.ui.moves.use-it"}}</button>{{/if}}</td></tr>{{/each}}</tbody>
+                    </table>
+                </section>
+            {{/if}}
+        {{else if this.upNext}}
+            <div class="pk-callout pk-info"><PkIcon @name="box" /><span class="pk-grow">{{t "pallet.ui.moves.next"}} <b>{{this.upNext.product}}</b> · {{this.f.num this.upNext.quantity}}</span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.skip this.upNext)}}>{{t "pallet.ui.moves.skip"}}</button><button type="button" class="pk-btn pk-sm pk-p" {{on "click" (fn this.choose this.upNext)}}>{{t "pallet.ui.moves.start"}}</button></div>
+        {{else if this.queue}}
+            <div class="pk-empty"><span class="pk-tile"><PkIcon @name="check" @size={{20}} /></span><b>{{t "pallet.ui.moves.nothing-left-to-put-away"}}</b><span>{{t "pallet.ui.moves.stock-shows-here-as-it-is"}}</span></div>
+        {{/if}}
+    </div>
+    {{#if (or this.row @close)}}
+        <footer class="pk-foot pk-stk-putfoot">
+            {{#if @close}}<button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.moves.cancel"}}</button>{{else}}<button type="button" class="pk-btn" {{on "click" this.clear}}>{{t "pallet.ui.moves.clear-2"}}</button>{{/if}}
+            <span class="pk-sp"></span>
+            <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.isReady)}} {{on "click" this.post}}><PkIcon @name="check" />{{#if this.splits.length}}{{t "pallet.ui.moves.put-away-count-in-places-locations" count=(this.f.num this.placed) places=this.splits.length}}{{else}}{{t "pallet.ui.moves.put-away"}}{{/if}}</button>
+        </footer>
+    {{/if}}
+</div>

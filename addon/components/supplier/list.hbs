@@ -1,0 +1,32 @@
+<PkList @list={{this}} @title={{t "pallet.ui.suppliers.suppliers"}} @searchPlaceholder={{t "pallet.ui.suppliers.search-name-code-email-sku"}} ...attributes>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.import}}><PkIcon @name="arrow-up" />{{t "pallet.ui.suppliers.import"}}</button>
+        <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="download" />{{t "pallet.ui.suppliers.export"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.suppliers.new-supplier"}}</button>
+    </:actions>
+    <:bulk><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="download" />{{t "pallet.ui.suppliers.export"}}</button></:bulk>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="external" @size={{13}} />{{t "pallet.ui.suppliers.open"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.edit row)}}><PkIcon @name="pencil" @size={{13}} />{{t "pallet.ui.suppliers.edit"}}</button>
+        <button type="button" class="pk-mi" disabled={{not (this.sourcing.canOrder row)}} {{on "click" (fn this.sourcing.newOrder row)}}><PkIcon @name="plus" @size={{13}} />{{t "pallet.ui.suppliers.new-po"}}</button>
+        <button type="button" class="pk-mi" {{on "click" (fn this.sourcing.importPrices row)}}><PkIcon @name="arrow-up" @size={{13}} />{{t "pallet.ui.suppliers.import-price-list"}}</button>
+        <hr />
+        {{#if (eq row.status "active")}}<button type="button" class="pk-mi" {{on "click" (fn this.sourcing.hold row)}}><PkIcon @name="ban" @size={{13}} />{{t "pallet.ui.suppliers.put-on-hold"}}</button>{{else}}<button type="button" class="pk-mi" {{on "click" (fn this.sourcing.activate row)}}><PkIcon @name="check" @size={{13}} />{{#if (eq row.status "archived")}}{{t "pallet.ui.suppliers.restore"}}{{else if (eq row.status "on_hold")}}{{t "pallet.ui.suppliers.take-off-hold"}}{{else}}{{t "pallet.ui.suppliers.make-active"}}{{/if}}</button>{{/if}}
+        {{#if (not-eq row.status "archived")}}<button type="button" class="pk-mi pk-crit" disabled={{row.open_orders}} {{on "click" (fn this.sourcing.archive row)}}><PkIcon @name="archive" @size={{13}} />{{t "pallet.ui.suppliers.archive"}}{{#if row.open_orders}}<span class="pk-end pk-meta">{{t "pallet.ui.suppliers.count-pos-are-open" count=row.open_orders}}</span>{{/if}}</button>{{/if}}
+    </:menu>
+    <:foot>
+        {{#if this.meta}}
+            <span>{{t "pallet.ui.suppliers.count-active" count=(this.f.num this.meta.active)}}</span>
+            {{#if this.openValue}}<span>{{t "pallet.ui.suppliers.open-value"}} <b class="pk-strong">{{this.openValue}}</b></span>{{/if}}
+            {{#unless (is-empty this.meta.on_time)}}<span>{{t "pallet.ui.suppliers.average-on-time"}} <b class="pk-strong">{{this.meta.on_time}}%</b></span>{{/unless}}
+        {{/if}}
+    </:foot>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="users" @size={{20}} /></span>
+            <b>{{t "pallet.ui.suppliers.no-suppliers-yet"}}</b>
+            <span>{{t "pallet.ui.suppliers.add-who-you-buy-from-or"}}</span>
+            <span class="pk-row pk-g8"><button type="button" class="pk-btn" {{on "click" this.import}}><PkIcon @name="arrow-up" />{{t "pallet.ui.suppliers.import"}}</button><button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.suppliers.new-supplier"}}</button></span>
+        </div>
+    </:empty>
+</PkList>

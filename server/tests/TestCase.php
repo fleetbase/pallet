@@ -67,6 +67,8 @@ abstract class TestCase extends TestbenchTestCase
 
         $permissionPath = InstalledVersions::getInstallPath('spatie/laravel-permission');
         $app['config']->set('permission', require $permissionPath . '/config/permission.php');
+        // as in the console: permission ids are text, and the stock models would read them as numbers
+        $app['config']->set('permission.models', ['permission' => \Fleetbase\Models\Permission::class, 'role' => \Fleetbase\Models\Role::class]);
 
         // model saves flush the response cache and log activity; keep both inert in tests
         $app['config']->set('responsecache.enabled', false);
@@ -86,6 +88,14 @@ abstract class TestCase extends TestbenchTestCase
         self::registerCoreExpansions();
 
         require __DIR__ . '/../src/routes.php';
+        // where carriers call: Fleetbase's own route, which the core provider loads in the console
+        require self::corePath('src/Carriers/routes.php');
+    }
+
+    /** A file of fleetbase/core-api, wherever it is installed. */
+    protected static function corePath(string $file): string
+    {
+        return dirname((new \ReflectionClass(\Fleetbase\Carriers\Carriers::class))->getFileName(), 3) . '/' . $file;
     }
 
     protected function setUp(): void
@@ -100,6 +110,8 @@ abstract class TestCase extends TestbenchTestCase
         foreach ((new PalletServiceProvider($this->app))->commands as $command) {
             $kernel->registerCommand($this->app->make($command));
         }
+        // as the provider does: what a carrier says about a booking reaches the shipment it is for
+        \Fleetbase\Carriers\Carriers::listen('pallet', fn (string $carrier, string $companyUuid, \Fleetbase\Carriers\Tracking $update) => \Fleetbase\Pallet\Support\CarrierTracking::push($carrier, $companyUuid, $update) !== null);
     }
 
     protected function defineDatabaseMigrations(): void
@@ -108,6 +120,8 @@ abstract class TestCase extends TestbenchTestCase
         $this->mapSpatialTypesForSqlite();
         $this->createCoreTableShims();
 
+        // carrier accounts are Fleetbase's own: the one core migration that runs on SQLite
+        $this->loadMigrationsFrom(self::corePath('migrations/2026_12_21_000001_create_carrier_accounts_table.php'));
         $this->loadMigrationsFrom(__DIR__ . '/../migrations');
     }
 
@@ -190,6 +204,7 @@ abstract class TestCase extends TestbenchTestCase
                 $table->increments('id');
                 $table->string('uuid', 191)->nullable()->index();
                 $table->string('public_id', 191)->nullable()->index();
+                $table->string('currency', 3)->nullable();
                 $table->string('name')->nullable();
                 $table->timestamps();
                 $table->softDeletes();
@@ -218,6 +233,7 @@ abstract class TestCase extends TestbenchTestCase
                 $table->string('type')->nullable();
                 $table->string('street1')->nullable();
                 $table->string('street2')->nullable();
+                $table->string('phone')->nullable();
                 $table->string('city')->nullable();
                 $table->string('province')->nullable();
                 $table->string('postal_code')->nullable();
@@ -248,6 +264,11 @@ abstract class TestCase extends TestbenchTestCase
                 $table->json('meta')->nullable();
                 $table->timestamps();
                 $table->softDeletes();
+            },
+            'settings' => function ($table) {
+                $table->increments('id');
+                $table->string('key')->nullable()->unique();
+                $table->json('value')->nullable();
             },
             'transactions' => function ($table) {
                 $table->increments('id');
@@ -310,6 +331,38 @@ abstract class TestCase extends TestbenchTestCase
                 $table->string('public_id', 191)->nullable()->index();
                 $table->string('company_uuid', 191)->nullable()->index();
                 $table->string('name')->nullable();
+                foreach (['parent_uuid', 'owner_uuid', 'owner_type', 'icon_file_uuid', 'internal_id', 'for', 'slug', 'icon', 'icon_color'] as $column) {
+                    $table->string($column, 191)->nullable();
+                }
+                foreach (['description', 'translations', 'tags', 'meta'] as $column) {
+                    $table->text($column)->nullable();
+                }
+                $table->boolean('core_category')->default(false);
+                $table->integer('order')->nullable();
+                $table->timestamps();
+                $table->softDeletes();
+            },
+            // A company's own product fields and their values (ProductFields).
+            'custom_fields' => function ($table) {
+                $table->increments('id');
+                foreach (['uuid', 'public_id', 'company_uuid', 'category_uuid', 'subject_uuid', 'subject_type', 'name', 'label', 'type', 'for', 'component'] as $column) {
+                    $table->string($column, 191)->nullable();
+                }
+                foreach (['options', 'default_value', 'validation_rules', 'meta', 'description', 'help_text'] as $column) {
+                    $table->text($column)->nullable();
+                }
+                $table->boolean('required')->default(false);
+                $table->boolean('editable')->default(true);
+                $table->integer('order')->nullable();
+                $table->timestamps();
+                $table->softDeletes();
+            },
+            'custom_field_values' => function ($table) {
+                $table->increments('id');
+                foreach (['uuid', 'public_id', 'company_uuid', 'custom_field_uuid', 'subject_uuid', 'subject_type', 'value_type'] as $column) {
+                    $table->string($column, 191)->nullable();
+                }
+                $table->text('value');
                 $table->timestamps();
                 $table->softDeletes();
             },

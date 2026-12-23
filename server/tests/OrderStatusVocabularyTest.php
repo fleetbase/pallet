@@ -67,10 +67,10 @@ test('every offered status has a translation, so no badge renders a raw value', 
     // literal string. The forms render {{t (concat "status." status)}}.
     $translations = file_get_contents(__DIR__ . '/../../translations/en-us.yaml');
 
-    preg_match('/^status:\n((?:  .*\n)+)/m', $translations, $matches);
+    preg_match('/^status:\n((?:\s+.*\n)+)/m', $translations, $matches);
     expect($matches)->not->toBeEmpty('no top-level `status:` block in the translations');
 
-    preg_match_all('/^  ([a-z-]+):/m', $matches[1], $keys);
+    preg_match_all('/^\s+([a-z-]+):/m', $matches[1], $keys);
     $defined = $keys[1];
 
     foreach (array_unique(array_merge(frontendOrderStatuses('sales'), frontendOrderStatuses('purchase'))) as $status) {

@@ -1,0 +1,27 @@
+<PkHead @icon="star" @title={{if this.warehouse (t "pallet.ui.warehouses.make-name-the-default" name=this.warehouse.name) (t "pallet.ui.warehouses.choose-the-default-warehouse")}} @sub={{if this.now (t "pallet.ui.warehouses.name-is-the-default-now" name=this.now.name) (t "pallet.ui.warehouses.what-uses-it-when-nobody-names")}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#unless @args.warehouse}}
+        <div class="pk-fld"><span>{{t "pallet.ui.warehouses.warehouse"}}</span><PkPick @name={{t "pallet.ui.warehouses.warehouse"}} @options={{this.choices}} @value={{this.warehouse}} @placeholder={{t "pallet.ui.warehouses.choose-an-active-warehouse"}} @onPick={{this.pick}} /></div>
+    {{/unless}}
+    {{#if this.info.refusal}}
+        <div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.info.refusal}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.edit}}>{{t "pallet.ui.warehouses.edit-it"}}</button></div>
+    {{else if this.info}}
+        {{#if this.isBare}}
+            <div class="pk-callout pk-warn"><PkIcon @name="warning" /><span><b>{{if this.info.zones (t "pallet.ui.warehouses.it-has-no-locations-yet") (t "pallet.ui.warehouses.it-has-no-zones-or-locations")}}</b> {{t "pallet.ui.warehouses.stock-received-here-by-default-lands"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.addLocations}}>{{t "pallet.ui.warehouses.add-locations"}}</button></div>
+        {{/if}}
+        <div class="pk-card">
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.warehouses.where"}}</th><th scope="col">{{t "pallet.ui.warehouses.today"}}</th><th scope="col">{{t "pallet.ui.warehouses.after"}}</th></tr></thead>
+                <tbody>{{#each this.rows key="what" as |row|}}<tr><td>{{row.what}}</td><td class="pk-muted">{{row.now}}</td><td class="pk-strong">{{row.after}}</td></tr>{{/each}}</tbody>
+            </table>
+        </div>
+        <PkSlot @resource="warehouse" @name="make-default" @subject={{this.warehouse}} @doc={{this}} />
+        <p class="pk-hint">{{t "pallet.ui.warehouses.orders-and-stock-already-recorded-stay"}}</p>
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.warehouses.cancel"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy (not this.info) this.info.refusal}} {{on "click" this.save}}>{{if this.now (t "pallet.ui.warehouses.replace-the-default") (t "pallet.ui.warehouses.make-default")}}</button>
+</footer>

@@ -1,0 +1,19 @@
+<div class="pk-row pk-wrap pk-g8">
+    {{#each this.kinds key="id" as |kind|}}<button type="button" class="pk-chip {{if (eq kind.id this.kind) 'pk-chip-on'}}" aria-pressed={{if (eq kind.id this.kind) "true" "false"}} {{on "click" (fn this.pick kind.id)}}>{{kind.label}} {{kind.count}}</button>{{/each}}
+    <span class="pk-sp"></span>
+    <button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.export}}><PkIcon @name="arrow-up" />{{t "pallet.ui.selling.export"}}</button>
+</div>
+{{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+<section class="pk-card">
+    <div class="pk-ch"><b>{{t "pallet.ui.selling.activity"}}</b><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.selling.audit-stock-sync-and-comments"}}</span></div>
+    {{#if this.events.length}}
+        <ol class="pk-so-events">{{#each this.events key="id" as |event|}}
+            <li><i class="pk-so-dot {{event.tone}}"><PkIcon @name={{event.icon}} @size={{12}} /></i><span class="pk-col"><b>{{event.title}}</b><span class="pk-meta">{{event.about}}</span>{{#if event.text}}<span class="pk-so-text">{{event.text}}</span>{{/if}}{{#if event.chips.length}}<span class="pk-row pk-wrap pk-g8">{{#each event.chips as |chip|}}<code class="pk-diff">{{chip}}</code>{{/each}}</span>{{/if}}</span></li>
+        {{/each}}</ol>
+    {{else if this.log}}<div class="pk-empty"><b>{{t "pallet.ui.selling.nothing-here-yet"}}</b></div>{{else if (not this.loadError)}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+</section>
+<form class="pk-row pk-g8 pk-so-comment" {{on "submit" this.post}}>
+    <span class="pk-in pk-grow"><PkIcon @name="message" /><input type="text" autocomplete="off" value={{this.comment}} placeholder={{t "pallet.ui.selling.write-a-comment-type-to-tell"}} aria-label={{t "pallet.ui.selling.comment"}} {{did-insert this.setField}} {{on "input" this.write}} {{on "keydown" this.onKeydown}} /></span>
+    <button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.comment)}}>{{t "pallet.ui.selling.comment"}}</button>
+    {{#if this.suggested.length}}<div class="pk-so-people">{{#each this.suggested key="uuid" as |person|}}<button type="button" class="pk-mi" {{on "click" (fn this.mention person)}}><PkIcon @name="user" @size={{13}} />{{person.name}}</button>{{/each}}</div>{{/if}}
+</form>

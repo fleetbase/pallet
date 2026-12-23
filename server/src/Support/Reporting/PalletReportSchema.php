@@ -5,6 +5,7 @@ namespace Fleetbase\Pallet\Support\Reporting;
 use Fleetbase\Support\Reporting\Contracts\ReportSchema;
 use Fleetbase\Support\Reporting\ReportSchemaRegistry;
 use Fleetbase\Support\Reporting\Schema\Column;
+use Fleetbase\Support\Reporting\Schema\Relationship;
 use Fleetbase\Support\Reporting\Schema\Table;
 
 /**
@@ -37,6 +38,7 @@ class PalletReportSchema implements ReportSchema
         $registry->registerTable($this->createSalesOrdersTable());
         $registry->registerTable($this->createStockTransactionsTable());
         $registry->registerTable($this->createCycleCountsTable());
+        $registry->registerTable($this->createCycleCountItemsTable());
     }
 
     protected function createProductsTable(): Table
@@ -47,6 +49,7 @@ class PalletReportSchema implements ReportSchema
             ->category('Catalog')
             ->extension('pallet')
             ->excludeColumns(['uuid', 'deleted_at', 'meta'])
+            ->softDeletes()
             ->maxRows(50000)
             ->cacheTtl(3600)
             ->columns([
@@ -69,6 +72,7 @@ class PalletReportSchema implements ReportSchema
             ->category('Inventory')
             ->extension('pallet')
             ->excludeColumns(['uuid', 'deleted_at', 'meta'])
+            ->softDeletes()
             ->maxRows(100000)
             ->cacheTtl(900)
             ->columns([
@@ -84,6 +88,65 @@ class PalletReportSchema implements ReportSchema
                 Column::make('expiry_date_at', 'datetime')->label('Expires')->filterable()->sortable(),
                 Column::make('status', 'string')->label('Status')->filterable()->sortable(),
                 Column::make('created_at', 'datetime')->label('Created')->filterable()->sortable(),
+            ])
+            // Summary columns sit beside a group (by warehouse, product, location, lot), so
+            // "stock on hand by warehouse" is one row per warehouse rather than a raw row list.
+            ->computedColumns([
+                Column::sum('on_hand', 'quantity')->label('On hand')->description('Units on hand'),
+                Column::sum('reserved', 'reserved_quantity')->label('Reserved')->description('Units held for orders'),
+                Column::sum('available', 'available_quantity')->label('Available')->description('On hand less reserved'),
+                Column::count('stock_rows', '*')->label('Stock rows')->description('Stock rows counted'),
+                Column::computed('unbinned', 'SUM(CASE WHEN bin_location_uuid IS NULL THEN quantity ELSE 0 END)', 'integer')->label('Unbinned')->description('Units with no location'),
+                Column::computed('stock_value', 'SUM(quantity * COALESCE(unit_cost, 0))', 'integer')->label('Stock value (minor units)')->description('On hand times unit cost'),
+                Column::computed('expiring_30', 'SUM(CASE WHEN expiry_date_at IS NOT NULL AND expiry_date_at < DATE_ADD(NOW(), INTERVAL 30 DAY) THEN quantity ELSE 0 END)', 'integer')->label('Expiring in 30 days')->description('Units whose expiry is within 30 days'),
+            ])
+            ->relationships([
+                $this->warehouseJoin(),
+                $this->productJoin(),
+                Relationship::hasAutoJoin('location', 'pallet_bin_locations')
+                    ->label('Location')
+                    ->localKey('bin_location_uuid')
+                    ->foreignKey('uuid')
+                    ->softDeletes()
+                    ->columns([
+                        Column::make('bin_number', 'string')->label('Location'),
+                        Column::make('aisle_code', 'string')->label('Aisle'),
+                    ]),
+                Relationship::hasAutoJoin('lot', 'pallet_batches')
+                    ->label('Lot')
+                    ->localKey('batch_uuid')
+                    ->foreignKey('uuid')
+                    ->softDeletes()
+                    ->columns([
+                        Column::make('batch_number', 'string')->label('Lot'),
+                        Column::make('expiry_date_at', 'datetime')->label('Lot expiry'),
+                    ]),
+            ]);
+    }
+
+    protected function warehouseJoin(string $localKey = 'warehouse_uuid'): Relationship
+    {
+        return Relationship::hasAutoJoin('warehouse', 'pallet_warehouses')
+            ->label('Warehouse')
+            ->localKey($localKey)
+            ->foreignKey('uuid')
+            ->softDeletes()
+            ->columns([
+                Column::make('name', 'string')->label('Warehouse'),
+                Column::make('code', 'string')->label('Warehouse code'),
+            ]);
+    }
+
+    protected function productJoin(): Relationship
+    {
+        return Relationship::hasAutoJoin('product', 'pallet_products')
+            ->label('Product')
+            ->localKey('product_uuid')
+            ->foreignKey('uuid')
+            ->softDeletes()
+            ->columns([
+                Column::make('name', 'string')->label('Product'),
+                Column::make('sku', 'string')->label('SKU'),
             ]);
     }
 
@@ -95,6 +158,7 @@ class PalletReportSchema implements ReportSchema
             ->category('Facilities')
             ->extension('pallet')
             ->excludeColumns(['uuid', 'deleted_at', 'meta'])
+            ->softDeletes()
             ->maxRows(10000)
             ->columns([
                 Column::make('public_id', 'string')->label('Warehouse ID')->searchable()->filterable()->sortable(),
@@ -114,6 +178,7 @@ class PalletReportSchema implements ReportSchema
             ->category('Orders')
             ->extension('pallet')
             ->excludeColumns(['uuid', 'deleted_at', 'meta'])
+            ->softDeletes()
             ->maxRows(50000)
             ->columns([
                 Column::make('public_id', 'string')->label('PO ID')->searchable()->filterable()->sortable(),
@@ -123,6 +188,22 @@ class PalletReportSchema implements ReportSchema
                 Column::make('order_created_at', 'datetime')->label('Ordered')->filterable()->sortable(),
                 Column::make('expected_delivery_at', 'datetime')->label('Expected')->filterable()->sortable(),
                 Column::make('created_at', 'datetime')->label('Created')->filterable()->sortable(),
+            ])
+            ->computedColumns([
+                Column::count('orders', '*')->label('Orders'),
+                Column::computed('received_orders', "SUM(CASE WHEN status = 'received' THEN 1 ELSE 0 END)", 'integer')->label('Received'),
+                Column::computed('late_orders', "SUM(CASE WHEN status IN ('pending', 'partial') AND expected_delivery_at < NOW() THEN 1 ELSE 0 END)", 'integer')->label('Late'),
+            ])
+            ->relationships([
+                $this->warehouseJoin(),
+                Relationship::hasAutoJoin('supplier', 'vendors')
+                    ->label('Supplier')
+                    ->localKey('supplier_uuid')
+                    ->foreignKey('uuid')
+                    ->softDeletes()
+                    ->columns([
+                        Column::make('name', 'string')->label('Supplier'),
+                    ]),
             ]);
     }
 
@@ -134,6 +215,7 @@ class PalletReportSchema implements ReportSchema
             ->category('Orders')
             ->extension('pallet')
             ->excludeColumns(['uuid', 'deleted_at', 'meta'])
+            ->softDeletes()
             ->maxRows(50000)
             ->columns([
                 Column::make('public_id', 'string')->label('SO ID')->searchable()->filterable()->sortable(),
@@ -143,6 +225,13 @@ class PalletReportSchema implements ReportSchema
                 Column::make('order_date_at', 'datetime')->label('Ordered')->filterable()->sortable(),
                 Column::make('expected_delivery_at', 'datetime')->label('Expected')->filterable()->sortable(),
                 Column::make('created_at', 'datetime')->label('Created')->filterable()->sortable(),
+            ])
+            ->computedColumns([
+                Column::count('orders', '*')->label('Orders'),
+                Column::computed('fulfilled_orders', "SUM(CASE WHEN status = 'fulfilled' THEN 1 ELSE 0 END)", 'integer')->label('Fulfilled'),
+            ])
+            ->relationships([
+                $this->warehouseJoin(),
             ]);
     }
 
@@ -154,6 +243,7 @@ class PalletReportSchema implements ReportSchema
             ->category('Inventory')
             ->extension('pallet')
             ->excludeColumns(['uuid', 'deleted_at', 'meta'])
+            ->softDeletes()
             ->maxRows(200000)
             ->cacheTtl(900)
             ->columns([
@@ -163,6 +253,25 @@ class PalletReportSchema implements ReportSchema
                 Column::make('balance_after', 'integer')->label('Balance After')->filterable()->sortable(),
                 Column::make('transaction_date_at', 'datetime')->label('Date')->filterable()->sortable(),
                 Column::make('created_at', 'datetime')->label('Recorded')->filterable()->sortable(),
+            ])
+            ->computedColumns([
+                Column::count('movements', '*')->label('Movements'),
+                Column::computed('units_in', 'SUM(CASE WHEN quantity > 0 THEN quantity ELSE 0 END)', 'integer')->label('Units in'),
+                Column::computed('units_out', 'SUM(CASE WHEN quantity < 0 THEN -quantity ELSE 0 END)', 'integer')->label('Units out'),
+                Column::sum('net_units', 'quantity')->label('Net units'),
+            ])
+            ->relationships([
+                $this->productJoin(),
+                Relationship::hasAutoJoin('stock', 'pallet_inventories')
+                    ->label('Stock row')
+                    ->localKey('inventory_uuid')
+                    ->foreignKey('uuid')
+                    ->columns([
+                        Column::make('lot_number', 'string')->label('Lot'),
+                    ])
+                    ->with([
+                        $this->warehouseJoin(),
+                    ]),
             ]);
     }
 
@@ -174,6 +283,7 @@ class PalletReportSchema implements ReportSchema
             ->category('Operations')
             ->extension('pallet')
             ->excludeColumns(['uuid', 'deleted_at', 'meta'])
+            ->softDeletes()
             ->maxRows(50000)
             ->columns([
                 Column::make('public_id', 'string')->label('Count ID')->searchable()->filterable()->sortable(),
@@ -182,6 +292,59 @@ class PalletReportSchema implements ReportSchema
                 Column::make('status', 'string')->label('Status')->filterable()->sortable(),
                 Column::make('scheduled_at', 'datetime')->label('Scheduled')->filterable()->sortable(),
                 Column::make('completed_at', 'datetime')->label('Completed')->filterable()->sortable(),
+            ])
+            ->computedColumns([
+                Column::count('counts', '*')->label('Counts'),
+            ])
+            ->relationships([
+                $this->warehouseJoin(),
+            ]);
+    }
+
+    protected function createCycleCountItemsTable(): Table
+    {
+        return Table::make('pallet_cycle_count_items')
+            ->label('Count lines')
+            ->description('Each counted location and product, with its variance')
+            ->category('Operations')
+            ->extension('pallet')
+            ->excludeColumns(['uuid', 'deleted_at', 'meta'])
+            ->softDeletes()
+            ->maxRows(200000)
+            ->columns([
+                Column::make('expected_quantity', 'integer')->label('Expected')->filterable()->sortable(),
+                Column::make('counted_quantity', 'integer')->label('Counted')->filterable()->sortable(),
+                Column::make('variance', 'integer')->label('Variance')->filterable()->sortable(),
+                Column::make('status', 'string')->label('Status')->filterable()->sortable(),
+                Column::make('counted_at', 'datetime')->label('Counted at')->filterable()->sortable(),
+            ])
+            ->computedColumns([
+                Column::count('lines', '*')->label('Lines'),
+                Column::computed('lines_off', 'SUM(CASE WHEN variance <> 0 THEN 1 ELSE 0 END)', 'integer')->label('Lines that differ'),
+                Column::sum('net_variance', 'variance')->label('Net variance'),
+                Column::computed('absolute_variance', 'SUM(ABS(variance))', 'integer')->label('Units off'),
+            ])
+            ->relationships([
+                $this->productJoin(),
+                Relationship::hasAutoJoin('count', 'pallet_cycle_counts')
+                    ->label('Count')
+                    ->localKey('cycle_count_uuid')
+                    ->foreignKey('uuid')
+                    ->softDeletes()
+                    ->columns([
+                        Column::make('count_number', 'string')->label('Count'),
+                        Column::make('status', 'string')->label('Count status'),
+                    ])
+                    ->with([
+                        $this->warehouseJoin(),
+                    ]),
+                Relationship::hasAutoJoin('location', 'pallet_bin_locations')
+                    ->label('Location')
+                    ->localKey('bin_location_uuid')
+                    ->foreignKey('uuid')
+                    ->columns([
+                        Column::make('bin_number', 'string')->label('Location'),
+                    ]),
             ]);
     }
 }

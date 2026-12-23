@@ -1,0 +1,45 @@
+<section class="pallet-po pallet-doc {{if @compact 'is-compact'}}" aria-label={{@title}} ...attributes {{window-claim}} {{did-insert this.nameCrumb}} {{did-update this.nameCrumb @title}}>
+    <div class="pallet-po-bar">
+        <button type="button" class="pallet-po-icon" aria-label={{@backLabel}} title={{@backLabel}} {{on "click" @onBack}}>
+            <FaIcon @icon="chevron-left" @size="xs" />
+        </button>
+        {{#if @compact}}
+            {{! A working screen keeps its height for the work: the heading rides in the bar. }}
+            <div class="pallet-doc-bar-title">
+                {{#if @kicker}}<span class="pallet-po-kicker">{{@kicker}}</span>{{/if}}
+                <strong>{{n-a @title}}</strong>
+            </div>
+            {{#if @status}}
+                <span class="pallet-po-status is-{{this.statusTone}}">● {{smart-humanize @status}}</span>
+            {{/if}}
+        {{/if}}
+        <span class="pallet-po-spacer"></span>
+        {{#each @actions as |item|}}
+            <button type="button" class="pallet-po-btn {{if (eq item.type 'primary') 'is-primary'}}" disabled={{item.disabled}} {{on "click" item.fn}}>
+                {{#if item.icon}}<FaIcon @icon={{item.icon}} @size="xs" />{{/if}}
+                {{item.text}}
+            </button>
+        {{/each}}
+    </div>
+    {{#if @compact}}
+        <div class="pallet-doc-work">
+            {{yield}}
+        </div>
+    {{else}}
+        <div class="pallet-doc-main">
+            <header class="pallet-po-head">
+                <div class="pallet-po-heading">
+                    {{#if @kicker}}<span class="pallet-po-kicker">{{@kicker}}</span>{{/if}}
+                    <h1>{{n-a @title}}</h1>
+                    {{#if (has-block "subtitle")}}<span class="pallet-po-route">{{yield to="subtitle"}}</span>{{/if}}
+                </div>
+                {{#if @status}}
+                    <span class="pallet-po-status is-{{this.statusTone}}">● {{smart-humanize @status}}</span>
+                {{/if}}
+            </header>
+            <div class="pallet-doc-body">
+                {{yield}}
+            </div>
+        </div>
+    {{/if}}
+</section>

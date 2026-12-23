@@ -1,0 +1,14 @@
+{{#if (is-array @cell)}}
+    <span class="pk-row pk-g8">{{#each @cell as |part|}}<PkCell @cell={{part}} />{{/each}}</span>
+{{else if @cell.tone}}
+    <span class="pk-b {{@cell.tone}} {{if @cell.dot 'pk-dot'}}">{{@cell.text}}</span>
+{{else if (or @cell.icon @cell.photo)}}
+    <span class="pk-row pk-g8">
+        <span class="pk-thumb pk-rowthumb">{{#if @cell.photo}}<img src={{@cell.photo}} alt="" loading="lazy" />{{else}}<PkIcon @name={{@cell.icon}} @size={{11}} />{{/if}}</span>
+        <span class="{{if @cell.strong 'pk-strong'}} pk-ell pk-cellname">{{@cell.text}}</span>
+    </span>
+{{else if (not-eq @cell.bar undefined)}}
+    <span class="pk-row pk-g8"><PkBar @value={{@cell.bar}} @tone={{@cell.barTone}} class="pk-cellbar" />{{@cell.text}}</span>
+{{else}}
+    <span class="{{if @cell.mono 'pk-mono'}} {{if @cell.strong 'pk-strong'}} {{if @cell.muted 'pk-muted'}} {{@cell.class}}" title={{@cell.title}}>{{@cell.text}}</span>
+{{/if}}

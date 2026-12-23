@@ -1,0 +1,18 @@
+{{#each this.flow.entries key="id" as |entry|}}
+    <PkFrame @entry={{entry}} @isTop={{this.isTop entry}} />
+{{/each}}
+
+{{#if this.flow.toasts.length}}
+    <div class="pk pk-toasts" role="status" aria-live="polite">
+        {{#each this.flow.toasts key="id" as |toast|}}
+            <div class="pk-toast" data-tone={{toast.tone}}>
+                <PkIcon @name={{if (eq toast.tone "crit") "warning" "check"}} @size={{14}} />
+                <span>{{toast.text}}</span>
+                {{#if toast.action}}
+                    <button type="button" class="pk-lk" {{on "click" (fn this.run toast)}}>{{toast.action.label}}</button>
+                {{/if}}
+                <button type="button" class="pk-toast-x" aria-label={{t "pallet.ui.kit.dismiss"}} {{on "click" (fn this.dismiss toast)}}><PkIcon @name="x" @size={{11}} /></button>
+            </div>
+        {{/each}}
+    </div>
+{{/if}}

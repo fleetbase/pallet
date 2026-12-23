@@ -1,0 +1,30 @@
+<PkList @list={{this}} @title={{t "pallet.ui.fulfil.pick-lists"}} @searchPlaceholder={{t "pallet.ui.fulfil.search-pick-lists"}} ...attributes>
+    <:tools>
+        <PkMenu @class="pk-btn pk-sm">
+            <:button><span class="pk-muted">{{t "pallet.ui.fulfil.picker"}}</span>{{this.picker}}</:button>
+            <:default as |close|><button type="button" class="pk-mi" {{on "click" (fn this.setPicker null close)}}>{{t "pallet.ui.fulfil.anyone"}}</button><hr />{{#each this.pickers key="id" as |one|}}<button type="button" class="pk-mi" {{on "click" (fn this.setPicker one close)}}>{{one.name}}</button>{{/each}}</:default>
+        </PkMenu>
+    </:tools>
+    <:actions>
+        <button type="button" class="pk-btn pk-sm" {{on "click" this.settings}}><PkIcon @name="sliders" />{{t "pallet.ui.fulfil.stations-and-boxes"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.fulfil.new-pick-list"}}</button>
+    </:actions>
+    <:bulk>
+        <button type="button" class="pk-btn pk-sm" disabled={{not this.assignable.length}} {{on "click" (fn this.assign this.assignable)}}><PkIcon @name="user" />{{t "pallet.ui.fulfil.assign-picker"}}</button>
+    </:bulk>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.fulfil.open"}}</button>
+        {{#if (this.canPick row)}}
+            <button type="button" class="pk-mi" {{on "click" (fn this.pick row)}}><PkIcon @name="scan" @size={{13}} />{{t "pallet.ui.fulfil.open-the-pick-screen"}}</button>
+            <button type="button" class="pk-mi" {{on "click" (fn this.assign (array row))}}><PkIcon @name="user" @size={{13}} />{{t "pallet.ui.fulfil.assign-picker"}}</button>
+        {{/if}}
+    </:menu>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="list" @size={{20}} /></span>
+            <b>{{t "pallet.ui.fulfil.no-pick-lists-yet"}}</b>
+            <span>{{t "pallet.ui.fulfil.release-a-wave-or-make-a"}}</span>
+            <button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.fulfil.new-pick-list"}}</button>
+        </div>
+    </:empty>
+</PkList>

@@ -1,0 +1,11 @@
+{{#if this.hasWork}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.fulfil.packing"}}</b><span class="pk-meta">{{this.summary}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.open}}><PkIcon @name="box" />{{if (eq this.packing.status "finished") (t "pallet.ui.fulfil.slip-and-labels") (t "pallet.ui.fulfil.pack")}}</button></div>
+        {{#if this.cartons.length}}
+            <table class="pk-t pk-c">
+                <thead><tr><th>{{t "pallet.ui.fulfil.carton"}}</th><th>{{t "pallet.ui.fulfil.box"}}</th><th>{{t "pallet.ui.fulfil.dimensions"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.units"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.weight-2"}}</th><th>{{t "pallet.ui.fulfil.status"}}</th></tr></thead>
+                <tbody>{{#each this.cartons key="uuid" as |carton|}}<tr><td class="pk-mono">{{carton.name}}</td><td class="pk-fill">{{carton.boxName}}</td><td>{{carton.size}}</td><td class="pk-r">{{this.f.num carton.units}}</td><td class="pk-r">{{carton.weightText}}</td><td><PkCell @cell={{carton.state}} /></td></tr>{{/each}}</tbody>
+            </table>
+        {{else}}<div class="pk-empty"><b>{{t "pallet.ui.fulfil.picked-and-waiting-to-be-packed"}}</b></div>{{/if}}
+    </section>
+{{/if}}

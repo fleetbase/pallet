@@ -1,0 +1,32 @@
+{{#if this.label}}
+    <div class="pk-car-booking" ...attributes>
+        <div class="pk-car-bar"><b>{{t "pallet.ui.carriers.return-label"}}</b><span class="pk-ell">{{this.text}}</span>{{#if this.label.tracking_number}}{{#if this.label.tracking_url}}<a class="pk-lk pk-mono" href={{this.label.tracking_url}} target="_blank" rel="noopener noreferrer">{{this.label.tracking_number}}</a>{{else}}<span class="pk-mono">{{this.label.tracking_number}}</span>{{/if}}{{/if}}<span class="pk-sp"></span>
+            {{#each this.papers key="id" as |paper|}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" (fn this.open paper)}}><PkIcon @name="download" />{{paper.name}}</button>{{/each}}
+            {{#if this.label.can_void}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.void}}>{{t "pallet.ui.carriers.void-the-label"}}</button>{{/if}}
+        </div>
+        {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+    </div>
+{{else if this.accounts.length}}
+    <div class="pk-car-booking" ...attributes>
+        {{#if this.draft}}
+            <form class="pk-col pk-g8" {{on "submit" this.make}}>
+                <div class="pk-fields pk-3">
+                    <label class="pk-fld"><span>{{t "pallet.ui.carriers.carrier"}}</span><select class="pk-in" {{on "change" this.setAccount}}>{{#each this.accounts key="id" as |one|}}<option value={{one.id}} selected={{eq one.id this.draft.account}}>{{one.carrier}}{{#if (not-eq one.name one.carrier)}} · {{one.name}}{{/if}}</option>{{/each}}</select></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.carriers.service"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "service")}}><option value="" selected={{not this.draft.service}}>{{t "pallet.ui.carriers.the-carriers-usual"}}</option>{{#each this.account.services key="code" as |one|}}<option value={{one.code}} selected={{eq one.code this.draft.service}}>{{one.name}}</option>{{/each}}</select></label>
+                    <label class="pk-fld"><span>{{t "pallet.ui.carriers.weight"}}{{#if this.account.needs_weight}} <em>*</em>{{/if}}</span><span class="pk-in"><input type="number" min="0" step="any" placeholder="1.5" value={{this.draft.weight}} {{on "input" (this.bind "draft" "weight" "number")}} /><span class="pk-u">kg</span></span></label>
+                </div>
+                {{#if this.account.needs_size}}
+                    <div class="pk-fields pk-3">
+                        <label class="pk-fld"><span>{{t "pallet.ui.carriers.length"}} <em>*</em></span><span class="pk-in"><input type="number" min="0" step="any" placeholder="30" value={{this.draft.length}} {{on "input" (this.bind "draft" "length" "number")}} /><span class="pk-u">cm</span></span></label>
+                        <label class="pk-fld"><span>{{t "pallet.ui.carriers.width"}} <em>*</em></span><span class="pk-in"><input type="number" min="0" step="any" placeholder="20" value={{this.draft.width}} {{on "input" (this.bind "draft" "width" "number")}} /><span class="pk-u">cm</span></span></label>
+                        <label class="pk-fld"><span>{{t "pallet.ui.carriers.height"}} <em>*</em></span><span class="pk-in"><input type="number" min="0" step="any" placeholder="10" value={{this.draft.height}} {{on "input" (this.bind "draft" "height" "number")}} /><span class="pk-u">cm</span></span></label>
+                    </div>
+                {{/if}}
+                {{#if this.error}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+                <div class="pk-row pk-g8"><span class="pk-meta">{{t "pallet.ui.carriers.from-the-customers-address-to-the"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.stop}}>{{t "pallet.ui.carriers.cancel"}}</button><button type="submit" class="pk-btn pk-sm pk-p" title={{this.needs}} disabled={{or this.busy this.needs}}>{{t "pallet.ui.carriers.make-the-label"}}</button></div>
+            </form>
+        {{else}}
+            <div class="pk-car-bar"><span class="pk-meta">{{t "pallet.ui.carriers.a-connected-carrier-can-make-a"}}</span><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" this.start}}><PkIcon @name="return" />{{t "pallet.ui.carriers.make-a-return-label"}}</button></div>
+        {{/if}}
+    </div>
+{{/if}}

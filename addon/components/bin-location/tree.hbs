@@ -1,0 +1,43 @@
+<div class="pk pk-loc-treeview" {{window-claim}} {{did-insert this.start}} {{did-update this.load @list.state.warehouse}} ...attributes>
+    <div class="pk-tbar">
+        <BinLocation::Modes @list={{@list}} />
+        <PkMenu @class="pk-btn pk-sm pk-loc-chip">
+            <:button><PkIcon @name="warehouse" @size={{13}} /><span class="pk-ell">{{or this.body.warehouse.name (t "pallet.ui.locations.warehouse")}}</span></:button>
+            <:default>{{#each @list.tree.warehouses key="uuid" as |row|}}<button type="button" class="pk-mi {{if (eq row.uuid this.body.warehouse.uuid) 'pk-on'}}" {{on "click" (fn @list.goWarehouse row)}}>{{row.name}}<span class="pk-end pk-meta">{{row.count}}</span></button>{{/each}}</:default>
+        </PkMenu>
+        <span class="pk-in pk-list-search"><PkIcon @name="search" /><input type="search" value={{this.query}} placeholder={{t "pallet.ui.locations.code-or-barcode"}} aria-label={{t "pallet.ui.locations.code-or-barcode"}} {{on "input" (this.set "query")}} /></span>
+        <span class="pk-sp"></span>
+        <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.setAll true)}}>{{t "pallet.ui.locations.open-all"}}</button>
+        <button type="button" class="pk-btn pk-sm" {{on "click" (fn this.setAll false)}}>{{t "pallet.ui.locations.close-all"}}</button>
+        <button type="button" class="pk-btn pk-sm" {{on "click" @list.newZone}}><PkIcon @name="plus" />{{t "pallet.ui.locations.new-zone"}}</button>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" @list.generate}}><PkIcon @name="grid" />{{t "pallet.ui.locations.bulk-create"}}</button>
+    </div>
+    <div class="pk-scroll pk-grow">
+        {{#if this.loadError}}
+            <div class="pk-empty"><b>{{t "pallet.ui.locations.the-tree-could-not-be-read"}}</b><span>{{this.loadError}}</span><button type="button" class="pk-btn" {{on "click" this.load}}>{{t "pallet.ui.locations.try-again"}}</button></div>
+        {{else if this.body}}
+            <table class="pk-t pk-c">
+                <thead><tr><th scope="col">{{t "pallet.ui.locations.where"}}</th><th scope="col">{{t "pallet.ui.locations.type"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locations.locations"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locations.capacity"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locations.on-hand"}}</th><th scope="col">{{t "pallet.ui.locations.utilisation"}}</th><th scope="col">{{t "pallet.ui.locations.status"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.locations.actions"}}</span></th></tr></thead>
+                <tbody>
+                    {{#each this.lines key="id" as |line|}}
+                        {{! template-lint-disable no-invalid-interactive }}
+                        <tr class="pk-click" {{on "click" (fn this.press line)}}>
+                            <td class="pk-fill"><span class="pk-row pk-loc-branch" data-depth={{line.depth}}>
+                                {{#if line.isBranch}}<button type="button" class="pk-loc-twist" aria-expanded={{if line.isOpen "true" "false"}} aria-label={{if line.isOpen (t "pallet.ui.locations.close") (t "pallet.ui.locations.open")}} {{on "click" (fn this.toggle line)}}><PkIcon @name={{if line.isOpen "chevron-down" "chevron-right"}} @size={{10}} /></button><PkIcon @name={{if (eq line.depth 0) "layers" "grid"}} @size={{13}} /><b>{{line.name}}</b>{{else}}<span class="pk-loc-twist"></span><button type="button" class="pk-mono pk-strong pk-loc-plain" {{on "click" (fn @list.open line.row)}}>{{line.row.name}}</button>{{/if}}
+                            </span></td>
+                            <td>{{#if line.row}}<span class="pk-b {{this.typeTone line.row.type}}">{{this.f.label line.row.type}}</span>{{else if line.zone.type}}<span class="pk-b {{this.typeTone line.zone.type}}">{{this.f.label line.zone.type}}</span>{{/if}}</td>
+                            <td class="pk-r">{{line.count}}</td>
+                            <td class="pk-r">{{if line.capacity (this.f.num line.capacity) "—"}}</td>
+                            <td class="pk-r">{{this.f.num line.held}}</td>
+                            <td>{{#if (is-empty line.level)}}<span class="pk-muted">—</span>{{else}}<span class="pk-row pk-g8"><PkBar @value={{line.level}} @tone={{line.tone}} class="pk-loc-bar" />{{line.text}}</span>{{/if}}</td>
+                            <td>{{#if line.row}}<span class="pk-b {{this.stateTone line.row.state}}">{{this.stateName line.row.state}}</span>{{else}}<span class="pk-row pk-g8">{{#if line.blocked}}<span class="pk-b pk-crit">{{t "pallet.ui.locations.count-blocked" count=line.blocked}}</span>{{/if}}{{#if line.over}}<span class="pk-b pk-crit">{{t "pallet.ui.locations.count-over" count=line.over}}</span>{{/if}}</span>{{/if}}</td>
+                            <td class="pk-r" {{on "click" this.stop}}>{{#if line.row}}<PkMenu @class="pk-ib" @align="end" @label={{t "pallet.ui.locations.actions"}}><:button><PkIcon @name="more" @size={{14}} /></:button><:default><BinLocation::Menu @row={{line.row}} @list={{@list}} /></:default></PkMenu>{{else if line.zone}}<button type="button" class="pk-ib" title={{t "pallet.ui.locations.open-the-zone"}} aria-label={{t "pallet.ui.locations.open-the-zone"}} {{on "click" (fn @list.openZone line.zone)}}><PkIcon @name="eye" @size={{13}} /></button>{{/if}}</td>
+                        </tr>
+                    {{else}}
+                        <tr><td colspan="8" class="pk-muted">{{t "pallet.ui.locations.nothing-here-yet"}}</td></tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        {{/if}}
+    </div>
+</div>

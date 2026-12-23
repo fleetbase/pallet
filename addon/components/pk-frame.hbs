@@ -1,0 +1,21 @@
+<div class="pk pk-scrim" data-pk-flow={{@entry.kind}} data-top={{if @isTop "true" "false"}}>
+    <button type="button" class="pk-scrim-hit" tabindex="-1" aria-label={{t "common.close"}} {{on "click" this.leave}}></button>
+    <section
+        class="pk-panel {{if this.isDialog 'is-dialog' 'is-sheet'}}"
+        role="dialog"
+        aria-modal="true"
+        aria-label={{this.label}}
+        tabindex="-1"
+        style={{this.style}}
+        inert={{if @isTop null "true"}}
+        {{did-insert this.setup}}
+        {{will-destroy this.teardown}}
+        {{on "keydown" this.trap}}
+    >
+        {{#if this.isForeign}}
+            <PkExtension @isWaiting={{true}} @component={{@entry.component}} @with={{@entry.args}} @close={{this.finish}} @cancel={{this.leave}} @guard={{this.setGuard}} />
+        {{else}}
+            {{component @entry.component args=@entry.args close=this.finish cancel=this.leave guard=this.setGuard}}
+        {{/if}}
+    </section>
+</div>

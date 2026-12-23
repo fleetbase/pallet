@@ -1,0 +1,19 @@
+<PkList @list={{this}} @title={{t "pallet.ui.fulfil.waves"}} @searchPlaceholder={{t "pallet.ui.fulfil.search-waves"}} ...attributes>
+    <:actions>
+        <button type="button" class="pk-btn pk-p pk-sm" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.fulfil.new-wave"}}</button>
+    </:actions>
+    <:menu as |row|>
+        <button type="button" class="pk-mi" {{on "click" (fn this.open row)}}><PkIcon @name="eye" @size={{13}} />{{t "pallet.ui.fulfil.open"}}</button>
+        {{#if (eq row.state "pending")}}<button type="button" class="pk-mi" {{on "click" (fn this.release row)}}><PkIcon @name="play" @size={{13}} />{{t "pallet.ui.fulfil.release"}}</button>{{/if}}
+        {{#if (and (not-eq row.state "done") (not row.picked))}}<button type="button" class="pk-mi pk-crit" {{on "click" (fn this.cancel row)}}><PkIcon @name="ban" @size={{13}} />{{t "pallet.ui.fulfil.cancel-wave"}}</button>{{/if}}
+    </:menu>
+    <:below>{{#if this.error}}<div class="pk-ctl-under"><div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{this.error}}</div></div>{{/if}}</:below>
+    <:empty>
+        <div class="pk-empty">
+            <span class="pk-tile"><PkIcon @name="waves" @size={{20}} /></span>
+            <b>{{t "pallet.ui.fulfil.no-waves-yet"}}</b>
+            <span>{{t "pallet.ui.fulfil.a-wave-turns-the-orders-that"}}</span>
+            <button type="button" class="pk-btn pk-p" {{on "click" this.create}}><PkIcon @name="plus" />{{t "pallet.ui.fulfil.new-wave"}}</button>
+        </div>
+    </:empty>
+</PkList>

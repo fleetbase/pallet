@@ -1,0 +1,27 @@
+<PkDoc @doc={{this}}>
+    <:default>
+        {{#let this.order this.section as |order part|}}
+            <div class="pk-so-doc">
+                <div class="pk-tabs pk-dt pk-doc-tabs" role="tablist">
+                    {{#each this.sections key="id" as |tab|}}<button type="button" role="tab" aria-selected={{if (eq tab.id this.tab) "true" "false"}} class={{if (eq tab.id this.tab) "pk-on"}} {{on "click" (fn this.goTab tab.id)}}>{{tab.label}}{{#unless (is-empty tab.count)}}<i class="pk-cnt">{{tab.count}}</i>{{/unless}}</button>{{/each}}
+                </div>
+                <div class="pk-so-body">
+                    {{#unless part.isQuiet}}
+                        {{#let this.banner as |banner|}}
+                            {{#if banner}}<div class="pk-callout {{banner.tone}} pk-so-next" role="status"><PkIcon @name={{banner.icon}} /><span><b>{{banner.strong}}</b> {{banner.text}}</span>{{#if banner.buttons.length}}<span class="pk-sp"></span>{{#each banner.buttons as |one|}}<button type="button" class="pk-btn pk-sm {{if one.primary 'pk-p'}}" disabled={{one.disabled}} title={{one.note}} {{on "click" one.run}}>{{one.label}}</button>{{/each}}{{/if}}</div>{{/if}}
+                        {{/let}}
+                        <PkSlot @resource="sales-order" @name="conflict" @doc={{this}} @subject={{order}} />
+                    {{/unless}}
+                    {{#if this.error}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.error}}</span></div>{{/if}}
+                    {{#unless part.isBare}}
+                        <ol class="pk-card pk-so-steps" aria-label={{t "pallet.ui.selling.where-the-order-stands"}}>
+                            {{#each this.steps key="key" as |step|}}<li class="pk-so-{{step.state}}" title={{step.title}} aria-current={{if (eq step.state "current") "step"}}><i>{{#if step.isDone}}<PkIcon @name="check" @size={{11}} />{{/if}}</i><span>{{step.name}}</span></li>{{/each}}
+                        </ol>
+                        <div class="pk-strip pk-so-strip">{{#each this.strip key="label" as |figure|}}<div><span>{{figure.label}}</span><b class={{figure.tone}} title={{figure.value}}>{{figure.value}}</b><i title={{figure.note}}>{{figure.note}}</i></div>{{/each}}</div>
+                    {{/unless}}
+                    {{#if part.isAdded}}<PkExtension @component={{part.component}} @doc={{this}} @subject={{order}} />{{else}}{{component part.component doc=this}}{{/if}}
+                </div>
+            </div>
+        {{/let}}
+    </:default>
+</PkDoc>

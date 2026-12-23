@@ -1,18 +1,4 @@
 import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
 
-export default class OperationsWavesRoute extends Route {
-    @service store;
-
-    queryParams = {
-        page: { refreshModel: true },
-        limit: { refreshModel: true },
-        sort: { refreshModel: true },
-        query: { refreshModel: true },
-        status: { refreshModel: true },
-    };
-
-    model(params) {
-        return this.store.query('wave', { ...params, with: ['warehouse', 'pickLists'] });
-    }
-}
+/** The list is drawn by `operations.waves`, which a document opens over. */
+export default class OperationsWavesIndexRoute extends Route {}

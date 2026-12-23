@@ -1,0 +1,29 @@
+<div class="pk-sup-even">
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.suppliers.terms"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" @doc.startEdit}}>{{t "pallet.ui.suppliers.edit"}}</button></div>
+        <dl class="pk-sup-facts">{{#each this.terms key="label" as |row|}}<div><dt>{{row.label}}</dt><dd class={{if row.isMissing "pk-muted"}}>{{row.value}}</dd></div>{{/each}}</dl>
+        {{#if this.rules.length}}<div class="pk-cardnote pk-row pk-g8 pk-wrap">{{#each this.rules as |rule|}}<span class="pk-b pk-info">{{rule}}</span>{{/each}}</div>{{/if}}
+    </section>
+    <div class="pk-col pk-g14">
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.suppliers.addresses"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.changeAddress}}>{{if this.record.address (t "pallet.ui.suppliers.change") (t "pallet.ui.suppliers.add")}}</button></div>
+            <dl class="pk-sup-facts">
+                <div><dt>{{t "pallet.ui.suppliers.billing"}}</dt><dd class={{unless this.billing "pk-muted"}} title={{this.billing}}>{{or this.billing (t "pallet.ui.suppliers.not-set")}}</dd></div>
+                <div><dt>{{t "pallet.ui.suppliers.pickup-returns"}}</dt><dd class={{unless this.record.address "pk-muted"}} title={{this.record.address.text}}>{{or this.record.address.text (t "pallet.ui.suppliers.not-set")}}</dd></div>
+                <div><dt>{{t "pallet.ui.suppliers.country"}}</dt><dd class={{unless this.country "pk-muted"}}>{{or this.country (t "pallet.ui.suppliers.not-set")}}</dd></div>
+                <div><dt>{{t "pallet.ui.suppliers.tax-id"}}</dt><dd class={{unless this.record.tax_number "pk-muted"}}>{{or this.record.tax_number (t "pallet.ui.suppliers.not-set")}}</dd></div>
+            </dl>
+        </section>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.suppliers.payables"}}</b><span class="pk-sp"></span>{{#if this.books.url}}<button type="button" class="pk-btn pk-sm" {{on "click" this.openBooks}}><PkIcon @name="external" />{{t "pallet.ui.suppliers.open-the-account"}}</button>{{/if}}</div>
+            <dl class="pk-sup-facts pk-sup-3">
+                <div><dt>{{t "pallet.ui.suppliers.owed"}}</dt><dd class={{unless this.books "pk-muted"}}>{{if this.books (this.f.money this.books.owed this.books.currency) "—"}}</dd></div>
+                <div><dt>{{t "pallet.ui.suppliers.overdue"}}</dt><dd class={{if this.books.overdue "pk-t-crit" (unless this.books "pk-muted")}}>{{if this.books (this.f.money this.books.overdue this.books.currency) "—"}}</dd></div>
+                <div><dt>{{t "pallet.ui.suppliers.credits"}}</dt><dd class={{unless this.credits "pk-muted"}}>{{#if this.credits}}{{t "pallet.ui.suppliers.amount-expected" amount=this.credits}}{{else}}{{t "pallet.ui.suppliers.none-expected"}}{{/if}}</dd></div>
+            </dl>
+            {{#unless this.books}}<p class="pk-cardnote pk-hint">{{t "pallet.ui.suppliers.bills-are-not-kept-in-pallet"}}</p>{{/unless}}
+        </section>
+    </div>
+</div>
+<Supplier::Contacts @doc={{@doc}} />
+<section class="pk-card"><div class="pk-ch"><b>{{t "pallet.ui.suppliers.notes"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" @doc.startEdit}}>{{t "pallet.ui.suppliers.edit"}}</button></div><p class="pk-pad pk-para {{unless this.record.notes 'pk-muted'}}">{{or this.record.notes (t "pallet.ui.suppliers.nothing-noted-yet")}}</p></section>

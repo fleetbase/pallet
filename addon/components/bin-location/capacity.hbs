@@ -1,0 +1,39 @@
+<PkHead @icon="sliders" @title={{t "pallet.ui.locationflows.edit-capacity"}} @sub={{this.sub}} @onClose={{@cancel}} />
+<div class="pk-flow-body pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    <div class="pk-row pk-wrap pk-g8"><span>{{t "pallet.ui.locationflows.change"}}</span><span class="pk-seg">{{#each this.ways key="id" as |way|}}<button type="button" class={{if (eq way.id this.way) "pk-on"}} {{on "click" (fn (this.set "way") way.id)}}>{{way.label}}</button>{{/each}}</span><span class="pk-in pk-loc-amount"><input placeholder="0" type="number" min="0" value={{this.amount}} aria-label={{t "pallet.ui.locationflows.amount"}} data-autofocus {{on "input" this.setAmount}} /><span class="pk-u">{{this.suffix}}</span></span><button type="button" class="pk-btn pk-sm" disabled={{or (is-empty this.amount) (not this.rows)}} {{on "click" this.applyAll}}>{{t "pallet.ui.locationflows.apply-to-all-count" count=(or this.rows.length 0)}}</button><span class="pk-sp"></span><span class="pk-meta">{{t "pallet.ui.locationflows.then-edit-any-row"}}</span></div>
+    <div class="pk-card">
+        <table class="pk-t pk-c pk-tight">
+            <thead><tr><th scope="col">{{t "pallet.ui.locationflows.location"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locationflows.on-hand"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locationflows.capacity-now"}}</th><th scope="col">{{t "pallet.ui.locationflows.new-capacity"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.locationflows.max-kg"}}</th><th scope="col">{{t "pallet.ui.locationflows.utilisation-after"}}</th><th scope="col"><span class="sr-only">{{t "pallet.ui.locationflows.problem"}}</span></th></tr></thead>
+            <tbody>
+                {{#each this.lines key="uuid" as |row|}}
+                    <tr><td class="pk-mono pk-strong">{{row.name}}</td><td class="pk-r">{{this.f.num row.on_hand}}</td><td class="pk-r">{{this.f.num row.capacity}}</td><td><input placeholder="0" type="number" min="0" class="pk-in pk-loc-num {{if row.isLow 'pk-bad' (if row.isChanged 'pk-good')}}" value={{row.next}} aria-label={{t "pallet.ui.locationflows.new-capacity-of-name" name=row.name}} {{on "change" (fn this.setRow row)}} /></td><td class="pk-r">{{this.f.num row.kilos "—"}}</td><td>{{#if (is-empty row.level)}}<span class="pk-muted">—</span>{{else}}<span class="pk-row pk-g8"><PkBar @value={{row.level}} @tone={{row.tone}} class="pk-loc-bar" /><span class={{if row.isLow "pk-t-crit"}}>{{row.text}}</span></span>{{/if}}</td><td class="pk-fill pk-t-crit">{{#if row.isLow}}{{t "pallet.ui.locationflows.below-the-held-it-holds" held=(this.f.num row.on_hand)}}{{/if}}</td></tr>
+                {{else}}
+                    <tr><td colspan="7"><span class="pk-sk"></span></td></tr>
+                {{/each}}
+            </tbody>
+        </table>
+    </div>
+    {{#each this.low key="uuid" as |row|}}
+        <div class="pk-callout pk-crit"><PkIcon @name="warning" /><span class="pk-grow"><b>{{t "pallet.ui.locationflows.name-holds-held" name=row.name held=(this.f.num row.on_hand)}}</b> {{t "pallet.ui.locationflows.a-capacity-of-next-puts-it" next=(this.f.num row.next) spill=(this.f.num row.spill) held=(this.f.num row.on_hand)}}</span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.raise row)}}>{{t "pallet.ui.locationflows.set-held" held=(this.f.num row.on_hand)}}</button><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.moveOut row)}}>{{t "pallet.ui.locationflows.move-spill-out" spill=(this.f.num row.spill)}}</button></div>
+    {{/each}}
+    <div class="pk-card pk-pad pk-col pk-g10">
+        <b>{{t "pallet.ui.locationflows.also-change"}}</b>
+        <div class="pk-row pk-wrap pk-g14">
+            <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.also.max_weight}} {{on "change" (this.bind "also" "max_weight")}} />{{t "pallet.ui.locationflows.max-weight"}}</label>
+            <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.also.size}} {{on "change" (this.bind "also" "size")}} />{{t "pallet.ui.locationflows.dimensions"}}</label>
+            <label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.also.topup}} {{on "change" (this.bind "also" "topup")}} />{{t "pallet.ui.locationflows.top-up-maximum-follows-capacity"}}</label>
+        </div>
+        {{#if (or this.also.max_weight this.also.size)}}
+            <div class="pk-fields">
+                {{#if this.also.max_weight}}<label class="pk-fld"><span>{{t "pallet.ui.locationflows.max-weight-of-each"}}</span><span class="pk-in"><input placeholder="0" type="number" min="0" value={{this.draft.max_weight}} {{on "input" (this.bind "draft" "max_weight" "number")}} /><span class="pk-u">kg</span></span></label>{{/if}}
+                {{#if this.also.size}}<div class="pk-fld"><span>{{t "pallet.ui.locationflows.dimensions-of-each"}}</span><BinLocation::Size @draft={{this.draft}} @bind={{this.bind}} /></div>{{/if}}
+            </div>
+        {{/if}}
+    </div>
+</div>
+<footer class="pk-foot">
+    <span class="pk-loc-dot is-there">{{t "pallet.ui.locationflows.count-changes" count=this.changes.length}}</span>{{#if this.low.length}}<span class="pk-t-crit">{{t "pallet.ui.locationflows.count-issues" count=this.low.length}}</span>{{/if}}<span class="pk-sp"></span>
+    <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.locationflows.cancel"}}</button>
+    <button type="button" class="pk-btn pk-p" disabled={{or this.busy this.low.length (not this.changes.length)}} {{on "click" this.save}}><PkIcon @name="check" />{{t "pallet.ui.locationflows.save-count" count=this.changes.length}}</button>
+</footer>

@@ -1,0 +1,36 @@
+{{#if this.isBlocked}}
+    <PkHead @icon="ban" @tone="pk-crit pk-toned" @title={{t "pallet.ui.productflows.name-cant-be-deleted" name=this.product.name}} @sub={{t "pallet.ui.productflows.deleting-would-leave-stock-and-history"}} @onClose={{@cancel}} />
+{{else}}
+    <PkHead @icon="trash" @tone="pk-crit pk-toned" @title={{t "pallet.ui.productflows.delete-name" name=this.product.name}} @sub={{if this.state (if this.state.movements (t "pallet.ui.productflows.no-stock-and-no-orders-hold") (t "pallet.ui.productflows.no-stock-no-orders-no-movements"))}} @onClose={{@cancel}} />
+{{/if}}
+<div class="pk-flow-body">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.isBlocked}}
+        <table class="pk-t pk-c">
+            <thead><tr><th>{{t "pallet.ui.productflows.blocked-by"}}</th><th>{{t "pallet.ui.productflows.detail"}}</th><th></th></tr></thead>
+            <tbody>
+                {{#each this.blockers key="kind" as |blocker|}}<tr><td><span class="pk-b pk-dot {{blocker.tone}}">{{blocker.name}}</span></td><td class="pk-fill" title={{blocker.detail}}>{{blocker.detail}}</td><td class="pk-r">{{#if blocker.fix}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" blocker.run}}>{{blocker.fix}}</button>{{/if}}</td></tr>{{/each}}
+                {{#if this.state.movements}}<tr><td><span class="pk-b pk-dot pk-neu">{{t "pallet.ui.productflows.ledger"}}</span></td><td>{{t "pallet.ui.productflows.count-movements" count=this.state.movements}}</td><td class="pk-r pk-muted">{{t "pallet.ui.productflows.kept-as-history"}}</td></tr>{{/if}}
+            </tbody>
+        </table>
+        <div class="pk-callout pk-info"><PkIcon @name="archive" /><span><b>{{t "pallet.ui.productflows.archive-instead"}}</b> {{t "pallet.ui.productflows.it-keeps-the-stock-and-history"}}</span></div>
+    {{else if this.state}}
+        <div class="pk-kv pk-pedit-kv">
+            <div><span>{{t "pallet.ui.productflows.deletes"}}</span><span>{{this.deletes}}</span></div>
+            <div><span>{{t "pallet.ui.productflows.keeps"}}</span><span>{{this.keeps}}</span></div>
+            <div><span>{{t "pallet.ui.productflows.restore"}}</span><span>{{t "pallet.ui.productflows.for-30-days-from-deleted-products"}}</span></div>
+        </div>
+        <label class="pk-fld"><span>{{#if this.product.sku}}{{t "pallet.ui.productflows.type-the-sku-to-confirm"}}{{else}}{{t "pallet.ui.productflows.type-the-name-to-confirm"}}{{/if}}</span><input class="pk-in {{if this.isSure 'pk-good'}}" data-autofocus placeholder={{this.word}} value={{this.typed}} {{on "input" (this.set "typed")}} /></label>
+    {{else if (not this.loadError)}}
+        {{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}
+    {{/if}}
+</div>
+<footer class="pk-foot">
+    {{#if this.isBlocked}}
+        <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productflows.close"}}</button><span class="pk-sp"></span>
+        {{#if (not-eq this.product.status "archived")}}<button type="button" class="pk-btn pk-p" {{on "click" this.archiveInstead}}><PkIcon @name="archive" />{{t "pallet.ui.productflows.archive-instead-2"}}</button>{{/if}}
+    {{else}}
+        <span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "pallet.ui.productflows.cancel"}}</button>
+        <button type="button" class="pk-btn pk-danger" disabled={{or this.busy (not this.state) (not this.isSure)}} {{on "click" this.delete}}><PkIcon @name="trash" />{{t "pallet.ui.productflows.delete-product"}}</button>
+    {{/if}}
+</footer>

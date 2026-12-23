@@ -1,0 +1,9 @@
+<PkDoc @doc={{this}} @width="1100px">
+    <:above>{{#if (not-eq this.record.state "rejected")}}<PkSteps class="pk-ctl-steps" @steps={{this.words.steps}} @at={{this.words.at this.record}} @allDone={{eq this.record.state "posted"}} />{{/if}}</:above>
+    <:default>
+        {{#if (eq this.mode "recount")}}<CycleCount::Recount @doc={{this}} />
+        {{else if (eq this.mode "review")}}<CycleCount::Review @doc={{this}} />
+        {{else}}<CycleCount::Assign @doc={{this}} />{{/if}}
+        <PkSlot @resource="count" @name="document" @subject={{this.record}} />
+    </:default>
+</PkDoc>

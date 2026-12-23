@@ -1,0 +1,22 @@
+<div class="pk pk-page pk-ful-queue" {{window-claim}} ...attributes>
+    <div class="pk-ful-queue-in">
+        <div class="pk-row pk-g8">
+            <form class="pk-scanbox pk-ctl-scan pk-grow {{if this.unknown 'pk-ful-wrong'}}" {{on "submit" this.enter}}><PkIcon @name="scan" @size={{18}} /><input type="text" autocomplete="off" spellcheck="false" aria-label={{t "pallet.ui.fulfil.scan-tote-or-order"}} placeholder={{t "pallet.ui.fulfil.scan-tote-or-order"}} value={{this.code}} data-autofocus {{on "input" (this.set "code")}} /><kbd class="pk-kbdh">Enter</kbd></form>
+            {{#if this.record.stations.length}}<select class="pk-in pk-ful-station" aria-label={{t "pallet.ui.fulfil.pack-station"}} {{on "change" this.setStation}}><option value="" selected={{not this.here}}>{{t "pallet.ui.fulfil.any-station"}}</option>{{#each this.record.stations as |name|}}<option value={{name}} selected={{eq name this.here}}>{{name}}</option>{{/each}}</select>{{/if}}
+            <button type="button" class="pk-btn" {{on "click" this.settings}}><PkIcon @name="sliders" />{{t "pallet.ui.fulfil.stations-and-boxes"}}</button>
+        </div>
+        {{#if this.unknown}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" /><span><b>{{this.unknown}}</b> · {{t "pallet.ui.fulfil.no-tote-or-order-that-waits"}}</span></div>{{/if}}
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><PkIcon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "pallet.ui.fulfil.waiting-to-be-packed"}}</b>{{#if this.record}}<i class="pk-cnt">{{this.rows.length}}</i>{{/if}}</div>
+            {{#if this.rows.length}}
+                <table class="pk-t pk-c">
+                    <thead><tr><th>{{t "pallet.ui.fulfil.order"}}</th><th>{{t "pallet.ui.fulfil.customer"}}</th><th class="pk-ful-more">{{t "pallet.ui.fulfil.delivery"}}</th><th>{{t "pallet.ui.fulfil.ship-by"}}</th><th class="pk-ful-more">{{t "pallet.ui.fulfil.from"}}</th><th class="pk-r">{{t "pallet.ui.fulfil.units"}}</th><th class="pk-r pk-ful-more">{{t "pallet.ui.fulfil.packed-2"}}</th><th></th></tr></thead>
+                    <tbody>{{#each this.rows key="uuid" as |order|}}<tr><td><button type="button" class="pk-lk pk-mono" {{on "click" (fn this.open order)}}>{{order.number}}</button></td><td class="pk-fill {{unless order.customer 'pk-muted'}}">{{or order.customer (t "pallet.ui.fulfil.no-customer")}}</td><td class="pk-ful-more">{{order.by}}</td><td>{{this.f.date order.ship_by}}</td><td class="pk-ful-more">{{or order.from "—"}}</td><td class="pk-r">{{this.f.num order.units}}</td><td class="pk-r pk-ful-more">{{this.f.num order.packed}}</td><td class="pk-r"><button type="button" class="pk-btn pk-sm pk-p" {{on "click" (fn this.open order)}}>{{t "pallet.ui.fulfil.pack"}}</button></td></tr>{{/each}}</tbody>
+                </table>
+            {{else if this.record}}
+                <div class="pk-empty"><span class="pk-tile"><PkIcon @name="box" @size={{20}} /></span><b>{{t "pallet.ui.fulfil.nothing-waits-to-be-packed"}}</b><span>{{t "pallet.ui.fulfil.an-order-comes-here-once-everything"}}</span></div>
+            {{else}}<div class="pk-pad"><span class="pk-sk"></span></div>{{/if}}
+        </section>
+    </div>
+</div>

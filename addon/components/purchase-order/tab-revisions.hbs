@@ -1,0 +1,27 @@
+{{#if this.loadError}}<div class="pk-callout pk-crit"><PkIcon @name="warning" /><span>{{this.loadError}}</span></div>{{/if}}
+{{#if this.rows.length}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "pallet.ui.purchasing.revisions"}}</b><i class="pk-cnt">{{this.rows.length}}</i></div>
+        <table class="pk-t pk-c">
+            <thead><tr><th scope="col">{{t "pallet.ui.purchasing.rev"}}</th><th scope="col">{{t "pallet.ui.purchasing.saved"}}</th><th scope="col">{{t "pallet.ui.purchasing.changes"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.total"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.change"}}</th><th scope="col">{{t "pallet.ui.purchasing.approved"}}</th><th scope="col">{{t "pallet.ui.purchasing.sent"}}</th></tr></thead>
+            <tbody>{{#each this.list key="uuid" as |row|}}<tr class="pk-click {{if (eq row.uuid this.shown) 'pk-sel'}}" {{on "click" (fn this.show row)}}><td><button type="button" class="pk-po-plain {{if row.is_current 'pk-strong'}}" aria-expanded={{if (eq row.uuid this.shown) "true" "false"}}>{{row.revision}}</button></td><td title={{row.by}}>{{this.f.when row.saved_at}}</td><td class="pk-fill"><span class="pk-ell" title={{row.summary}}>{{row.summary}}</span></td><td class="pk-r">{{this.money row.total}}</td><td class="pk-r">{{row.changeText}}</td><td><span class="pk-b {{row.approval.tone}}">{{row.approval.text}}</span></td><td><span class="pk-b {{row.sent.tone}}">{{row.sent.text}}</span></td></tr>{{/each}}</tbody>
+        </table>
+    </section>
+    {{#if this.open}}
+        {{#let this.open as |row|}}
+            {{#if row.changes.length}}
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "pallet.ui.purchasing.what-revision-number-changed" number=row.revision}}</b>{{#if row.note}}<span class="pk-sp"></span><span class="pk-meta pk-ell" title={{row.note}}>{{row.note}}</span>{{/if}}</div>
+                    <table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.purchasing.line"}}</th><th scope="col">{{t "pallet.ui.purchasing.field"}}</th><th scope="col">{{t "pallet.ui.purchasing.before"}}</th><th scope="col">{{t "pallet.ui.purchasing.after"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.value-change"}}</th></tr></thead><tbody>{{#each row.changes as |change|}}<tr class={{if (eq change.field "removed") "pk-del" (if (eq change.field "added") "pk-add")}}><td class="pk-fill"><span class="pk-ell" title={{change.line}}>{{or change.line "—"}}</span></td><td>{{change.name}}</td><td>{{change.from}}</td><td><b>{{change.to}}</b></td><td class="pk-r">{{this.buying.signedMoney change.value this.order.currency}}</td></tr>{{/each}}</tbody></table>
+                </section>
+            {{/if}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "pallet.ui.purchasing.lines-in-revision-number" number=row.revision}}</b><i class="pk-cnt">{{row.lines.length}}</i></div>
+                <table class="pk-t pk-c"><thead><tr><th scope="col">{{t "pallet.ui.purchasing.product"}}</th><th scope="col">{{t "pallet.ui.purchasing.supplier-sku"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.qty"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.unit-cost"}}</th><th scope="col" class="pk-r">{{t "pallet.ui.purchasing.total"}}</th></tr></thead><tbody>{{#each row.lines as |line|}}<tr><td class="pk-fill"><span class="pk-ell" title={{line.name}}>{{line.name}}</span></td><td class="pk-mono">{{or line.supplier_sku "—"}}</td><td class="pk-r">{{this.f.num line.quantity}}</td><td class="pk-r">{{this.money line.unit_cost}}</td><td class="pk-r">{{this.money line.net}}</td></tr>{{/each}}</tbody></table>
+            </section>
+        {{/let}}
+    {{/if}}
+    {{#if this.band}}<section class="pk-card pk-pad pk-col pk-g8"><b>{{t "pallet.ui.purchasing.revision-number-on-the-pdf" number=this.order.revision}}</b><p class="pk-po-text pk-muted">{{this.band}}</p></section>{{/if}}
+{{else}}
+    {{#if (not-eq this.rows null)}}<div class="pk-empty"><span class="pk-tile"><PkIcon @name="layers" @size={{20}} /></span><b>{{t "pallet.ui.purchasing.no-revisions-yet"}}</b><span>{{t "pallet.ui.purchasing.revision-1-is-kept-when-the"}}</span></div>{{else if (not this.loadError)}}{{#each (array 1 2 3)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+{{/if}}
