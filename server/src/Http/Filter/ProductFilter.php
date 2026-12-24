@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Http\Filter;
 
 use Fleetbase\Pallet\Models\ProductKitComponent;
+use Fleetbase\Pallet\Models\Supplier;
 use Fleetbase\Pallet\Support\Extensions;
 use Fleetbase\Pallet\Support\Utils;
 use Illuminate\Database\Eloquent\Builder;
@@ -104,7 +105,7 @@ class ProductFilter extends PalletFilter
      */
     public function supplier(?string $supplierUuid)
     {
-        $this->builder->where('supplier_uuid', $supplierUuid);
+        $this->builder->where('supplier_uuid', $this->uuidOf(Supplier::class, $supplierUuid));
     }
 
     public function category(?string $categoryUuid)

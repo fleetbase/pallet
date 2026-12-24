@@ -3,7 +3,7 @@
 namespace Fleetbase\Pallet\Http\Resources\v1;
 
 use Fleetbase\Http\Resources\FleetbaseResource;
-use Fleetbase\Support\Utils;
+use Illuminate\Support\Str;
 
 /**
  * Confirmation body returned when a consumable-API delete succeeds.
@@ -26,8 +26,9 @@ class DeletedResource extends FleetbaseResource
         ];
     }
 
+    /** The same `object` the record itself is returned with: warehouse_zone, not warehousezone. */
     public function getObjectType(): string
     {
-        return Utils::getTypeFromClassName($this->resource);
+        return Str::snake(class_basename($this->resource));
     }
 }

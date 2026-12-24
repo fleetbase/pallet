@@ -2,6 +2,8 @@
 
 namespace Fleetbase\Pallet\Http\Filter;
 
+use Fleetbase\Pallet\Models\Supplier;
+
 /**
  * Tenant scoping for SalesOrder listings.
  *
@@ -12,4 +14,8 @@ namespace Fleetbase\Pallet\Http\Filter;
  */
 class SalesOrderFilter extends PalletFilter
 {
+    public function supplier(?string $supplier)
+    {
+        $this->builder->where('supplier_uuid', $this->uuidOf(Supplier::class, $supplier));
+    }
 }

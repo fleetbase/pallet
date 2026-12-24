@@ -2,6 +2,9 @@
 
 namespace Fleetbase\Pallet\Http\Filter;
 
+use Fleetbase\Pallet\Models\Warehouse;
+use Fleetbase\Pallet\Models\WarehouseZone;
+
 /**
  * Tenant scoping for BinLocation listings.
  *
@@ -19,7 +22,7 @@ class BinLocationFilter extends PalletFilter
      */
     public function warehouse(?string $uuid)
     {
-        $this->builder->where('warehouse_uuid', $uuid);
+        $this->builder->where('warehouse_uuid', $this->uuidOf(Warehouse::class, $uuid));
     }
 
     /**
@@ -31,7 +34,7 @@ class BinLocationFilter extends PalletFilter
      */
     public function zone(?string $uuid)
     {
-        $this->builder->where('zone_uuid', $uuid);
+        $this->builder->where('zone_uuid', $this->uuidOf(WarehouseZone::class, $uuid));
     }
 
     /**

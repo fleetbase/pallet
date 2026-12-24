@@ -2,6 +2,11 @@
 
 namespace Fleetbase\Pallet\Http\Filter;
 
+use Fleetbase\Pallet\Models\Inventory;
+use Fleetbase\Pallet\Models\Product;
+use Fleetbase\Pallet\Models\ProductVariant;
+use Fleetbase\Pallet\Models\Warehouse;
+
 /**
  * Tenant scoping for StockAdjustment listings.
  *
@@ -21,7 +26,7 @@ class StockAdjustmentFilter extends PalletFilter
      */
     public function inventory(?string $inventoryUuid)
     {
-        $this->builder->where('inventory_uuid', $inventoryUuid);
+        $this->builder->where('inventory_uuid', $this->uuidOf(Inventory::class, $inventoryUuid));
     }
 
     /**
@@ -44,6 +49,16 @@ class StockAdjustmentFilter extends PalletFilter
 
     public function warehouse(?string $warehouseUuid)
     {
-        $this->builder->where('warehouse_uuid', $warehouseUuid);
+        $this->builder->where('warehouse_uuid', $this->uuidOf(Warehouse::class, $warehouseUuid));
+    }
+
+    public function product(?string $product)
+    {
+        $this->builder->where('product_uuid', $this->uuidOf(Product::class, $product));
+    }
+
+    public function variant(?string $variant)
+    {
+        $this->builder->where('variant_uuid', $this->uuidOf(ProductVariant::class, $variant));
     }
 }

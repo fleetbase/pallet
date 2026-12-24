@@ -3,8 +3,11 @@
 namespace Fleetbase\Pallet\Http\Filter;
 
 use Fleetbase\Http\Filter\Filter;
+use Fleetbase\Pallet\Models\Warehouse;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * Base filter for every tenant-owned Pallet resource.
@@ -87,6 +90,8 @@ abstract class PalletFilter extends Filter
             return;
         }
 
+        $warehouse = $this->uuidOf(Warehouse::class, $warehouse);
+
         $table   = $this->builder->getModel()->getTable();
         $columns = array_values(array_filter(['warehouse_uuid', 'from_warehouse_uuid', 'to_warehouse_uuid'], fn ($column) => Schema::hasColumn($table, $column)));
         if (!$columns) {
@@ -98,6 +103,26 @@ abstract class PalletFilter extends Filter
                 $query->orWhere("{$table}.{$column}", $warehouse);
             }
         });
+    }
+
+    /**
+     * The uuid of a related record a filter names. The console sends uuids and the
+     * consumable API only ever hands out public ids, so both are taken. An id that
+     * belongs to nothing is returned as it is, so the filter matches nothing rather than
+     * being dropped. Deleted records count: their history can still be listed.
+     *
+     * @param class-string<Model> $model
+     */
+    protected function uuidOf(string $model, ?string $id): ?string
+    {
+        if (!$id || Str::isUuid($id)) {
+            return $id;
+        }
+
+        return $model::query()->withoutGlobalScopes()
+            ->where('company_uuid', $this->session->get('company'))
+            ->where('public_id', $id)
+            ->value('uuid') ?? $id;
     }
 
     /**

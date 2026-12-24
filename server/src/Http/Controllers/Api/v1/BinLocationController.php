@@ -3,6 +3,7 @@
 namespace Fleetbase\Pallet\Http\Controllers\Api\v1;
 
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Pallet\Exceptions\DeletionRefusedException;
 use Fleetbase\Pallet\Http\Requests\CreateBinLocationRequest;
 use Fleetbase\Pallet\Http\Requests\UpdateBinLocationRequest;
 use Fleetbase\Pallet\Http\Resources\v1\BinLocation as BinLocationResource;
@@ -89,7 +90,11 @@ class BinLocationController extends Controller
             return $this->notFound();
         }
 
-        $bin->delete();
+        try {
+            $bin->delete();
+        } catch (DeletionRefusedException $exception) {
+            return response()->json(['error' => $exception->getMessage()], 422);
+        }
 
         return new DeletedResource($bin);
     }

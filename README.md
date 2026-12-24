@@ -92,7 +92,7 @@ The credential resolves the company, and every listing, lookup and write is scop
 * **Identifiers.** `id` is the public id (`product_a1b2c3`). Related records are both accepted and returned as public ids, so a consumer never handles a uuid.
 * **Errors.** `{"error": "Product resource not found."}` with a conventional status code.
 * **Deletes.** `{"id": "...", "object": "product", "deleted": true, "time": "..."}`.
-* **Listings** accept `limit` (max 100, default 30), `offset` or `page`, `sort`, and per-column filters.
+* **Listings** accept `limit` (max 100, default 30), `offset` or `page`, `sort`, and per-column filters. Filters that name another record (`product`, `variant`, `supplier`, `warehouse`, `zone`) take its public id.
 * **Object type.** Every resource carries an `object` field naming its type.
 
 ### Endpoints
@@ -229,7 +229,7 @@ curl -X POST https://api.fleetbase.io/pallet/v1/purchase-orders/purchase_order_d
   -d '{ "items": [{ "id": "poi_g7h8i9", "quantity_received": 12 }] }'
 ```
 
-A receipt is capped at the line's outstanding quantity, so an over-receipt takes what is left rather than being rejected. The order reports `partial` until every line is complete. Fulfilling a sales order works the same way, except that insufficient stock rejects the whole request and leaves inventory untouched.
+A receipt for more than a line has outstanding is refused with a 422 and nothing is received. Send `"accept_over": true` alongside `items` to take the extra units in. The order reports `partial` until every line is complete. Fulfilling a sales order works the same way, except that insufficient stock rejects the whole request and leaves inventory untouched.
 
 ## Storefront Inventory Integration
 

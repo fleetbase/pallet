@@ -2,6 +2,8 @@
 
 namespace Fleetbase\Pallet\Http\Filter;
 
+use Fleetbase\Pallet\Models\Warehouse;
+
 /**
  * Tenant scoping for WarehouseZone listings.
  *
@@ -20,7 +22,7 @@ class WarehouseZoneFilter extends PalletFilter
      */
     public function warehouse(?string $uuid)
     {
-        $this->builder->where('warehouse_uuid', $uuid);
+        $this->builder->where('warehouse_uuid', $this->uuidOf(Warehouse::class, $uuid));
     }
 
     /**

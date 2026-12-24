@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Exceptions\DeletionRefusedException;
 use Fleetbase\Pallet\Traits\HasOperationalAuditTrail;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasMetaAttributes;
@@ -196,7 +197,7 @@ class BinLocation extends Model
     {
         static::deleting(function (self $location) {
             if ($location->inventoryItems()->where('quantity', '>', 0)->exists()) {
-                throw new \RuntimeException("{$location->bin_number} still holds stock. Move it out first, then retire the location.");
+                throw new DeletionRefusedException("{$location->bin_number} still holds stock. Move it out first, then retire the location.");
             }
         });
     }

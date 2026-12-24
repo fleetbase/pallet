@@ -2,7 +2,14 @@
 
 namespace Fleetbase\Pallet\Http\Filter;
 
+use Fleetbase\Pallet\Models\BinLocation;
+use Fleetbase\Pallet\Models\Product;
+use Fleetbase\Pallet\Models\ProductVariant;
+use Fleetbase\Pallet\Models\Supplier;
+use Fleetbase\Pallet\Models\Warehouse;
+use Fleetbase\Pallet\Models\WarehouseZone;
 use Fleetbase\Pallet\Support\Utils;
+use Fleetbase\Support\Http;
 
 class InventoryFilter extends PalletFilter
 {
@@ -21,6 +28,21 @@ class InventoryFilter extends PalletFilter
      */
     public function view(?string $view): void
     {
+        // The two worklists filter on the summary's totals, which only the console's
+        // summarised listing selects. Anywhere else the rows are the stock records
+        // themselves, and the same question is asked of each row.
+        if (in_array($view, ['low_stock', 'expired_stock']) && !$this->isSummarised()) {
+            static::applyRowView($this->builder, $view === 'low_stock' ? 'low' : 'expired');
+
+            if (!$this->request->filled('sort')) {
+                $view === 'low_stock'
+                    ? $this->builder->orderByRaw('(pallet_inventories.min_quantity - pallet_inventories.available_quantity) DESC')
+                    : $this->builder->orderBy('pallet_inventories.expiry_date_at');
+            }
+
+            return;
+        }
+
         if ($view === 'low_stock') {
             $this->builder->havingRaw('minimum_quantity > 0 AND total_available_quantity <= minimum_quantity');
 
@@ -46,6 +68,12 @@ class InventoryFilter extends PalletFilter
                 $this->builder->orderBy('latest_expiry_date_at', 'asc');
             }
         }
+    }
+
+    /** Whether the listing is the console's per-product summary; see InventoryController::queryRecord(). */
+    protected function isSummarised(): bool
+    {
+        return Http::isInternalRequest($this->request) && !$this->request->boolean('by_warehouse');
     }
 
     /**
@@ -86,23 +114,33 @@ class InventoryFilter extends PalletFilter
 
     public function product(?string $productUuid)
     {
-        $this->builder->where('pallet_inventories.product_uuid', $productUuid);
+        $this->builder->where('pallet_inventories.product_uuid', $this->uuidOf(Product::class, $productUuid));
     }
 
     public function warehouse(?string $warehouseUuid)
     {
-        $this->builder->where('pallet_inventories.warehouse_uuid', $warehouseUuid);
+        $this->builder->where('pallet_inventories.warehouse_uuid', $this->uuidOf(Warehouse::class, $warehouseUuid));
     }
 
     /** Stock rows in one location, for the location panel's Stock here. */
     public function binLocation(?string $binLocationUuid)
     {
-        $this->builder->where('pallet_inventories.bin_location_uuid', $binLocationUuid);
+        $this->builder->where('pallet_inventories.bin_location_uuid', $this->uuidOf(BinLocation::class, $binLocationUuid));
     }
 
     public function variant(?string $variantUuid)
     {
-        $this->builder->where('pallet_inventories.variant_uuid', $variantUuid);
+        $this->builder->where('pallet_inventories.variant_uuid', $this->uuidOf(ProductVariant::class, $variantUuid));
+    }
+
+    public function zone(?string $zone)
+    {
+        $this->builder->where('pallet_inventories.zone_uuid', $this->uuidOf(WarehouseZone::class, $zone));
+    }
+
+    public function supplier(?string $supplier)
+    {
+        $this->builder->where('pallet_inventories.supplier_uuid', $this->uuidOf(Supplier::class, $supplier));
     }
 
     public function createdAt($createdAt)

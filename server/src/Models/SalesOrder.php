@@ -143,6 +143,7 @@ class SalesOrder extends Model
         'put_backs'      => Json::class,
         'allow_partial'  => 'boolean',
         'min_shelf_days' => 'integer',
+        'order_date_at'  => 'datetime',
         'placed_at'      => 'datetime',
         'on_hold_at'     => 'datetime',
         'confirmed_at'   => 'datetime',
@@ -313,7 +314,7 @@ class SalesOrder extends Model
 
         static::creating(function ($model) {
             $model->created_at    = now();
-            $model->order_date_at = now();
+            $model->order_date_at ??= now();
 
             // every other numbered record in the module carries its own series —
             // transfers TR-, waves WAVE-, cycle counts CC-, pick lists PL-. Orders

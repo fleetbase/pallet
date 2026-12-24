@@ -49,12 +49,8 @@ class StockAdjustmentController extends Controller
             return $this->normalizeError($result);
         }
 
-        $adjustment = StockAdjustment::where('company_uuid', session('company'))
-            ->latest('created_at')
-            ->with($this->relations)
-            ->first();
-
-        return new StockAdjustmentResource($adjustment);
+        // the record just made, not the newest: created_at only counts in seconds
+        return new StockAdjustmentResource($result->resource->fresh($this->relations));
     }
 
     public function query(Request $request)

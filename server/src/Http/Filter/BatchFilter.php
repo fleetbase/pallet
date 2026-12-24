@@ -2,6 +2,9 @@
 
 namespace Fleetbase\Pallet\Http\Filter;
 
+use Fleetbase\Pallet\Models\Product;
+use Fleetbase\Pallet\Models\ProductVariant;
+
 /**
  * Tenant scoping for Batch listings.
  *
@@ -27,8 +30,13 @@ class BatchFilter extends PalletFilter
         };
     }
 
-    public function product(?string $productUuid)
+    public function product(?string $product)
     {
-        $this->builder->where('product_uuid', $productUuid);
+        $this->builder->where('product_uuid', $this->uuidOf(Product::class, $product));
+    }
+
+    public function variant(?string $variant)
+    {
+        $this->builder->where('variant_uuid', $this->uuidOf(ProductVariant::class, $variant));
     }
 }

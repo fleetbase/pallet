@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\Models\Company;
 use Fleetbase\Models\Model;
 use Fleetbase\Models\User;
+use Fleetbase\Pallet\Exceptions\DeletionRefusedException;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasCustomFields;
 use Fleetbase\Traits\HasPublicId;
@@ -170,7 +171,7 @@ class Warehouse extends Model
     {
         static::deleting(function (self $warehouse) {
             if ($refusal = \Fleetbase\Pallet\Support\Warehouses::closingRefusal($warehouse)) {
-                throw new \RuntimeException($refusal);
+                throw new DeletionRefusedException($refusal);
             }
         });
 

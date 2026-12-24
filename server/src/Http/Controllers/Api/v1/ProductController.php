@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Http\Controllers\Api\v1;
 
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\Category;
+use Fleetbase\Pallet\Exceptions\DeletionRefusedException;
 use Fleetbase\Pallet\Http\Requests\CreateProductRequest;
 use Fleetbase\Pallet\Http\Requests\UpdateProductRequest;
 use Fleetbase\Pallet\Http\Resources\v1\DeletedResource;
@@ -115,7 +116,11 @@ class ProductController extends Controller
             return $this->notFound();
         }
 
-        $product->delete();
+        try {
+            $product->delete();
+        } catch (DeletionRefusedException $exception) {
+            return response()->json(['error' => $exception->getMessage()], 422);
+        }
 
         return new DeletedResource($product);
     }

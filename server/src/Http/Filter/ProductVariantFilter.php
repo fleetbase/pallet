@@ -2,6 +2,8 @@
 
 namespace Fleetbase\Pallet\Http\Filter;
 
+use Fleetbase\Pallet\Models\Product;
+
 /**
  * Tenant scoping for ProductVariant listings.
  *
@@ -12,4 +14,9 @@ namespace Fleetbase\Pallet\Http\Filter;
  */
 class ProductVariantFilter extends PalletFilter
 {
+    /** The variants of one product. */
+    public function product(?string $product)
+    {
+        $this->builder->where('product_uuid', $this->uuidOf(Product::class, $product));
+    }
 }

@@ -4,6 +4,7 @@ namespace Fleetbase\Pallet\Models;
 
 use Fleetbase\Casts\Json;
 use Fleetbase\Models\Model;
+use Fleetbase\Pallet\Exceptions\DeletionRefusedException;
 use Fleetbase\Pallet\Support\ProductChanges;
 use Fleetbase\Traits\HasApiModelBehavior;
 use Fleetbase\Traits\HasCustomFields;
@@ -442,7 +443,7 @@ class Product extends Model
      *   - refuse outright while any of that inventory still holds stock, and
      *   - otherwise take the empty inventory rows down with the product.
      *
-     * @throws \RuntimeException when the product still holds stock, or an open order or a hold uses it
+     * @throws DeletionRefusedException when the product still holds stock, or an open order or a hold uses it
      */
     public function guardAgainstOrphanedStock(): void
     {
@@ -451,12 +452,12 @@ class Product extends Model
         $onHand = (int) $this->inventories()->sum('quantity') + (int) $this->batches()->sum('quantity');
 
         if ($onHand > 0) {
-            throw new \RuntimeException('Cannot delete "' . $this->name . '" while it still holds ' . $onHand . ' units of stock. Adjust the stock to zero first.');
+            throw new DeletionRefusedException('Cannot delete "' . $this->name . '" while it still holds ' . $onHand . ' units of stock. Adjust the stock to zero first.');
         }
 
         // an order or a hold still pointing at it would be left with a line for nothing
         if ($reason = ProductChanges::deleteBlocker($this)) {
-            throw new \RuntimeException('Cannot delete "' . $this->name . '". ' . $reason);
+            throw new DeletionRefusedException('Cannot delete "' . $this->name . '". ' . $reason);
         }
 
         // Only the product's own records go. Order items, stock transactions,
