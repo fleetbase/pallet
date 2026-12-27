@@ -1,6 +1,6 @@
 {
     "name": "@fleetbase/pallet-engine",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "description": "Inventory & Warehouse Management Extension for Fleetbase",
     "keywords": [
         "fleetbase-extension",

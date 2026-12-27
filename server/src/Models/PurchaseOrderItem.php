@@ -165,8 +165,15 @@ class PurchaseOrderItem extends Model
     protected static function booted(): void
     {
         // a line written on its own keeps the order's total right
-        static::saved(fn (self $item) => ($item->wasRecentlyCreated || $item->wasChanged(['quantity', 'unit_cost', 'unit_price', 'discount', 'tax_rate'])) && Purchasing::retotal($item->purchase_order_uuid));
-        static::deleted(fn (self $item) => Purchasing::retotal($item->purchase_order_uuid));
+        // Listeners return nothing: a false return would skip the model's other listeners.
+        static::saved(function (self $item): void {
+            if ($item->wasRecentlyCreated || $item->wasChanged(['quantity', 'unit_cost', 'unit_price', 'discount', 'tax_rate'])) {
+                Purchasing::retotal($item->purchase_order_uuid);
+            }
+        });
+        static::deleted(function (self $item): void {
+            Purchasing::retotal($item->purchase_order_uuid);
+        });
     }
 
     /**
