@@ -13509,3 +13509,142 @@ button.pk-wh-cell:hover {
     gap: 8px;
     width: 100%;
 }
+
+/* ── On a phone (Layout::PhoneNav takes over at 640px) ────────────────────
+   What stands side by side in a window goes one under the other, forms keep
+   to two fields a line, and a foot's buttons wrap instead of being cut off. */
+@media (width <= 640px) {
+    /* A list's rail (categories, the warehouse tree) and the purchasing pages, above the page. */
+    .pk.pk-page,
+    .pk.pk-po-settings {
+        flex-direction: column;
+    }
+
+    .pk.pk-page > .pk-list,
+    .pk.pk-po-settings > .pk-po-page {
+        flex: 1 1 0;
+        width: 100%;
+    }
+
+    .pk.pk-page > .pk-nav.pk-rail,
+    .pk.pk-po-settings > .pk-nav {
+        flex: none;
+        flex-direction: row;
+        align-items: center;
+        gap: 4px;
+        width: 100%;
+        padding: 8px 12px;
+        overflow: auto hidden;
+        border-right: 0;
+        border-bottom: 1px solid var(--fb-border);
+        scrollbar-width: none;
+    }
+
+    .pk.pk-page > .pk-nav.pk-rail > h6,
+    .pk.pk-po-settings > .pk-nav > h6 {
+        display: none;
+    }
+
+    .pk.pk-page > .pk-nav.pk-rail > :is(a, button),
+    .pk.pk-po-settings > .pk-nav > :is(a, button) {
+        flex: none;
+        width: auto;
+        height: 34px;
+        padding: 0 10px;
+    }
+
+    /* The warehouse tree is a tree: it keeps its lines, and scrolls in a third of the screen. */
+    .pk.pk-page.pk-loc-window > .pk-nav.pk-rail {
+        flex-direction: column;
+        align-items: stretch;
+        max-height: 34vh;
+        max-height: 34dvh;
+        overflow: hidden auto;
+    }
+
+    .pk.pk-page.pk-loc-window > .pk-nav.pk-rail > :is(a, button) {
+        width: 100%;
+    }
+
+    .pk .pk-foot {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        height: auto;
+        min-height: 52px;
+        padding: 8px 12px;
+    }
+
+    .pk .pk-list-search {
+        flex: 1 1 200px;
+    }
+
+    .pk
+        :is(
+            .pk-fields.pk-3,
+            .pk-fields.pk-4,
+            .pk-fields.pk-pedit-5,
+            .pk-checks,
+            .pk-ptab-three,
+            .pk-ptab-tiles,
+            .pk-wh-strip,
+            .pk-wh-three,
+            .pk-wh-tiles,
+            .pk-ctl-trio,
+            .pk-po-facts,
+            .pk-po-three,
+            .pk-po-strip,
+            .pk-rcv-three,
+            .pk-rcv-four,
+            .pk-rcv-lots,
+            .pk-sup-facts,
+            .pk-so-strip
+        ) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pk
+        :is(
+            .pk-doc-grid,
+            .pk-media,
+            .pk-ptab-lots,
+            .pk-ptab-wide,
+            .pk-ptab-skus,
+            .pk-pedit-body,
+            .pk-pedit-cats,
+            .pk-wh-structure,
+            .pk-loc-pair,
+            .pk-stk-cards,
+            .pk-stk-put,
+            .pk-ctl-adder,
+            .pk-ctl-beside,
+            .pk-ctl-pair,
+            .pk-ctl-programme,
+            .pk-ctl-count,
+            .pk-po-foot,
+            .pk-po-send,
+            .pk-po-papend,
+            .pk-rcv-two,
+            .pk-sup-import,
+            .pk-sup-address,
+            .pk-ful-pick,
+            .pk-ful-scanrow,
+            .pk-ful-pack,
+            .pk-ful-papers,
+            .pk-ful-fleet,
+            .pk-so-cols
+        ) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Six figures in a row have no room for their names. */
+    .pk .pk-strip {
+        display: grid;
+        grid-auto-flow: row;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pk .pk-doc-tabs {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+}
