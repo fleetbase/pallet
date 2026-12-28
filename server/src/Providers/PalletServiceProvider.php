@@ -72,6 +72,7 @@ class PalletServiceProvider extends CoreServiceProvider
      */
     public function boot()
     {
+        \Fleetbase\Pallet\Support\PalletMailPreviews::register();
         $this->registerCommands();
         $this->scheduleCommands(function ($schedule) {
             // abandoned checkouts otherwise hold reserved stock forever

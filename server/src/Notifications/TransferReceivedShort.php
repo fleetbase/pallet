@@ -36,7 +36,7 @@ class TransferReceivedShort extends Notification
 
     protected function facts(): array
     {
-        $shipped  = (int) $this->transfer->items()->sum('quantity');
+        $shipped  = (int) $this->transfer->items->sum('quantity');
         $missing  = (int) data_get($this->transfer->meta, 'missing', 0);
         $from     = $this->transfer->fromWarehouse?->name ?? 'the source warehouse';
         $to       = $this->transfer->toWarehouse?->name ?? 'the destination';
